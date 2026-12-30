@@ -1,3 +1,4 @@
+import * as vscode from 'vscode';
 import type { Decision } from '../shared/protocol';
 import { ask, askForText, showInfo, showWarning } from './messages';
 import { type Decided, DocumentChanged, type Project, type ReviewRequest } from './project';
@@ -43,12 +44,20 @@ export async function decide(session: Session, ids: string[], decision: Decision
       }
       const list = (found: ReviewRequest[], one: string, several: string) =>
         found.length > 0 && (reviews.length === 1 ? t(one) : `${t(several)}\n${found.map((review) => `\u2022 ${review.title}`).join('\n')}`);
-      const unsavedList = list(reviews.filter(({ id }) => unsaved.has(id)), 'host.unsavedOne', 'host.unsaved');
+      const unsavedReviews = reviews.filter(({ id }) => unsaved.has(id));
+      // Saving writes a file, so the question names it
+      const unsavedList = unsavedReviews.length > 0 && [
+        t(reviews.length === 1 ? 'host.unsavedOne' : 'host.unsaved'),
+        ...unsavedReviews.map(({ title: name, document }) => {
+          const path = vscode.workspace.asRelativePath(document!.path);
+          return reviews.length === 1 ? path : `\u2022 ${name}\n   ${path}`;
+        }),
+      ].join('\n');
 
       let isConfirmed = false;
       if (decision === 'approve') {
-        // Changes that are on screen and not saved were made right here
-        const isRead = (id: string, { text, isOnScreen }: Unsaved) => isOnScreen || (text !== undefined && reader.hasSeen(id, text));
+        // An agent can change an open editor too, so being on screen right now is not enough
+        const isRead = (id: string, { text }: Unsaved) => text !== undefined && reader.hasSeen(id, text);
         const unread = reviews.filter(({ id, document }) => document && !(unsaved.get(id)?.every((editor) => isRead(id, editor)) ?? reader.hasSeen(id, document.content)));
         if (comments > 0 || unread.length > 0 || unsavedList) {
           const request = t(unsavedList ? 'host.saveAndRequest' : 'review.requestChanges');
@@ -89,7 +98,11 @@ export async function decide(session: Session, ids: string[], decision: Decision
       const done: Decided[] = [];
       const changed: string[] = [];
       let problem: unknown;
-      const saved = await saveAll(project, reviews, unsaved);
+      const saved = await saveAll(project, reviews, unsaved).catch((error: unknown) => {
+        if (error instanceof DocumentChanged) return error;
+        throw error;
+      });
+      if (saved instanceof DocumentChanged) return void showWarning(`${t('review.changed')} (${saved.message})`);
       if (typeof saved === 'string') return void showWarning(t('host.notSaved', { name: saved }));
       for (const { id, title: name, version, document } of saved) {
         try {
@@ -121,12 +134,19 @@ export async function decide(session: Session, ids: string[], decision: Decision
   }
 }
 
-/** Saves the open changes. Returns the requests with exactly the texts that were saved, or the title of one that could not be. */
+/**
+ * Saves the open changes. Returns the requests with exactly the texts that were saved, or the title of one that could
+ * not be. Throws DocumentChanged when an editor has another text now than the one the question was about.
+ */
 async function saveAll(project: Project, reviews: ReviewRequest[], unsaved: Map<string, Unsaved[]>): Promise<ReviewRequest[] | string> {
   const saved = new Map<string, (string | undefined)[]>();
   for (const { id, title } of reviews) {
     const texts: (string | undefined)[] = [];
-    for (const editor of unsaved.get(id) ?? []) {
+    const editors = unsaved.get(id) ?? [];
+    // The folder may have become a link out of the project while the question was open
+    if (editors.length > 0 && !(await project.getRequest(id)).document) return title;
+    for (const editor of editors) {
+      if (!editor.isUnchanged()) throw new DocumentChanged(title);
       const result = await editor.save().catch(() => undefined);
       if (!result) return title;
       texts.push(result.text);

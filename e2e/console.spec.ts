@@ -10,6 +10,7 @@ test('search opens a task, a spec and a page', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByRole('complementary', { name: 'Task 3' })).toBeVisible();
   await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Search' })).toBeFocused();
   await page.keyboard.type('gift');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');

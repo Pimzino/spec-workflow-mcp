@@ -6,7 +6,8 @@ import * as vscode from 'vscode';
 export interface Unsaved {
   /** Missing when the editor of another extension does not tell. */
   text?: string;
-  isOnScreen: boolean;
+  /** Whether the editor still has the text it had when it was found. */
+  isUnchanged(): boolean;
   /** The text that was saved, or undefined when VS Code could not save. An editor that does not tell gives an empty object. */
   save(): Promise<{ text?: string } | undefined>;
 }
@@ -30,7 +31,7 @@ export async function findUnsaved(path: string): Promise<Unsaved[]> {
     const text = document.getText();
     found.push({
       text,
-      isOnScreen: vscode.window.visibleTextEditors.some((editor) => editor.document === document),
+      isUnchanged: () => document.getText() === text,
       async save() {
         // A new document becomes another one when it is saved
         if (document.isUntitled) return (await vscode.workspace.save(document.uri)) && { text };
@@ -39,11 +40,11 @@ export async function findUnsaved(path: string): Promise<Unsaved[]> {
       },
     });
   }
-  for (const { input, isDirty, isActive } of vscode.window.tabGroups.all.flatMap(({ tabs }) => tabs)) {
+  for (const { input, isDirty } of vscode.window.tabGroups.all.flatMap(({ tabs }) => tabs)) {
     if (!isDirty || !(input instanceof vscode.TabInputCustom)) continue;
     const { uri } = input;
     const isText = vscode.workspace.textDocuments.some((document) => document.uri.toString() === uri.toString());
-    if (!isText && (await isOfFile(uri))) found.push({ isOnScreen: isActive, save: async () => (await vscode.workspace.save(uri)) && {} });
+    if (!isText && (await isOfFile(uri))) found.push({ isUnchanged: () => true, save: async () => (await vscode.workspace.save(uri)) && {} });
   }
   return found;
 }

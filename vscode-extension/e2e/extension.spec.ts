@@ -221,7 +221,7 @@ test.describe('a document with unsaved changes', () => {
     await page.keyboard.type(' And more.');
     await link(page, 'Approve');
     await expect(dialog).toContainText('unsaved changes');
-    await expect(dialog).not.toContainText('have not opened');
+    await expect(dialog).toContainText('.spec-workflow/specs/gift-cards/design.md');
     await dialog.getByRole('button', { name: 'Save and approve' }).click();
     await expect.poll(() => status(workspace)).toBe('approved');
     expect(await workspace.read(FILE)).toBe(`${before}Added by hand. And more.`);
@@ -252,7 +252,7 @@ test.describe('a document with unsaved changes', () => {
     await view.getByRole('checkbox', { name: 'Select Order tracking: requirements' }).check();
     await view.getByRole('button', { name: 'Approve', exact: true }).click();
     const dialog = page.locator('.monaco-dialog-box');
-    await expect(dialog).toContainText(/unsaved changes[^:]*:\s*\u2022 Gift cards: design\s*(?!\u2022)/);
+    await expect(dialog).toContainText(/unsaved changes[^:]*:\s*\u2022 Gift cards: design\s+\S*gift-cards\/design\.md\s*(?!\u2022)/);
     await dialog.getByRole('button', { name: 'Save and approve' }).click();
     await expect(view.getByRole('tab', { name: 'Reviews: 1' })).toBeVisible();
     expect(await workspace.read(FILE)).toContain('Added by hand.');
