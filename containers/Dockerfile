@@ -1,5 +1,5 @@
 # Build stage
-FROM node:24-alpine AS builder
+FROM node:26-alpine AS builder
 WORKDIR /app
 
 # Copy package files
@@ -18,7 +18,7 @@ COPY vitest.config.ts ./vitest.config.ts
 RUN NODE_OPTIONS="--max-old-space-size=4096" npm run build
 
 # Runtime stage
-FROM node:24-alpine
+FROM node:26-alpine
 WORKDIR /app
 
 # Install dumb-init for proper signal handling
@@ -26,7 +26,7 @@ RUN apk add --no-cache dumb-init
 
 # Copy only production files
 COPY --from=builder /app/package*.json ./
-RUN npm ci --only=production
+RUN npm ci --omit=dev
 
 # Copy built application
 COPY --from=builder /app/dist ./dist

@@ -5,7 +5,7 @@
 #   1. Build locally first: npm run build
 #   2. Then build Docker image: docker build -f containers/Dockerfile.prebuilt -t spec-workflow-mcp .
 
-FROM node:24-alpine
+FROM node:26-alpine
 WORKDIR /app
 
 # Install dumb-init for proper signal handling
@@ -13,7 +13,7 @@ RUN apk add --no-cache dumb-init
 
 # Copy package files and install production dependencies only
 COPY package*.json ./
-RUN npm ci --only=production
+RUN npm ci --omit=dev
 
 # Copy pre-built application (must run `npm run build` locally first)
 COPY dist ./dist

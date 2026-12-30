@@ -107,5 +107,8 @@
     "@tailwindcss/typography": {
       "postcss-selector-parser": "^7.1.4"
     }
+  },
+  "engines": {
+    "node": ">=26"
   }
 }
