@@ -71,7 +71,7 @@ export function useSpecColumns(archived = false): Record<string, Column<SpecSumm
         cell: (s) =>
           s.taskProgress?.total ? (
             <span className="tabular flex items-center justify-end gap-2.5">
-              <Progress className="w-16" value={s.taskProgress.completed} max={s.taskProgress.total} label={t('specs.columns.progress')} />
+              <Progress className="w-16 @max-[50rem]:hidden" value={s.taskProgress.completed} max={s.taskProgress.total} label={t('specs.columns.progress')} />
               <bdi dir="ltr" className="w-12 whitespace-nowrap">
                 {s.taskProgress.completed} / {s.taskProgress.total}
               </bdi>
