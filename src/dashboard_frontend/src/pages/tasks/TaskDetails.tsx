@@ -42,19 +42,20 @@ function Files({ files }: { files: string[] }) {
 export function TaskDetails({ task, specTitle, onStatus }: { task: ProjectTask; specTitle: string; onStatus: (status: TaskStatus) => void }) {
   const { t } = useTranslation();
   const { getSpecTasksProgress } = useApi();
-  const [details, setDetails] = useState<SpecTask | null>();
   const { specName, id } = task;
+  // One answer has the details of every task in the spec, so going from task to task is instant
+  const [loaded, setLoaded] = useState<{ specName: string; tasks: SpecTask[] } | null>(null);
   useEffect(() => {
     let live = true;
-    setDetails(undefined);
     getSpecTasksProgress(specName).then(
-      ({ taskList }) => live && setDetails(taskList.find((item) => item.id === id) ?? null),
-      () => live && setDetails(null),
+      ({ taskList }) => live && setLoaded({ specName, tasks: taskList }),
+      () => live && setLoaded({ specName, tasks: [] }),
     );
     return () => {
       live = false;
     };
-  }, [getSpecTasksProgress, specName, id]);
+  }, [getSpecTasksProgress, specName]);
+  const details = loaded?.specName === specName ? loaded.tasks.find((item) => item.id === id) : undefined;
 
   const section = (title: string, content: ReactNode) => <PanelSection title={title}>{content}</PanelSection>;
   const seg = encodeURIComponent;
@@ -80,7 +81,7 @@ export function TaskDetails({ task, specTitle, onStatus }: { task: ProjectTask; 
           </Link>
         </p>,
       )}
-      {details === undefined && (
+      {loaded?.specName !== specName && (
         <PanelSection>
           <Skeleton />
         </PanelSection>

@@ -20,9 +20,9 @@ const SpecsPage = lazy(() => import('../pages/specs/SpecsPage'));
 const SpecPage = lazy(() => import('../pages/specs/SpecPage'));
 const TasksPage = lazy(() => import('../pages/tasks/TasksPage'));
 const ActivityPage = lazy(() => import('../pages/activity/ActivityPage'));
-const AutomationPage = lazy(() => import('../modules/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const AutomationPage = lazy(() => import('../pages/automation/AutomationPage'));
 const LogsPage = lazy(() => import('../pages/logs/LogsPage'));
-const SteeringPage = lazy(() => import('../modules/pages/SteeringPage').then((m) => ({ default: m.SteeringPage })));
+const SteeringPage = lazy(() => import('../pages/steering/SteeringPage'));
 const ComponentsPage = import.meta.env.DEV ? lazy(() => import('../pages/dev/ComponentsPage')) : null;
 
 /** Remounts per review, so comments and view state never leak from one document to the next. */
@@ -50,9 +50,9 @@ function Pages() {
         <Route path="/tasks" element={<TasksPage />} />
         <Route path="/activity" element={<ActivityPage />} />
         <Route path="/logs" element={<LogsPage />} />
-        <Route path="/steering" element={<Page><SteeringPage /></Page>} />
-        <Route path="/automation" element={<Page><AutomationPage /></Page>} />
-        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/steering/:doc?" element={<SteeringPage />} />
+        <Route path="/automation" element={<AutomationPage />} />
+        <Route path="/settings/:section?" element={<SettingsPage />} />
         {ComponentsPage && <Route path="/dev/components" element={<ComponentsPage />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

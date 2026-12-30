@@ -10,11 +10,15 @@ export function useArchive() {
   const { toast } = useNotifications();
 
   const restore = async (names: string[]) => {
+    let done = true;
     for (const name of names) {
       const result = await unarchiveSpec(name);
-      if (!result.ok) toast({ tone: 'error', message: t('specs.restoreFailed', { name }), detail: result.error });
+      if (result.ok) continue;
+      done = false;
+      toast({ tone: 'error', message: t('specs.restoreFailed', { name }), detail: result.error });
     }
     await reloadAll();
+    return done;
   };
 
   const archive = async (specs: SpecSummary[]) => {
@@ -44,8 +48,6 @@ export function useArchive() {
 
   return {
     archive,
-    restore: async (specs: SpecSummary[]) => {
-      await restore(specs.map((s) => s.name));
-    },
+    restore: (specs: SpecSummary[]) => restore(specs.map((s) => s.name)),
   };
 }

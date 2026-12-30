@@ -98,14 +98,14 @@ export function Toolbar<T>({ table, searchLabel, children }: { table: Table<T>; 
       {chips.length > 0 && (
         <ul className="flex flex-wrap items-center gap-1.5">
           {chips.map(({ filter, value, values, label }) => (
-            <li key={filter.id + value} className="flex h-6 items-center rounded-[4px] border border-line bg-paper ps-2 text-xs">
+            <li key={filter.id + value} className="flex h-6 max-w-full min-w-0 items-center rounded-[4px] border border-line bg-paper ps-2 text-xs">
               <span className="text-ink-3">{filter.label}:</span>
-              <span className="ms-1">{label}</span>
+              <span title={label} className="ms-1 truncate">{label}</span>
               <button
                 type="button"
                 aria-label={t('table.removeFilter', { name: label })}
                 onClick={() => table.setFilter(filter.id, values.filter((v) => v !== value))}
-                className="grid h-full w-6 place-items-center text-ink-3 hover:text-ink"
+                className="grid h-full w-6 shrink-0 place-items-center text-ink-3 hover:text-ink"
               >
                 <XMarkIcon className="size-3.5" />
               </button>

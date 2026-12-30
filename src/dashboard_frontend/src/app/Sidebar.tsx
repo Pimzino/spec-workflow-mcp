@@ -1,8 +1,9 @@
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookOpenIcon, ChevronDoubleLeftIcon, HeartIcon, TagIcon } from '@heroicons/react/24/outline';
 import { useApi } from '../api/ApiProvider';
 import { cn } from '../lib/cn';
+import { DOCS_URL, SUPPORT_URL } from '../lib/links';
 import { isNewer } from '../lib/version';
 import { IconButton } from '../ui/IconButton';
 import { StatusDot } from '../ui/StatusBadge';
@@ -10,8 +11,6 @@ import { Tooltip } from '../ui/Tooltip';
 import { NAVIGATION, type Section } from './navigation';
 import { ProjectSwitcher } from './ProjectSwitcher';
 
-const DOCS_URL = 'https://github.com/Pimzino/spec-workflow-mcp#readme';
-const SUPPORT_URL = 'https://buymeacoffee.com/pimzino';
 const row = 'touch flex h-7.5 items-center gap-2.5 rounded-control px-2 text-ink-2 transition-colors duration-150 hover:bg-hover hover:text-ink [&>svg]:size-4 [&>svg]:shrink-0';
 
 function Item({ section, count, collapsed }: { section: Section; count?: number; collapsed?: boolean }) {
@@ -45,11 +44,11 @@ function Version() {
   const update = isNewer(info.latestVersion, info.version);
   return (
     <li>
-      <NavLink to="/settings#about" className={row}>
+      <Link to="/settings/about" className={row}>
         <TagIcon aria-hidden />
         <span className="tabular">{info.version}</span>
         <span className="truncate text-xs text-ink-3">{update ? t('version.update', { version: info.latestVersion }) : info.latestVersion ? t('version.current') : ''}</span>
-      </NavLink>
+      </Link>
     </li>
   );
 }

@@ -221,15 +221,10 @@
   }
 
   .doc-comment-block {
-    display: none;
     position: absolute;
     inset-block-end: 0;
     inset-inline-end: 0;
     opacity: 0;
-  }
-
-  [data-commentable] .doc-comment-block {
-    display: inline-flex;
   }
 
   .doc-figure:is(:hover, :focus-within, [data-cursor]) .doc-comment-block {
@@ -313,5 +308,24 @@
     text-align: end;
     color: var(--ink-3);
     user-select: none;
+  }
+}
+
+/* Release notes: the same text, one size down. */
+@layer components {
+  .doc-small {
+    max-width: none;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+
+  .doc-small h2 {
+    font-size: 1rem;
+    margin-block: 0 0.75rem;
+  }
+
+  .doc-small h3 {
+    font-size: 0.875rem;
+    margin-block: 1.25rem 0.375rem;
   }
 }

@@ -1,4 +1,4 @@
-import { useId, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from '../lib/cn';
 
 export interface TabItem<T extends string> {
@@ -32,6 +32,10 @@ export function Tabs<T extends string>({ items, value, onChange, label, idBase, 
     onChange(next.id);
     document.getElementById(`${idBase}-${next.id}`)?.focus();
   };
+  // On a phone the tabs scroll sideways, and the open one may start out of sight
+  useEffect(() => {
+    document.getElementById(`${idBase}-${value}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [idBase, value]);
   return (
     <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cn('flex gap-6 overflow-x-auto border-b border-line', className)}>
       {items.map((item) => (
@@ -46,7 +50,7 @@ export function Tabs<T extends string>({ items, value, onChange, label, idBase, 
           disabled={item.disabled}
           onClick={() => onChange(item.id)}
           className={cn(
-            'touch -mb-px flex items-center gap-2 border-b-2 border-transparent py-2 font-medium whitespace-nowrap text-ink-3 transition-colors duration-150 hover:text-ink focus-visible:-outline-offset-2 disabled:opacity-45',
+            'touch flex shrink-0 items-center gap-2 border-b-2 border-transparent py-2 font-medium whitespace-nowrap text-ink-3 transition-colors duration-150 hover:text-ink focus-visible:-outline-offset-2 disabled:opacity-45',
             item.id === value && 'border-ink text-ink',
           )}
         >

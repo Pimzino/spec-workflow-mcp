@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { EllipsisHorizontalIcon, ListBulletIcon, ViewColumnsIcon } from '@heroicons/react/24/outline';
+import { DocumentTextIcon, EllipsisHorizontalIcon, ListBulletIcon, ViewColumnsIcon } from '@heroicons/react/24/outline';
 import { useApi } from '../../api/ApiProvider';
 import type { ProjectTask, TaskStatus } from '../../api/types';
 import { copyText } from '../../lib/copy';
@@ -30,17 +30,19 @@ interface Props {
   /** Shows the tasks of one spec only. */
   specName?: string;
   /** Sits above the list and scrolls with it. */
-  header: (tasks: ProjectTask[] | undefined) => ReactNode;
+  header?: (tasks: ProjectTask[] | undefined) => ReactNode;
+  /** The file behind the tasks, as a third view. */
+  document?: ReactNode;
 }
 
 /** Tasks as a table or a board, with the details of one task next to it. */
-export function TasksView({ specName, header }: Props) {
+export function TasksView({ specName, header, document }: Props) {
   const { t } = useTranslation();
   const { specs, getSpecTasksProgress } = useApi();
   const { toast } = useNotifications();
   const { tasks: all, error, reload, setStatus } = useTasks();
   const [params, setParams] = useSearchParams();
-  const [view, setView] = useStoredState<'list' | 'board'>('swm:tasks:view', 'list');
+  const [chosenView, setView] = useStoredState<'list' | 'board' | 'document'>('swm:tasks:view', 'list');
   const [blocking, setBlocking] = useState<ProjectTask | null>(null);
 
   const tasks = useMemo(() => (specName ? all?.filter((task) => task.specName === specName) : all), [all, specName]);
@@ -104,6 +106,19 @@ export function TasksView({ specName, header }: Props) {
     search: (x) => `${x.id} ${x.description} ${titleOf(x)} ${x.files?.join(' ')}`,
     defaultSort: single ? 'id' : 'status',
   });
+  const view = chosenView === 'document' && !document ? 'list' : chosenView;
+  const switcher = (
+    <SegmentedControl
+      label={t('tasks.view')}
+      value={view}
+      onChange={setView}
+      items={[
+        { id: 'list', label: t('tasks.list'), icon: <ListBulletIcon /> },
+        { id: 'board', label: t('tasks.board'), icon: <ViewColumnsIcon /> },
+        ...(document ? [{ id: 'document' as const, label: t('review.views.document'), icon: <DocumentTextIcon /> }] : []),
+      ]}
+    />
+  );
   const next = tasks?.find((task) => task.status === 'in-progress') ?? tasks?.find((task) => task.status === 'pending');
 
   return (
@@ -117,21 +132,19 @@ export function TasksView({ specName, header }: Props) {
       }
     >
       <div className="mx-auto w-full max-w-[105rem] px-4 py-5 sm:px-6">
-        {header(tasks)}
+        {header?.(tasks)}
         {!tasks && (error ? <ErrorState title={t('ui.loadFailed')} detail={error} onRetry={reload} /> : <SkeletonRows rows={8} />)}
-        {tasks?.length === 0 && <EmptyState title={t('tasks.none')}>{t('tasks.noneHint')}</EmptyState>}
-        {tasks && tasks.length > 0 && (
+        {tasks?.length === 0 && view !== 'document' && <EmptyState title={t('tasks.none')}>{t('tasks.noneHint')}</EmptyState>}
+        {tasks && view === 'document' && (
+          <>
+            <div className="mb-3">{switcher}</div>
+            {document}
+          </>
+        )}
+        {tasks && tasks.length > 0 && view !== 'document' && (
           <>
             <Toolbar table={table} searchLabel={t('tasks.search')}>
-              <SegmentedControl
-                label={t('tasks.view')}
-                value={view}
-                onChange={setView}
-                items={[
-                  { id: 'list', label: t('tasks.list'), icon: <ListBulletIcon /> },
-                  { id: 'board', label: t('tasks.board'), icon: <ViewColumnsIcon /> },
-                ]}
-              />
+              {switcher}
               {single && next && (
                 <Button onClick={() => setParams((prev) => ({ ...Object.fromEntries(prev), task: next.id }))}>{t(next.status === 'in-progress' ? 'tasks.openCurrent' : 'tasks.openNext', { id: next.id })}</Button>
               )}

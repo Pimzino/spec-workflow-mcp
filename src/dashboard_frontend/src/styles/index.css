@@ -5,8 +5,6 @@
 @import "./base.css";
 @import "./document.css";
 @import "./code.css";
-@import "./legacy.css";
-@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

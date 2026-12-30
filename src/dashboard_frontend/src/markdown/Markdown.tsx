@@ -15,6 +15,8 @@ interface Props {
   marks?: SourceMark[];
   /** Turns `./assets/x.svg` into a URL. Without it relative images are shown as text. */
   assetUrl?: (path: string) => string;
+  /** Offers a button on diagrams, where no text can be selected. */
+  commentable?: boolean;
 }
 
 const NO_MARKS: SourceMark[] = [];
@@ -28,7 +30,7 @@ function plainText(node: Element | undefined): string {
 
 type PreProps = { node?: Element; children?: ReactNode; className?: string };
 
-function Pre({ node, children, ...rest }: PreProps) {
+function Pre({ node, children, commentable, ...rest }: PreProps & { commentable?: boolean }) {
   const { t } = useTranslation();
   const code = node?.children[0];
   const text = plainText(node);
@@ -36,9 +38,11 @@ function Pre({ node, children, ...rest }: PreProps) {
     return (
       <div {...rest} className="doc-figure">
         <Mermaid code={text} />
-        <Button size="sm" data-comment-block className="doc-comment-block" icon={<ChatBubbleLeftIcon className="size-4" />}>
-          {t('review.commentDiagram')}
-        </Button>
+        {commentable && (
+          <Button size="sm" data-comment-block className="doc-comment-block" icon={<ChatBubbleLeftIcon className="size-4" />}>
+            {t('review.commentDiagram')}
+          </Button>
+        )}
       </div>
     );
   }
@@ -59,13 +63,13 @@ function Pre({ node, children, ...rest }: PreProps) {
  * Renders untrusted markdown. React builds the elements, raw HTML stays visible text, and only safe URL
  * schemes survive. Nothing is loaded from another site: remote images become links.
  */
-export const Markdown = memo(function Markdown({ source, marks = NO_MARKS, assetUrl }: Props) {
+export const Markdown = memo(function Markdown({ source, marks = NO_MARKS, assetUrl, commentable }: Props) {
   const { t } = useTranslation();
   const lowlight = useLowlight(source);
 
   const components = useMemo<Components>(
     () => ({
-      pre: Pre,
+      pre: (props) => <Pre {...props} commentable={commentable} />,
       table: ({ node: _node, ...rest }) => (
         <div className="doc-table">
           <table {...rest} />
@@ -94,7 +98,7 @@ export const Markdown = memo(function Markdown({ source, marks = NO_MARKS, asset
         return <span className="text-ink-3">{t('markdown.missingImage', { name: alt || url })}</span>;
       },
     }),
-    [assetUrl, t],
+    [assetUrl, commentable, t],
   );
   const rehypePlugins = useMemo(
     () => [

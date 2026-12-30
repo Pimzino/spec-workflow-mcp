@@ -93,7 +93,7 @@ export function ReviewDocument({ docRef, source, marks, view, activeId, assetUrl
 
   const rendered = (
     <div className="doc mx-auto">
-      <Markdown source={source} marks={marks} assetUrl={assetUrl} />
+      <Markdown source={source} marks={marks} assetUrl={assetUrl} commentable={Boolean(onComment)} />
     </div>
   );
   const raw = (
