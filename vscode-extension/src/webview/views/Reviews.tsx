@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { sentenceCase } from '../../../../src/dashboard_frontend/src/lib/text';
 import { type Decision, MAX_DECISIONS, type ProjectState, type Review } from '../../shared/protocol';
 import { Ago, Empty, IconButton } from '../ui';
 import { send } from '../vscode';
@@ -54,7 +53,7 @@ export function Reviews({ state }: { state: ProjectState }) {
   const active = groups.includes(group) ? group : '';
   const shown = active ? reviews.filter((review) => review.group === active) : reviews;
   const chosen = shown.filter((review) => picked.has(review.id)).slice(0, MAX_DECISIONS).map((review) => review.id);
-  const nameOf = (name: string) => (name === 'steering' ? t('reviews.kind.steering') : (specs.find((spec) => spec.name === name)?.displayName ?? sentenceCase(name)));
+  const nameOf = (name: string) => (name === 'steering' ? t('reviews.kind.steering') : (specs.find((spec) => spec.name === name)?.displayName ?? name));
 
   if (reviews.length === 0) return <Empty title={t('reviews.none')}>{t('overview.queueHint')}</Empty>;
   const toggle = (id: string) =>

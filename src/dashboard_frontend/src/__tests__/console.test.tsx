@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { currentDocument, specStatus, waitingReviews } from '../api/phases';
 import type { Approval, SpecSummary } from '../api/types';
-import { sentenceCase } from '../lib/text';
 import { duration } from '../lib/time';
 import { isNewer } from '../lib/version';
 import { useTable, type Column, type Filter } from '../table/useTable';
@@ -36,8 +35,7 @@ describe('spec summary', () => {
   });
 });
 
-describe('text', () => {
-  it('writes folder names as a sentence', () => expect(sentenceCase('order-tracking_events')).toBe('Order tracking events'));
+describe('duration', () => {
   it('tells how long something waits', () => {
     const now = Date.parse('2026-01-04T00:00:00Z');
     expect(duration('2026-01-01T00:00:00Z', 'en', now)).toBe('3 days');

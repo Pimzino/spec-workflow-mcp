@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApi } from '../../api/ApiProvider';
-import { getJson } from '../../api/client';
+import { ApiError, getJson } from '../../api/client';
 import { approvalDoc } from '../../api/phases';
 import { useProjects } from '../../api/ProjectProvider';
 import type { Approval, DocumentSnapshot } from '../../api/types';
@@ -8,6 +8,7 @@ import type { Approval, DocumentSnapshot } from '../../api/types';
 interface Loaded {
   content: string;
   filePath?: string;
+  version?: string;
   snapshots: DocumentSnapshot[];
 }
 
@@ -15,7 +16,7 @@ export function useReview(id: string) {
   const { approvals, loaded, specs, steeringRevision, getApprovalContent, getApprovalSnapshots } = useApi();
   const approval = approvals.find((a) => a.id === id && a.status === 'pending');
   const [data, setData] = useState<Loaded>();
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<{ message: string; unreadable: boolean }>();
   const [changed, setChanged] = useState(false);
   const shown = useRef<string>(undefined);
   // The file changed when its spec did, or when a steering file did. Then the text on screen must follow.
@@ -31,10 +32,13 @@ export function useReview(id: string) {
   const load = useCallback(async () => {
     try {
       const [file, snapshots] = await Promise.all([getApprovalContent(id), getApprovalSnapshots(id).catch(() => [])]);
-      show({ content: file.content, filePath: file.filePath, snapshots });
+      show({ ...file, snapshots });
       setError(undefined);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const unreadable = e instanceof ApiError && e.status === 423;
+      // The text on screen can still be read. The server checks it when something is decided.
+      if (unreadable && shown.current !== undefined) return;
+      setError({ message: e instanceof Error ? e.message : String(e), unreadable });
     }
   }, [id, getApprovalContent, getApprovalSnapshots, show]);
 

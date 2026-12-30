@@ -31,10 +31,12 @@ function plainText(node: Element | undefined): string {
     .join('');
 }
 
-/** Undefined for an address with a broken escape, such as `%E0`. */
-function decoded(address: string): string | undefined {
+/** The path of an image inside the assets folder. Undefined for one that leads out of it, or has a broken escape. */
+function assetPath(url: string): string | undefined {
   try {
-    return decodeURI(address);
+    const path = decodeURI(/^(?:\.\/)?assets\/([^?#]+)$/.exec(url)?.[1] ?? '');
+    // decodeURI leaves an escaped slash alone, but nobody needs one in the name of an image
+    return /(?:^|[\\/])\.\.(?:[\\/]|$)|%2f/i.test(path) ? undefined : path;
   } catch {
     return undefined;
   }
@@ -105,7 +107,7 @@ const Formatted = memo(function Formatted({ source, marks = NO_MARKS, assetUrl, 
             </a>
           );
         }
-        const local = decoded(/^(?:\.\/)?assets\/([^?#]+)$/.exec(url)?.[1] ?? '');
+        const local = assetPath(url);
         if (local && assetUrl) return <img {...rest} src={assetUrl(local)} alt={alt ?? ''} loading="lazy" />;
         return <span className="text-ink-3">{t('markdown.missingImage', { name: alt || url })}</span>;
       },

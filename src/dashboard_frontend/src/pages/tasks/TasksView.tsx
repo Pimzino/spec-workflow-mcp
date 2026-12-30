@@ -39,7 +39,7 @@ interface Props {
 /** Tasks as a table or a board, with the details of one task next to it. */
 export function TasksView({ specName, header, document }: Props) {
   const { t } = useTranslation();
-  const { specs, getSpecTasksProgress } = useApi();
+  const { projectId, specs, getSpecTasksProgress } = useApi();
   const { toast } = useNotifications();
   const { tasks: all, error, reload, setStatus } = useTasks();
   const [params, setParams] = useSearchParams();
@@ -100,6 +100,7 @@ export function TasksView({ specName, header, document }: Props) {
   ];
   const table = useTable({
     name: specName ? 'spec-tasks' : 'tasks',
+    projectId,
     rows: tasks ?? NONE,
     rowId: taskKey,
     columns,

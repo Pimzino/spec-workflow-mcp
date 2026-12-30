@@ -22,7 +22,7 @@ const approval = async (id: string, group: string, file: string, more: object = 
   );
 const stored = async (id: string, group = 'shop-cart') => JSON.parse(await read(`approvals/${group}/${id}.json`));
 
-const decide = async (id: string, decision: Decision, note?: string) => project.decide(id, decision, (await project.getReview(id)).content, note);
+const decide = async (id: string, decision: Decision, note?: string) => project.decide(id, decision, (await project.getRequest(id)).document?.version ?? '', note);
 
 beforeEach(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), 'swm-ext-')));
@@ -120,10 +120,18 @@ describe('decisions', () => {
   });
 
   it('refuses a decision about a text that is gone', async () => {
-    const { content } = await project.getReview('r1');
+    const { version } = await project.getReview('r1');
     await write('specs/shop-cart/requirements.md', '# Something else');
-    await expect(project.decide('r1', 'approve', content)).rejects.toThrow(DocumentChanged);
+    await expect(project.decide('r1', 'approve', version)).rejects.toThrow(DocumentChanged);
     expect((await stored('r1')).status).toBe('pending');
+    await expect(stat(join(folder, '.spec-workflow/approvals/shop-cart/.snapshots'))).rejects.toThrow();
+  });
+
+  it('can reject a request without a document, and nothing else', async () => {
+    await rm(join(folder, '.spec-workflow/specs/shop-cart/requirements.md'));
+    await expect(decide('r1', 'approve')).rejects.toThrow('File not found');
+    await decide('r1', 'reject', 'There is no document');
+    expect((await stored('r1')).status).toBe('rejected');
   });
 
   it('keeps comments that another window added', async () => {

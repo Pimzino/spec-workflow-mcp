@@ -179,7 +179,9 @@
       "failed": "Not saved: {{count}}",
       "approveTitle": "Approve the selected documents ({{count}})?",
       "approveBody": "The agents continue with these documents.",
-      "rejectTitle": "Reject the selected documents ({{count}})?"
+      "rejectTitle": "Reject the selected documents ({{count}})?",
+      "changed": "A document changed since this list was loaded. Check it and try again.",
+      "toOpen": "Open these to decide. Their documents are too large for the list or cannot be read right now:"
     }
   },
   "review": {
@@ -194,6 +196,8 @@
     },
     "showChanges": "Show changes",
     "closed": "This review is decided. The document is read-only.",
+    "unreadable": "The document cannot be read right now. Try again in a moment.",
+    "missing": "The document is missing. It can only be rejected.",
     "notFound": "This review does not exist",
     "notFoundHint": "It was decided or removed, or the file was deleted.",
     "backToList": "Back to reviews",

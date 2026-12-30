@@ -4,6 +4,8 @@ import { promises as fs } from 'fs';
 export interface DocumentFile {
   content: string;
   modifiedAt: Date;
+  /** Also moves when a file with an old date takes the place of another one. */
+  changedAt: Date;
   /** Names exactly this content. Times are not enough: two changes in a row can carry the same one. */
   version: string;
 }
@@ -26,7 +28,7 @@ export async function readDocumentFile(realPath: string): Promise<DocumentFile> 
       const bytes = await file.readFile();
       const after = await file.stat();
       if ((before.mtimeMs === after.mtimeMs && before.size === after.size) || attempt === ATTEMPTS) {
-        return { content: bytes.toString('utf-8'), modifiedAt: before.mtime, version: getVersion(bytes) };
+        return { content: bytes.toString('utf-8'), modifiedAt: before.mtime, changedAt: new Date(Math.max(before.mtimeMs, before.ctimeMs)), version: getVersion(bytes) };
       }
     } finally {
       await file.close();

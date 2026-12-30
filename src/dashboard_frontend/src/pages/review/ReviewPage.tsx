@@ -17,7 +17,7 @@ import { ErrorState, SkeletonRows } from '../../ui/states';
 import { StatusBadge } from '../../ui/StatusBadge';
 import { SegmentedControl } from '../../ui/Tabs';
 import { ChangesView } from './ChangesView';
-import { type Draft, find, NEW, select, toMarks, useComments } from './comments';
+import { type Draft, find, NEW, reviewKey, select, toMarks, useComments } from './comments';
 import { DecisionActions } from './DecisionActions';
 import { Inspector } from './Inspector';
 import { Composer, NoteCard } from './NoteCard';
@@ -25,7 +25,7 @@ import { ReviewDocument } from './ReviewDocument';
 import { ReviewQueue } from './ReviewQueue';
 import { useDecision } from './useDecision';
 import { useReview } from './useReview';
-import { useSeen } from './useSeen';
+import { useRememberVersion, useSeen } from './useSeen';
 import { useChangeCount, useVersions } from './versions';
 
 type View = 'document' | 'markdown' | 'side' | 'changes';
@@ -34,15 +34,17 @@ const isMarkdown = (path = '') => /\.(?:md|mdx|markdown)$/i.test(path);
 export default function ReviewPage({ id }: { id: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { approvals, assetUrl } = useApi();
+  const { approvals, assetUrl, projectId } = useApi();
+  const review = reviewKey(projectId, id);
   const { approval, data, error, ready, reload, isCurrent, changed, acceptChange } = useReview(id);
   const content = data?.content ?? '';
   const snapshots = data?.snapshots ?? [];
   const versions = useVersions(snapshots, content);
   const change = useChangeCount(versions.base, content);
-  const { notes, unsent, drafts, setDraft, save, remove } = useComments(id, content);
+  const { notes, unsent, drafts, setDraft, save, remove } = useComments(review, content);
   const seen = useSeen(ready ? content : undefined);
-  const decision = useDecision({ approval, unsent, seen, isCurrent });
+  useRememberVersion(review, data?.version, seen);
+  const decision = useDecision({ approval, version: data?.version, unsent, seen, isCurrent });
   const draft = drafts[NEW];
   const draftRange = useMemo(() => (draft?.selection ? find(draft.selection, content) : null), [draft?.selection, content]);
   const [discarding, setDiscarding] = useState<string | null>(null);
@@ -131,7 +133,11 @@ export default function ReviewPage({ id }: { id: string }) {
   if (error) {
     return (
       <Page>
-        <ErrorState title={t('review.notFound')} detail={t('review.notFoundHint')} onRetry={reload} />
+        <ErrorState
+          title={t(error.unreadable ? 'review.unreadable' : 'review.notFound')}
+          detail={error.unreadable ? undefined : t('review.notFoundHint')}
+          onRetry={reload}
+        />
         <ButtonLink to="/reviews" className="mt-4">
           {t('review.backToList')}
         </ButtonLink>
@@ -185,7 +191,7 @@ export default function ReviewPage({ id }: { id: string }) {
   );
   const actions = approval && (
     <DecisionActions
-      reviewId={id}
+      review={review}
       ready={seen}
       commentCount={unsent.length}
       sending={decision.sending}

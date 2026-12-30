@@ -11,7 +11,6 @@ import { ImplementationLogManager } from '../../../src/dashboard/implementation-
 import { readProjectFile } from '../../../src/dashboard/project-files';
 import { changeTaskStatus } from '../../../src/dashboard/tasks';
 import { feedbackSummary } from '../../../src/dashboard_frontend/src/lib/feedback';
-import { sentenceCase } from '../../../src/dashboard_frontend/src/lib/text';
 import {
   DOCUMENTS,
   type Decision,
@@ -28,6 +27,13 @@ import {
   type TaskStatus,
 } from '../shared/protocol';
 import { type ReviewComment, readComments } from './comments';
+
+export interface ReviewDocument {
+  path: string;
+  content: string;
+  /** Made from the content, by the server code. */
+  version: string;
+}
 
 /** The agent has written another text since the person was asked. */
 export class DocumentChanged extends Error {}
@@ -180,11 +186,18 @@ export class Project {
     return approval;
   }
 
-  async getReview(id: string): Promise<{ id: string; title: string; path: string; content: string; comments: ReviewComment[] }> {
+  /** A review can outlive its document. It can still be rejected then. */
+  async getRequest(id: string): Promise<{ id: string; title: string; comments: ReviewComment[]; document: ReviewDocument | null }> {
     const approval = await this.getPending(id);
     const file = await this.storage.readApprovalFile(approval.filePath);
-    if (!file) throw new UserError(`File not found in project: ${approval.filePath}`);
-    return { id, title: approval.title, path: file.filePath, content: file.content, comments: readComments(approval.comments) };
+    const document = file && { path: file.filePath, content: file.content, version: file.version };
+    return { id, title: approval.title, comments: readComments(approval.comments), document };
+  }
+
+  async getReview(id: string): Promise<{ id: string; title: string; comments: ReviewComment[] } & ReviewDocument> {
+    const { document, ...request } = await this.getRequest(id);
+    if (!document) throw new UserError(`File not found in project: ${(await this.getPending(id)).filePath}`);
+    return { ...request, ...document };
   }
 
   /** Returns what is saved now, with the comments of other windows. */
@@ -197,19 +210,25 @@ export class Project {
 
   /**
    * The agent reads `response`, `annotations` and `comments`. They have the same form as in the dashboard.
-   * `expected` is the text the person decides about. For any other text the decision is refused.
+   * `version` names the text the person decides about. The server code refuses any other text, and keeps a
+   * snapshot of exactly this one. That is how the document stays approved in a copy of the project.
    */
-  async decide(id: string, decision: Decision, expected: string, note = ''): Promise<Decided> {
-    const { title, content, comments } = await this.getReview(id);
-    if (content !== expected) throw new DocumentChanged(title);
-    if (decision === 'approve') await this.storage.updateApproval(id, 'approved', 'Approved in VS Code', undefined, []);
-    else if (decision === 'reject') await this.storage.updateApproval(id, 'rejected', note);
+  async decide(id: string, decision: Decision, version: string, note = ''): Promise<Decided> {
+    const { title, comments, document } = await this.getRequest(id);
+    // Only a request can be rejected without its document
+    if (!document && decision !== 'reject') await this.getReview(id);
+    const record = (...args: [status: 'approved' | 'rejected' | 'needs-revision', response: string, annotations?: string, comments?: ReviewComment[]]) =>
+      this.storage.updateApproval(id, args[0], args[1], args[2], args[3], version || undefined).catch((error: unknown) => {
+        throw error instanceof UserError && error.statusCode === 409 ? new DocumentChanged(title) : error;
+      });
+    if (decision === 'approve') await record('approved', 'Approved in VS Code', undefined, []);
+    else if (decision === 'reject') await record('rejected', note);
     else {
       const timestamp = new Date().toISOString();
       const all: ReviewComment[] = note ? [{ id: `comment_${Date.now()}`, type: 'general', comment: note, timestamp }, ...comments] : comments;
       if (all.length === 0) throw new UserError('Write what should change first');
       const summary = feedbackSummary(all);
-      await this.storage.updateApproval(id, 'needs-revision', summary, JSON.stringify({ decision, comments: all, summary, timestamp }, null, 2), all);
+      await record('needs-revision', summary, JSON.stringify({ decision, comments: all, summary, timestamp }, null, 2), all);
     }
     return { id, title, comments, respondedAt: (await this.storage.getApproval(id))?.respondedAt };
   }
@@ -224,5 +243,5 @@ export class Project {
   }
 }
 
-const summarize = (spec: ParsedSpec): SpecSummary => ({ ...spec, displayName: sentenceCase(spec.name) });
+const summarize = (spec: ParsedSpec): SpecSummary => spec;
 const newestFirst = (a: SpecSummary, b: SpecSummary) => (b.lastModified ?? '').localeCompare(a.lastModified ?? '');

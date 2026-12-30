@@ -24,14 +24,14 @@ export async function decide(session: Session, ids: string[], decision: Decision
     await session.run(async (project) => {
       const { t } = session;
       const listed = session.state.reviews.filter((review) => ids.includes(review.id));
-      const reviews = await Promise.all(listed.map(({ id }) => project.getReview(id)));
+      const reviews = await Promise.all(listed.map(({ id }) => project.getRequest(id)));
       if (reviews.length === 0) return session.refresh();
       const comments = reviews.reduce((sum, review) => sum + review.comments.length, 0);
       const title = reviews.length === 1 ? reviews[0]!.title : t('host.documents', { count: reviews.length });
       let note = '';
 
       if (decision === 'approve') {
-        const unread = reviews.filter(({ id, content }) => !reader.hasSeen(id, content));
+        const unread = reviews.filter(({ id, document }) => document && !reader.hasSeen(id, document.content));
         if (comments > 0 || unread.length > 0) {
           const request = t('review.requestChanges');
           const approve = t(comments ? 'review.approveDialog.discard' : 'review.approve');
@@ -62,9 +62,9 @@ export async function decide(session: Session, ids: string[], decision: Decision
       const done: Decided[] = [];
       const changed: string[] = [];
       let problem: unknown;
-      for (const { id, title: name, content } of reviews) {
+      for (const { id, title: name, document } of reviews) {
         try {
-          done.push(await project.decide(id, decision, content, note));
+          done.push(await project.decide(id, decision, document?.version ?? '', note));
         } catch (error) {
           if (error instanceof DocumentChanged) changed.push(name);
           else problem = error;

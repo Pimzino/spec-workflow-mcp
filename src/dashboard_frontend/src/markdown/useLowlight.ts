@@ -3,10 +3,13 @@ import type { Lowlight } from './sourceMap';
 
 let cache: Lowlight | undefined;
 
+/** Whether a fence names a language. Looks at each character once, however many blank lines there are. */
+export const hasCodeBlock = (source: string) => /^[ \t]*(?:`{3}|~{3})\w/m.test(source);
+
 /** Loads the highlighter the first time a document contains a fenced block. */
 export function useLowlight(source: string): Lowlight | undefined {
   const [lowlight, setLowlight] = useState(cache);
-  const needed = !cache && /^\s*(?:`{3}|~{3})\w/m.test(source);
+  const needed = !cache && hasCodeBlock(source);
   useEffect(() => {
     if (!needed) return;
     let live = true;

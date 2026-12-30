@@ -10,7 +10,8 @@ import { noteKey } from './comments';
 import type { Decision } from './useDecision';
 
 interface Props {
-  reviewId: string;
+  /** A reviewKey. The note is stored under it. */
+  review: string;
   /** False until the document has been on screen for a moment. Until then nothing can be decided, only asked. */
   ready: boolean;
   commentCount: number;
@@ -20,11 +21,11 @@ interface Props {
 }
 
 /** Approve leads until there are comments. Then asking for changes is the likely next step. */
-export function DecisionActions({ reviewId, ready, commentCount, sending, decide, className }: Props) {
+export function DecisionActions({ review, ready, commentCount, sending, decide, className }: Props) {
   const { t } = useTranslation();
   const [dialog, setDialog] = useState<Decision | null>(null);
   // Stays when the dialog is closed or the page is left
-  const [note, setNote] = useStoredState(noteKey(reviewId), '');
+  const [note, setNote] = useStoredState(noteKey(review), '');
 
   const ask = setDialog;
   // Another text has come up behind the dialog. It has to be read first.

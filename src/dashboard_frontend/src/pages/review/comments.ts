@@ -5,9 +5,12 @@ import { clearStored, readStored, useSharedState, writeStored } from '../../lib/
 import type { SourceMark, SourceRange } from '../../markdown/sourceMap';
 
 const HIGHLIGHT = { bg: 'rgba(255, 230, 46, 0.35)', border: '#FFE62E', name: '#FFE62E' };
-const storageKey = (reviewId: string) => `swm:comments:${reviewId}`;
-const draftsKey = (reviewId: string) => `swm:drafts:${reviewId}`;
-export const noteKey = (reviewId: string) => `swm:note:${reviewId}`;
+/** Names a review in this browser. A copied project has the same review IDs, so the ID alone is not enough. */
+export const reviewKey = (projectId: string, reviewId: string) => `${projectId}:${reviewId}`;
+
+const storageKey = (review: string) => `swm:comments:${review}`;
+const draftsKey = (review: string) => `swm:drafts:${review}`;
+export const noteKey = (review: string) => `swm:note:${review}`;
 
 export { find, select };
 
@@ -67,30 +70,30 @@ export function withDrafts(comments: ReviewComment[], drafts: Drafts): ReviewCom
 const NO_COMMENTS: ReviewComment[] = [];
 const NO_DRAFTS: Drafts = {};
 
-/** What a person wrote about a review and did not send yet. */
-export const readUnsent = (reviewId: string): ReviewComment[] => withDrafts(readStored(storageKey(reviewId), NO_COMMENTS), readStored(draftsKey(reviewId), NO_DRAFTS));
+/** What a person wrote about a review and did not send yet. `review` is a reviewKey, here and below. */
+export const readUnsent = (review: string): ReviewComment[] => withDrafts(readStored(storageKey(review), NO_COMMENTS), readStored(draftsKey(review), NO_DRAFTS));
 
 /** After a decision nothing is left, after an undo the comments are back. */
-export function replaceUnsent(reviewId: string, comments: ReviewComment[]) {
-  clearStored(draftsKey(reviewId));
-  if (comments.length) writeStored(storageKey(reviewId), comments);
-  else clearStored(storageKey(reviewId));
+export function replaceUnsent(review: string, comments: ReviewComment[]) {
+  clearStored(draftsKey(review));
+  if (comments.length) writeStored(storageKey(review), comments);
+  else clearStored(storageKey(review));
 }
 
 /** Comments and half-typed text stay in the browser until the decision is sent. Every window works on the same comments. */
-export function useComments(reviewId: string, source: string) {
-  const [comments, change] = useSharedState(storageKey(reviewId), NO_COMMENTS);
-  const [drafts, setDrafts] = useState(() => readStored(draftsKey(reviewId), NO_DRAFTS));
+export function useComments(review: string, source: string) {
+  const [comments, change] = useSharedState(storageKey(review), NO_COMMENTS);
+  const [drafts, setDrafts] = useState(() => readStored(draftsKey(review), NO_DRAFTS));
 
   const setDraft = useCallback(
     (key: string, draft: Draft | null) =>
       setDrafts(({ [key]: _old, ...others }) => {
         const next = draft ? { ...others, [key]: draft } : others;
-        if (Object.keys(next).length) writeStored(draftsKey(reviewId), next);
-        else clearStored(draftsKey(reviewId));
+        if (Object.keys(next).length) writeStored(draftsKey(review), next);
+        else clearStored(draftsKey(review));
         return next;
       }),
-    [reviewId],
+    [review],
   );
   /** Turns a draft into a comment. Returns its id. */
   const save = useCallback(

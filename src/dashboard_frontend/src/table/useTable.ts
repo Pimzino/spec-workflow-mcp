@@ -28,6 +28,8 @@ export interface Filter<T> {
 interface Options<T> {
   /** Names the stored choices of this table. */
   name: string;
+  /** The project the rows belong to. A filter, such as one for a spec, means nothing in another project. */
+  projectId?: string;
   rows: T[];
   rowId: (row: T) => string;
   columns: Column<T>[];
@@ -41,10 +43,11 @@ const compare = (a: string | number, b: string | number) =>
   typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), undefined, { numeric: true });
 
 /** Search, filters, sort and page of one table. They live in the URL, and the last choice is remembered. */
-export function useTable<T>({ name, rows, rowId, columns, filters = [], search, defaultSort, pageSize = 50 }: Options<T>) {
+export function useTable<T>({ name, projectId, rows, rowId, columns, filters = [], search, defaultSort, pageSize = 50 }: Options<T>) {
   const [params, setParams] = useSearchParams();
   const [hidden, setHidden] = useStoredState<string[]>(`swm:${name}:hidden`, columns.filter((c) => c.optional === 'hidden').map((c) => c.id));
   const [compact, setCompact] = useStoredState('swm:compact', false);
+  const viewKey = projectId ? `swm:${projectId}:${name}:view` : `swm:${name}:view`;
   const own = useMemo(() => new Set(['q', 'sort', 'page', ...filters.map((f) => f.id)]), [filters]);
 
   // A plain link to the page brings back the last view. A link with choices in it wins.
@@ -52,11 +55,11 @@ export function useTable<T>({ name, rows, rowId, columns, filters = [], search, 
   useEffect(() => {
     if (restored.current) return;
     restored.current = true;
-    const stored = readStored(`swm:${name}:view`, '');
+    const stored = readStored(viewKey, '');
     if (stored && ![...params.keys()].some((key) => own.has(key))) {
       setParams((prev) => new URLSearchParams([...prev, ...new URLSearchParams(stored)]), { replace: true });
     }
-  }, [name, own, params, setParams]);
+  }, [viewKey, own, params, setParams]);
 
   const change = useCallback(
     (values: Record<string, string | null>) =>
@@ -66,12 +69,12 @@ export function useTable<T>({ name, rows, rowId, columns, filters = [], search, 
           if (!('page' in values)) next.delete('page');
           for (const [key, value] of Object.entries(values)) value ? next.set(key, value) : next.delete(key);
           const kept = [...next].filter(([key]) => own.has(key) && key !== 'page' && key !== 'q');
-          writeStored(`swm:${name}:view`, new URLSearchParams(kept).toString());
+          writeStored(viewKey, new URLSearchParams(kept).toString());
           return next;
         },
         { replace: true },
       ),
-    [name, own, setParams],
+    [viewKey, own, setParams],
   );
 
   const query = params.get('q') ?? '';
