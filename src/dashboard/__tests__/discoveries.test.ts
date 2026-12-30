@@ -208,7 +208,8 @@ describe('marking', () => {
 
   it.each([
     ['the log is deleted', () => logFile().then(file => fs.rm(file))],
-    ['the spec is moved', () => fs.rename(dashboard.workflowPath('specs/demo'), dashboard.workflowPath('moved'))]
+    // Not by renaming: Windows refuses that while a folder is in use, and archiving copies and removes it then
+    ['the spec is removed', () => fs.rm(dashboard.workflowPath('specs/demo'), { recursive: true, maxRetries: 5 })]
   ])('brings nothing back when %s during the save', async (_, remove) => {
     const { id } = await add([FOUND]);
     whileSaving(remove);
