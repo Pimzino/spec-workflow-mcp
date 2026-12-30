@@ -6,27 +6,28 @@ const HEADING = '## Discoveries';
 const ITEM = /^#### (\d+)\. ?(.*)$/;
 const DECISION_LINE = /^- \*\*(?:Decision|Decided):\*\* /;
 
-/** Every part takes one line, so no text can start a new part of the log. */
-const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
-
 /**
  * The section of a log file. It belongs right after the statistics: versions that do not know it
  * skip it there, and would take its lines for files or artifacts further down.
  */
 export function formatDiscoveries(discoveries: DiscoveryInput[]): string {
   const items = discoveries.map(({ summary, affects, evidence, proposal }, index) => [
-    `#### ${index + 1}. ${oneLine(summary)}`,
-    `- **Affects:** ${oneLine(affects)}`,
-    `- **Evidence:** ${oneLine(evidence)}`,
-    `- **Proposal:** ${oneLine(proposal)}`
+    `#### ${index + 1}. ${summary}`,
+    `- **Affects:** ${affects}`,
+    `- **Evidence:** ${evidence}`,
+    `- **Proposal:** ${proposal}`
   ].join('\n'));
   return items.length ? `${[HEADING, ...items].join('\n\n')}\n\n` : '';
 }
 
-/** The lines of the section without its heading, as [start, end). */
+/**
+ * The lines of the section without its heading, as [start, end). Only the place where it is written counts:
+ * summaries and file names in older logs can have line breaks, and so the same heading.
+ */
 function findSection(lines: string[]): [number, number] {
-  const heading = lines.findIndex(line => line.trimEnd() === HEADING);
-  if (heading < 0) return [0, 0];
+  const statistics = lines.findIndex(line => line.trimEnd() === '## Statistics');
+  const heading = lines.findIndex((line, index) => index > statistics && line.startsWith('## '));
+  if (statistics < 0 || lines[heading]?.trimEnd() !== HEADING) return [0, 0];
   const next = lines.findIndex((line, index) => index > heading && line.startsWith('## '));
   return [heading + 1, next < 0 ? lines.length : next];
 }
@@ -73,6 +74,5 @@ export function setDecision(content: string, id: string, decision: DiscoveryDeci
   while (item[after - 1].trim() === '') after--;
   const eol = lines[heading].endsWith('\r') ? '\r' : '';
   item.splice(after, 0, `- **Decision:** ${decision}${eol}`, `- **Decided:** ${decidedAt}${eol}`);
-  lines.splice(heading, (next < 0 ? end : next) - heading, ...item);
-  return lines.join('\n');
+  return [...lines.slice(0, heading), ...item, ...lines.slice(next < 0 ? end : next)].join('\n');
 }

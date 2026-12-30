@@ -8,6 +8,14 @@ import { ImplementationLog, ImplementationLogEntry, NewImplementationLogEntry } 
 import { formatDiscoveries, splitDiscoveries } from './discoveries.js';
 import { randomUUID } from 'crypto';
 
+/** Each text takes one line in the file, so none can start a new part of the log. */
+function onOneLine<T>(value: T): T {
+  if (typeof value === 'string') return value.replace(/\s+/g, space => /[\r\n\u2028\u2029]/.test(space) ? ' ' : space).trim() as T;
+  if (Array.isArray(value)) return value.map(onOneLine) as T;
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([key, part]) => [key, onOneLine(part)])) as T;
+}
+
 /**
  * Manager for implementation logs using markdown file format
  * Each implementation log entry is stored as an individual markdown file
@@ -103,7 +111,8 @@ export class ImplementationLogManager {
         const line = lines[i];
 
         // Parse metadata
-        if (line.includes('**Log ID:**')) {
+        // The first one counts. Later ones are part of a text, such as the name of a file.
+        if (!idValue && /^\s*(?:[-*]\s+)?\*\*Log ID:\*\*/.test(line)) {
           idValue = line.split('**Log ID:**')[1]?.trim() || '';
         }
         if (line.startsWith('# Implementation Log: Task')) {
@@ -411,14 +420,14 @@ export class ImplementationLogManager {
   async addLogEntry({ discoveries, ...entry }: NewImplementationLogEntry): Promise<ImplementationLogEntry> {
     await this.ensureLogsDir();
 
-    const newEntry: ImplementationLogEntry = {
+    const newEntry: ImplementationLogEntry = onOneLine({
       ...entry,
       // Only these parts: a decision is for a person to make
       ...(discoveries?.length && {
         discoveries: discoveries.map(({ summary, affects, evidence, proposal }, index) => ({ id: String(index + 1), summary, affects, evidence, proposal }))
       }),
       id: randomUUID()
-    };
+    });
 
     const fileName = this.generateFileName(newEntry.taskId, newEntry.id);
     const filePath = join(this.logsDir, fileName);

@@ -157,6 +157,9 @@ export async function specRoutes(app: FastifyInstance, { hub }: { hub: WebSocket
       if (updated === null) throw new UserError('Discovery not found', 404);
       await writeProjectFile(project, path, updated, { version });
       return splitDiscoveries(updated).discoveries.find(item => item.id === id);
+    }).catch(error => {
+      // The spec was archived or the log removed in the meantime
+      throw hasCode(error, 'ENOENT') ? new UserError('Implementation log not found', 404) : error;
     });
     hub.logsChanged(project.projectId, name);
     return { success: true, discovery };

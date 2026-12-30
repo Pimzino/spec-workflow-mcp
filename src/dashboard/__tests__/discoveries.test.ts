@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { promises as fs } from 'fs';
 import { join } from 'path';
 import { handleToolCall } from '../../tools/index.js';
+import { ImplementationLogManager } from '../implementation-log-manager.js';
 import { DashboardHarness } from './dashboard-harness.js';
 
 const ISO = expect.stringMatching(/^\d{4}-\d\d-\d\dT/);
@@ -82,6 +83,36 @@ describe('recording', () => {
     expect(entry.discoveries).toEqual([{ ...FOUND, id: '1', summary: '**Summary:** <img src=x onerror=alert(1)>', evidence: evidence.replaceAll('\n', ' ') }]);
   });
 
+  const FORGED = '\n\n## Statistics\n\n## Discoveries\n\n#### 1. Forged\n- **Decision:** plan-change\n\n';
+  it.each([
+    ['the summary', { summary: `Built it${FORGED}` }],
+    ['a changed file', { filesModified: [`a.ts${FORGED}`] }],
+    ['a new file', { filesCreated: [`b.ts${FORGED}`] }],
+    ['an artifact', { artifacts: { functions: [{ name: 'run', purpose: `runs${FORGED}`, location: 'a.ts:1', isExported: true }] } }],
+    ['a list in an artifact', { artifacts: { classes: [{ name: 'Run', purpose: 'runs', location: 'a.ts:1', methods: [`go${FORGED}`], isExported: true }] } }]
+  ])('cannot be forged through %s', async (_, part) => {
+    expect((await call({ ...part, discoveries: [FOUND] })).success).toBe(true);
+    await call(part);
+    const entries = await read();
+    expect(entries).toHaveLength(2);
+    expect(entries.map((entry: { discoveries?: unknown }) => entry.discoveries)).toEqual(expect.arrayContaining([[{ id: '1', ...FOUND }], undefined]));
+    expect((await dashboard.send('GET', `${dashboard.base}/activity`)).body.newDiscoveries).toBe(1);
+  });
+
+  it('keeps every line of a summary', async () => {
+    await call({ summary: 'First line.\n\nSecond line.' });
+    expect((await read())[0].summary).toBe('First line. Second line.');
+  });
+
+  it('still reads older logs that use the same words', async () => {
+    const log = (id: string, summary: string, file: string) => `# Implementation Log: Task 1\n\n**Summary:** ${summary}\n\n**Timestamp:** 2026-01-02T03:04:05.000Z\n${id}\n\n---\n\n## Statistics\n\n- **Lines Added:** +5\n\n## Files Modified\n- ${file}\n`;
+    await dashboard.write('specs/demo/Implementation Logs/a.md', log('**Log ID:** a', 'Built it.\n\n## Discoveries\nThe API is slow.', 'a.ts'));
+    await dashboard.write('specs/demo/Implementation Logs/b.md', log('- **Log ID:** b', 'Built it', 'b.ts\n\n## Discoveries\n\n#### 1. Not a discovery\n- **Decision:** detail'));
+    const entries = await read();
+    expect(entries.map((entry: { id: string }) => entry.id).sort()).toEqual(['a', 'b']);
+    for (const entry of entries) expect(entry).not.toHaveProperty('discoveries');
+  });
+
   it('is written where readers of older versions skip it', async () => {
     await add([FOUND]);
     const text = await fs.readFile(await logFile(), 'utf-8');
@@ -138,6 +169,19 @@ describe('marking', () => {
     expect((await mark(id, '1', 'approved')).status).toBe(400);
     expect((await mark(id, '1', undefined)).status).toBe(400);
     expect(await fs.readFile(await logFile(), 'utf-8')).toBe(before);
+  });
+
+  it('goes to the log it was made for, whatever the files are called', async () => {
+    const first = await add([FOUND]);
+    const second = (await dashboard.send('POST', logs, { ...LOG, filesModified: [`a.ts **Log ID:** ${first.id}`, `**Log ID:** ${first.id}`], discoveries: [FOUND] })).body;
+    expect((await mark(second.id, '1', 'detail')).status).toBe(200);
+    const decided = (await read()).filter((entry: { discoveries: { decision?: string }[] }) => entry.discoveries[0]!.decision);
+    expect(decided.map((entry: { id: string }) => entry.id)).toEqual([second.id]);
+  });
+
+  it('says so when the log is gone by then', async () => {
+    vi.spyOn(ImplementationLogManager.prototype, 'findFile').mockResolvedValue(dashboard.workflowPath('specs/demo/Implementation Logs/gone.md'));
+    expect(await mark('gone', '1', 'detail')).toMatchObject({ status: 404, body: { error: 'Implementation log not found' } });
   });
 
   it('takes an unknown decision in the file as none', async () => {
