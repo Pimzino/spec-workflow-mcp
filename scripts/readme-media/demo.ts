@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { utimes } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
@@ -118,7 +119,7 @@ export async function startDemo(): Promise<Dashboard> {
     const id = `approval_${1_760_000_000_000 + ++count}_demo${count}`;
     const approval = {
       id, title, filePath: `.spec-workflow/${file}`, type: 'document', status: decision, createdAt: new Date(start - hoursAgo * HOUR).toISOString(),
-      ...(decision !== 'pending' && { respondedAt: new Date(start - (hoursAgo - 0.05) * HOUR).toISOString(), response: 'Reviewed in the dashboard' }),
+      ...(decision !== 'pending' && { respondedAt: new Date(start - (hoursAgo - 0.05) * HOUR).toISOString(), response: 'Reviewed in the dashboard', documentVersion: createHash('sha256').update(content).digest('base64url') }),
       category: spec === 'steering' ? 'steering' : 'spec', categoryName: spec,
     };
     await put(project, `approvals/${spec}/${id}.json`, JSON.stringify(approval, null, 2), hoursAgo);

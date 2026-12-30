@@ -38,8 +38,9 @@ const review = async (camera: Camera) => {
   await camera.click(page.getByRole('button', { name: 'Request changes 1' }), page.getByRole('button', { name: 'Send to agent' }));
   await camera.hold(0.7);
   await camera.click(page.getByRole('button', { name: 'Send to agent' }), page.getByRole('heading', { level: 1, name: 'Order tracking: design' }));
-  await camera.until(page.locator('.doc svg'));
-  await camera.hold(1.8);
+  await camera.until(page.locator('.doc svg[role=img]'));
+  // The dashboard accepts a decision only after the document has been on screen for 0.8 s
+  await camera.hold(2.2);
   await camera.click(page.getByRole('button', { name: 'Approve', exact: true }), page.getByText('Approved: Order tracking: design'));
   await camera.hold(2);
 };
@@ -73,7 +74,7 @@ const search = async (camera: Camera) => {
   await camera.hold(0.4);
   await camera.type('order design');
   await camera.hold(1.2);
-  await camera.press('Enter', 'Enter', page.locator('.doc svg'));
+  await camera.press('Enter', 'Enter', page.locator('.doc svg[role=img]'));
   await camera.hold(1.8);
   await camera.press('Control+k', 'Ctrl K', field);
   await camera.type('failed');
@@ -93,7 +94,7 @@ const pictures: { [name: string]: (page: Page) => Promise<void> } = {
   'review-design': async (page) => {
     await page.goto('/reviews');
     await page.getByRole('link', { name: 'Order tracking: design' }).click();
-    await page.locator('.doc svg').waitFor();
+    await page.locator('.doc svg[role=img]').waitFor();
   },
   'task-list': (page) => page.goto('/specs/product-search/tasks').then(),
   editor: async (page) => {
@@ -123,7 +124,7 @@ try {
       await settle(page);
       const camera = await Camera.start(page, join(demo.root, 'frames'), { x: 900, y: 640 });
       await play(camera, demo);
-      camera.save(join(OUT, `${name}.gif`), size.width * 1.5);
+      camera.save(join(OUT, `${name}.gif`));
       report(`${name}.gif`, `${camera.seconds} s`);
       await context.close();
     } finally {

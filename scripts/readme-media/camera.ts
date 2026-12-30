@@ -147,11 +147,12 @@ export class Camera {
     throw new Error(`Did not appear: ${target}`);
   }
 
-  save(file: string, width: number): void {
-    execFileSync(process.env.FFMPEG_PATH ?? 'ffmpeg', [
-      '-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(this.dir, '%04d.png'),
-      '-lavfi', `scale=${width}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle`,
-      '-loop', '0', file,
-    ]);
+  /** In two steps, because one step would hold every frame in memory. */
+  save(file: string): void {
+    const palette = join(this.dir, 'palette.png');
+    const run = (...args: string[]) =>
+      execFileSync(process.env.FFMPEG_PATH ?? 'ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(this.dir, '%04d.png'), ...args]);
+    run('-vf', 'palettegen=max_colors=128:stats_mode=full', '-update', '1', palette);
+    run('-i', palette, '-lavfi', 'paletteuse=dither=none:diff_mode=rectangle', '-loop', '0', file);
   }
 }
