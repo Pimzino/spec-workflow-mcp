@@ -48,7 +48,8 @@ export function isRunning(pid: number): boolean {
 /** Whether both ran under the same name, but this machine has started again since. */
 export function isFromEarlierBoot({ host, boot }: ProcessIdentity): boolean {
   const here = getPlace();
-  return host === here.host && boot !== undefined && boot !== 'unknown' && here.boot !== 'unknown' && boot !== here.boot;
+  const known = [boot, here.boot].every(value => value !== undefined && value !== 'unknown');
+  return host === here.host && known && boot !== here.boot;
 }
 
 export function isSameProcess(a: ProcessIdentity, b: ProcessIdentity): boolean {
