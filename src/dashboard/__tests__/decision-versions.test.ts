@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { execFileSync } from 'child_process';
 import { promises as fs } from 'fs';
+import { join } from 'path';
 import { getVersion } from '../../core/document-file.js';
 import { DashboardHarness } from './dashboard-harness.js';
 
@@ -87,7 +89,7 @@ function lock(times = Infinity, code = 'EBUSY') {
 const status = async () => (await dashboard.send('GET', `${dashboard.base}/specs/demo`)).body.phases.requirements.status;
 
 describe('a document that cannot be read', () => {
-  it.each(['approve', 'reject', 'needs-revision'])('stops a decision about a version: %s', async action => {
+  it.each(['approve', 'needs-revision'])('stops a decision about a version: %s', async action => {
     const { version } = await get('/one/content');
     const before = await stored();
     await dashboard.write(DOCUMENT, '# Two');
@@ -109,10 +111,20 @@ describe('a document that cannot be read', () => {
     expect(await get('/one/snapshots')).toMatchObject([{ content: '# One' }]);
   });
 
-  it('stops a decision without a version too, except a rejection', async () => {
+  it('stops a decision without a version too', async () => {
     lock();
     for (const action of ['approve', 'needs-revision']) expect((await post(`one/${action}`)).status).toBe(423);
+  });
+
+  it('can always be rejected', async () => {
+    const { version } = await get('/one/content');
+    for (const id of ['two', 'three', 'four']) await dashboard.writeApproval(id);
+    lock();
     expect((await post('one/reject')).status).toBe(200);
+    expect((await post('two/reject', { version })).status).toBe(200);
+    expect((await post('batch/reject', { ids: ['three', 'four'], versions: { four: version } })).body.succeeded).toEqual(['three', 'four']);
+    vi.mocked(fs.open).mockRestore();
+    expect(await status()).toBe('changes-requested');
   });
 
   it('says so where the text is shown, and does not hide the review from the list', async () => {
@@ -122,7 +134,103 @@ describe('a document that cannot be read', () => {
       expect((await dashboard.send('GET', `${dashboard.base}/approvals/one${path}`)).status, path).toBe(423);
     }
     const [review] = await get('');
-    expect(review).toMatchObject({ id: 'one', version: null });
+    expect(review).toMatchObject({ id: 'one', version: null, unknown: 'unreadable' });
+  });
+});
+
+describe('the checked text', () => {
+  const copyWithDates = async (path: string) => {
+    const { atime, mtime } = await fs.stat(path);
+    await fs.copyFile(path, `${path}.copy`);
+    await fs.utimes(`${path}.copy`, atime, mtime);
+    await fs.rename(`${path}.copy`, path);
+  };
+
+  it('is named in the approval, so its status survives a copy of the project and a failed snapshot', async () => {
+    const { version } = await get('/one/content');
+    await dashboard.write('approvals/demo/.snapshots', 'not a folder');
+    expect((await post('one/approve', { version })).status).toBe(200);
+    expect(JSON.parse(await stored()).documentVersion).toBe(version);
+    await new Promise(resolve => setTimeout(resolve, 20));
+    await copyWithDates(dashboard.workflowPath(DOCUMENT));
+    expect(await status()).toBe('approved');
+
+    // An old date does not make another text the approved one
+    await dashboard.write(DOCUMENT, '# Unread');
+    await fs.utimes(dashboard.workflowPath(DOCUMENT), new Date(0), new Date(0));
+    expect(await status()).toBe('draft');
+  });
+
+  it('is forgotten when the decision is undone', async () => {
+    await post('batch/approve', { ids: ['one'] });
+    await post('batch/undo', { ids: ['one'] });
+    expect(JSON.parse(await stored())).not.toHaveProperty('documentVersion');
+  });
+
+  it('keeps tasks approved while they are worked on, and gives way to a later decision', async () => {
+    await dashboard.write('specs/demo/tasks.md', '- [ ] 1. First\n');
+    const tasks = async () => (await dashboard.send('GET', `${dashboard.base}/specs/demo`)).body.phases.tasks.status;
+    const filePath = '.spec-workflow/specs/demo/tasks.md';
+    await dashboard.writeApproval('tasks', { filePath, createdAt: '2026-01-01T00:00:00.000Z' });
+    await post('tasks/approve');
+    await dashboard.write('specs/demo/tasks.md', '- [x] 1. First\n');
+    expect(await tasks()).toBe('approved');
+    await dashboard.write('specs/demo/tasks.md', '- [ ] 1. First\n');
+    await dashboard.writeApproval('later', { filePath });
+    await post('later/needs-revision', { response: 'r' });
+    await fs.rm(dashboard.workflowPath('approvals/demo/later.json'));
+    expect(await tasks()).toBe('changes-requested');
+  });
+});
+
+describe.skipIf(process.platform === 'win32')('a named pipe', () => {
+  const pipe = async (path: string) => {
+    await fs.rm(dashboard.workflowPath(path), { force: true });
+    await fs.mkdir(join(dashboard.workflowPath(path), '..'), { recursive: true });
+    execFileSync('mkfifo', [dashboard.workflowPath(path)]);
+  };
+
+  it('is no document, and blocks neither its project nor another one', async () => {
+    const places = [DOCUMENT, 'specs/demo/design.md', 'specs/demo/tasks.md', 'steering/tech.md', 'specs/demo/a.png', 'specs/demo/Implementation Logs/a.md',
+      'approvals/demo/pipe.json', 'approvals/demo/.snapshots/requirements.md/metadata.json', 'archive/specs/old/design.md'];
+    for (const place of places) await pipe(place);
+    const second = join(dashboard.root, 'second');
+    await fs.mkdir(join(second, '.spec-workflow', 'specs', 'fine'), { recursive: true });
+    const other = (await dashboard.send('POST', '/api/projects/add', { projectPath: second })).body.projectId;
+
+    expect(await get('')).toMatchObject([{ id: 'one', version: '' }]);
+    const paths = ['/approvals/one/content', '/approvals/one/snapshots', '/specs', '/specs/archived', '/specs/demo/all', '/specs/demo/tasks/progress', '/specs/demo/assets/a.png',
+      '/specs/demo/implementation-log', '/steering/tech', '/tasks', '/activity'];
+    const replies = await Promise.all([...paths, ...paths].map(async path => [path, (await dashboard.send('GET', `${dashboard.base}${path}`)).status]));
+    expect(replies.filter(([, code]) => code !== 200 && code !== 404)).toEqual([]);
+    expect((await dashboard.send('GET', `/api/projects/${other}/specs`)).body).toHaveLength(1);
+    expect((await post('one/reject', { response: 'no' })).status).toBe(200);
+  }, 20_000);
+
+  it('that takes the place of a file at the last moment is not read either', async () => {
+    const stat = fs.stat;
+    let swapped = false;
+    vi.spyOn(fs, 'stat').mockImplementation((async (...args: Parameters<typeof fs.stat>) => {
+      const stats = await stat(...args);
+      if (!swapped && String(args[0]).endsWith('requirements.md')) {
+        swapped = true;
+        await pipe(DOCUMENT);
+      }
+      return stats;
+    }) as typeof fs.stat);
+    expect((await dashboard.send('GET', `${dashboard.base}/approvals/one/content`)).status).toBe(404);
+    expect(swapped).toBe(true);
+  }, 20_000);
+});
+
+describe('a request about a folder', () => {
+  it('is one without a document', async () => {
+    await dashboard.writeApproval('folder', { filePath: '.spec-workflow/specs' });
+    await dashboard.writeApproval('folder-2', { filePath: '.spec-workflow/specs' });
+    expect((await get('') as { id: string; version: string }[]).find(({ id }) => id === 'folder')?.version).toBe('');
+    expect((await dashboard.send('GET', `${dashboard.base}/approvals/folder/content`)).status).toBe(404);
+    expect((await post('folder/reject', { response: 'no' })).status).toBe(200);
+    expect((await post('batch/approve', { ids: ['folder-2'], versions: { 'folder-2': '' } })).body.succeeded).toEqual(['folder-2']);
   });
 });
 
@@ -193,6 +301,10 @@ describe('the list of reviews', () => {
     reads.count = 0;
     expect(await versions()).toEqual(first);
     expect(reads.count).toBe(0);
+
+    await dashboard.write(DOCUMENT, '# Newer');
+    await Promise.all([versions(), versions(), versions()]);
+    expect(reads.count).toBeLessThanOrEqual(2);
   });
 
   it('does not read large documents, and they cannot be decided from it', async () => {
@@ -200,9 +312,8 @@ describe('the list of reviews', () => {
     const reads = watchReads();
     expect(await versions()).toEqual({ one: null });
     expect(reads.count).toBe(0);
-    for (const action of ['approve', 'reject']) {
-      expect((await post(`batch/${action}`, { ids: ['one'], versions: {} })).body.failed).toMatchObject([{ id: 'one', reason: 'unknown', error: expect.stringContaining('Open') }]);
-    }
+    expect((await get(''))[0].unknown).toBe('too-large');
+    expect((await post('batch/approve', { ids: ['one'], versions: {} })).body.failed).toMatchObject([{ id: 'one', reason: 'unknown', error: expect.stringContaining('Open') }]);
     expect(JSON.parse(await stored()).status).toBe('pending');
     const { version } = await get('/one/content');
     expect((await post('batch/approve', { ids: ['one'], versions: { one: version } })).body.succeeded).toEqual(['one']);

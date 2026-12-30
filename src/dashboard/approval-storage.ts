@@ -4,7 +4,7 @@ import { join, isAbsolute, resolve, basename } from 'path';
 import { diffLines, Change } from 'diff';
 import { areComments, FileSnapshotMetadata, hasKnownStatus, isApprovalRecord, readSnapshotMetadata } from '../core/approval-files.js';
 import { runExclusive, writeFileAtomic } from '../core/atomic-file.js';
-import { type DocumentFile, readDocumentFile } from '../core/document-file.js';
+import { type DocumentFile, readDocumentFile, readProjectText } from '../core/document-file.js';
 import { hasCode, UserError } from '../core/errors.js';
 import { isRecord } from '../core/json-file.js';
 import { PathUtils } from '../core/path-utils.js';
@@ -87,6 +87,7 @@ export interface ApprovalRequest {
   }[];
   metadata?: Record<string, unknown>;
   withoutDocument?: boolean;
+  documentVersion?: string;
   category: 'spec' | 'steering';
   categoryName: string; // spec or steering document name
 }
@@ -94,6 +95,12 @@ export interface ApprovalRequest {
 const READ_ATTEMPTS = 4;
 /** Documents that people write are far smaller */
 const MAX_LISTED_SIZE = 2 * 1024 * 1024;
+
+interface ListedVersion {
+  version: string | null;
+  /** Why there is no version */
+  unknown?: 'too-large' | 'unreadable';
+}
 
 /** An error without a code means that the path leads out of the project, where there is nothing to review. */
 function isMissing(error: unknown): boolean {
@@ -107,7 +114,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   private approvalsDir: string;
   private bases: string[]; // Every read and write must stay inside these, workspace first
   private watcher?: FSWatcher;
-  private readonly listedVersions = new Map<string, { state: string; version: string }>();
+  private readonly listedVersions = new Map<string, { state: string; version: Promise<string> }>();
   private pendingEmit: NodeJS.Timeout | null = null;
   private readonly DEBOUNCE_MS = 200;
 
@@ -246,7 +253,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
 
   private async readApproval(path: string): Promise<ApprovalRequest | null> {
     const realPath = await PathUtils.resolveRealPathWithinBases(path, this.bases);
-    const approval: unknown = JSON.parse(await fs.readFile(realPath, 'utf-8'));
+    const approval: unknown = JSON.parse(await readProjectText(realPath));
     return isApprovalRecord(approval) && hasKnownStatus(approval.status) ? approval as ApprovalRequest : null;
   }
 
@@ -306,8 +313,9 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
         console.warn(`Failed to record the snapshot for approval ${id}:`, error);
       }
 
-      if (document) delete approval.withoutDocument;
-      else approval.withoutDocument = true;
+      // So that the status rests on the text, also without a snapshot
+      approval.documentVersion = document?.version;
+      approval.withoutDocument = !document && status === 'approved' ? true : undefined;
       approval.status = status;
       approval.response = response;
       approval.annotations = annotations;
@@ -327,8 +335,8 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   /** The text a decision is about. Fails when that is not the one the person has read, or nobody can tell. */
   private async readForDecision(approval: ApprovalRequest, status: ApprovalRequest['status'], version?: string): Promise<DocumentFile | null> {
     const document = await this.readApprovalFile(approval.filePath).catch(error => {
-      // Without a version, a rejection is about the request. Everything else needs the text.
-      if (status === 'rejected' && version === undefined && error instanceof UserError) return null;
+      // A rejection is about the request, so it is always possible. Everything else needs the text.
+      if (status === 'rejected' && error instanceof UserError) return null;
       throw error;
     });
     if (document && version !== undefined && document.version !== version) {
@@ -354,41 +362,46 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
       delete approval.annotations;
       delete approval.comments;
       delete approval.withoutDocument;
+      delete approval.documentVersion;
     });
   }
 
   /**
    * With the version of each document, so that a decision from a list can name what it is about. It is empty
-   * when there is no document, and null when it is unknown. Then the review has to be opened to decide it.
+   * when there is no document, and null when it is unknown. Then only a rejection is possible from the list.
    */
-  async getAllPendingApprovals(): Promise<(ApprovalRequest & { version: string | null })[]> {
+  async getAllPendingApprovals(): Promise<(ApprovalRequest & ListedVersion)[]> {
     const pending = (await this.getAllApprovals()).filter(approval => approval.status === 'pending');
     // One after another: many large documents at once would fill the memory
-    const versions = new Map<string, string | null>();
+    const versions = new Map<string, ListedVersion>();
     for (const { filePath } of pending) {
       if (!versions.has(filePath)) versions.set(filePath, await this.getListedVersion(filePath));
     }
-    return pending.map(approval => ({ ...approval, version: versions.get(approval.filePath) ?? null }));
+    return pending.map(approval => ({ ...approval, ...versions.get(approval.filePath)! }));
   }
 
   /** Reads a document only when it changed since the last list, because every change sends the list again. */
-  private async getListedVersion(filePath: string): Promise<string | null> {
+  private async getListedVersion(filePath: string): Promise<ListedVersion> {
     for (const candidate of this.getReviewPaths(filePath)) {
       try {
         const realPath = await PathUtils.resolveRealPathWithinBases(candidate, this.bases);
-        const { size, mtimeMs, ctimeMs, ino } = await fs.stat(realPath);
-        if (size > MAX_LISTED_SIZE) return null;
-        const state = [size, mtimeMs, ctimeMs, ino].join();
-        const known = this.listedVersions.get(realPath);
-        if (known?.state === state) return known.version;
-        const { version } = await readDocumentFile(realPath);
-        this.listedVersions.set(realPath, { state, version });
-        return version;
+        const stats = await fs.stat(realPath);
+        if (!stats.isFile()) continue;
+        if (stats.size > MAX_LISTED_SIZE) return { version: null, unknown: 'too-large' };
+        const state = [stats.size, stats.mtimeMs, stats.ctimeMs, stats.ino].join();
+        let known = this.listedVersions.get(realPath);
+        if (known?.state !== state) {
+          // Stored before it is read, so that lists at the same time share the work
+          known = { state, version: readDocumentFile(realPath).then(({ version }) => version) };
+          this.listedVersions.set(realPath, known);
+          known.version.catch(() => this.listedVersions.delete(realPath));
+        }
+        return { version: await known.version };
       } catch (error) {
-        if (!isMissing(error)) return null;
+        if (!isMissing(error)) return { version: null, unknown: 'unreadable' };
       }
     }
-    return '';
+    return { version: '' };
   }
 
   /** Newest first. Files that are not a valid approval are left out. */
@@ -550,7 +563,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
       for (const snapMeta of metadata.snapshots) {
         try {
           const snapPath = await PathUtils.resolveRealPathWithinBases(join(snapshotsDir, snapMeta.filename), this.bases);
-          const snapshot: unknown = JSON.parse(await fs.readFile(snapPath, 'utf-8'));
+          const snapshot: unknown = JSON.parse(await readProjectText(snapPath));
           if (isSnapshot(snapshot)) snapshots.push(snapshot);
         } catch (error) {
           console.error(`Skipping the version ${snapMeta.filename} of ${approval.filePath}:`, error);

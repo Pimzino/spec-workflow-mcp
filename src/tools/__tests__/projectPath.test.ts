@@ -241,6 +241,23 @@ describe('Tool projectPath fallback behavior', () => {
       }
     });
 
+    it('should refuse a folder and accept a file that does not exist yet', async () => {
+      const tempProject = await createTempProject('specwf-folder-');
+      const request = (filePath: string) => approvalsHandler(
+        { action: 'request', title: 'Review', filePath, type: 'action', category: 'spec', categoryName: 'test-spec' },
+        { projectPath: tempProject }
+      );
+      try {
+        await mkdir(join(tempProject, 'src', 'components'), { recursive: true });
+        for (const folder of ['src/components', 'src/components/', 'src']) {
+          expect(await request(folder)).toMatchObject({ success: false, message: expect.stringContaining('names a folder') });
+        }
+        expect(await request('src/new-file.ts')).toMatchObject({ success: true });
+      } finally {
+        await rm(tempProject, { recursive: true, force: true });
+      }
+    });
+
     it('should still explain a wrong task list and a missing document', async () => {
       const tempProject = await createTempProject('specwf-markdown-');
       const request = (filePath: string) => approvalsHandler(

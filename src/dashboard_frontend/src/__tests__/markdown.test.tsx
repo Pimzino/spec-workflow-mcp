@@ -109,6 +109,7 @@ describe('unusual documents', () => {
     ['a very long table', `| a | b |\n|---|---|\n${'| x | y |\n'.repeat(5000)}`],
     ['a table with many cells', `${'|a'.repeat(99)}|\n${'|-'.repeat(99)}|\n${`${'|b'.repeat(99)}|\n`.repeat(60)}`],
     ['a table with many short rows', `${'|a'.repeat(99)}|\n${'|-'.repeat(99)}|\n${'b\n'.repeat(200)}`],
+    ['a long table with one column', `| a |\n---\n${'x\n'.repeat(6000)}`],
     ['a very wide table', `${'|a'.repeat(3000)}|\n`],
   ])('shows the source of a document with %s, with its comments', (_name, content) => {
     const source = `# Title\n\nCommented words\n\n${content}`;
@@ -134,6 +135,7 @@ describe('unusual documents', () => {
     expect(isTooComplex(table(12, 200))).toBe(false);
     expect(isTooComplex(`${table(4, 10)}\nText\n\n`.repeat(50))).toBe(false);
     expect(isTooComplex(`${table(12, 200)}\n`.repeat(2))).toBe(true);
+    expect(isTooComplex(`| a |\n---\n${'x\n'.repeat(500)}`)).toBe(false);
     // A list right below a table, and prompts with separators, are not cells
     expect(isTooComplex(`${table(12, 3)}${'- [ ] 1. Task\n'.repeat(900)}`)).toBe(false);
     expect(isTooComplex('- [ ] 1. Task\n  - _Prompt: Role: a | Task: b | Success: c_\n'.repeat(2000))).toBe(false);

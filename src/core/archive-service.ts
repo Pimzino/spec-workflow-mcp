@@ -2,6 +2,7 @@ import { promises as fs } from 'fs';
 import { basename, dirname, join } from 'path';
 import { refersToSpec } from './approval-files.js';
 import { runExclusive, writeFileAtomic } from './atomic-file.js';
+import { readProjectText } from './document-file.js';
 import { hasCode, UserError } from './errors.js';
 import { isRecord } from './json-file.js';
 import { PathUtils } from './path-utils.js';
@@ -82,7 +83,7 @@ export class SpecArchiveService {
       for (const file of (await fs.readdir(join(root, folder.name)).catch(() => [])).filter(name => name.endsWith('.json'))) {
         try {
           const path = await PathUtils.resolveRealPathWithinBases(join(root, folder.name, file), this.bases);
-          const approval: unknown = JSON.parse(await fs.readFile(path, 'utf-8'));
+          const approval: unknown = JSON.parse(await readProjectText(path));
           if (!isRecord(approval) || typeof approval.filePath !== 'string' || !refersToSpec(approval.filePath, specName)) continue;
           const newPath = join(await PathUtils.ensureDirWithinBases(target, this.bases), file);
           if (!(await exists(newPath))) await fs.rename(path, newPath);
@@ -175,7 +176,7 @@ async function renameSpecInApprovals(dir: string, from: string, to: string, base
   for (const file of files.filter(entry => entry.isFile() && entry.name.endsWith('.json'))) {
     try {
       const path = await PathUtils.resolveRealPathWithinBases(join(file.parentPath, file.name), bases);
-      const record: unknown = JSON.parse(await fs.readFile(path, 'utf-8'));
+      const record: unknown = JSON.parse(await readProjectText(path));
       if (!isRecord(record) || typeof record.filePath !== 'string') continue;
       record.filePath = record.filePath.replace(`specs/${from}/`, () => `specs/${to}/`);
       if (record.categoryName === from) record.categoryName = to;

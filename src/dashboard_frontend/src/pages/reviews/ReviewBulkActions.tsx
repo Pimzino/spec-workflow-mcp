@@ -17,7 +17,7 @@ interface Asking {
   action: Action;
   /** What the dialog names is what the decision applies to, also when the list changes behind it. */
   reviews: Approval[];
-  /** Nobody knows which text these would be about. They have to be opened. */
+  /** Nobody knows which text these would be about, so they cannot be approved from here. */
   toOpen: Approval[];
   /** Written, but not sent. */
   unsent: Map<string, ReviewComment[]>;
@@ -32,6 +32,14 @@ const Titles = ({ reviews }: { reviews: Approval[] }) => (
     ))}
   </ul>
 );
+
+const WithReason = ({ reason, reviews = [] }: { reason: string; reviews?: Approval[] }) =>
+  reviews.length > 0 && (
+    <>
+      <p className="mb-1.5">{reason}</p>
+      <Titles reviews={reviews} />
+    </>
+  );
 
 export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; onDone: () => void }) {
   const { t } = useTranslation();
@@ -56,7 +64,7 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
   };
   const run = async ({ action, reviews: chosen, unsent }: Asking) => {
     setBusy(true);
-    const versions = Object.fromEntries(chosen.map((review) => [review.id, versionOf(review) ?? '']));
+    const versions = Object.fromEntries(chosen.flatMap((review) => { const version = versionOf(review); return version === undefined ? [] : [[review.id, version]]; }));
     const result = await approvalsActionBatch(chosen.map((review) => review.id), action, reason.trim() || 'Batch approved via dashboard', versions);
     setBusy(false);
     setAsking(null);
@@ -77,8 +85,10 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
     onDone();
     await reloadAll();
   };
+  /** On approval, a person should know that there is nothing behind the request. */
+  const isBare = (review: Approval) => asking?.action === 'approve' && versionOf(review) === '';
   const ask = (action: Action) => {
-    const known = reviews.filter((review) => versionOf(review) !== undefined);
+    const known = reviews.filter((review) => action === 'reject' || versionOf(review) !== undefined);
     const written = known.map(({ id }) => [id, readUnsent(keyOf(id))] as const).filter(([, list]) => list.length);
     setAsking({ action, reviews: known, toOpen: reviews.filter((review) => !known.includes(review)), unsent: new Map(written) });
   };
@@ -115,13 +125,10 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
           </>
         }
       >
-        <Titles reviews={asking?.reviews ?? []} />
-        {asking && asking.toOpen.length > 0 && (
-          <>
-            <p className="mb-1.5">{t('reviews.batch.toOpen')}</p>
-            <Titles reviews={asking.toOpen} />
-          </>
-        )}
+        <Titles reviews={asking?.reviews.filter((review) => !isBare(review)) ?? []} />
+        <WithReason reason={t('reviews.batch.withoutDocument')} reviews={asking?.reviews.filter(isBare)} />
+        <WithReason reason={t('reviews.batch.tooLarge')} reviews={asking?.toOpen.filter((review) => review.unknown === 'too-large')} />
+        <WithReason reason={t('reviews.batch.unreadable')} reviews={asking?.toOpen.filter((review) => review.unknown !== 'too-large')} />
         {comments > 0 && <p className="mb-3">{t('review.commentsLost', { count: comments })}</p>}
         {asking?.action === 'reject' && (
           <Field label={t('review.rejectDialog.reason')}>{(props) => <Textarea {...props} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>

@@ -102,7 +102,7 @@ export async function approvalRoutes(app: FastifyInstance, { hub }: { hub: WebSo
     const versions = new Map(Object.entries(body.versions ?? {}));
     const result = await runBatch(body.ids, async id => {
       // Whoever names versions has read something. Then a document without one was not seen.
-      if (body.versions && !versions.has(id)) throw new UserError('The version of this document is unknown. Open the review to decide.', 428);
+      if (action === 'approve' && body.versions && !versions.has(id)) throw new UserError('The version of this document is unknown. Open the review to decide.', 428);
       await project.approvalStorage.updateApproval(id, STATUS_BY_ACTION[action], response, undefined, undefined, versions.get(id));
     });
     const { succeeded } = result;
