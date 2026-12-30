@@ -140,7 +140,7 @@ You open the dashboard on a name it does not know. Start it with this name:
 SPEC_WORKFLOW_ALLOWED_HOSTS=dashboard.example.com npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 ```
 
-See [network access](CONFIGURATION.md#network-access).
+See [reverse proxy](CONFIGURATION.md#reverse-proxy).
 
 ### "Binding to '0.0.0.0' requires explicit allowExternalAccess"
 
