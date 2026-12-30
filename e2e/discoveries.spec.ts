@@ -88,6 +88,13 @@ test('finds the logs with new discoveries', async ({ page, dashboard }) => {
   await expect(page.getByRole('link', { name: 'Created the order tables' })).toHaveCount(0);
   await page.getByRole('searchbox').fill('reuse it');
   await expect(page.getByRole('link', { name: 'Built the payment form' })).toBeVisible();
+
+  // Once decided, the plans that still have to change can be found
+  await dashboard.write('shop', file, LOG.replace(/^(- \*\*Proposal:.*)$/m, '$1\n- **Decision:** plan-change').replace(/^(- \*\*Proposal:.* it)$/m, '$1\n- **Decision:** detail'));
+  await expect(page.getByText('No results for these filters')).toBeVisible();
+  await page.goto('/logs?discoveries=plan-change');
+  await expect(page.getByRole('link', { name: 'Built the payment form' })).toBeVisible();
+  await expect(page.getByRole('row')).toHaveCount(2);
 });
 
 test('starts each row at the right in Arabic', async ({ page, dashboard }) => {
@@ -101,6 +108,13 @@ test('starts each row at the right in Arabic', async ({ page, dashboard }) => {
       const cell = element.closest('td')!;
       return cell.getBoundingClientRect().right - parseFloat(getComputedStyle(cell).paddingRight) - element.getBoundingClientRect().right;
     });
+    expect(Math.abs(gap)).toBeLessThan(2);
+  }
+  await page.getByRole('link', { name: 'Built the payment form' }).click();
+  const texts = page.getByRole('complementary').getByRole('listitem').filter({ hasText: 'Cards need' }).locator('bdi');
+  await expect(texts).toHaveCount(4);
+  for (const text of await texts.all()) {
+    const gap = await text.evaluate((element) => element.parentElement!.getBoundingClientRect().right - Math.max(...[...element.getClientRects()].map((line) => line.right)));
     expect(Math.abs(gap)).toBeLessThan(2);
   }
 });

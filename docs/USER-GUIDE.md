@@ -146,7 +146,7 @@ A yellow dot next to **Implementation logs** counts the new ones. Open a log and
 | **Only a detail** | True, but the plan stays as it is |
 | **Not right** | The evidence does not support it |
 
-**Change** lets you choose again. Your choice is only saved in the log. No document changes by itself, and no task waits for you. To change the plan, ask your agent:
+**Change** lets you choose again. The **Discoveries** filter finds logs with new ones and with plans that should change. Your choice is only saved in the log. No document changes by itself, and no task waits for you. To change the plan, ask your agent:
 
 ```text
 Read the discoveries marked plan-change in the logs of user-auth. Update the requirements and ask for a review.

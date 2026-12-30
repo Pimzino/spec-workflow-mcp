@@ -108,8 +108,8 @@ export function LogsView({ specName, header }: Props) {
       ? [{
           id: 'discoveries',
           label: t('logs.discoveries.title'),
-          value: (x: LogRow) => (x.newDiscoveries ? 'new' : x.discoveries ? 'decided' : undefined),
-          options: [{ value: 'new', label: t('logs.discoveries.new') }, { value: 'decided', label: t('logs.discoveries.decided') }],
+          value: (x: LogRow) => [...(x.newDiscoveries ? ['new'] : []), ...(x.planChanges ? ['plan-change'] : [])],
+          options: [{ value: 'new', label: t('logs.discoveries.new') }, { value: 'plan-change', label: t('logs.discoveries.decision.plan-change') }],
         }]
       : []),
   ];

@@ -161,10 +161,10 @@ it('counts new discoveries of active specs', async () => {
   const activity = async (query = '') => (await dashboard.send('GET', `${dashboard.base}/activity${query}`)).body;
   const { id } = await add([FOUND, FOUND]);
   await add();
-  await mark(id, '1', 'detail');
+  await mark(id, '1', 'plan-change');
   const { newDiscoveries, events } = await activity();
   expect(newDiscoveries).toBe(1);
-  expect(events.find((event: { logId?: string }) => event.logId === id)).toMatchObject({ discoveries: 2, newDiscoveries: 1 });
+  expect(events.find((event: { logId?: string }) => event.logId === id)).toMatchObject({ discoveries: 2, newDiscoveries: 1, planChanges: 1 });
   // The number covers everything, also when only a few events are asked for
   expect((await activity('?limit=1')).newDiscoveries).toBe(1);
   await dashboard.send('POST', `${dashboard.base}/specs/demo/archive`, {});

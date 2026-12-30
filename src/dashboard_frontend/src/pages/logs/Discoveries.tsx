@@ -41,9 +41,9 @@ function Item({ id, summary, affects, evidence, proposal, decision, onDecide }: 
     { label: t('logs.discoveries.proposal'), value: proposal },
   ];
   return (
-    <li className="space-y-2 py-2.5 first:pt-0 last:pb-0">
-      <p dir="auto" className="font-medium break-words">
-        {summary}
+    <li className="space-y-2 py-2.5 last:pb-0">
+      <p className="font-medium break-words">
+        <bdi>{summary}</bdi>
       </p>
       <div className="flex h-7 items-center gap-1">
         <span id={badge} className="contents">
@@ -57,7 +57,7 @@ function Item({ id, summary, affects, evidence, proposal, decision, onDecide }: 
       </div>
       <Facts
         className="text-xs"
-        items={facts.filter(({ value }) => value).map(({ label, value }) => ({ label, value: <p dir="auto" className="break-words">{value}</p> }))}
+        items={facts.filter(({ value }) => value).map(({ label, value }) => ({ label, value: <p className="break-words"><bdi>{value}</bdi></p> }))}
       />
       {asking && (
         <div role="group" aria-label={summary} className="flex flex-wrap gap-1.5 pt-1">

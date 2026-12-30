@@ -25,7 +25,7 @@ function Item({ section, count, collapsed }: { section: Section; count?: { value
       className={({ isActive }) => cn(row, collapsed && 'justify-center px-0', isActive && 'bg-hover font-medium text-ink')}
     >
       <section.icon aria-hidden />
-      {!collapsed && <span className="flex-1 truncate">{label}</span>}
+      {!collapsed && <span title={label} className="flex-1 truncate">{label}</span>}
       {!collapsed && count && count.value > 0 && (
         <span className="tabular flex items-center gap-1.5 text-xs font-normal text-ink-2">
           <StatusDot status="in-review" />
