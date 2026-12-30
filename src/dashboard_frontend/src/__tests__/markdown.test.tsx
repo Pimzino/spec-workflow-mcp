@@ -132,7 +132,8 @@ describe('unusual documents', () => {
     const row = (cells: number) => `${'| x '.repeat(cells)}|\n`;
     const table = (columns: number, rows: number) => `${row(columns)}${'|---'.repeat(columns)}|\n${row(columns).repeat(rows)}`;
     expect(isTooComplex(table(12, 200))).toBe(false);
-    expect(isTooComplex(`${table(12, 200)}\n`.repeat(5))).toBe(false);
+    expect(isTooComplex(`${table(4, 10)}\nText\n\n`.repeat(50))).toBe(false);
+    expect(isTooComplex(`${table(12, 200)}\n`.repeat(2))).toBe(true);
     // A list right below a table, and prompts with separators, are not cells
     expect(isTooComplex(`${table(12, 3)}${'- [ ] 1. Task\n'.repeat(900)}`)).toBe(false);
     expect(isTooComplex('- [ ] 1. Task\n  - _Prompt: Role: a | Task: b | Success: c_\n'.repeat(2000))).toBe(false);

@@ -2,6 +2,7 @@
 const MAX_DEPTH = 60;
 const MAX_TABLE_ROWS = 1000;
 const MAX_COLUMNS = 500;
+/** In all tables of a document together. */
 const MAX_CELLS = 3000;
 
 const CONTAINERS = /^(?:[ \t]*(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t])))+/;
@@ -16,7 +17,7 @@ export function isTooComplex(source: string): boolean {
   /** Indents of the list items that the current line can belong to. */
   const open: number[] = [];
   let rows = 0;
-  /** Columns and cells of the table the current line is in. Every row fills all columns, also a short one. */
+  /** Columns of the table the current line is in. Every row fills all of them, also a short one. */
   let columns = 0;
   let filled = 0;
   for (let line of source.split('\n')) {
@@ -26,7 +27,6 @@ export function isTooComplex(source: string): boolean {
     if (rows > MAX_TABLE_ROWS || cells > MAX_COLUMNS) return true;
     if (cells && isDelimiter(line)) {
       columns = cells - 1 || 1;
-      filled = 0;
     } else if (BLANK.test(line) || (!cells && NEW_BLOCK.test(line))) {
       columns = 0;
     }
