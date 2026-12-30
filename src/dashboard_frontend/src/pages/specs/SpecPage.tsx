@@ -4,10 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { EllipsisHorizontalIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { useApi } from '../../api/ApiProvider';
 import { approvalDoc, currentDocument, DOCS, specStatus, specSteps } from '../../api/phases';
-import type { DocName, StoredDocument } from '../../api/types';
+import type { DocName, DocumentVersion, StoredDocument } from '../../api/types';
 import { Page, useDocumentTitle, useItemTitle } from '../../app/Page';
 import { DocumentView } from '../../editor/DocumentView';
-import type { DocumentVersion } from '../../editor/MarkdownEditor';
 import { keepAsking, mayLeave, useUnsaved } from '../../lib/unsaved';
 import { ButtonLink } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
@@ -120,7 +119,10 @@ export default function SpecPage() {
         archived
           ? undefined
           : {
-              save: (content, lastModified) => saveSpecDocument(name, doc, content, lastModified),
+              save: async (content, version) => {
+                const result = await saveSpecDocument(name, doc, content, version);
+                return result.status === 404 ? { ...result, error: t('spec.gone') } : result;
+              },
               onSaved: (version) => replace(doc, version),
               reload: async () => (await load())?.[doc] ?? null,
             }

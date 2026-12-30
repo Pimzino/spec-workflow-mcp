@@ -1,3 +1,4 @@
+import { utimes } from 'node:fs/promises';
 import { expect, test } from './helpers/test';
 
 const file = 'specs/saved-addresses/requirements.md';
@@ -113,13 +114,13 @@ test.describe('when the spec is not there for a while', () => {
     await expect(page.getByRole('alert').filter({ hasText: 'This spec was archived or removed' })).toBeVisible();
     await expect(field).toHaveValue(/X/);
 
-    // The server refuses to bring an archived spec back as a single file
-    await page.route('**/specs/saved-addresses/requirements', (route) => (route.request().method() === 'PUT' ? route.fulfill({ status: 404, json: { error: 'The spec was archived' } }) : route.continue()));
+    // Saving does not bring the spec back as a single file
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByText('The document was not saved')).toBeVisible();
-    await expect(page.getByText('The spec was archived', { exact: true })).toBeVisible();
+    const message = page.getByRole('region', { name: 'Messages' });
+    await expect(message).toContainText('The document was not saved');
+    await expect(message).toContainText('Your text is still here');
     await expect(field).toHaveValue(/X/);
-    await page.unroute('**/specs/saved-addresses/requirements');
+    expect(await dashboard.exists('shop', 'specs/saved-addresses')).toBe(false);
 
     await post('unarchive');
     await expect(page.getByRole('alert').filter({ hasText: 'This spec was archived or removed' })).toHaveCount(0);
@@ -168,6 +169,23 @@ test.describe('when the file changes on disk', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await dialog.getByRole('button', { name: 'Overwrite with my text' }).click();
     await expect.poll(() => dashboard.read('shop', file)).toContain('Last line mine');
+  });
+
+  test('notices two changes that carry the same time', async ({ page, dashboard }) => {
+    const time = new Date('2026-01-01T00:00:00Z');
+    const write = async (content: string) => {
+      await dashboard.write('shop', file, content);
+      await utimes(dashboard.path('shop', ...file.split('/')), time, time);
+    };
+    await write('# First version\n');
+    const field = await open(page);
+    await expect(field).toHaveValue('# First version\n');
+    await field.press('Control+End');
+    await field.pressSequentially('mine');
+    await write('# Second version\n');
+    await page.keyboard.press('Control+s');
+    await expect(page.getByRole('dialog', { name: 'The file changed on disk' })).toContainText('Second version');
+    expect(await dashboard.read('shop', file)).toBe('# Second version\n');
   });
 
   test('says so while someone types', async ({ page, dashboard }) => {

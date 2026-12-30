@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PencilSquareIcon } from '@heroicons/react/24/outline';
-import type { Result, StoredDocument } from '../api/types';
+import type { DocumentState, DocumentVersion, Result, StoredDocument } from '../api/types';
 import { useStoredState } from '../lib/useStoredState';
 import { Markdown } from '../markdown/Markdown';
 import { SourceView } from '../markdown/SourceView';
@@ -11,7 +11,7 @@ import { frame } from '../ui/Panel';
 import { SkeletonRows } from '../ui/states';
 import { SegmentedControl } from '../ui/Tabs';
 import { Time } from '../ui/Time';
-import { MarkdownEditor, type DocumentVersion } from './MarkdownEditor';
+import { MarkdownEditor } from './MarkdownEditor';
 
 const NO_MARKS: never[] = [];
 
@@ -25,7 +25,7 @@ interface Props {
   assetUrl?: (path: string) => string;
   /** Leave out for a document that cannot be changed. */
   editing?: {
-    save: (content: string, lastModified: string) => Promise<Result<{ lastModified?: string }>>;
+    save: (content: string, version: string) => Promise<Result<DocumentState>>;
     onSaved: (version: DocumentVersion) => void;
     reload: () => Promise<DocumentVersion | null>;
   };
@@ -43,8 +43,8 @@ export function DocumentView({ label, path, document, empty, assetUrl, editing, 
   if (editing && open) {
     return (
       <div className="h-[calc(100dvh-13rem)] min-h-96">
-        {/* A file that does not exist yet has no version. Any version that appears is then a conflict. */}
-        <MarkdownEditor label={label} latest={document ?? { content: '', lastModified: '' }} assetUrl={assetUrl} onClose={() => setOpen(false)} {...editing} />
+        {/* A file that does not exist yet has an empty version. Any other that appears is then a conflict. */}
+        <MarkdownEditor label={label} latest={document ?? { content: '', lastModified: '', version: '' }} assetUrl={assetUrl} onClose={() => setOpen(false)} {...editing} />
       </div>
     );
   }

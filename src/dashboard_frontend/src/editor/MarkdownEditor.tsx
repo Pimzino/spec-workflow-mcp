@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BoldIcon, ChartBarSquareIcon, CodeBracketIcon, LinkIcon, ListBulletIcon, TableCellsIcon } from '@heroicons/react/24/outline';
-import type { Result } from '../api/types';
+import type { DocumentState, DocumentVersion, Result } from '../api/types';
 import { cn } from '../lib/cn';
 import { useMedia } from '../lib/useMedia';
 import { Markdown } from '../markdown/Markdown';
@@ -13,17 +13,12 @@ import { ConflictDialog } from './ConflictDialog';
 import { applyFormat, restoreLineEndings, withPlainLineEndings, type Format } from './format';
 import { useUnsavedGuard } from './useUnsavedGuard';
 
-export interface DocumentVersion {
-  content: string;
-  lastModified: string;
-}
-
 interface Props {
   label: string;
   /** The newest version on disk. It can change while someone types. */
   latest: DocumentVersion;
   /** Refuses with 409 when the file is no longer the version the text started from. */
-  save: (content: string, lastModified: string) => Promise<Result<{ lastModified?: string }>>;
+  save: (content: string, version: string) => Promise<Result<DocumentState>>;
   onSaved: (version: DocumentVersion) => void;
   /** Reads the file again after a refused save. */
   reload: () => Promise<DocumentVersion | null>;
@@ -58,11 +53,11 @@ export function MarkdownEditor({ label, latest, save, onSaved, reload, onClose, 
   const { dialog, ask } = useUnsavedGuard(dirty);
 
   // The file changed on disk. Follow it while there is nothing to lose, otherwise say so and keep the text.
-  const changedOnDisk = latest.lastModified !== base.lastModified && latest.content !== base.content;
+  const changedOnDisk = latest.version !== base.version;
   useEffect(() => {
-    if (latest.lastModified === base.lastModified) return;
-    if (!dirty) setText(withPlainLineEndings(latest.content));
-    if (!dirty || latest.content === base.content) setBase(latest);
+    if (dirty || latest.version === base.version) return;
+    setText(withPlainLineEndings(latest.content));
+    setBase(latest);
   }, [latest, base, dirty]);
 
   useEffect(() => field.current?.focus({ preventScroll: true }), []);
@@ -71,7 +66,7 @@ export function MarkdownEditor({ label, latest, save, onSaved, reload, onClose, 
     if (saving) return;
     setSaving(true);
     const content = restoreLineEndings(from.content, text);
-    const result = await save(content, from.lastModified);
+    const result = await save(content, from.version);
     setSaving(false);
     if (result.status === 409) {
       const current = await reload();
@@ -79,8 +74,8 @@ export function MarkdownEditor({ label, latest, save, onSaved, reload, onClose, 
       else toast({ tone: 'error', message: t('editor.saveFailed'), detail: result.error });
       return;
     }
-    if (!result.ok) return toast({ tone: 'error', message: t('editor.saveFailed'), detail: result.error });
-    const version = { content, lastModified: result.data?.lastModified ?? from.lastModified };
+    if (!result.ok || !result.data) return toast({ tone: 'error', message: t('editor.saveFailed'), detail: result.error });
+    const version = { content, lastModified: result.data.lastModified, version: result.data.version };
     setConflict(null);
     setBase(version);
     onSaved(version);

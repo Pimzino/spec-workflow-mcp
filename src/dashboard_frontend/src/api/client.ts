@@ -3,7 +3,9 @@ import type {
   Approval,
   BatchApprovalResult,
   DiffResult,
+  DocumentState,
   DocumentSnapshot,
+  DocumentVersion,
   LogEntries,
   ProjectInfo,
   ProjectTask,
@@ -71,9 +73,9 @@ export function createClient(projectId: string) {
 
     getAllSpecDocuments: (name: string) => getJson<Record<string, StoredDocument>>(`${spec(name)}/all`),
     getAllArchivedSpecDocuments: (name: string) => getJson<Record<string, StoredDocument>>(`${spec(name)}/all/archived`),
-    // `lastModified` is the version the text started from. The server refuses with 409 when the file moved on.
-    saveSpecDocument: (name: string, doc: string, content: string, lastModified?: string) =>
-      send<{ lastModified?: string }>('PUT', `${spec(name)}/${seg(doc)}`, { content, lastModified }),
+    // `version` is the one the text started from, and empty for a new file. The server refuses with 409 when the file moved on.
+    saveSpecDocument: (name: string, doc: string, content: string, version: string) =>
+      send<DocumentState>('PUT', `${spec(name)}/${seg(doc)}`, { content, version }),
     archiveSpec: (name: string) => send<{ archivedName?: string }>('POST', `${spec(name)}/archive`, {}),
     unarchiveSpec: (name: string) => send<{ archivedName?: string }>('POST', `${spec(name)}/unarchive`, {}),
     assetUrl: (name: string, path: string, archived = false) =>
@@ -97,9 +99,9 @@ export function createClient(projectId: string) {
     getApprovalDiff: (id: string, from: number, to: number | 'current' = 'current') =>
       getJson<DiffResult>(`${approval(id)}/diff?from=${from}&to=${to}`),
 
-    getSteeringDocument: (name: string) => getJson<{ content: string; lastModified: string }>(`${base}/steering/${seg(name)}`),
-    saveSteeringDocument: (name: string, content: string, lastModified?: string) =>
-      send<{ lastModified?: string }>('PUT', `${base}/steering/${seg(name)}`, { content, lastModified }),
+    getSteeringDocument: (name: string) => getJson<DocumentVersion>(`${base}/steering/${seg(name)}`),
+    saveSteeringDocument: (name: string, content: string, version: string) =>
+      send<DocumentState>('PUT', `${base}/steering/${seg(name)}`, { content, version }),
     getChangelog: (version: string) => getJson<{ content: string }>(`${base}/changelog/${seg(version)}`),
   };
 }

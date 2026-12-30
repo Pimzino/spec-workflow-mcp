@@ -49,7 +49,7 @@ function SteeringDocument({ doc, exists }: { doc: SteeringDoc; exists: boolean }
         </EmptyState>
       )}
       editing={{
-        save: (content, lastModified) => saveSteeringDocument(doc, content, lastModified),
+        save: (content, version) => saveSteeringDocument(doc, content, version),
         onSaved: (version) => {
           setDocument(version);
           if (!exists) void reloadAll();
