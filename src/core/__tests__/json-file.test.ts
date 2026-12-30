@@ -125,7 +125,7 @@ describe('locks', () => {
       expect(await waiting - killed).toBeLessThan(3000);
 
       // The same process id means nothing on another machine or in another container
-      await fs.writeFile(`${target}.lock`, JSON.stringify({ ...JSON.parse(content), machine: 'elsewhere' }));
+      await fs.writeFile(`${target}.lock`, JSON.stringify({ ...JSON.parse(content), host: 'elsewhere' }));
       taken = false;
       const patient = withFileLock(target, async () => { taken = true; });
       await new Promise(resolve => setTimeout(resolve, 500));

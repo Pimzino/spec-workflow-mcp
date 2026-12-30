@@ -33,7 +33,7 @@ export class WebSocketHub {
   constructor(private readonly projects: ProjectManager) {
     this.heartbeat = setInterval(() => this.checkConnections(), HEARTBEAT_MS).unref();
     projects.on('projects-update', list => this.sendToAll({ type: 'projects-update', data: { projects: list } }));
-    projects.on('project-added', projectId => this.sendInitialStateToAll(projectId));
+    projects.on('project-changed', projectId => this.sendInitialStateToAll(projectId));
     projects.on('spec-change', projectId => this.specsChanged(projectId));
     projects.on('task-update', (projectId, specName) => this.tasksChanged(projectId, specName));
     projects.on('log-update', (projectId, specName) => this.logsChanged(projectId, specName));

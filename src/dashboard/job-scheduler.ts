@@ -140,7 +140,8 @@ export class JobScheduler {
       validateJob(job);
       for (const { projectId } of this.projectManager.getProjectsList()) {
         const project = this.projectManager.getProject(projectId);
-        if (!project) continue;
+        // Nothing is known about a project whose folder is missing, such as one on a disk that is not connected
+        if (!project || project.available === false) continue;
         try {
           const { processed, deleted } = await this.cleanUp(job.type, project, startTime.getTime() - job.config.daysOld * DAY_MS);
           itemsProcessed += processed;

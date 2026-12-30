@@ -97,6 +97,9 @@ async function registerProjectScope(scope: FastifyInstance, projects: ProjectMan
   scope.addHook<{ Params: { projectId: string } }>('preValidation', async request => {
     const project = projects.getProject(request.params.projectId);
     if (!project) throw new UserError('Project not found', 404);
+    if (!project.available && request.method !== 'GET') {
+      throw new UserError(`The folder of this project was not found: ${project.originalProjectPath}`, 409);
+    }
     request.project = project;
   });
 

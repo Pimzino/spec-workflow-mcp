@@ -6,7 +6,7 @@ import { SpecParser } from '../core/parser.js';
 import { SpecWatcher } from './watcher.js';
 import { ApprovalStorage } from './approval-storage.js';
 import { SpecArchiveService } from '../core/archive-service.js';
-import { ProjectRegistry, ProjectRegistryEntry, ProjectInstance } from '../core/project-registry.js';
+import { isInstanceRunning, ProjectRegistry, ProjectRegistryEntry, ProjectInstance } from '../core/project-registry.js';
 import { PathUtils } from '../core/path-utils.js';
 import { resolveGitRoot, resolveGitWorkspaceRoot } from '../core/git-utils.js';
 import { SteeringStatus } from '../types.js';
@@ -19,18 +19,28 @@ export interface ProjectContext {
   originalProjectPath: string;   // Original workspace path for display/registry
   workflowRootPath: string;      // Original workflow root path for display/debugging
   projectName: string;
-  instances: ProjectInstance[];  // Active MCP server instances for this project
+  available: boolean;            // False while the folder does not exist. Nothing is watched then
+  instances: ProjectInstance[];  // MCP servers that run for this project
   parser: SpecParser;
   watcher: SpecWatcher;
   approvalStorage: ApprovalStorage;
   archiveService: SpecArchiveService;
 }
 
-export type ProjectSummary = Pick<ProjectContext, 'projectId' | 'projectName' | 'projectPath' | 'instances'>;
+export interface ProjectSummary {
+  projectId: string;
+  projectName: string;
+  projectPath: string;
+  available: boolean;
+  instances: { pid: number; registeredAt: string }[]; // Empty when no agent is connected
+}
+
+/** How often to look for folders that went away or came back, and for agents that were killed. */
+const CHECK_INTERVAL_MS = 2000;
 
 interface ProjectManagerEvents {
   'projects-update': [ProjectSummary[]];
-  'project-added': [projectId: string];
+  'project-changed': [projectId: string]; // Added, or its folder went away or came back
   'spec-change': [projectId: string];
   'task-update': [projectId: string, specName: string];
   'log-update': [projectId: string, specName: string];
@@ -42,20 +52,17 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
   private registry: ProjectRegistry;
   private projects: Map<string, ProjectContext> = new Map();
   private registryWatcher?: FSWatcher;
+  private checkTimer?: NodeJS.Timeout;
+  private lastList = '';
 
   constructor() {
     super();
     this.registry = new ProjectRegistry();
   }
 
-  /**
-   * Initialize the project manager
-   * Loads projects from registry and starts watching for changes
-   * Note: MCP servers handle their own lifecycle cleanup via stop()
-   */
+  /** Loads the projects from the registry and starts watching for changes. */
   async initialize(): Promise<void> {
-    // Clean up stale instances once at startup (self-healing for crashes)
-    await this.registry.cleanupStaleProjects();
+    await this.registry.cleanupStaleInstances();
 
     // Polled, because system events can be lost: the first ones after a start on macOS, and all from
     // the host in a Docker container. A missed one would hide a project until the next change.
@@ -63,10 +70,48 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     this.registryWatcher.on('add', () => this.syncWithRegistry());
     this.registryWatcher.on('change', () => this.syncWithRegistry());
     await this.syncWithRegistry();
+    this.scheduleCheck();
+  }
 
-    // Note: Removed periodic cleanup interval
-    // MCP servers are responsible for cleaning up their own instances on stop()
-    // The cleanup at startup handles any orphaned instances from crashes
+  private scheduleCheck(): void {
+    this.checkTimer = setTimeout(async () => {
+      await this.checkProjects();
+      if (this.checkTimer) this.scheduleCheck();
+    }, CHECK_INTERVAL_MS).unref();
+  }
+
+  private checkProjects(): Promise<void> {
+    return this.exclusive(async () => {
+      for (const project of this.projects.values()) {
+        try {
+          await this.checkFolder(project);
+        } catch (error) {
+          console.error(`Could not check ${project.projectName}:`, error);
+        }
+      }
+      this.reportList(false);
+    }).catch(error => console.error('Error checking the projects:', error));
+  }
+
+  private async checkFolder(project: ProjectContext): Promise<void> {
+    const available = await isAvailable(project);
+    if (available === project.available) return;
+    if (available) {
+      await this.startWatching(project);
+    } else {
+      await stopWatching(project);
+      console.error(`The folder of ${project.projectName} was not found: ${project.originalProjectPath}`);
+    }
+    project.available = available;
+    this.emit('project-changed', project.projectId);
+  }
+
+  private reportList(always = true): void {
+    const list = this.getProjectsList();
+    const text = JSON.stringify(list);
+    if (!always && text === this.lastList) return;
+    this.lastList = text;
+    this.emit('projects-update', list);
   }
 
   /** Adding and removing takes a while. One at a time, or a project could be added twice. */
@@ -97,7 +142,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
           await this.addProject(entry);
         }
       }
-      this.emit('projects-update', this.getProjectsList());
+      this.reportList();
     }).catch(error => console.error('Error syncing with registry:', error));
   }
 
@@ -105,32 +150,33 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
    * Add a project context
    */
   private async addProject(entry: ProjectRegistryEntry): Promise<void> {
-    const { projectId } = entry;
-    let context: ProjectContext;
     try {
-      context = this.createContext(entry);
-      try {
-        await context.approvalStorage.start();
-        await context.watcher.start();
-      } catch (error) {
-        await stopWatching(context);
-        throw error;
-      }
+      const context = this.createContext(entry);
+      context.available = await isAvailable(context);
+      if (context.available) await this.startWatching(context);
+      this.projects.set(entry.projectId, context);
     } catch (error) {
       console.error(`Failed to add project ${entry.projectName}:`, error);
       return;
     }
+    console.error(`Project added: ${entry.projectName} (${entry.projectId})`);
+    this.emit('project-changed', entry.projectId);
+  }
 
-    const { watcher, approvalStorage } = context;
+  private async startWatching(context: ProjectContext): Promise<void> {
+    const { projectId, watcher, approvalStorage } = context;
+    try {
+      await approvalStorage.start();
+      await watcher.start();
+    } catch (error) {
+      await stopWatching(context);
+      throw error;
+    }
     watcher.on('change', () => this.emit('spec-change', projectId));
     watcher.on('task-update', ({ specName }) => this.emit('task-update', projectId, specName));
     watcher.on('log-update', ({ specName }) => this.emit('log-update', projectId, specName));
     watcher.on('steering-change', ({ steeringStatus }) => this.emit('steering-change', projectId, steeringStatus));
     approvalStorage.on('approval-change', () => this.emit('approval-change', projectId));
-
-    this.projects.set(projectId, context);
-    console.error(`Project added: ${entry.projectName} (${projectId})`);
-    this.emit('project-added', projectId);
   }
 
   private createContext(entry: ProjectRegistryEntry): ProjectContext {
@@ -145,6 +191,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
       originalProjectPath: entry.projectPath, // Keep workspace path for display/registry
       workflowRootPath: entry.workflowRootPath,
       projectName: entry.projectName,
+      available: false,
       instances: entry.instances,
       parser,
       watcher: new SpecWatcher(projectPath, parser),
@@ -178,11 +225,12 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
    * Get projects list for API
    */
   getProjectsList(): ProjectSummary[] {
-    return Array.from(this.projects.values()).map(p => ({
-      projectId: p.projectId,
-      projectName: p.projectName,
-      projectPath: p.originalProjectPath,  // Return original path for display
-      instances: p.instances
+    return Array.from(this.projects.values(), project => ({
+      projectId: project.projectId,
+      projectName: project.projectName,
+      projectPath: project.originalProjectPath,  // Return original path for display
+      available: project.available,
+      instances: project.instances.filter(isInstanceRunning).map(({ pid, registeredAt }) => ({ pid, registeredAt }))
     }));
   }
 
@@ -199,25 +247,24 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     return this.exclusive(async () => {
       let entry = await this.registry.getProject(workspacePath);
       if (!entry) {
-        // The process id of the dashboard stands in for an MCP server
-        const projectId = await this.registry.registerProject(workspacePath, process.pid, { workflowRootPath });
+        const projectId = await this.registry.addProject(workspacePath, { workflowRootPath });
         entry = await this.registry.getProjectById(projectId);
       }
       if (!entry) throw new Error(`Project was not registered: ${workspacePath}`);
       if (!this.projects.has(entry.projectId)) await this.addProject(entry);
-      this.emit('projects-update', this.getProjectsList());
+      this.reportList();
       return entry.projectId;
     });
   }
 
   /**
-   * Manually remove a project
+   * Take a project off the list. Its files stay.
    */
   async removeProjectById(projectId: string): Promise<void> {
     await this.exclusive(async () => {
       await this.registry.unregisterProjectById(projectId);
       await this.removeProject(projectId);
-      this.emit('projects-update', this.getProjectsList());
+      this.reportList();
     });
   }
 
@@ -225,6 +272,8 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
    * Stop the project manager
    */
   async stop(): Promise<void> {
+    clearTimeout(this.checkTimer);
+    this.checkTimer = undefined;
     await this.registryWatcher?.close();
     this.registryWatcher = undefined;
     await this.exclusive(() => Promise.all([...this.projects.keys()].map(projectId => this.removeProject(projectId))));
@@ -236,4 +285,11 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
 
 async function stopWatching({ watcher, approvalStorage }: ProjectContext): Promise<void> {
   await Promise.allSettled([watcher.stop(), approvalStorage.stop()]);
+}
+
+/** A worktree needs its own folder and the one with the specs. */
+async function isAvailable({ workspacePath, projectPath }: ProjectContext): Promise<boolean> {
+  const found = await Promise.all([workspacePath, projectPath].map(path =>
+    stat(path).then(stats => stats.isDirectory(), () => false)));
+  return found.every(Boolean);
 }

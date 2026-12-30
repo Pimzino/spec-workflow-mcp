@@ -30,6 +30,8 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 - Tool answers are compact JSON. Tool arguments are checked, and the agent is told what is wrong.
 - MCP servers start faster.
 - The audit log is in the global folder, with one file per day. You can delete old `audit.log` files from your projects.
+- Projects stay in the dashboard after their last agent closes, until you remove them. Approvals can be answered at any time. Removing a project only takes it off the list and never deletes files. A project whose folder is missing stays listed and works again when the folder is back.
+- **Cleanup jobs now also run for projects without a running agent**, because those stay in the dashboard. If you use a cleanup job for specs, check its age limit, or remove projects it should not touch from the dashboard.
 - Cleanup jobs measure the age of a spec by its newest change and the age of an approval by its decision. They never delete pending approvals, and never a spec, active or archived, that waits for a review or got an answer recently. When approvals cannot be read, no spec is deleted. Deleting a spec deletes its approvals too.
 - Manual cleanup runs appear in the history.
 - The dashboard starts without waiting for npm, shows its own version and stops within two seconds.

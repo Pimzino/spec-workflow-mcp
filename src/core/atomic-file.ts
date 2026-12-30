@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
-import { promises as fs, readFileSync, readlinkSync } from 'fs';
-import { hostname } from 'os';
+import { promises as fs } from 'fs';
 import { hasCode } from './errors.js';
+import { identifyProcess, isProcessGone, type ProcessIdentity } from './process-identity.js';
 
 /** A lock is held for milliseconds. One this old, or dated this far ahead, belongs to a process that died. */
 const STALE_LOCK_MS = 10_000;
@@ -113,38 +113,17 @@ async function isAbandoned(lockPath: string): Promise<boolean> {
 }
 
 function describeOwner(): string {
-  return JSON.stringify({ pid: process.pid, machine: getMachine(), token: randomUUID() });
+  return JSON.stringify({ ...identifyProcess(), token: randomUUID() });
 }
 
 /** Only says yes when it is certain. The time limit covers everything else. */
 function isOwnerGone(owner: string): boolean {
   try {
-    const { pid, machine } = JSON.parse(owner) as { pid?: unknown; machine?: unknown };
-    if (!Number.isSafeInteger(pid) || Number(pid) <= 0 || machine === null || machine !== getMachine()) return false;
-    process.kill(Number(pid), 0);
-    return false;
-  } catch (error) {
-    return hasCode(error, 'ESRCH');
-  }
-}
-
-let machine: string | null | undefined;
-
-/**
- * Names the place in which a process id is valid. Containers number their processes themselves and may
- * share the host name, so Linux adds the process namespace and the boot. Null when that is unknown.
- */
-function getMachine(): string | null {
-  if (machine !== undefined) return machine;
-  try {
-    const details = process.platform === 'linux'
-      ? [readlinkSync('/proc/self/ns/pid'), readFileSync('/proc/sys/kernel/random/boot_id', 'utf-8').trim()]
-      : [];
-    machine = [hostname(), ...details].join(' ');
+    const identity = JSON.parse(owner) as ProcessIdentity;
+    return Number.isSafeInteger(identity.pid) && identity.pid > 0 && isProcessGone(identity);
   } catch {
-    machine = null;
+    return false;
   }
-  return machine;
 }
 
 function pause(ms: number): Promise<void> {

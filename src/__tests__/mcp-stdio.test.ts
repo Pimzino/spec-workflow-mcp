@@ -284,16 +284,17 @@ describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
   });
 
   // Windows has no signals: kill() ends the process at once, so it cannot clean up
-  it.skipIf(process.platform === 'win32').each(['SIGTERM', 'SIGHUP'] as const)('exits on %s and removes itself from the registry', async signal => {
+  it.skipIf(process.platform === 'win32').each(['SIGTERM', 'SIGHUP'] as const)('exits on %s and leaves the project in the registry without an agent', async signal => {
     const { project, home, start } = createWorkspace();
     const server = start();
     await server.request(0, 'initialize', initialize('2025-06-18')[0].params);
     const registry = join(home, 'activeProjects.json');
-    expect(readFileSync(registry, 'utf-8')).toContain(project);
+    const entries = () => Object.values(JSON.parse(readFileSync(registry, 'utf-8'))) as { projectPath: string; instances: unknown[] }[];
+    expect(entries()).toMatchObject([{ projectPath: project, instances: [{ pid: server.child.pid }] }]);
     const exited = new Promise(done => server.child.on('exit', done));
     server.child.kill(signal);
     expect(await exited).toBe(0);
-    expect(readFileSync(registry, 'utf-8')).not.toContain(project);
+    expect(entries()).toMatchObject([{ projectPath: project, instances: [] }]);
   });
 
   describe('errors', () => {

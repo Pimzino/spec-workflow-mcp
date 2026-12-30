@@ -60,7 +60,7 @@ describe('general', () => {
 describe('projects', () => {
   it('lists, adds and removes', async () => {
     expect((await get('/api/projects/list')).body).toEqual([
-      { projectId: dashboard.projectId, projectName: 'project', projectPath: dashboard.project, instances: [{ pid: process.pid, registeredAt: ISO }] }
+      { projectId: dashboard.projectId, projectName: 'project', projectPath: dashboard.project, available: true, instances: [{ pid: process.pid, registeredAt: ISO }] }
     ]);
     const second = join(dashboard.root, 'second');
     await fs.mkdir(second);
