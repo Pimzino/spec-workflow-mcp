@@ -6,7 +6,7 @@ Questa guida copre la configurazione di un ambiente di sviluppo, la compilazione
 
 ### Software Richiesto
 
-- **Node.js** 18.0 o superiore
+- **Node.js** 22.12 o superiore
 - **npm** 9.0 o superiore
 - **Git** per il controllo versione
 - **TypeScript** conoscenza utile

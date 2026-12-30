@@ -6,7 +6,7 @@ Ce guide couvre la configuration d'un environnement de développement, la compil
 
 ### Logiciels requis
 
-- **Node.js** 18.0 ou supérieur
+- **Node.js** 22.12 ou supérieur
 - **npm** 9.0 ou supérieur
 - **Git** pour le contrôle de version
 - Connaissance de **TypeScript** utile
