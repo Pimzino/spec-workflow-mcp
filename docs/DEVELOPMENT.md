@@ -6,7 +6,7 @@ This guide covers setting up a development environment, building the project, co
 
 ### Required Software
 
-- **Node.js** 22.12 or higher. Releases and Docker images use Node.js 26 LTS
+- **Node.js** 26 LTS or higher
 - **npm** 9.0 or higher
 - **Git** for version control
 - **TypeScript** knowledge helpful

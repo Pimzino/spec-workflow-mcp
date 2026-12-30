@@ -6,7 +6,7 @@ Diese Anleitung behandelt die Einrichtung einer Entwicklungsumgebung, das Erstel
 
 ### Erforderliche Software
 
-- **Node.js** 22.12 oder höher
+- **Node.js** 26 oder höher
 - **npm** 9.0 oder höher
 - **Git** für Versionskontrolle
 - **TypeScript** Kenntnisse hilfreich
