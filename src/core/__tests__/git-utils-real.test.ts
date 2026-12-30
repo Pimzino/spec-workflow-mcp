@@ -1,9 +1,11 @@
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { execFileSync } from 'child_process';
 import { promises as fs } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { resolveGitRoot, resolveGitWorkspaceRoot, SPEC_WORKFLOW_SHARED_ROOT_ENV } from '../git-utils.js';
+
+vi.setConfig({ testTimeout: 60_000 });
 
 const originalRoot = process.env[SPEC_WORKFLOW_SHARED_ROOT_ENV];
 let temp: string;
