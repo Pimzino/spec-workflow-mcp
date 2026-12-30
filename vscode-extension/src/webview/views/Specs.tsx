@@ -11,13 +11,19 @@ export function Specs({ state }: { state: ProjectState }) {
   const [archived, setArchived] = useState(state.selected?.archived ?? false);
   // A spec that was chosen elsewhere is open
   const [open, setOpen] = useState(state.selected?.name);
-  const specs = archived ? state.archived : state.specs;
+  const [query, setQuery] = useState('');
+  const all = archived ? state.archived : state.specs;
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const specs = all.filter((spec) => words.every((word) => `${spec.displayName} ${spec.name}`.toLowerCase().includes(word)));
   const show = (value: boolean) => {
     setArchived(value);
     setOpen(undefined);
   };
   return (
     <>
+      <div className="toolbar">
+        <input type="search" placeholder={t('specs.search')} aria-label={t('specs.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
+      </div>
       <div className="toolbar segments" role="group" aria-label={t('specs.views')}>
         {[false, true].map((value) => (
           <button key={`${value}`} type="button" className="secondary" aria-pressed={archived === value} onClick={() => show(value)}>
@@ -25,7 +31,7 @@ export function Specs({ state }: { state: ProjectState }) {
           </button>
         ))}
       </div>
-      {specs.length === 0 && <Empty title={t(archived ? 'specs.noArchived' : 'specs.none')} />}
+      {specs.length === 0 && <Empty title={t(all.length ? 'search.none' : archived ? 'specs.noArchived' : 'specs.none')} />}
       <ul className="rows">
         {specs.map((spec) => (
           <Spec key={spec.name} spec={spec} archived={archived} open={open === spec.name} onToggle={() => setOpen(open === spec.name ? undefined : spec.name)} />
@@ -52,7 +58,7 @@ function Spec({ spec, archived, open, onToggle }: { spec: SpecSummary; archived:
         <span className="meta indented">
           <StatusText status={specStatus(spec, [])} />
           {total > 0 && <bdi dir="ltr">{`${completed} / ${total}`}</bdi>}
-          <Ago at={spec.lastModified} />
+          <Ago at={spec.lastModified} edited />
         </span>
       </button>
       {open && (

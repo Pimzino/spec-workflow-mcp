@@ -1,40 +1,44 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Decision, MAX_DECISIONS, type ProjectState, type Review } from '../../shared/protocol';
-import { Ago, Empty, IconButton } from '../ui';
+import { Ago, Empty, Icon, IconButton, OnceButton } from '../ui';
 import { send } from '../vscode';
 
 const ACTIONS: [Decision, string, string][] = [
   ['approve', 'check', 'review.approve'],
-  ['needs-revision', 'edit', 'review.requestChanges'],
+  ['needs-revision', 'request-changes', 'review.requestChanges'],
   ['reject', 'close', 'review.reject'],
 ];
 
+/** Agents often end a title with the kind of document, in English. Then it is not repeated. */
+const KIND_IN_TITLE = { requirements: /requirement/i, design: /design/i, tasks: /task/i, steering: /steering/i };
+
 export function ReviewRow({ review, picked, onPick }: { review: Review; picked?: boolean; onPick?: () => void }) {
   const { t } = useTranslation();
-  const kind = review.kind === 'steering' ? t('reviews.kind.steering') : review.kind ? t(`phase.${review.kind}`) : t('reviews.kind.other');
+  const { kind, title, comments } = review;
+  const label = kind === 'steering' ? t('reviews.kind.steering') : kind ? t(`phase.${kind}`) : t('reviews.kind.other');
+  const named = kind && (KIND_IN_TITLE[kind].test(title) || title.toLowerCase().includes(label.toLowerCase()));
+  const commentsText = `${t('review.commentsTitle')}: ${comments}`;
   return (
-    <li className="with-actions">
-      {onPick && <input type="checkbox" checked={picked} aria-label={t('table.select', { name: review.title })} onChange={onPick} />}
+    <li className={onPick ? 'with-box' : 'with-actions'}>
+      {onPick && <input type="checkbox" checked={picked} aria-label={t('table.select', { name: title })} onChange={onPick} />}
       <button type="button" className="row" title={t('list.openReview')} onClick={() => send({ type: 'open-review', id: review.id })}>
-        <span className="name">
-          <span aria-hidden className="dot in-review" />
-          {review.title}
-        </span>
+        <span>{title}</span>
         <span className="meta">
-          <span>{kind}</span>
-          <Ago at={review.createdAt} />
-          {review.comments > 0 && (
-            <span>
-              {t('review.commentsTitle')}: {review.comments}
+          {!named && <span>{label}</span>}
+          <Ago at={review.createdAt} waiting />
+          {comments > 0 && (
+            <span role="img" aria-label={commentsText} title={commentsText} className="status">
+              <Icon name="comment" />
+              {comments}
             </span>
           )}
         </span>
       </button>
       {!onPick && (
         <div className="actions">
-          {ACTIONS.map(([decision, icon, label]) => (
-            <IconButton key={decision} icon={icon} label={`${t(label)}: ${review.title}`} title={t(label)} onClick={() => send({ type: 'decide', ids: [review.id], decision })} />
+          {ACTIONS.map(([decision, icon, action]) => (
+            <IconButton key={decision} icon={icon} label={`${t(action)}: ${title}`} title={t(action)} onClick={() => send({ type: 'decide', ids: [review.id], decision })} />
           ))}
         </div>
       )}
@@ -70,7 +74,7 @@ export function Reviews({ state }: { state: ProjectState }) {
     <>
       <div className="toolbar">
         {groups.length > 1 && (
-          <select aria-label={t('reviews.columns.spec')} value={active} onChange={(e) => setGroup(e.target.value)}>
+          <select dir="auto" aria-label={t('reviews.columns.spec')} value={active} onChange={(e) => setGroup(e.target.value)}>
             <option value="">{t('list.allSpecs')}</option>
             {groups.map((name) => (
               <option key={name} value={name}>
@@ -79,7 +83,7 @@ export function Reviews({ state }: { state: ProjectState }) {
             ))}
           </select>
         )}
-        <button type="button" className="secondary" aria-pressed={picking} onClick={() => (picking ? stop() : setPicking(true))}>
+        <button type="button" className="secondary" onClick={() => (picking ? stop() : setPicking(true))}>
           {picking ? t('ui.cancel') : t('list.select')}
         </button>
       </div>
@@ -96,17 +100,11 @@ export function Reviews({ state }: { state: ProjectState }) {
             />
             {t('table.selected', { count: chosen.length })}
           </label>
-          <div className="actions">
-            {ACTIONS.map(([decision, icon, label]) => (
-              <IconButton
-                key={decision}
-                icon={icon}
-                label={t(label)}
-                disabled={chosen.length === 0}
-                onClick={() => {
-                  send({ type: 'decide', ids: chosen, decision });
-                }}
-              />
+          <div className="buttons">
+            {ACTIONS.map(([decision, , label]) => (
+              <OnceButton key={decision} className="secondary" disabled={chosen.length === 0} onClick={() => send({ type: 'decide', ids: chosen, decision })}>
+                {t(label)}
+              </OnceButton>
             ))}
           </div>
         </div>

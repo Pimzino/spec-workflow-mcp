@@ -16,7 +16,7 @@ Specs appear as soon as your agent writes the first one. The extension reads the
 
 1. Open **Reviews** and click a document. It opens in the editor.
 2. Select text and choose **Add Comment** in the title bar of the editor, or click the plus sign next to a line.
-3. Choose **Review Actions** in the title bar: approve, request changes with your comments, or reject.
+3. Click **Approve**, **Request changes** or **Reject** above the first line. **Review Actions** in the title bar offers the same. Your comments are sent when you request changes.
 
 You can also decide with the icons in the list. **Select** decides several reviews at once. Every decision can be undone from the message that follows it.
 

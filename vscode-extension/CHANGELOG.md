@@ -25,6 +25,10 @@ Version 1.1.8 was never published. This version includes its changes.
 - The language, sound and support buttons moved to the settings and to the menu of the view.
 
 ### Added
+- **Approve**, **Request changes** and **Reject** as links above the first line of a document under review.
+- Search on the **Specs** view.
+- **Tasks** opens at the blocked task, or at the one in progress.
+- When your agent changes a document while you write a comment, the comment keeps the text it is about. If that text is gone, or several lines are possible, the extension tells you or asks.
 - All 11 languages in the settings, and translated commands and settings.
 - A message when a document changed while you were deciding. Nothing is sent then.
 - Tasks without details can be changed, and count in the progress.

@@ -115,7 +115,7 @@ function Entry({ entry }: { entry: ImplementationLogEntry }) {
         <span className="meta indented">
           <span>{t('tasks.panelTitle', { id: entry.taskId })}</span>
           <bdi dir="ltr">
-            <span className="added">+{linesAdded}</span> <span className="removed">−{linesRemoved}</span>
+            +{linesAdded} −{linesRemoved}
           </bdi>
           <Ago at={entry.timestamp} />
         </span>

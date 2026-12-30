@@ -5,6 +5,7 @@ import { send } from '../vscode';
 
 export function Steering({ state }: { state: ProjectState }) {
   const { t } = useTranslation();
+  const missing = state.steering.some(({ status }) => status === 'missing');
   return (
     <>
       <ul className="rows">
@@ -14,19 +15,22 @@ export function Steering({ state }: { state: ProjectState }) {
               <span className="name">{t(`steering.${name}.title`)}</span>
               <span className="meta">
                 <StatusText status={status} />
-                <Ago at={lastModified} />
+                <Ago at={lastModified} edited />
               </span>
               <span className="quiet hint">{t(`steering.${name}.hint`)}</span>
             </button>
           </li>
         ))}
       </ul>
-      <div className="buttons padded">
-        <button type="button" className="secondary" onClick={() => send({ type: 'copy-steering-prompt' })}>
-          {t('tasks.copyPrompt')}
-        </button>
-        <span className="quiet">{t('steering.prompt')}</span>
-      </div>
+      {missing && (
+        <div className="buttons padded">
+          <p className="quiet">{t('list.steeringPrompt')}</p>
+          <p>{t('steering.prompt')}</p>
+          <button type="button" className="secondary" onClick={() => send({ type: 'copy-steering-prompt' })}>
+            {t('tasks.copyPrompt')}
+          </button>
+        </div>
+      )}
     </>
   );
 }

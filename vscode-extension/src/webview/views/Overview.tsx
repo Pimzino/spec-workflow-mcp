@@ -61,7 +61,7 @@ export function Overview({ state }: { state: ProjectState }) {
                 <span className="name">{spec.displayName}</span>
                 <span className="meta">
                   <StatusText status={specStatus(spec, [])} />
-                  <Ago at={spec.lastModified} />
+                  <Ago at={spec.lastModified} edited />
                 </span>
               </button>
             </li>

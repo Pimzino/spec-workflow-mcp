@@ -1,4 +1,6 @@
-import { expect, test } from './vscode';
+import type { Page } from '@playwright/test';
+import type { Workspace } from './seed';
+import { type Editor, expect, test } from './vscode';
 
 test('opens every view and shows what is in the project', async ({ editor: { view, problems } }) => {
   await expect(view.getByRole('button', { name: /Pending reviews 3/ })).toBeVisible();
@@ -32,7 +34,7 @@ test('approves a review in the side bar and takes it back', async ({ editor: { p
   const dialog = page.locator('.monaco-dialog-box');
   await expect(dialog).toContainText('You have not opened the current version here');
   await expect(dialog.getByRole('button', { name: 'Open review' })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Approve' }).click();
+  await dialog.getByRole('button', { name: 'Approve anyway' }).click();
   await expect(view.getByRole('tab', { name: 'Reviews: 2' })).toBeVisible();
   expect(await workspace.stored('order-tracking', 'approval_1_order')).toMatchObject({ status: 'approved', response: 'Approved in VS Code' });
   const message = page.locator('.notification-list-item').filter({ hasText: 'Approved: Order tracking: requirements' });
@@ -80,6 +82,96 @@ test('a comment keeps its text when the agent changes the file meanwhile', async
   await expect.poll(async () => (await workspace.stored('gift-cards', 'approval_2_gift')).comments).toMatchObject([{ selectedText: 'The code never expires.', comment: 'Codes must expire', lineNumber: 7 }]);
 });
 
+test('decides from the links above a document, once per double click', async ({ editor: { page, view }, workspace }) => {
+  await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+  await view.getByRole('button', { name: /^Steering: product direction/ }).click();
+  const links = page.locator('.codelens-decoration');
+  await expect(links).toHaveText(/Approve.*Request changes.*Reject/);
+  await page.waitForTimeout(1500);
+  await links.getByRole('button', { name: 'Approve' }).or(links.locator('a', { hasText: 'Approve' })).first().dblclick();
+  await expect(view.getByRole('tab', { name: 'Reviews: 2' })).toBeVisible();
+  await expect(links).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.monaco-dialog-box')).toHaveCount(0);
+  await expect(page.locator('.notification-list-item')).toHaveCount(1);
+  expect(await workspace.stored('steering', 'approval_3_product')).toMatchObject({ status: 'approved', response: 'Approved in VS Code' });
+  expect((await workspace.stored('gift-cards', 'approval_2_gift')).status).toBe('pending');
+
+  // The text changes while the question is open: nothing is recorded
+  await view.getByRole('button', { name: /^Gift cards: design/ }).click();
+  await links.locator('a', { hasText: 'Reject' }).click();
+  const input = page.locator('.quick-input-widget .quick-input-box input').first();
+  await input.fill('Too simple');
+  await workspace.write('specs/gift-cards/design.md', '# Another design\n');
+  await input.press('Enter');
+  await expect(page.locator('.notification-list-item').filter({ hasText: 'The document has changed' })).toBeVisible();
+  expect((await workspace.stored('gift-cards', 'approval_2_gift')).status).toBe('pending');
+});
+
+test.describe('the plus sign next to a line', () => {
+  const start = async ({ page, view }: Editor) => {
+    await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+    await view.getByRole('button', { name: /^Gift cards: design/ }).click();
+    const text = page.locator('.monaco-editor .view-line').filter({ hasText: 'never expires' });
+    await expect(page.locator('.codelens-decoration')).toBeVisible();
+    const line = await text.boundingBox();
+    const numbers = await page.locator('.monaco-editor .margin').first().boundingBox();
+    await page.mouse.move(numbers!.x + numbers!.width - 12, line!.y + line!.height / 2);
+    const plus = (await page.locator('.comment-range-glyph.line-hover').first().boundingBox())!;
+    await page.mouse.click(plus.x + plus.width / 2, line!.y + line!.height / 2);
+    await expect(page.locator('.review-widget .monaco-editor.focused')).toBeVisible();
+    await page.keyboard.type('Codes must expire');
+  };
+  const comments = async (workspace: Workspace) => (await workspace.stored('gift-cards', 'approval_2_gift')).comments;
+  const add = (page: Page) => page.locator('.review-widget').getByRole('button', { name: 'Add Comment' }).click();
+
+  test('keeps the line when the agent adds text above it', async ({ editor, workspace }) => {
+    const { page } = editor;
+    await start(editor);
+    await workspace.write('specs/gift-cards/design.md', '# Design: Gift cards\n\nA new paragraph.\n\nA gift card has a code and a balance.\n\nThe code never expires.\n');
+    await expect(page.locator('.monaco-editor .view-line').filter({ hasText: 'A new paragraph' })).toBeVisible();
+    await add(page);
+    await expect.poll(() => comments(workspace)).toMatchObject([{ selectedText: 'The code never expires.', lineNumber: 7 }]);
+    await expect(page.locator('.review-widget')).toContainText('Line 7');
+  });
+
+  test('asks for the line when the agent changes text above and below it', async ({ editor, workspace }) => {
+    const { page } = editor;
+    await start(editor);
+    await workspace.write('specs/gift-cards/design.md', '# Design: Gift cards for everyone\n\nA new paragraph.\n\nA gift card has a code.\n\nThe code never expires.\n\nThe end is new.\n');
+    await expect(page.locator('.monaco-editor .view-line').filter({ hasText: 'The end is new' })).toBeVisible();
+    await add(page);
+    const lines = page.locator('.quick-input-list .monaco-list-row');
+    // Three lines of text, and the whole document
+    await expect(lines).toHaveCount(4);
+    await lines.filter({ hasText: 'The code never expires.' }).click();
+    await expect.poll(() => comments(workspace)).toMatchObject([{ selectedText: 'The code never expires.', lineNumber: 7 }]);
+    await expect(page.locator('.review-widget')).toContainText('Line 7');
+  });
+
+  test('keeps the comment when that question is cancelled', async ({ editor, workspace }) => {
+    const { page } = editor;
+    await start(editor);
+    await workspace.write('specs/gift-cards/design.md', '# Another design\n\nThe end is new.\n');
+    await expect(page.locator('.monaco-editor .view-line').filter({ hasText: 'The end is new' })).toBeVisible();
+    await add(page);
+    await expect(page.locator('.quick-input-list .monaco-list-row')).toHaveCount(4);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => comments(workspace)).toMatchObject([{ type: 'general', comment: 'Codes must expire' }]);
+  });
+
+  test('keeps the old text and says so when the agent rewrites the line', async ({ editor, workspace }) => {
+    const { page } = editor;
+    await start(editor);
+    await workspace.write('specs/gift-cards/design.md', '# Design: Gift cards\n\nA gift card has a code and a balance.\n\nThe code is valid for three years.\n');
+    await expect(page.locator('.monaco-editor .view-line').filter({ hasText: 'three years' })).toBeVisible();
+    await add(page);
+    await expect.poll(() => comments(workspace)).toMatchObject([{ selectedText: 'The code never expires.' }]);
+    await expect(page.locator('.notification-list-item').filter({ hasText: 'no longer in the document' })).toBeVisible();
+    await expect(page.locator('.review-widget')).toContainText('The commented text has changed');
+  });
+});
+
 test('comments on a document and asks for changes', async ({ editor: { page, view, command }, workspace }) => {
   await view.getByRole('tab', { name: 'Reviews: 3' }).click();
   await view.getByRole('button', { name: /^Gift cards: design/ }).click();
@@ -95,7 +187,8 @@ test('comments on a document and asks for changes', async ({ editor: { page, vie
   await expect.poll(async () => (await workspace.stored('gift-cards', 'approval_2_gift')).comments).toMatchObject([
     { type: 'selection', selectedText: 'The code never expires.', comment: 'Codes must expire after 3 years', lineNumber: 5 },
   ]);
-  await expect(view.getByText('Comments: 1')).toBeVisible();
+  await expect(view.getByRole('img', { name: 'Comments: 1' })).toBeVisible();
+  await expect(page.locator('.codelens-decoration')).toContainText('Request changes (1)');
 
   // Approving would drop the comment, so it asks first
   await command('Spec Workflow: Review Actions');
@@ -110,7 +203,8 @@ test('comments on a document and asks for changes', async ({ editor: { page, vie
 test('edits and deletes a saved comment', async ({ editor: { page, view }, workspace }) => {
   const comments = [{ id: 'c1', text: 'From an older version', selectedText: 'The code never expires.', startLine: 5, endLine: 5, lineNumber: 5, timestamp: '2026-01-01T00:00:00Z' }];
   await workspace.review('approval_2_gift', 'gift-cards', 'specs/gift-cards/design.md', 'Gift cards: design', 9, { comments });
-  await expect(view.getByText('Comments: 1').first()).toBeVisible();
+  await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+  await expect(view.getByRole('img', { name: 'Comments: 1' })).toBeVisible();
   await view.getByRole('button', { name: /^Gift cards: design/ }).first().click();
   await page.locator('.comment-range-glyph.comment-thread').first().click();
   const widget = page.locator('.review-widget');
@@ -133,7 +227,7 @@ test('decides several reviews at once', async ({ editor: { page, view }, workspa
   await view.getByRole('button', { name: 'Select' }).click();
   await view.getByRole('checkbox', { name: 'Select Gift cards: design' }).check();
   await view.getByRole('checkbox', { name: 'Select Order tracking: requirements' }).check();
-  await view.getByRole('button', { name: 'Reject' }).click();
+  await view.getByRole('button', { name: 'Reject', exact: true }).click();
   const input = page.locator('.quick-input-widget .quick-input-box input').first();
   await input.press('Enter');
   await expect(page.locator('.quick-input-widget')).toContainText('Write a text for the agent.');
@@ -226,6 +320,22 @@ test('shows review texts as plain text in messages and dialogs', async ({ editor
   const problem = page.locator('.notification-list-item').filter({ hasText: 'File not found' });
   await expect(problem).toContainText('[Read this first]');
   await expect(problem.locator('.notification-list-item-message a')).toHaveCount(0);
+});
+
+test('finds a spec by its name', async ({ editor: { view } }) => {
+  await view.getByRole('tab', { name: 'Specs' }).click();
+  await view.getByRole('searchbox', { name: 'Search specs' }).fill('gift');
+  await expect(view.getByRole('button', { name: /Gift cards/ })).toBeVisible();
+  await expect(view.getByRole('button', { name: /Checkout redesign/ })).toHaveCount(0);
+});
+
+test('opens the tasks at the blocked one', async ({ editor: { view }, workspace }) => {
+  const tasks = Array.from({ length: 60 }, (_, i) => `- [${i === 44 ? '~' : ' '}] ${i + 1}. Step ${i + 1}\n${i === 44 ? '  - _Blocked: Waiting for a key_\n' : ''}`);
+  await workspace.write('specs/gift-cards/tasks.md', `# Tasks\n\n${tasks.join('\n')}`);
+  await view.getByRole('tab', { name: 'Tasks' }).click();
+  await view.getByRole('combobox', { name: 'Spec' }).selectOption({ label: 'Gift cards' });
+  await expect(view.getByRole('combobox', { name: 'Status of task 45: Blocked' })).toBeInViewport();
+  await expect(view.getByRole('combobox', { name: 'Status of task 1: To do' })).not.toBeInViewport();
 });
 
 test('works with the keyboard', async ({ editor: { view } }) => {

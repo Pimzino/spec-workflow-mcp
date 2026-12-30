@@ -9,13 +9,17 @@ export function Icon({ name }: { name: string }) {
   return <span aria-hidden className={`codicon codicon-${name}`} />;
 }
 
+/** For a decision. The list moves up afterwards, so the second half of a double click or a held key would hit the next entry. */
+export function OnceButton({ onClick, ...rest }: ComponentProps<'button'>) {
+  return <button type="button" {...rest} onKeyDown={(e) => e.repeat && e.preventDefault()} onClick={(e) => e.detail < 2 && onClick?.(e)} />;
+}
+
 /** A button with only an icon. The label is the tooltip and what a screen reader says. */
-export function IconButton({ icon, label, onClick, ...rest }: { icon: string; label: string } & ComponentProps<'button'>) {
+export function IconButton({ icon, label, ...rest }: { icon: string; label: string } & ComponentProps<'button'>) {
   return (
-    // After a decision the list moves up. The second half of a double click would hit the next entry.
-    <button type="button" title={label} aria-label={label} {...rest} onKeyDown={(e) => e.repeat && e.preventDefault()} onClick={(e) => e.detail < 2 && onClick?.(e)} className={`icon-button ${rest.className ?? ''}`}>
+    <OnceButton title={label} aria-label={label} {...rest} className={`icon-button ${rest.className ?? ''}`}>
       <Icon name={icon} />
-    </button>
+    </OnceButton>
   );
 }
 
@@ -87,7 +91,7 @@ export function Section({ title, action, children }: { title: string; action?: R
 export function SpecPicker({ specs, value, onChange }: { specs: SpecSummary[]; value: string; onChange: (name: string) => void }) {
   const { t } = useTranslation();
   return (
-    <select aria-label={t('reviews.columns.spec')} value={value} onChange={(e) => onChange(e.target.value)}>
+    <select dir="auto" aria-label={t('reviews.columns.spec')} value={value} onChange={(e) => onChange(e.target.value)}>
       {!value && <option value="">{t('list.chooseSpec')}</option>}
       {specs.map((spec) => (
         <option key={spec.name} value={spec.name}>
@@ -114,17 +118,22 @@ export function useNow(): number {
   return now;
 }
 
-export function Ago({ at }: { at?: string }) {
-  const { i18n } = useTranslation();
+/**
+ * `edited` says what happened then. `waiting` is the short form for a review, where only the length matters.
+ */
+export function Ago({ at, edited, waiting }: { at?: string; edited?: boolean; waiting?: boolean }) {
+  const { t, i18n } = useTranslation();
   const now = useNow();
   if (!at) return null;
   const date = new Date(at);
   const passed = Math.max(0, now - date.getTime());
   const [unit, size] = UNITS.find(([, ms]) => passed >= ms) ?? UNITS[2]!;
-  const format = new Intl.RelativeTimeFormat(i18n.language, { numeric: 'auto', style: 'short' });
+  const amount = Math.floor(passed / size);
+  const relative = new Intl.RelativeTimeFormat(i18n.language, { numeric: 'auto', style: 'short' });
+  const time = passed < 60_000 ? relative.format(0, 'second') : waiting ? new Intl.NumberFormat(i18n.language, { style: 'unit', unit, unitDisplay: 'narrow' }).format(amount) : relative.format(-amount, unit);
   return (
     <time dateTime={at} title={date.toLocaleString(i18n.language)}>
-      {passed < 60_000 ? format.format(0, 'second') : format.format(-Math.floor(passed / size), unit)}
+      {edited ? t('list.edited', { time }) : time}
     </time>
   );
 }

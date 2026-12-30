@@ -34,13 +34,14 @@ export async function decide(session: Session, ids: string[], decision: Decision
         const unread = reviews.filter(({ id, document }) => document && !reader.hasSeen(id, document.content));
         if (comments > 0 || unread.length > 0) {
           const request = t('review.requestChanges');
-          const approve = t(comments ? 'review.approveDialog.discard' : 'review.approve');
+          const approve = t(comments ? 'review.approveDialog.discard' : 'host.approveAnyway');
+          const question = reviews.length === 1 ? t('host.approveQuestion', { name: title }) : t('reviews.batch.approveTitle', { count: reviews.length });
           const open = t('host.openReview');
           const detail = [
-            unread.length > 0 && `${t('host.unread')}\n${unread.map((review) => `\u2022 ${review.title}`).join('\n')}`,
+            unread.length > 0 && reviews.length === 1 ? t('host.unreadOne') : `${t('host.unread')}\n${unread.map((review) => `\u2022 ${review.title}`).join('\n')}`,
             comments > 0 && `${t('review.approveDialog.title', { count: comments })}. ${t('review.approveDialog.body')}`,
           ].filter(Boolean);
-          const choice = await ask(`${t('review.approve')}: ${title}?`, detail.join('\n\n'), ...(unread.length && reviews.length === 1 ? [open] : []), ...(comments ? [request] : []), approve);
+          const choice = await ask(question, detail.join('\n\n'), ...(unread.length && reviews.length === 1 ? [open] : []), ...(comments ? [request] : []), approve);
           if (!choice) return;
           if (choice === open) return reader.open(reviews[0]!.id);
           if (choice === request) decision = 'needs-revision';

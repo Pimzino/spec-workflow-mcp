@@ -34,6 +34,7 @@ ul {
 }
 
 h2 {
+  overflow-wrap: normal;
   font-size: 0.85em;
   font-weight: 600;
 }
@@ -216,10 +217,6 @@ main {
   font-size: 0.92em;
 }
 
-.with-actions .meta:not(.indented) {
-  padding-inline-start: 12px;
-}
-
 .meta.indented {
   padding-inline-start: 18px;
 }
@@ -228,23 +225,41 @@ main {
   font-size: 0.92em;
 }
 
-.with-actions {
+/* A review: the title over the whole width, the rest and the decisions on the line below */
+.with-box {
   display: flex;
   align-items: start;
 }
 
-/* In a very narrow view the actions move below the text */
+.with-box > input {
+  margin-block-start: 8px;
+  margin-inline: 12px 0;
+}
+
+.with-actions .meta {
+  min-height: 22px;
+  padding-inline-end: 72px;
+}
+
+.with-actions .actions {
+  position: absolute;
+  inset-block-end: 5px;
+  inset-inline-end: 8px;
+  display: flex;
+  gap: 2px;
+}
+
+.view-name {
+  display: none;
+  margin: 0;
+  padding: 8px 12px 0;
+  font-size: 1em;
+  font-weight: 600;
+}
+
 @media (max-width: 210px) {
-  .with-actions:has(.actions) {
-    flex-wrap: wrap;
-  }
-
-  .with-actions > .actions {
-    margin-inline-start: auto;
-  }
-
-  .with-actions > .row {
-    flex-basis: 100%;
+  .view-name {
+    display: block;
   }
 
   .tabs button {
@@ -252,7 +267,7 @@ main {
     gap: 3px;
   }
 
-  /* The activity bar shows the same number */
+  /* The activity bar shows the same number, and the heading the name */
   .tabs button .tab-label,
   .tabs .count {
     display: none;
@@ -262,19 +277,6 @@ main {
   .task-bar {
     padding-inline-start: 18px;
   }
-}
-
-.with-actions > input {
-  margin: 8px 0 0 12px;
-  margin-inline: 12px 0;
-}
-
-.actions {
-  display: flex;
-  flex: none;
-  gap: 2px;
-  padding: 4px 8px 0 0;
-  padding-inline: 0 8px;
 }
 
 .icon-button {
@@ -310,11 +312,6 @@ main {
   border-radius: 50%;
 }
 
-.name > .dot {
-  align-self: start;
-  margin-top: 0.42em;
-}
-
 .dot.missing {
   border-style: dashed;
 }
@@ -326,11 +323,6 @@ main {
 .dot.in-review {
   border-color: transparent;
   background: var(--marker);
-}
-
-.vscode-light .dot.in-review,
-.vscode-high-contrast-light .dot.in-review {
-  border-color: rgb(0 0 0 / 0.55);
 }
 
 .dot.approved,
@@ -350,16 +342,14 @@ main {
   background: var(--bad);
 }
 
+/* A light background hides bright colours */
+.vscode-light .dot:is(.in-review, .approved, .completed, .changes-requested),
+.vscode-high-contrast-light .dot:is(.in-review, .approved, .completed, .changes-requested) {
+  border-color: rgb(0 0 0 / 0.55);
+}
+
 .dot.in-progress {
   border: 2px solid var(--vscode-foreground);
-}
-
-.added {
-  color: var(--vscode-gitDecoration-addedResourceForeground);
-}
-
-.removed {
-  color: var(--vscode-gitDecoration-deletedResourceForeground);
 }
 
 /* Controls */
@@ -451,8 +441,27 @@ input::placeholder {
   color: var(--vscode-input-placeholderForeground);
 }
 
+/* The system's own box loses its edge or its fill in some themes */
 input[type='checkbox'] {
-  accent-color: var(--vscode-button-background, var(--vscode-focusBorder));
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--vscode-checkbox-border, var(--vscode-foreground));
+  border-radius: 3px;
+  background: var(--vscode-checkbox-background);
+  color: var(--vscode-checkbox-foreground, var(--vscode-foreground));
+  appearance: none;
+}
+
+input[type='checkbox']:is(:checked, :indeterminate)::before {
+  font: 14px / 1 codicon;
+  content: '\eab2';
+}
+
+input[type='checkbox']:indeterminate::before {
+  content: '\eacc';
 }
 
 .section-title .link {
@@ -470,8 +479,8 @@ input[type='checkbox'] {
   text-decoration: underline;
 }
 
-.selection {
-  justify-content: space-between;
+.selection .buttons {
+  padding: 0;
 }
 
 .selection label {
@@ -482,10 +491,6 @@ input[type='checkbox'] {
 
 .selection input {
   margin: 0;
-}
-
-.selection .actions {
-  padding: 0;
 }
 
 progress {
@@ -502,6 +507,18 @@ progress::-webkit-progress-bar {
 
 progress::-webkit-progress-value {
   background: var(--vscode-foreground);
+}
+
+/* In these themes the line colour is too close to the fill */
+.vscode-high-contrast progress,
+.vscode-high-contrast-light progress {
+  height: 6px;
+  border: 1px solid var(--vscode-contrastBorder);
+}
+
+.vscode-high-contrast progress::-webkit-progress-bar,
+.vscode-high-contrast-light progress::-webkit-progress-bar {
+  background: transparent;
 }
 
 main > progress {
@@ -546,6 +563,7 @@ section {
 
 .section-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
@@ -589,7 +607,9 @@ section {
 }
 
 .task-bar select {
+  flex: 1;
   min-width: 0;
+  max-width: 12em;
   height: 22px;
   padding: 0 2px;
   border-color: var(--vscode-contrastBorder, transparent);

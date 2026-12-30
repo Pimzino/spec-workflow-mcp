@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type ParsedTask, type ProjectState, TASK_STATUSES, type TaskStatus } from '../../shared/protocol';
 import { Empty, Icon, IconButton, Progress, SpecPicker } from '../ui';
@@ -10,6 +10,13 @@ export function Tasks({ state }: { state: ProjectState }) {
   const active = selected && !selected.archived ? selected : null;
   const tasks = active?.tasks ?? [];
   const done = tasks.filter((task) => task.status === 'completed').length;
+  // What needs a person first, otherwise where the work is
+  const focus = tasks.find((task) => task.status === 'blocked') ?? tasks.find((task) => task.status === 'in-progress');
+  const list = useRef<HTMLUListElement>(null);
+  const name = active?.name;
+  useEffect(() => {
+    list.current?.querySelector('[data-focus]')?.scrollIntoView({ block: 'center' });
+  }, [name]);
   if (specs.length === 0) return <Empty title={t('tasks.none')}>{t('tasks.noneHint')}</Empty>;
   return (
     <>
@@ -23,9 +30,9 @@ export function Tasks({ state }: { state: ProjectState }) {
             <span>{t('phase.progress', { done, total: tasks.length })}</span>
             <Progress done={done} total={tasks.length} label={t('specs.columns.progress')} />
           </div>
-          <ul className="rows" key={active.name}>
+          <ul ref={list} className="rows" key={active.name}>
             {tasks.map((task) => (
-              <Task key={`${task.id}-${task.lineNumber}`} task={task} spec={active.name} />
+              <Task key={`${task.id}-${task.lineNumber}`} task={task} spec={active.name} focus={task === focus} />
             ))}
           </ul>
         </>
@@ -34,7 +41,7 @@ export function Tasks({ state }: { state: ProjectState }) {
   );
 }
 
-function Task({ task, spec }: { task: ParsedTask; spec: string }) {
+function Task({ task, spec, focus }: { task: ParsedTask; spec: string; focus: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const lists: [string, string[] | undefined, boolean?][] = [
@@ -48,18 +55,16 @@ function Task({ task, spec }: { task: ParsedTask; spec: string }) {
   const details = lists.filter(([, items]) => items?.length);
   const status = t(`status.${task.status}`);
   return (
-    <li className={task.status === 'in-progress' ? 'current' : undefined}>
-      <div className="with-actions">
-        <button type="button" className="row" aria-expanded={open} disabled={details.length === 0} onClick={() => setOpen(!open)}>
-          <span className="name">
-            {details.length > 0 && <Icon name={open ? 'chevron-down' : 'chevron-right'} />}
-            <span>
-              <span className="quiet">{task.id}</span> {task.description}
-            </span>
+    <li data-focus={focus || undefined} className={task.status === 'in-progress' ? 'current' : undefined}>
+      <button type="button" className="row" aria-expanded={open} disabled={details.length === 0} onClick={() => setOpen(!open)}>
+        <span className="name">
+          {details.length > 0 && <Icon name={open ? 'chevron-down' : 'chevron-right'} />}
+          <span>
+            <span className="quiet">{task.id}</span> {task.description}
           </span>
-          {task.blockedReason && <span className="meta indented">{`${t('tasks.columns.reason')}: ${task.blockedReason}`}</span>}
-        </button>
-      </div>
+        </span>
+        {task.blockedReason && <span className="meta indented">{`${t('tasks.columns.reason')}: ${task.blockedReason}`}</span>}
+      </button>
       <div className="task-bar">
         <span aria-hidden className={`dot ${task.status}`} />
         {/* Controlled by the file: after "Blocked" and Escape it shows the old status again */}
