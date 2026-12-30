@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { promises as fs } from 'fs';
 import { join } from 'path';
+import { ProjectRegistry } from '../../core/project-registry.js';
 import { DashboardHarness } from './dashboard-harness.js';
 
 let dashboard: DashboardHarness;
@@ -10,8 +11,8 @@ beforeEach(async () => {
   dashboard = await DashboardHarness.start();
   await dashboard.write('specs/demo/requirements.md', '# Demo\n');
   await dashboard.writeApproval('one');
-  // The watcher reports files that appear right after the start. Wait until that is over.
-  await new Promise(resolve => setTimeout(resolve, 1500));
+  // Let the reports about these files pass before a test connects
+  await new Promise(resolve => setTimeout(resolve, 1000));
 });
 
 afterEach(async () => {
@@ -89,5 +90,35 @@ describe('WebSocket', () => {
     await fs.mkdir(second);
     await dashboard.send('POST', '/api/projects/add', { projectPath: second });
     await next('projects-update', message => message.data.projects.length === 2);
+  });
+});
+
+describe('watching', () => {
+  it('picks up a change of the registry by another process, also after it was damaged', async () => {
+    const { next, messages } = await dashboard.connect();
+    await next('initial');
+    const registryPath = join(dashboard.home, 'activeProjects.json');
+    await fs.writeFile(registryPath, '{"half');
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    expect((await dashboard.send('GET', '/api/projects/list')).body).toHaveLength(1);
+
+    const second = join(dashboard.root, 'second');
+    await fs.mkdir(second);
+    messages.length = 0;
+    await new ProjectRegistry().registerProject(second, process.pid);
+    await next('projects-update', message => message.data.projects.some((project: { projectName: string }) => project.projectName === 'second'));
+  });
+
+  it('is not confused by a folder called specs in the project path', async () => {
+    const project = join(dashboard.root, 'specs', 'steering', 'app');
+    await fs.mkdir(join(project, '.spec-workflow', 'steering'), { recursive: true });
+    const { body } = await dashboard.send('POST', '/api/projects/add', { projectPath: project });
+    const { next } = await dashboard.connect(`?projectId=${body.projectId}`);
+    await next('initial');
+    await fs.writeFile(join(project, '.spec-workflow', 'steering', 'tech.md'), '# Tech');
+    expect((await next('steering-update')).data.documents.tech).toBe(true);
+    await fs.mkdir(join(project, '.spec-workflow', 'specs', 'demo'), { recursive: true });
+    await fs.writeFile(join(project, '.spec-workflow', 'specs', 'demo', 'tasks.md'), '- [ ] 1. First\n');
+    expect((await next('task-status-update')).data.specName).toBe('demo');
   });
 });

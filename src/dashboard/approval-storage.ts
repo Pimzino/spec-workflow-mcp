@@ -1,12 +1,12 @@
 import { EventEmitter } from 'events';
 import { promises as fs } from 'fs';
 import { join, isAbsolute, resolve, basename } from 'path';
-import chokidar from 'chokidar';
 import { diffLines, Change } from 'diff';
 import { FileSnapshotMetadata, isApprovalRecord, readSnapshotMetadata } from '../core/approval-files.js';
 import { runExclusive, writeFileAtomic } from '../core/atomic-file.js';
 import { hasCode, UserError } from '../core/errors.js';
 import { PathUtils } from '../core/path-utils.js';
+import { type FSWatcher, watchFiles } from './watch-files.js';
 
 export interface ApprovalComment {
   type: 'selection' | 'general';
@@ -80,15 +80,15 @@ export interface ApprovalRequest {
   categoryName: string; // spec or steering document name
 }
 
-export class ApprovalStorage extends EventEmitter {
+export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   public projectPath: string; // Workflow root path (.spec-workflow location)
   public originalProjectPath: string; // Original workflow root path for display/registry
   public fileResolutionPath: string; // Base path for resolving approval filePath artifacts
   private approvalsDir: string;
   private bases: string[]; // Every read and write must stay inside these, workspace first
-  private watcher?: chokidar.FSWatcher;
+  private watcher?: FSWatcher;
   private pendingEmit: NodeJS.Timeout | null = null;
-  private readonly DEBOUNCE_MS = 500;
+  private readonly DEBOUNCE_MS = 200;
 
   constructor(
     translatedPath: string,
@@ -123,26 +123,11 @@ export class ApprovalStorage extends EventEmitter {
   }
 
   async start(): Promise<void> {
-    // Create the approvals directory (empty) so watcher can establish properly
     await PathUtils.ensureDirWithinBases(this.approvalsDir, this.bases);
-
-    // Set up file watcher for approval directory and all subdirectories
-    // This will catch new directories and files created dynamically
-    this.watcher = chokidar.watch(`${this.approvalsDir}/**/*.json`, {
-      ignoreInitial: false,
-      persistent: true,
-      ignorePermissionErrors: true
-    });
-
-    this.watcher.on('add', () => this.scheduleApprovalChangeEmit());
-    this.watcher.on('change', () => this.scheduleApprovalChangeEmit());
-    this.watcher.on('unlink', () => this.scheduleApprovalChangeEmit());
-
-    // Add error handler to prevent watcher crashes
-    this.watcher.on('error', (error) => {
-      console.error('Approval watcher error:', error);
-      // Don't propagate error to prevent system crash
-    });
+    this.watcher = await watchFiles(this.approvalsDir, '.json');
+    for (const event of ['add', 'change', 'unlink'] as const) {
+      this.watcher.on(event, () => this.scheduleApprovalChangeEmit());
+    }
   }
 
   /**
@@ -166,12 +151,8 @@ export class ApprovalStorage extends EventEmitter {
       this.pendingEmit = null;
     }
 
-    if (this.watcher) {
-      // Remove all listeners before closing to prevent memory leaks
-      this.watcher.removeAllListeners();
-      await this.watcher.close();
-      this.watcher = undefined;
-    }
+    await this.watcher?.close();
+    this.watcher = undefined;
 
     // Clean up EventEmitter listeners
     this.removeAllListeners();

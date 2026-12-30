@@ -38,8 +38,7 @@ export class DashboardHarness {
 
   static async start(npm: () => Promise<unknown> = async () => ({ ok: false, json: async () => ({}) })): Promise<DashboardHarness> {
     const harness = new DashboardHarness(await fs.mkdtemp(join(tmpdir(), 'specwf-dashboard-')));
-    await fs.mkdir(join(harness.project, '.spec-workflow', 'specs'), { recursive: true });
-    await fs.mkdir(join(harness.project, '.spec-workflow', 'steering'));
+    await fs.mkdir(harness.project);
     process.env[SPEC_WORKFLOW_HOME_ENV] = harness.home;
     vi.stubGlobal('fetch', vi.fn(async (url: string | URL, init?: RequestInit) =>
       String(url).includes('registry.npmjs.org') ? npm() : harness.fetch(url, init)));

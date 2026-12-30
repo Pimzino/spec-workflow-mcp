@@ -321,9 +321,7 @@ export class MultiProjectDashboardServer {
     });
 
     // Broadcast spec changes (debounced per project to coalesce rapid updates)
-    this.projectManager.on('spec-change', (event) => {
-      const { projectId } = event;
-
+    this.projectManager.on('spec-change', (projectId) => {
       // Clear existing pending broadcast for this project
       const existingTimeout = this.pendingSpecBroadcasts.get(projectId);
       if (existingTimeout) {
@@ -354,15 +352,13 @@ export class MultiProjectDashboardServer {
     });
 
     // Broadcast task updates
-    this.projectManager.on('task-update', (event) => {
-      const { projectId, specName } = event;
+    this.projectManager.on('task-update', (projectId, specName) => {
       this.broadcastTaskUpdate(projectId, specName);
     });
 
     // Broadcast steering changes
-    this.projectManager.on('steering-change', async (event) => {
+    this.projectManager.on('steering-change', async (projectId, steeringStatus) => {
       try {
-        const { projectId, steeringStatus } = event;
         this.broadcastToProject(projectId, {
           type: 'steering-update',
           projectId,
@@ -375,9 +371,8 @@ export class MultiProjectDashboardServer {
     });
 
     // Broadcast approval changes
-    this.projectManager.on('approval-change', async (event) => {
+    this.projectManager.on('approval-change', async (projectId) => {
       try {
-        const { projectId } = event;
         const project = this.projectManager.getProject(projectId);
         if (project) {
           const approvals = await project.approvalStorage.getAllPendingApprovals();

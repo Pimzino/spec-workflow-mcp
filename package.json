@@ -53,7 +53,7 @@
     "@mdx-js/mdx": "^3.1.1",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@toon-format/toon": "^4.4.0",
-    "chokidar": "^3.5.3",
+    "chokidar": "^6.0.1",
     "diff": "^5.2.0",
     "fastify": "^5.12.10",
     "node-cron": "^4.2.1",
