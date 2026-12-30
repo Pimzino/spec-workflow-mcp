@@ -85,7 +85,7 @@ Ask for a review:
 }
 ```
 
-The answer contains `data.approvalId` and, if the dashboard runs, a link to the review. The tool refuses a document that the dashboard could not display, and a `tasks.md` with a wrong format. It then lists each line to fix.
+The answer contains `data.approvalId` and, if the dashboard runs, a link to the review. The tool refuses a `tasks.md` with a wrong format and lists each line to fix.
 
 Read the answer:
 

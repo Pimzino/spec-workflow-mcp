@@ -5,7 +5,9 @@ This guide starts after the [installation](../README.md#install): the server is 
 - [Write your first spec](#write-your-first-spec)
 - [Review a document](#review-a-document)
 - [Work through the tasks](#work-through-the-tasks)
+- [Find your way around the dashboard](#find-your-way-around-the-dashboard)
 - [Change a spec later](#change-a-spec-later)
+- [Edit a document yourself](#edit-a-document-yourself)
 - [Steering documents](#steering-documents)
 - [Several projects](#several-projects)
 - [Archive and clean up](#archive-and-clean-up)
@@ -50,10 +52,12 @@ One spec should cover one feature. If the task list gets very long, ask the agen
 
 ## Review a document
 
-When a document is ready, the agent sends you a link to it. You also find it in the dashboard under **Reviews**.
+When a document is ready, the agent sends you a link to it. You also find it in the dashboard under **Reviews**, next to the number of documents that wait for you.
 
-<!-- UI: "Reviews" in the sidebar, number of pending reviews next to it. -->
-<!-- UI: screenshot slot. View: "Reviews" list with three pending reviews of different types. Save as docs/images/reviews.png. -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/review-design-dark.png">
+  <img src="images/review-design-light.png" alt="A design document in a review, with a diagram, its details and the buttons Reject, Request changes and Approve">
+</picture>
 
 1. Open the review and read the document.
 2. Select text to comment on it, or add a general comment.
@@ -61,18 +65,17 @@ When a document is ready, the agent sends you a link to it. You also find it in 
 
 | Answer | Use it when | What happens |
 | --- | --- | --- |
-| **Approve** | The document is right | The agent goes on to the next document. Comments are not sent |
+| **Approve** | The document is right | The agent goes on to the next document. Comments are not sent, so the dashboard asks first if you wrote any |
 | **Request changes** | Something must change | The agent gets your comments, revises the document and asks for a new review |
 | **Reject** | This is the wrong direction | You give a reason. The agent stops and does not go on |
 
-<!-- UI: names and order of the three decision buttons, and that a comment is added by selecting text. -->
+You can take the answer back with **Undo** in the message that appears. The next waiting review opens by itself.
 
-Then tell the agent that you have decided, for example "I reviewed it, continue". Some agents check the answer by themselves, many wait for your next message.
+Then tell the agent that you have decided, for example "I reviewed it, continue". Some agents check the answer by themselves, many wait for your next message. You can also answer while no agent runs. It then reads the answer the next time.
 
 **Writing "approved" in the chat is not enough.** The agent reads the answer from the dashboard, so that nothing is approved by accident.
 
-After a revision, **Changes** shows what is different from the version you saw before.
-<!-- UI: view "Changes" in a review. -->
+After a revision, **Changes** shows what is different from an earlier version.
 
 Each document has a status:
 
@@ -83,8 +86,6 @@ Each document has a status:
 | Pending review | It waits for you |
 | Changes requested | You asked for changes or rejected it |
 | Approved | You approved exactly this text. Ticking off tasks does not change that |
-
-<!-- UI: names of the five document statuses. -->
 
 ## Work through the tasks
 
@@ -104,11 +105,17 @@ Implement all tasks of payment-gateway, one after the other. Stop if a test fail
 
 For a long task list, start a new conversation from time to time. Everything the agent needs is in the spec, so it can continue with "Continue with the payment-gateway spec".
 
-In the dashboard, **Copy Prompt** next to a task copies a complete prompt for it.
-<!-- UI: "Copy Prompt" button on the tasks of one spec. That page still has the old design. -->
+The dashboard shows the progress while the agent works. Open a spec and choose **Tasks**, as a list or as a board. **Tasks** in the sidebar shows the tasks of all specs.
 
-The agent marks each task in `tasks.md`. You can change a status in the dashboard too.
-<!-- UI: changing a task status on the tasks page of one spec. -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/task-list-dark.png">
+  <img src="images/task-list-light.png" alt="The tasks of one spec in a list: three are done, one is in progress, one is blocked">
+</picture>
+
+- Click a task to see its files and its prompt. **Copy prompt** copies a complete prompt for your agent.
+- Click a status to change it.
+
+The status is stored in `tasks.md`, where the agent sets it too:
 
 | Marker | Status |
 | --- | --- |
@@ -119,8 +126,23 @@ The agent marks each task in `tasks.md`. You can change a status in the dashboar
 
 If you edit `tasks.md` yourself, keep the number after the marker, such as `- [ ] 1.2 Add the refund button`. A task without a number does not appear in the dashboard.
 
-After each task, the agent writes an implementation log: a summary, the changed files, and the endpoints, components and functions it added. Later tasks search these logs, so the agent finds existing code before it writes new code. You find them under **Implementation logs**.
-<!-- UI: "Implementation logs" in the sidebar. -->
+After each task, the agent writes an implementation log: a summary, the changed files, and the endpoints, components and functions it added. Later tasks search these logs, so the agent finds existing code before it writes new code. You find them in the spec under **Logs**, and for all specs under **Implementation logs**.
+
+## Find your way around the dashboard
+
+Press Ctrl+K, or Cmd+K on a Mac, and type a few letters. The search finds specs, documents, tasks, reviews and pages. Press `?` to see all keyboard shortcuts.
+
+| Page | Shows |
+| --- | --- |
+| **Overview** | Waiting reviews, progress of the specs, recent activity |
+| **Reviews** | Documents that wait for your answer |
+| **Specs** | All specs, active and archived. A spec has its documents, tasks, logs and history |
+| **Tasks** | Tasks of all active specs |
+| **Implementation logs** | What was built, with search |
+| **Activity** | Every review, document change and finished task |
+| **Steering** | The [steering documents](#steering-documents) |
+| **Automation** | [Jobs that clean up](#archive-and-clean-up) |
+| **Settings** | Theme, language, sound, version |
 
 ## Change a spec later
 
@@ -134,6 +156,19 @@ For a new feature that builds on a finished one, create a new spec and name the 
 
 A spec is worth it for work that needs a decision or takes many steps. For a small bug, just ask the agent to fix it.
 
+## Edit a document yourself
+
+Open a spec, choose a document and click **Edit**. You write Markdown on the left and see the result on the right.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/editor-dark.png">
+  <img src="images/editor-light.png" alt="The editor with the Markdown text on the left and the finished document on the right">
+</picture>
+
+If the agent changes the file while you write, nothing is overwritten. When you save, the dashboard shows both versions and you choose which one to keep.
+
+A document you change after its approval becomes a draft again. Tell the agent what you changed.
+
 ## Steering documents
 
 Steering documents describe your whole project. The agent reads them before it writes a spec, so you do not have to repeat yourself. They are optional.
@@ -142,7 +177,7 @@ Steering documents describe your whole project. The agent reads them before it w
 Create steering documents for this project
 ```
 
-You review them like any other document. They are stored in `.spec-workflow/steering`:
+You review them like any other document, and you can edit them under **Steering**. They are stored in `.spec-workflow/steering`:
 
 - `product.md`: goals, users and what matters to them
 - `tech.md`: languages, frameworks and technical decisions
@@ -152,20 +187,25 @@ Ask the agent to update them when the project changes.
 
 ## Several projects
 
-One dashboard shows all projects. A project appears when your AI tool starts the server for it. It stays in the list after the agent has closed, until you remove it, and the dashboard shows whether an agent is connected.
-<!-- UI: project switcher and "Projects" page, "connected" state of a project, and how to remove one. Not built yet when this was written. -->
+One dashboard shows all projects. A project appears when your AI tool starts the server for it. It stays in the list after the agent has closed, until you remove it. Switch projects with the menu at the top left.
+
+**All projects** in that menu opens a list with the state of each project: whether an agent is connected and how many reviews wait. To take a project off the list, open the menu in its row and choose **Remove from list**. This deletes no files, and the project returns when an agent opens it again.
 
 Each project needs its own path in the configuration. [Setup per AI tool](CLIENTS.md) shows how to avoid changing it by hand.
 
 ## Archive and clean up
 
-Archive a finished spec to keep the list short. Its documents, logs and approvals move to `.spec-workflow/archive`, and you can restore it at any time.
-<!-- UI: "Archive" on the Specs page, "Archived" tab with "Restore". -->
+Archive a finished spec to keep the list short. Its documents, logs and approvals move to `.spec-workflow/archive`, and you can restore it at any time. You find **Archive** in the menu of a spec, and archived specs under **Specs > Archived**.
 
-Under **Automation** you can set up jobs that delete old approvals, specs or archived specs on a schedule.
-<!-- UI: "Automation" in the sidebar. That page still has the old design. -->
+Under **Automation** you can set up jobs that clean up on a schedule:
 
-**These jobs delete files for good, in all projects of the dashboard.** An enabled job also runs each time the dashboard starts. A job keeps pending approvals and specs that wait for a review.
+| Job | What it does |
+| --- | --- |
+| **Move specs to the archive** | Archives specs without recent changes. You can restore them |
+| **Delete archived specs** | Deletes old archived specs and their approvals for good |
+| **Delete decided approvals** | Deletes old answered reviews for good |
+
+**A job works on every project in the list, also on those without a running agent.** An enabled job also runs each time the dashboard starts. Reviews that wait for your answer, and their specs, are always kept.
 
 ## Custom templates
 

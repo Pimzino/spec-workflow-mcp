@@ -154,4 +154,3 @@ These files are in `~/.spec-workflow-mcp`, or in `SPEC_WORKFLOW_HOME` if you set
 | `migration.log` | Conversion of implementation logs from older versions |
 
 Theme, language and sound are saved in your browser.
-<!-- UI: theme, language and sound settings are kept in the browser (localStorage). -->
