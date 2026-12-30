@@ -123,7 +123,13 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   }
 
   async start(): Promise<void> {
-    await PathUtils.ensureDirWithinBases(this.approvalsDir, this.bases);
+    try {
+      await PathUtils.ensureDirWithinBases(this.approvalsDir, this.bases);
+    } catch (error) {
+      // The rest of the project still works without approvals
+      console.error(PathUtils.describeRefusedFolder(this.approvalsDir, error));
+      return;
+    }
     this.watcher = await watchFiles(this.approvalsDir, '.json');
     for (const event of ['add', 'change', 'unlink'] as const) {
       this.watcher.on(event, () => this.scheduleApprovalChangeEmit());

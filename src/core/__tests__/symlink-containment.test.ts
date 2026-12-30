@@ -6,9 +6,11 @@ import { ApprovalStorage } from '../../dashboard/approval-storage.js';
 import { ImplementationLogManager } from '../../dashboard/implementation-log-manager.js';
 import { JobScheduler } from '../../dashboard/job-scheduler.js';
 import { SpecParser } from '../../dashboard/parser.js';
+import { ProjectManager } from '../../dashboard/project-manager.js';
 import { SpecArchiveService } from '../archive-service.js';
 import { SPEC_WORKFLOW_HOME_ENV } from '../global-dir.js';
 import { PathUtils } from '../path-utils.js';
+import { ProjectRegistry } from '../project-registry.js';
 import { WorkspaceInitializer } from '../workspace-initializer.js';
 
 const logEntry = {
@@ -95,6 +97,32 @@ describe.skipIf(process.platform === 'win32')('a project with symlinks that lead
     await fs.symlink(outside, join(workflow, 'archive', 'specs'));
     await expect(new SpecArchiveService(project).archiveSpec('demo')).rejects.toThrow('Path traversal');
     expect(await fs.readdir(join(workflow, 'specs'))).toEqual(['demo']);
+  });
+
+  it.each(['approvals', 'archive', 'specs', 'steering', 'templates', 'user-templates'])('still starts when %s is a link, and names it', async folder => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await fs.rm(join(workflow, folder), { recursive: true, force: true });
+    await fs.symlink(outside, join(workflow, folder));
+
+    await new WorkspaceInitializer(project, '1.0.0').initializeWorkspace();
+    expect(log.mock.calls.flat().join('\n')).toContain(`Skipping ${join(workflow, folder)}`);
+    expect(await fs.readdir(workflow)).toEqual(expect.arrayContaining(['specs', 'steering', 'templates']));
+    log.mockRestore();
+  });
+
+  it('keeps a project in the dashboard when approvals is a link', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await fs.symlink(outside, join(workflow, 'approvals'));
+    const projectId = await new ProjectRegistry().registerProject(project, process.pid);
+    const manager = new ProjectManager();
+    await manager.initialize();
+
+    expect(manager.getProjectsList().map(entry => entry.projectId)).toEqual([projectId]);
+    expect((await manager.getProject(projectId)!.parser.getAllSpecs()).map(spec => spec.name)).toEqual(['demo']);
+    expect(await manager.getProject(projectId)!.approvalStorage.getAllPendingApprovals()).toEqual([]);
+    expect(log.mock.calls.flat().join('\n')).toContain('link the whole .spec-workflow folder');
+    await manager.stop();
+    log.mockRestore();
   });
 
   it('does not overwrite files there at startup', async () => {

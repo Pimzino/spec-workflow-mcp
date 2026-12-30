@@ -8,8 +8,7 @@ describe('config', () => {
   let testDir: string;
 
   beforeEach(async () => {
-    testDir = join(tmpdir(), `spec-workflow-config-test-${Date.now()}`);
-    await fs.mkdir(testDir, { recursive: true });
+    testDir = await fs.mkdtemp(join(tmpdir(), 'spec-workflow-config-test-'));
   });
 
   afterEach(async () => {
