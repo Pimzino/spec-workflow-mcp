@@ -584,6 +584,7 @@
     "removeTitle": "Удалить «{{name}}»?",
     "removeBody": "Задание больше не запускается. То, что уже перенесено в архив или удалено, остаётся как есть.",
     "runDone": "Завершено: {{name}}",
+    "runPartlyFailed": "Выполнено частично: {{name}}",
     "runFailed": "Ошибка: {{name}}",
     "saveFailed": "Не сохранено: {{name}}",
     "counts": "В архив: {{archived}}, удалено: {{deleted}}",
@@ -595,6 +596,7 @@
     "recentRuns": "Последние запуски",
     "neverRun": "Запусков ещё не было",
     "succeeded": "Успешно",
+    "partlyFailed": "Выполнено частично",
     "failed": "Ошибка",
     "checked": "Проверено: {{count}}",
     "seconds": "{{value}} с"

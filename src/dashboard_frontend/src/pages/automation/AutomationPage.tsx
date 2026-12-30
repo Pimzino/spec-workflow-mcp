@@ -17,7 +17,7 @@ import { EmptyState, ErrorState, SkeletonRows } from '../../ui/states';
 import { Time } from '../../ui/Time';
 import { JobDetails, useCounts, useScheduleText } from './JobDetails';
 import { JobForm } from './JobForm';
-import { useJobs } from './jobs';
+import { outcomeOf, useJobs } from './jobs';
 
 /** Cleanup jobs that run on a schedule, for all projects. */
 export default function AutomationPage() {
@@ -40,8 +40,14 @@ export default function AutomationPage() {
     setBusy(true);
     if (action === 'run') {
       const { ok, data, error: problem } = await run(job.id);
-      if (!ok || !data?.success) failed(t('automation.runFailed', { name: job.name }), data?.error ?? problem);
-      else toast({ tone: 'success', message: t('automation.runDone', { name: job.name }), detail: counts({ archived: data.itemsArchived, deleted: data.itemsDeleted }) });
+      if (!ok || !data) failed(t('automation.runFailed', { name: job.name }), problem);
+      else {
+        const done = counts({ archived: data.itemsArchived, deleted: data.itemsDeleted });
+        const outcome = outcomeOf(data);
+        if (outcome === 'succeeded') toast({ tone: 'success', message: t('automation.runDone', { name: job.name }), detail: done });
+        else if (outcome === 'partlyFailed') failed(t('automation.runPartlyFailed', { name: job.name }), `${done}. ${data.error ?? ''}`);
+        else failed(t('automation.runFailed', { name: job.name }), data.error);
+      }
     } else {
       const result = await remove(job.id);
       if (!result.ok) failed(t('automation.saveFailed', { name: job.name }), result.error);

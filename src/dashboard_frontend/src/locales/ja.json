@@ -569,6 +569,7 @@
     "removeTitle": "{{name}} を削除しますか?",
     "removeBody": "ジョブは実行されなくなります。すでにアーカイブまたは削除したものはそのままです。",
     "runDone": "完了: {{name}}",
+    "runPartlyFailed": "一部失敗: {{name}}",
     "runFailed": "失敗: {{name}}",
     "saveFailed": "保存できませんでした: {{name}}",
     "counts": "アーカイブ: {{archived}}、削除: {{deleted}}",
@@ -580,6 +581,7 @@
     "recentRuns": "最近の実行",
     "neverRun": "まだ実行されていません",
     "succeeded": "成功",
+    "partlyFailed": "一部失敗",
     "failed": "失敗",
     "checked": "確認: {{count}}",
     "seconds": "{{value}} 秒"

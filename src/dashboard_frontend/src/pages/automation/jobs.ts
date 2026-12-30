@@ -72,6 +72,12 @@ export interface RunResult extends Counts {
   error?: string;
 }
 
+export type Outcome = 'succeeded' | 'partlyFailed' | 'failed';
+
+/** A failed run may still have cleaned up some of the specs. */
+export const outcomeOf = (run: Counts & { success: boolean }): Outcome =>
+  run.success ? 'succeeded' : run.itemsDeleted + (run.itemsArchived ?? 0) > 0 ? 'partlyFailed' : 'failed';
+
 export type JobInput = Pick<AutomationJob, 'name' | 'type' | 'enabled' | 'config' | 'schedule'>;
 
 const url = (id: string) => `/api/jobs/${encodeURIComponent(id)}`;

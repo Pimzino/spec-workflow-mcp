@@ -5,7 +5,9 @@ import { PanelSection } from '../../ui/SidePanel';
 import { ErrorState, Skeleton } from '../../ui/states';
 import { StatusBadge } from '../../ui/StatusBadge';
 import { Time } from '../../ui/Time';
-import { scheduleName, useJobHistory } from './jobs';
+import { outcomeOf, scheduleName, useJobHistory } from './jobs';
+
+const OUTCOME_STATUS = { succeeded: 'completed', partlyFailed: 'changes-requested', failed: 'rejected' } as const;
 
 export function useScheduleText() {
   const { t } = useTranslation();
@@ -70,7 +72,7 @@ export function JobDetails({ job }: { job: AutomationJob }) {
               {data.runs.map((run) => (
                 <li key={run.executedAt} className="tabular space-y-1 py-2 first:pt-0 last:pb-0">
                   <div className="flex items-center justify-between gap-3">
-                    <StatusBadge plain status={run.success ? 'completed' : 'rejected'} label={t(run.success ? 'automation.succeeded' : 'automation.failed')} />
+                    <StatusBadge plain status={OUTCOME_STATUS[outcomeOf(run)]} label={t(`automation.${outcomeOf(run)}`)} />
                     <Time at={run.executedAt} absolute className="text-xs text-ink-3" />
                   </div>
                   <p className="text-xs text-ink-2">

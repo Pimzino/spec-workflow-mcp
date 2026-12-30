@@ -594,6 +594,7 @@
     "removeTitle": "هل تريد حذف {{name}}؟",
     "removeBody": "تتوقف المهمة عن العمل. يبقى ما أرشفته أو حذفته كما هو.",
     "runDone": "انتهت: {{name}}",
+    "runPartlyFailed": "فشل جزئي: {{name}}",
     "runFailed": "فشلت: {{name}}",
     "saveFailed": "لم يُحفظ: {{name}}",
     "counts": "المؤرشف: {{archived}}، المحذوف: {{deleted}}",
@@ -605,6 +606,7 @@
     "recentRuns": "أحدث مرات التشغيل",
     "neverRun": "لم تعمل بعد",
     "succeeded": "نجحت",
+    "partlyFailed": "فشل جزئي",
     "failed": "فشلت",
     "checked": "المفحوص: {{count}}",
     "seconds": "{{value}} ث"

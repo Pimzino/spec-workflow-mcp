@@ -579,6 +579,7 @@
     "removeTitle": "Excluir {{name}}?",
     "removeBody": "A tarefa deixa de rodar. O que ela já arquivou ou excluiu continua assim.",
     "runDone": "Concluída: {{name}}",
+    "runPartlyFailed": "Falhou em parte: {{name}}",
     "runFailed": "Falhou: {{name}}",
     "saveFailed": "Não salva: {{name}}",
     "counts": "Arquivadas: {{archived}}, excluídas: {{deleted}}",
@@ -590,6 +591,7 @@
     "recentRuns": "Execuções recentes",
     "neverRun": "Nenhuma execução ainda",
     "succeeded": "Bem-sucedida",
+    "partlyFailed": "Falhou em parte",
     "failed": "Com falha",
     "checked": "Verificados: {{count}}",
     "seconds": "{{value}} s"

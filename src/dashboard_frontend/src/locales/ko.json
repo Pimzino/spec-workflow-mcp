@@ -569,6 +569,7 @@
     "removeTitle": "{{name}}을(를) 삭제할까요?",
     "removeBody": "더 이상 실행되지 않습니다. 이미 보관하거나 삭제한 항목은 그대로 유지됩니다.",
     "runDone": "완료: {{name}}",
+    "runPartlyFailed": "일부 실패: {{name}}",
     "runFailed": "실패: {{name}}",
     "saveFailed": "저장하지 못함: {{name}}",
     "counts": "보관: {{archived}}, 삭제: {{deleted}}",
@@ -580,6 +581,7 @@
     "recentRuns": "최근 실행",
     "neverRun": "아직 실행되지 않음",
     "succeeded": "성공",
+    "partlyFailed": "일부 실패",
     "failed": "실패",
     "checked": "확인함: {{count}}",
     "seconds": "{{value}}초"
