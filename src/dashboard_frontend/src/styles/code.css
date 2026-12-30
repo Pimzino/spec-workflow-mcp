@@ -1,0 +1,40 @@
+/* Code is mostly ink. Colour is reserved for meaning, so syntax uses weight and two quiet tints. */
+@layer components {
+  .hljs-comment,
+  .hljs-quote {
+    color: var(--ink-3);
+    font-style: italic;
+  }
+
+  .hljs-keyword,
+  .hljs-selector-tag,
+  .hljs-built_in,
+  .hljs-section,
+  .hljs-title,
+  .hljs-name {
+    font-weight: 600;
+  }
+
+  .hljs-string,
+  .hljs-regexp,
+  .hljs-link {
+    color: light-dark(#23597a, #9ccbe6);
+  }
+
+  .hljs-number,
+  .hljs-literal,
+  .hljs-symbol,
+  .hljs-type,
+  .hljs-attr,
+  .hljs-attribute {
+    color: light-dark(#6a3d8f, #cfaeec);
+  }
+
+  .hljs-strong {
+    font-weight: 700;
+  }
+
+  .hljs-emphasis {
+    font-style: italic;
+  }
+}

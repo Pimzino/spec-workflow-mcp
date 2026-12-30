@@ -1,0 +1,180 @@
+@layer base {
+  html {
+    scroll-padding-block: 7rem 6rem;
+  }
+
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  time,
+  td,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:not(:disabled),
+  summary,
+  select,
+  label:has(input) {
+    cursor: pointer;
+  }
+
+  /* Yellow alone disappears on white, so the ring carries an ink edge. */
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--mark);
+  }
+
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):focus-visible {
+    outline: none;
+    border-color: var(--ink);
+    box-shadow: 0 0 0 1px var(--ink), 0 0 0 4px var(--mark);
+  }
+
+  ::selection {
+    background: var(--mark);
+    color: var(--on-mark);
+  }
+
+  dialog,
+  [popover] {
+    color: inherit;
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.45);
+  }
+}
+
+@layer components {
+  .modal {
+    position: fixed;
+    background: var(--raised);
+    box-shadow: var(--float);
+    max-width: none;
+    max-height: none;
+    opacity: 0;
+    transition: opacity var(--quick), translate var(--quick), display var(--quick) allow-discrete,
+      overlay var(--quick) allow-discrete;
+  }
+
+  .modal[open] {
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  @starting-style {
+    .modal[open] {
+      opacity: 0;
+      translate: var(--from, 0 8px);
+    }
+  }
+
+  .modal-dialog {
+    inset: 0;
+    margin: auto;
+    height: fit-content;
+    max-height: calc(100dvh - 2rem);
+    width: min(var(--w, 28rem), calc(100vw - 2rem));
+    border-radius: 20px;
+  }
+
+  .modal-drawer {
+    inset-block: 0;
+    height: 100dvh;
+    width: min(var(--w, 20rem), calc(100vw - 3rem));
+  }
+
+  .modal-drawer[data-side="start"] {
+    inset-inline: 0 auto;
+    --from: -24px 0;
+  }
+
+  .modal-drawer[data-side="end"] {
+    inset-inline: auto 0;
+    --from: 24px 0;
+  }
+
+  [dir="rtl"] .modal-drawer[data-side="start"] {
+    --from: 24px 0;
+  }
+
+  [dir="rtl"] .modal-drawer[data-side="end"] {
+    --from: -24px 0;
+  }
+
+  .floating {
+    position: fixed;
+    inset: auto;
+    overflow: auto;
+    background: var(--raised);
+    border-radius: 14px;
+    box-shadow: var(--float);
+    max-width: calc(100vw - 16px);
+    max-height: min(28rem, calc(100dvh - 16px));
+  }
+
+  .floating:not([data-placed]) {
+    opacity: 0;
+  }
+
+  .tooltip {
+    position: fixed;
+    inset: auto;
+    pointer-events: none;
+    background: var(--ink);
+    color: var(--on-ink);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    max-width: 18rem;
+  }
+
+  .toast-in {
+    animation: toast-in var(--quick);
+  }
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  .skeleton {
+    background: var(--hover);
+    border-radius: 4px;
+    animation: skeleton 1.6s ease-in-out infinite alternate;
+  }
+
+  @keyframes skeleton {
+    to {
+      opacity: 0.5;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

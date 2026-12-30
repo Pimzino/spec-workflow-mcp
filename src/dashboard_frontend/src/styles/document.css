@@ -1,0 +1,317 @@
+@layer components {
+  .doc {
+    max-width: 68ch;
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--ink);
+    overflow-wrap: break-word;
+  }
+
+  .doc > :first-child {
+    margin-top: 0;
+  }
+
+  .doc :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+
+  .doc h1 {
+    font-size: 1.75rem;
+    margin-block: 0 1.75rem;
+    letter-spacing: -0.022em;
+  }
+
+  .doc h2 {
+    font-size: 1.375rem;
+    margin-block: 2.75rem 0.875rem;
+  }
+
+  .doc h3 {
+    font-size: 1.125rem;
+    margin-block: 2rem 0.5rem;
+  }
+
+  .doc :is(h4, h5, h6) {
+    font-size: 1rem;
+    margin-block: 1.5rem 0.375rem;
+  }
+
+  .doc :is(h2 + h3, h3 + h4) {
+    margin-top: 1rem;
+  }
+
+  .doc :is(p, ul, ol, blockquote, .doc-figure, .doc-code) {
+    margin-block: 0 1.125rem;
+  }
+
+  .doc :is(ul, ol) {
+    padding-inline-start: 1.5rem;
+  }
+
+  .doc ul {
+    list-style: disc;
+  }
+
+  .doc ol {
+    list-style: decimal;
+  }
+
+  .doc li {
+    margin-block: 0.25rem;
+  }
+
+  .doc li::marker {
+    color: var(--ink-3);
+  }
+
+  .doc li > :is(ul, ol) {
+    margin-block: 0.25rem;
+  }
+
+  .doc li.task-list-item {
+    list-style: none;
+    margin-inline-start: -1.5rem;
+  }
+
+  .doc input[type="checkbox"] {
+    accent-color: var(--ink);
+    margin-inline-end: 0.5rem;
+    width: 1rem;
+    height: 1rem;
+    vertical-align: -2px;
+  }
+
+  .doc blockquote {
+    margin-inline-start: 1.5rem;
+    color: var(--ink-2);
+    font-style: italic;
+  }
+
+  .doc a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  .doc a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .doc hr {
+    border: 0;
+    border-top: 1px solid var(--line);
+    margin-block: 2.5rem;
+  }
+
+  .doc strong {
+    font-weight: 650;
+  }
+
+  .doc :not(pre) > code {
+    font-family: var(--mono);
+    font-size: 0.86em;
+    background: var(--canvas);
+    border-radius: 5px;
+    padding: 2px 5px;
+  }
+
+  .doc-code {
+    position: relative;
+    background: var(--canvas);
+    border-radius: 12px;
+  }
+
+  .doc-code pre {
+    overflow-x: auto;
+    padding: 0.875rem 1rem;
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    line-height: 1.65;
+  }
+
+  .doc-table {
+    overflow-x: auto;
+    margin-block: 0 1.5rem;
+  }
+
+  .doc table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  .doc :is(th, td) {
+    border-bottom: 1px solid var(--line);
+    padding: 0.5rem 1rem 0.5rem 0;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  [dir="rtl"] .doc :is(th, td) {
+    padding: 0.5rem 0 0.5rem 1rem;
+  }
+
+  .doc th {
+    border-bottom-color: var(--edge);
+    font-weight: 600;
+  }
+
+  .doc img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 12px;
+  }
+
+  .doc-figure svg {
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+  }
+
+  /* Highlights: the pen stroke is the mark, the number ties it to its note in the margin. */
+  mark {
+    background: var(--mark-text);
+    color: inherit;
+    border-radius: 2px;
+    padding-block: 2px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    cursor: pointer;
+    transition: background-color var(--quick);
+  }
+
+  mark[data-active] {
+    background: var(--mark);
+    color: var(--on-mark);
+  }
+
+  mark[data-n]::after {
+    /* The word joiner keeps the number on the line of the text it belongs to. */
+    content: "\2060" attr(data-n);
+    margin-inline-start: 3px;
+    padding-inline: 0.35em;
+    border-radius: 3px;
+    background: var(--mark);
+    color: var(--on-mark);
+    font: 650 0.6875rem/1.35 var(--sans);
+    vertical-align: super;
+  }
+
+  mark[data-n][data-active]::after {
+    background: var(--on-mark);
+    color: var(--mark);
+  }
+
+  .doc-figure {
+    position: relative;
+    border-radius: 12px;
+  }
+
+  .doc-figure[data-c] {
+    box-shadow: 0 0 0 3px var(--mark-text);
+  }
+
+  .doc-figure[data-active] {
+    box-shadow: 0 0 0 3px var(--mark);
+  }
+
+  .doc-comment-block {
+    display: none;
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    opacity: 0;
+  }
+
+  [data-commentable] .doc-comment-block {
+    display: inline-flex;
+  }
+
+  .doc-figure:is(:hover, :focus-within, [data-cursor]) .doc-comment-block {
+    opacity: 1;
+  }
+
+  @media (pointer: coarse) {
+    .doc-comment-block {
+      opacity: 1;
+    }
+  }
+
+  .raw-html {
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+    white-space: pre-wrap;
+  }
+
+  .task-chip {
+    display: inline-block;
+    border-radius: 999px;
+    background: var(--hover);
+    padding: 1px 8px;
+    margin-inline-end: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  .task-chip[data-task="~"] {
+    color: var(--warn);
+  }
+
+  .doc [data-cursor],
+  .source [data-cursor] {
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
+    border-radius: 2px;
+    box-shadow: 0 0 0 4px var(--mark);
+  }
+
+  /* Ligatures would turn `-->` into an arrow. A reviewer has to see what is really there. */
+  .source,
+  .doc code,
+  .doc pre {
+    font-variant-ligatures: none;
+  }
+
+  .doc-figure[data-n]::after {
+    content: attr(data-n);
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    padding-inline: 0.4em;
+    border-radius: 3px;
+    background: var(--mark);
+    color: var(--on-mark);
+    font: 650 0.6875rem/1.5 var(--sans);
+  }
+
+  .source {
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    counter-reset: line;
+  }
+
+  .source > div {
+    position: relative;
+    padding-inline-start: 3.25rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    min-height: 1.7em;
+  }
+
+  .source > div::before {
+    counter-increment: line;
+    content: counter(line);
+    position: absolute;
+    inset-inline-start: 0;
+    width: 2.25rem;
+    text-align: end;
+    color: var(--ink-3);
+    user-select: none;
+  }
+}

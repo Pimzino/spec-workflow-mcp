@@ -1,0 +1,48 @@
+/* Ink on paper. One brand colour: the highlighter. It means "this needs you" and nothing else.
+   Green is approved or done, red is rejected or destructive, orange is changes requested or blocked. */
+:root {
+  color-scheme: light;
+
+  /* Depth is tone, not borders: canvas, then paper, then raised. Sidebar and page share the canvas. */
+  --canvas: light-dark(#f7f7f7, #1a1a1a);
+  --paper: light-dark(#ffffff, #212121);
+  --raised: light-dark(#ffffff, #2a2a2a);
+  --hover: light-dark(#ededed, #2c2c2c);
+  --control: light-dark(#e8e8e8, #3c3c3c);
+  --control-hover: light-dark(#dadada, #4a4a4a);
+
+  --ink: light-dark(#171717, #ffffff);
+  --ink-2: light-dark(#404040, #dcdcdc);
+  --ink-3: light-dark(#666666, #a3a3a3);
+  --on-ink: light-dark(#ffffff, #171717);
+
+  /* line only separates. edge outlines a control and keeps 3:1 against every surface. */
+  --line: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.06));
+  --edge: light-dark(#8a8a8a, #7d7d7d);
+
+  --mark: #ffe62e;
+  --on-mark: #141414;
+  --mark-text: light-dark(#fff3a0, #4d4400);
+
+  --ok: light-dark(#1b7a35, #62c980);
+  --ok-soft: light-dark(#e3f5e7, #15301d);
+  --ok-word: light-dark(#a9e2b7, #28613a);
+  --bad: light-dark(#bf2424, #ff867d);
+  --bad-soft: light-dark(#fdeaea, #3a1a19);
+  --bad-word: light-dark(#f6b9b9, #7a2f2c);
+  --bad-fill: #bf2424;
+  --warn: light-dark(#a84a00, #f3a55f);
+
+  --float: 0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.09)), 0 12px 32px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.45));
+
+  --sans: "Onest Variable", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans",
+    "Yu Gothic UI", "Apple SD Gothic Neo", "Malgun Gothic", "Microsoft YaHei UI", "Noto Sans",
+    "Noto Sans Arabic", "Noto Sans CJK SC", sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --quick: 150ms ease-out;
+}
+
+:root.dark {
+  color-scheme: dark;
+}
