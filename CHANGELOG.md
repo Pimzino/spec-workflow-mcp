@@ -5,7 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.0.0] - Unreleased
+
+Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 were never published to npm, so this release also brings their changes.
+
+### Before you update
+- **Node.js 26 LTS or newer is required.** Docker images use it too. If you start the server with `@latest`, you get this version at the next start. If it cannot run on your Node.js version, it now says so instead of only closing the connection.
+- The dashboard only answers on `localhost`, IP addresses and names listed in `SPEC_WORKFLOW_ALLOWED_HOSTS`. Set this variable if you use a reverse proxy or a LAN host name.
+- Folders and documents inside `.spec-workflow` may no longer be links to a place outside the project. A linked document appears empty. A linked folder directly inside `.spec-workflow`, such as `specs` or `approvals`, is skipped with a message. To share specs, link the whole `.spec-workflow` folder or set `SPEC_WORKFLOW_SHARED_ROOT`.
 
 ### Added
 - Support for MCP 2026-07-28. Clients on 2024-11-05 to 2025-11-25 keep working.
@@ -13,19 +20,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Images stored in a spec folder can be shown in its documents (#229).
 
 ### Security
-- Hardened request and file path validation in the dashboard. Update when the next release is out.
+- Hardened request and file path validation in the dashboard and at server start. Thanks to @andesyteoss for reporting part of this.
 - Upgraded every package with a known vulnerability. `npm audit` now reports none.
+- npm releases are built and signed on GitHub, so you can check where a package comes from.
 
 ### Changed
-- The dashboard only answers on `localhost`, IP addresses and names listed in `SPEC_WORKFLOW_ALLOWED_HOSTS`. Set this variable if you use a reverse proxy or a LAN host name.
-- The dashboard now works when opened through a LAN IP address with external access enabled. Before, every save and live update failed.
-- **Node.js 26 LTS or newer is now required.** Docker images use it too.
-- Much smaller install: about 300 packages and 68 MB, down from about 650 packages and 350 MB. Dashboard libraries are bundled, so they are no longer installed twice.
-- Folders inside `.spec-workflow`, such as `specs` or `approvals`, may no longer be links to a place outside the project. They are skipped with a message. To share specs, link the whole `.spec-workflow` folder or set `SPEC_WORKFLOW_SHARED_ROOT`.
+- Links inside Mermaid diagrams can no longer be clicked.
+- Much smaller install: about 300 packages and 68 MB, down from about 650 packages and 350 MB.
 - Tool answers are compact JSON. Tool arguments are checked, and the agent is told what is wrong.
 - MCP servers start faster.
 - The audit log is in the global folder, with one file per day. You can delete old `audit.log` files from your projects.
-- Cleanup jobs measure the age of a spec by its newest change and the age of an approval by its decision. They never delete pending approvals or specs that wait for a review. Deleting a spec deletes its approvals too.
+- Cleanup jobs measure the age of a spec by its newest change and the age of an approval by its decision. They never delete pending approvals, and never a spec, active or archived, that waits for a review or got an answer recently. When approvals cannot be read, no spec is deleted. Deleting a spec deletes its approvals too.
 - Manual cleanup runs appear in the history.
 - The dashboard starts without waiting for npm, shows its own version and stops within two seconds.
 - Cleanup jobs with an invalid age, type or schedule are rejected and never run.
@@ -41,8 +46,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Archiving works when a name was used before, takes the approvals along and no longer leaves empty specs behind (#236).
 - Opening several pages quickly no longer blocks approving and archiving (#236).
 - Links and page refreshes in the dashboard no longer end in "not found".
-- Several MCP servers can start at once without losing projects. A damaged state file no longer empties the dashboard.
+- Several MCP servers can start at once without losing projects, also after one was killed. A damaged state file no longer empties the dashboard.
 - Git submodules and bare repositories use the right folder.
+- The dashboard works when opened through a LAN IP address with external access enabled. Before, every save and live update failed.
 - Projects under `/var`, such as `/var/www` or `/var/home` on Fedora Atomic, are no longer refused.
 
 ## [2.2.7] - 2026-05-04
