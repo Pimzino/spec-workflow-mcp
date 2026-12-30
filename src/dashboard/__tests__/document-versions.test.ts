@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { promises as fs } from 'fs';
+import { promises as fs, type Stats } from 'fs';
 import { getVersion } from '../../core/document-file.js';
 import { readProjectFile } from '../project-files.js';
 import type { ProjectContext } from '../project-manager.js';
@@ -36,23 +36,52 @@ afterEach(async () => {
 });
 
 describe('the version of a document', () => {
-  it('belongs to its content when the file is replaced before every step of reading it', async () => {
-    let second = 0;
-    const replace = async (file: unknown) => {
-      if (String(file) !== path()) return;
-      const next = `${path()}.agent`;
-      await fs.writeFile(next, String(++second));
-      await fs.utimes(next, second, second);
-      await fs.rename(next, path());
-    };
+  it.each(['replaced', 'written in place'])('belongs to its content when the file is %s before every step of reading it', async how => {
+    // The reader follows links and short Windows names first
+    const realPath = await fs.realpath(path());
     const { stat, open: openFile, readFile } = fs;
-    vi.spyOn(fs, 'stat').mockImplementation((async (...args: Parameters<typeof stat>) => (await replace(args[0]), stat(...args))) as typeof stat);
-    vi.spyOn(fs, 'open').mockImplementation(async (...args) => (await replace(args[0]), openFile(...args)));
-    vi.spyOn(fs, 'readFile').mockImplementation((async (...args: Parameters<typeof readFile>) => (await replace(args[0]), readFile(...args))) as typeof readFile);
+    const changed: string[] = [];
+    let second = 0;
+    const change = async (step: string) => {
+      const target = how === 'replaced' ? `${realPath}.agent` : realPath;
+      await fs.writeFile(target, String(++second));
+      await fs.utimes(target, second, second);
+      if (how === 'replaced') {
+        try {
+          await fs.rename(target, realPath);
+        } catch (error) {
+          // Windows may refuse this for an open file, and only then
+          if (process.platform !== 'win32' || !step.startsWith('file.')) throw error;
+          return;
+        }
+      }
+      changed.push(step);
+    };
+    const before = async (file: unknown, step: string) => {
+      if (String(file) === realPath) await change(step);
+    };
+    vi.spyOn(fs, 'stat').mockImplementation((async (...args: Parameters<typeof stat>) => (await before(args[0], 'stat'), stat(...args))) as typeof stat);
+    vi.spyOn(fs, 'readFile').mockImplementation((async (...args: Parameters<typeof readFile>) => (await before(args[0], 'readFile'), readFile(...args))) as typeof readFile);
+    vi.spyOn(fs, 'open').mockImplementation(async (...args) => {
+      await before(args[0], 'open');
+      const file = await openFile(...args);
+      if (String(args[0]) !== realPath) return file;
+      const steps = { stat: file.stat.bind(file) as () => Promise<Stats>, readFile: file.readFile.bind(file) as () => Promise<Buffer> };
+      const beforeStep = async (step: string) => {
+        // Without a pause between two writes in place, no reader could get a whole document
+        if (how === 'replaced' || changed.filter(done => done === step).length < 3) await change(step);
+      };
+      return Object.assign(file, {
+        stat: async () => (await beforeStep('file.stat'), steps.stat()),
+        readFile: async () => (await beforeStep('file.readFile'), steps.readFile())
+      });
+    });
+
     for (let reads = 0; reads < 20; reads++) {
-      const before = second;
+      changed.length = 0;
       const { content, lastModified, version } = await readProjectFile(project(), path());
-      expect(second).toBeGreaterThan(before);
+      expect(changed).toEqual(expect.arrayContaining(['stat', 'open']));
+      if (how === 'written in place' || process.platform !== 'win32') expect(changed).toEqual(expect.arrayContaining(['file.stat', 'file.readFile']));
       expect(Date.parse(lastModified)).toBe(Number(content) * 1000);
       expect(version).toBe(getVersion(content));
     }
