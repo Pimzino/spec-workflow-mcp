@@ -88,6 +88,19 @@ test('a list decision names the documents, and one long key press does not confi
   expect(await statuses(dashboard)).toEqual(['pending', 'pending', 'pending']);
 });
 
+test('the second half of a double click does not confirm a dialog', async ({ page, dashboard }) => {
+  await openOldest(page);
+  await page.keyboard.press('x');
+  await page.getByRole('textbox', { name: 'Reason' }).fill('Too early');
+  const reject = page.getByRole('dialog').getByRole('button', { name: 'Reject' });
+  await expect(reject).toBeEnabled();
+  await reject.dispatchEvent('click', { detail: 2 });
+  await page.waitForTimeout(500);
+  expect(await statuses(dashboard)).toEqual(['pending', 'pending', 'pending']);
+  await reject.click();
+  await expect.poll(() => statuses(dashboard)).toEqual(['rejected', 'pending', 'pending']);
+});
+
 test('approving a list warns about unsent comments and undo brings them back', async ({ page, dashboard }) => {
   const { id } = await dashboard.approval('shop', 'order-tracking');
   await page.goto(`/reviews/${id}`);

@@ -11,7 +11,7 @@ import type { Decision } from './useDecision';
 
 interface Props {
   reviewId: string;
-  /** False until the document has been on screen for a moment. */
+  /** False until the document has been on screen for a moment. Until then nothing can be decided, only asked. */
   ready: boolean;
   commentCount: number;
   sending: Decision | null;
@@ -31,11 +31,11 @@ export function DecisionActions({ reviewId, ready, commentCount, sending, decide
   useEffect(() => {
     if (!ready) setDialog(null);
   }, [ready]);
-  const approve = () => (commentCount ? ask('approve') : void decide('approve'));
+  const approve = () => (commentCount ? ask('approve') : ready && void decide('approve'));
   const send = async (decision: Decision) => {
     if (await decide(decision, note.trim())) setDialog(null);
   };
-  useShortcuts(sending || !ready ? {} : { a: approve, r: () => ask('needs-revision'), x: () => ask('reject') });
+  useShortcuts(sending ? {} : { a: approve, r: () => ask('needs-revision'), x: () => ask('reject') });
 
   const close = () => setDialog(null);
   const cancel = (
@@ -53,14 +53,14 @@ export function DecisionActions({ reviewId, ready, commentCount, sending, decide
   return (
     <>
       <div role="group" aria-label={t('review.decision')} onKeyDown={ignoreRepeat} className={cn('flex shrink-0 items-center justify-end gap-2 max-md:flex-wrap', className)}>
-        <Button variant="danger-quiet" disabled={busy || !ready} className={waiting} onClick={() => ask('reject')}>
+        <Button variant="danger-quiet" disabled={busy} onClick={() => ask('reject')}>
           {t('review.reject')}
         </Button>
-        <Button variant={commentCount ? 'primary' : 'secondary'} disabled={busy || !ready} className={waiting} onClick={() => ask('needs-revision')}>
+        <Button variant={commentCount ? 'primary' : 'secondary'} disabled={busy} onClick={() => ask('needs-revision')}>
           {t('review.requestChanges')}
           {commentCount > 0 && <span className="tabular rounded-[4px] bg-on-ink/20 px-1 text-xs">{commentCount}</span>}
         </Button>
-        <Button variant={commentCount ? 'secondary' : 'primary'} loading={sending === 'approve'} disabled={busy || !ready} className={waiting} onClick={approve}>
+        <Button variant={commentCount ? 'secondary' : 'primary'} loading={sending === 'approve'} disabled={busy || (!ready && !commentCount)} className={waiting} onClick={approve}>
           {t('review.approve')}
         </Button>
       </div>

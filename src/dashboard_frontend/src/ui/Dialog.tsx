@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '../lib/cn';
@@ -22,23 +22,16 @@ interface ModalProps {
   guarded?: boolean;
 }
 
-/** The longest pause that systems still take for a double click. */
-const DOUBLE_CLICK_MS = 500;
+/** The browser counts clicks that follow each other quickly in one place. */
+const ignoreSecondClick = (e: MouseEvent) => {
+  if (e.detail > 1) e.stopPropagation();
+};
 
 /** Native <dialog>: focus trap, inert background and Escape come from the browser. */
 function Modal({ open, onClose, title, children, className, width, side, hideTitle, description, footer, bodyClassName, guarded }: ModalProps) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
-  const [armed, setArmed] = useState(false);
-  useEffect(() => {
-    if (!open || !guarded) return;
-    const timer = setTimeout(() => setArmed(true), DOUBLE_CLICK_MS);
-    return () => {
-      clearTimeout(timer);
-      setArmed(false);
-    };
-  }, [open, guarded]);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -91,7 +84,7 @@ function Modal({ open, onClose, title, children, className, width, side, hideTit
             {children}
           </div>
           {footer && (
-            <footer inert={guarded && !armed} className="flex shrink-0 flex-wrap justify-end gap-2 px-4 pb-4">{footer}</footer>
+            <footer onClickCapture={guarded ? ignoreSecondClick : undefined} className="flex shrink-0 flex-wrap justify-end gap-2 px-4 pb-4">{footer}</footer>
           )}
         </>
       )}
