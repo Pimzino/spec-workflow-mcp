@@ -291,6 +291,7 @@ If you need to expose the dashboard beyond localhost, we recommend:
 
 ```nginx
 # Example nginx reverse proxy with auth
+# Start the dashboard with SPEC_WORKFLOW_ALLOWED_HOSTS=dashboard.example.com
 server {
     listen 443 ssl;
     server_name dashboard.example.com;
@@ -304,6 +305,7 @@ server {
     location / {
         proxy_pass http://127.0.0.1:5000;
         proxy_http_version 1.1;
+        proxy_set_header Host $host;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
     }

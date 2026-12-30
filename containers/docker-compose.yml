@@ -29,6 +29,8 @@ services:
       - SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS=true
       # Security: Rate limiting (defaults to enabled)
       - SPEC_WORKFLOW_RATE_LIMIT_ENABLED=${SPEC_WORKFLOW_RATE_LIMIT_ENABLED:-true}
+      # Security: Host names the dashboard may be opened on, besides localhost and IP addresses
+      - SPEC_WORKFLOW_ALLOWED_HOSTS=${SPEC_WORKFLOW_ALLOWED_HOSTS:-}
     restart: unless-stopped
     # Security: Read-only root filesystem (except mounted volumes)
     read_only: true

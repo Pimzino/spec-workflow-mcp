@@ -361,6 +361,8 @@ cat .spec-workflow/audit.log | jq 'select(.result == "denied")'
 
 The dashboard does not include built-in authentication. For external access, use a reverse proxy:
 
+Start the dashboard with `SPEC_WORKFLOW_ALLOWED_HOSTS=dashboard.example.com`, using your own host name. Without it, saving and live updates are rejected.
+
 **Option 1: nginx with Basic Auth**
 ```nginx
 server {
@@ -376,6 +378,7 @@ server {
     location / {
         proxy_pass http://127.0.0.1:5000;
         proxy_http_version 1.1;
+        proxy_set_header Host $host;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
     }

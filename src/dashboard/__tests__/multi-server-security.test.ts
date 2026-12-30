@@ -130,6 +130,17 @@ describe.skipIf(process.platform === 'win32')('symlinks out of the project', () 
     expect(await fs.readFile(join(outside, 'requirements.md'), 'utf-8')).toBe('SECRET');
     await fs.rm(link);
   });
+
+  it('do not receive approval decisions', async () => {
+    const target = join(outside, 'approval.json');
+    const original = JSON.stringify({ id: 'linked', filePath: '.spec-workflow/specs/demo/requirements.md', status: 'pending', categoryName: 'demo' });
+    await fs.writeFile(target, original);
+    await fs.mkdir(join(project, '.spec-workflow', 'approvals', 'demo'), { recursive: true });
+    await fs.symlink(target, join(project, '.spec-workflow', 'approvals', 'demo', 'linked.json'));
+
+    expect((await send('POST', `${base}/approvals/linked/reject`)).status).toBe(500);
+    expect(await fs.readFile(target, 'utf-8')).toBe(original);
+  });
 });
 
 describe('approval content', () => {
@@ -153,6 +164,31 @@ describe('approval content', () => {
 
   it('rejects approval ids that are paths', async () => {
     expect((await send('GET', `${base}/approvals/${encodeURIComponent('../x')}/content`)).status).toBe(400);
+  });
+});
+
+describe('snapshot metadata', () => {
+  const snapshots = () => join(project, '.spec-workflow', 'approvals', 'demo', '.snapshots', 'requirements.md');
+  const writeMetadata = async (metadata: object) => {
+    await fs.rm(snapshots(), { recursive: true, force: true });
+    await fs.mkdir(snapshots(), { recursive: true });
+    await fs.writeFile(join(snapshots(), 'metadata.json'), JSON.stringify(metadata));
+  };
+
+  it('cannot point at files outside the project', async () => {
+    await fs.writeFile(join(outside, 'creds.json'), '{"token":"SECRET","version":1}');
+    await writeApproval('snap-read', '.spec-workflow/specs/demo/requirements.md');
+    await writeMetadata({ currentVersion: 1, snapshots: [{ version: 1, filename: '../../../../../../outside/creds.json' }] });
+    expect((await send('GET', `${base}/approvals/snap-read/snapshots`)).body).toEqual([]);
+  });
+
+  it('cannot choose where a new snapshot is written', async () => {
+    const before = await fs.readdir(outside);
+    await writeApproval('snap-write', '.spec-workflow/specs/demo/requirements.md');
+    await writeMetadata({ currentVersion: '/../../../../../../../outside/pwn', snapshots: [] });
+    expect((await send('POST', `${base}/approvals/snap-write/approve`)).status).toBe(200);
+    expect(await fs.readdir(outside)).toEqual(before);
+    expect((await send('GET', `${base}/approvals/snap-write/snapshots`)).body).toHaveLength(1);
   });
 });
 
@@ -192,6 +228,15 @@ describe('cleanup jobs', () => {
     expect((await send('PUT', '/api/jobs/job-1', { name: 'Renamed' })).status).toBe(200);
     expect((await send('GET', '/api/jobs/job-1')).body).toMatchObject({ name: 'Renamed', config: { daysOld: 30 } });
   });
+});
+
+it('lets a job with bad saved values be switched off', async () => {
+  const settingsPath = join(tempDir, 'home', 'settings.json');
+  const settings = JSON.parse(await fs.readFile(settingsPath, 'utf-8'));
+  settings.automationJobs.push({ id: 'old', name: 'Old', type: 'cleanup-specs', enabled: true, config: { daysOld: -1 }, schedule: '0 2 * * *', createdAt: '' });
+  await fs.writeFile(settingsPath, JSON.stringify(settings));
+  expect((await send('PUT', '/api/jobs/old', { name: 'New' })).status).toBe(400);
+  expect((await send('PUT', '/api/jobs/old', { enabled: false })).status).toBe(200);
 });
 
 it('treats the changelog version as plain text', async () => {
