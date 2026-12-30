@@ -591,6 +591,8 @@
     "deleted": "削除",
     "recentRuns": "最近の実行",
     "neverRun": "まだ実行されていません",
+    "cannotRun": "実行できません",
+    "cannotRunHint": "編集するまでジョブは実行されません。",
     "succeeded": "成功",
     "partlyFailed": "一部失敗",
     "failed": "失敗",

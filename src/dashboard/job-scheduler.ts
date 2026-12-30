@@ -24,6 +24,7 @@ export interface JobExecutionResult {
 
 const JOB_TYPES: readonly AutomationJob['type'][] = ['cleanup-approvals', 'cleanup-specs', 'cleanup-archived-specs'];
 const MAX_DAYS_OLD = 3650;
+const MAX_SCHEDULE_LENGTH = 100;
 
 /** Job templates before 3.0 wrote "?" for "any day", which other schedulers know. */
 function toCronExpression(schedule: string): string {
@@ -31,6 +32,18 @@ function toCronExpression(schedule: string): string {
   // With leading seconds the day fields are elsewhere, and the templates never wrote that form
   if (fields.length !== 5) return schedule;
   return fields.map((field, index) => field === '?' && [2, 4].includes(index) ? '*' : field).join(' ');
+}
+
+/**
+ * Every schedule goes through here before the library gets it, also a saved one. The library knows words such
+ * as @weekly and the "?" of six-field schedules too, but which ones depends on its version.
+ */
+function parseSchedule(schedule: unknown): string {
+  if (typeof schedule === 'string' && schedule.length <= MAX_SCHEDULE_LENGTH && !/\d{3,}/.test(schedule)) {
+    const expression = toCronExpression(schedule);
+    if (!/[?@]/.test(expression) && cron.validate(expression)) return expression;
+  }
+  throw new UserError('Invalid cron schedule');
 }
 
 /** These jobs delete files, so bad input must never reach them. */
@@ -43,7 +56,7 @@ export function validateJob(job: Pick<AutomationJob, 'id' | 'name' | 'type' | 'e
   if (!Number.isInteger(daysOld) || daysOld < 1 || daysOld > MAX_DAYS_OLD) {
     throw new UserError(`daysOld must be a whole number between 1 and ${MAX_DAYS_OLD}`);
   }
-  if (typeof job.schedule !== 'string' || !cron.validate(toCronExpression(job.schedule))) throw new UserError('Invalid cron schedule');
+  parseSchedule(job.schedule);
 }
 
 interface CleanupResult {
@@ -126,7 +139,7 @@ export class JobScheduler {
   private scheduleJob(job: AutomationJob): void {
     this.unscheduleJob(job.id);
     try {
-      this.scheduledJobs.set(job.id, cron.schedule(toCronExpression(job.schedule), () => this.runJob(job)));
+      this.scheduledJobs.set(job.id, cron.schedule(parseSchedule(job.schedule), () => this.runJob(job)));
       console.error(`[JobScheduler] Scheduled job "${job.name}" with cron: ${job.schedule}`);
     } catch (error) {
       console.error(`[JobScheduler] Failed to schedule job "${job.name}":`, error);
@@ -325,10 +338,17 @@ export class JobScheduler {
   }
 
   /**
-   * Get all jobs
+   * Get all jobs, with the reason for those that cannot run
    */
-  async getAllJobs(): Promise<AutomationJob[]> {
-    return await this.settingsManager.getAllJobs();
+  async getAllJobs(): Promise<Array<AutomationJob & { problem?: string }>> {
+    return (await this.settingsManager.getAllJobs()).map(job => {
+      try {
+        validateJob(job);
+        return job;
+      } catch (error) {
+        return { ...job, problem: error instanceof UserError ? error.message : 'Invalid job' };
+      }
+    });
   }
 
   getJob(jobId: string): Promise<AutomationJob | null> {

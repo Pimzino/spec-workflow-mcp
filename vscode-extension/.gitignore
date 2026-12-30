@@ -1,8 +1,4 @@
-out
 dist
 node_modules
-.vscode-test/
+test-results
 *.vsix
-.claude-context
-.vscode/
-test-fixture/

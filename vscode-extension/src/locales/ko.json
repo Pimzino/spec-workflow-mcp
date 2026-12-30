@@ -1,0 +1,56 @@
+{
+  "list": {
+    "views": "보기",
+    "logs": "로그",
+    "chooseSpec": "스펙 선택",
+    "allSpecs": "모든 스펙",
+    "allTasks": "모든 작업",
+    "select": "선택",
+    "openReview": "에디터에서 열기",
+    "showTasks": "작업 보기",
+    "showLogs": "로그 보기",
+    "sort": "정렬 기준",
+    "sorts": {
+      "newest": "최신순",
+      "oldest": "오래된순",
+      "task": "작업",
+      "lines": "추가된 줄",
+      "files": "변경된 파일"
+    },
+    "edited": "편집: {{time}}",
+    "steeringPrompt": "빠진 문서는 이 프롬프트를 에이전트에게 전달해 만드세요:"
+  },
+  "folder": {
+    "none": "이 폴더에는 아직 스펙이 없습니다",
+    "noneHint": "코딩 에이전트가 첫 스펙을 작성하면 여기에 표시됩니다. 다른 폴더에 있다면 그 폴더를 선택하세요.",
+    "choose": "폴더 선택",
+    "reset": "작업 영역 폴더 사용"
+  },
+  "host": {
+    "newReview": "리뷰 요청: {{name}}",
+    "newReviews": "새 리뷰: {{count}}",
+    "openReview": "리뷰 열기",
+    "showReviews": "리뷰 보기",
+    "documents": "문서: {{count}}",
+    "approved": "승인됨: {{name}}",
+    "changesRequested": "수정 요청됨: {{name}}",
+    "rejected": "거부됨: {{name}}",
+    "required": "에이전트에게 전할 내용을 입력하세요.",
+    "unreadOne": "현재 버전을 아직 여기에서 열지 않았습니다.",
+    "unread": "현재 버전이 아직 여기에 표시되지 않았습니다:",
+    "approveQuestion": "\"{{name}}\"을(를) 승인할까요?",
+    "approveAnyway": "그래도 승인",
+    "line": "{{line}}행",
+    "notInReview": "이 파일에는 대기 중인 리뷰가 없습니다.",
+    "fileMissing": "파일이 더 이상 없습니다.",
+    "failed": "작업에 실패했습니다. 자세한 내용은 로그에 있습니다.",
+    "showLog": "로그 보기",
+    "textGone": "댓글을 단 텍스트가 더 이상 문서에 없습니다. 댓글은 이전 텍스트와 함께 저장되었습니다.",
+    "whichLine": "입력하는 동안 문서가 변경되었습니다. 어느 줄에 대한 댓글인가요?",
+    "unsavedOne": "이 문서에 저장되지 않은 변경 사항이 있습니다. 먼저 저장됩니다.",
+    "unsaved": "다음 문서에 저장되지 않은 변경 사항이 있습니다. 먼저 저장됩니다:",
+    "saveAndApprove": "저장하고 승인",
+    "saveAndRequest": "저장하고 수정 요청",
+    "notSaved": "저장할 수 없습니다: {{name}}. 결정이 기록되지 않았습니다."
+  }
+}

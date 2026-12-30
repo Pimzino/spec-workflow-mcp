@@ -1,3 +1,5 @@
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { expect, test } from './helpers/test';
 
 test('creates a weekly job, runs it, turns it off and deletes it', async ({ page }) => {
@@ -69,6 +71,26 @@ test('a run that failed for some specs shows what it did and what went wrong', a
   await page.getByRole('dialog').getByRole('button', { name: 'Run now' }).click();
   await expect(page.getByText('Partly failed: Tidy up')).toBeVisible();
   await expect(page.getByText(`Archived: 2, deleted: 0. ${error}`)).toBeVisible();
+});
+
+test('a saved job with a schedule that is no longer accepted says so until it is edited', async ({ page, dashboard }) => {
+  const job = { id: 'j', name: 'Tidy up', type: 'cleanup-specs', enabled: true, config: { daysOld: 90 }, schedule: '15W 2 * * 0', createdAt: '2026-01-01T00:00:00Z' };
+  await writeFile(join(dashboard.home, 'settings.json'), JSON.stringify({ automationJobs: [job] }));
+  await page.goto('/automation');
+  await expect(page.getByRole('row', { name: /Tidy up/ })).toContainText('Cannot run');
+  await page.getByRole('link', { name: 'Tidy up' }).click();
+  const panel = page.getByRole('complementary', { name: 'Tidy up' });
+  await expect(panel).toContainText('Invalid cron schedule');
+  await expect(panel).toContainText('The job does not run until you edit it.');
+
+  await page.getByRole('button', { name: 'Actions for Tidy up' }).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
+  const form = page.getByRole('dialog', { name: 'Edit job' });
+  await form.getByRole('combobox', { name: 'Schedule' }).selectOption('weekly');
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(form).toBeHidden();
+  await expect(page.getByRole('row', { name: /Tidy up/ })).not.toContainText('Cannot run');
+  await expect(panel).not.toContainText('Invalid cron schedule');
 });
 
 test.describe(() => {

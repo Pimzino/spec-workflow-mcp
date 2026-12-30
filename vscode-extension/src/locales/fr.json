@@ -1,0 +1,56 @@
+{
+  "list": {
+    "views": "Vues",
+    "logs": "Journaux",
+    "chooseSpec": "Choisir une spécification",
+    "allSpecs": "Toutes les spécifications",
+    "allTasks": "Toutes les tâches",
+    "select": "Sélectionner",
+    "openReview": "Ouvrir dans l’éditeur",
+    "showTasks": "Afficher les tâches",
+    "showLogs": "Afficher les journaux",
+    "sort": "Trier par",
+    "sorts": {
+      "newest": "Plus récents d’abord",
+      "oldest": "Plus anciens d’abord",
+      "task": "Tâche",
+      "lines": "Lignes ajoutées",
+      "files": "Fichiers modifiés"
+    },
+    "edited": "Modifié {{time}}",
+    "steeringPrompt": "Pour les documents manquants, donnez ce prompt à votre agent :"
+  },
+  "folder": {
+    "none": "Pas encore de spécification dans ce dossier",
+    "noneHint": "Les spécifications apparaissent ici dès que votre agent écrit la première. Si elles sont dans un autre dossier, choisissez-le.",
+    "choose": "Choisir un dossier",
+    "reset": "Utiliser le dossier de l’espace de travail"
+  },
+  "host": {
+    "newReview": "Relecture demandée : {{name}}",
+    "newReviews": "Nouvelles relectures : {{count}}",
+    "openReview": "Ouvrir la relecture",
+    "showReviews": "Afficher les relectures",
+    "documents": "Documents : {{count}}",
+    "approved": "Approuvé : {{name}}",
+    "changesRequested": "Modifications demandées : {{name}}",
+    "rejected": "Rejeté : {{name}}",
+    "required": "Écrivez un texte pour l’agent.",
+    "unreadOne": "Vous n’avez pas encore ouvert la version actuelle ici.",
+    "unread": "Pas encore affiché ici dans sa version actuelle :",
+    "approveQuestion": "Approuver « {{name}} » ?",
+    "approveAnyway": "Approuver quand même",
+    "line": "Ligne {{line}}",
+    "notInReview": "Ce fichier n’a pas de relecture en attente.",
+    "fileMissing": "Le fichier n’existe plus.",
+    "failed": "Cela n’a pas fonctionné. Le journal contient les détails.",
+    "showLog": "Afficher le journal",
+    "textGone": "Le texte commenté n’est plus dans le document. Le commentaire est enregistré avec l’ancien texte.",
+    "whichLine": "Le document a changé pendant que vous écriviez. Quelle ligne votre commentaire concerne-t-il ?",
+    "unsavedOne": "Ce document contient des modifications non enregistrées. Elles seront d’abord enregistrées.",
+    "unsaved": "Ces documents contiennent des modifications non enregistrées. Elles seront d’abord enregistrées :",
+    "saveAndApprove": "Enregistrer et approuver",
+    "saveAndRequest": "Enregistrer et demander des modifications",
+    "notSaved": "Enregistrement impossible : {{name}}. Aucune décision n’a été prise en compte."
+  }
+}

@@ -603,6 +603,8 @@
     "deleted": "Borrados",
     "recentRuns": "Ejecuciones recientes",
     "neverRun": "Aún sin ejecuciones",
+    "cannotRun": "No se puede ejecutar",
+    "cannotRunHint": "El trabajo no se ejecutará hasta que lo edites.",
     "succeeded": "Correcta",
     "partlyFailed": "Falló en parte",
     "failed": "Con error",

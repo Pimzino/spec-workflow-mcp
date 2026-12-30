@@ -4,7 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const LANGUAGES = ['en', 'ja', 'zh', 'es', 'pt', 'de', 'fr', 'ru', 'it', 'ko', 'ar'];
-const LOCALE_DIRS = ['src/dashboard_frontend/src/locales', 'vscode-extension/src/webview/locales'];
+const LOCALE_DIRS = ['src/dashboard_frontend/src/locales', 'vscode-extension/src/locales'];
 const PLURAL = /_(zero|one|two|few|many|other)$/;
 
 const pluralForms = (language) => new Intl.PluralRules(language).resolvedOptions().pluralCategories;

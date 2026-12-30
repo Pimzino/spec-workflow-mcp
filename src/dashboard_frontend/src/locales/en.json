@@ -597,6 +597,8 @@
     "deleted": "Deleted",
     "recentRuns": "Recent runs",
     "neverRun": "No runs yet",
+    "cannotRun": "Cannot run",
+    "cannotRunHint": "The job does not run until you edit it.",
     "succeeded": "Succeeded",
     "partlyFailed": "Partly failed",
     "failed": "Failed",

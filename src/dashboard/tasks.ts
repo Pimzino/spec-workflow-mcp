@@ -3,14 +3,13 @@ import { runExclusive } from '../core/atomic-file.js';
 import { hasCode, UserError } from '../core/errors.js';
 import { PathUtils } from '../core/path-utils.js';
 import { ParsedTask, parseTasksFromMarkdown, updateTaskStatus } from '../core/task-parser.js';
-import { readProjectFile, writeProjectFile } from './project-files.js';
-import type { ProjectContext } from './project-manager.js';
+import { type ProjectFolders, readProjectFile, writeProjectFile } from './project-files.js';
 
-function getTasksPath(project: ProjectContext, specName: string): string {
+function getTasksPath(project: ProjectFolders, specName: string): string {
   return join(PathUtils.getSpecPath(project.projectPath, specName), 'tasks.md');
 }
 
-export async function readTasks(project: ProjectContext, specName: string) {
+export async function readTasks(project: ProjectFolders, specName: string) {
   const { content, lastModified, version } = await readProjectFile(project, getTasksPath(project, specName));
   return { content, lastModified, version, parsed: parseTasksFromMarkdown(content) };
 }
@@ -22,7 +21,7 @@ export interface TaskChange {
 
 /** Returns the task and whether anything changed. Requests for the same file wait for each other. */
 export function changeTaskStatus(
-  project: ProjectContext,
+  project: ProjectFolders,
   specName: string,
   taskId: string,
   { status, reason }: TaskChange

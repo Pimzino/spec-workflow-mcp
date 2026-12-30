@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { promises as fs } from 'fs';
+import { promises as fs, type Stats } from 'fs';
+import { getVersion } from '../../core/document-file.js';
 import { readProjectFile } from '../project-files.js';
 import type { ProjectContext } from '../project-manager.js';
 import { DashboardHarness } from './dashboard-harness.js';
@@ -7,6 +8,7 @@ import { DashboardHarness } from './dashboard-harness.js';
 let dashboard: DashboardHarness;
 const DESIGN = 'specs/demo/design.md';
 const path = () => dashboard.workflowPath(DESIGN);
+const project = () => ({ projectPath: dashboard.project, workspacePath: dashboard.project }) as ProjectContext;
 const put = (document: string, body: object) => dashboard.send('PUT', `${dashboard.base}/${document}`, body);
 const open = async () => (await dashboard.send('GET', `${dashboard.base}/specs/demo/all`)).body.design as { content: string; lastModified: string; version: string };
 
@@ -34,8 +36,58 @@ afterEach(async () => {
 });
 
 describe('the version of a document', () => {
-  it('belongs to its content while the file is replaced all the time', async () => {
-    const project = { projectPath: dashboard.project, workspacePath: dashboard.project } as ProjectContext;
+  it.each(['replaced', 'written in place'])('belongs to its content when the file is %s before every step of reading it', async how => {
+    // The reader follows links and short Windows names first
+    const realPath = await fs.realpath(path());
+    const { stat, open: openFile, readFile } = fs;
+    const changed: string[] = [];
+    let second = 0;
+    const change = async (step: string) => {
+      const target = how === 'replaced' ? `${realPath}.agent` : realPath;
+      await fs.writeFile(target, String(++second));
+      await fs.utimes(target, second, second);
+      if (how === 'replaced') {
+        try {
+          await fs.rename(target, realPath);
+        } catch (error) {
+          // Windows may refuse this for an open file, and only then
+          if (process.platform !== 'win32' || !step.startsWith('file.')) throw error;
+          return;
+        }
+      }
+      changed.push(step);
+    };
+    const before = async (file: unknown, step: string) => {
+      if (String(file) === realPath) await change(step);
+    };
+    vi.spyOn(fs, 'stat').mockImplementation((async (...args: Parameters<typeof stat>) => (await before(args[0], 'stat'), stat(...args))) as typeof stat);
+    vi.spyOn(fs, 'readFile').mockImplementation((async (...args: Parameters<typeof readFile>) => (await before(args[0], 'readFile'), readFile(...args))) as typeof readFile);
+    vi.spyOn(fs, 'open').mockImplementation(async (...args) => {
+      await before(args[0], 'open');
+      const file = await openFile(...args);
+      if (String(args[0]) !== realPath) return file;
+      const steps = { stat: file.stat.bind(file) as () => Promise<Stats>, readFile: file.readFile.bind(file) as () => Promise<Buffer> };
+      const beforeStep = async (step: string) => {
+        // Without a pause between two writes in place, no reader could get a whole document
+        if (how === 'replaced' || changed.filter(done => done === step).length < 3) await change(step);
+      };
+      return Object.assign(file, {
+        stat: async () => (await beforeStep('file.stat'), steps.stat()),
+        readFile: async () => (await beforeStep('file.readFile'), steps.readFile())
+      });
+    });
+
+    for (let reads = 0; reads < 20; reads++) {
+      changed.length = 0;
+      const { content, lastModified, version } = await readProjectFile(project(), path());
+      expect(changed).toEqual(expect.arrayContaining(['stat', 'open']));
+      if (how === 'written in place' || process.platform !== 'win32') expect(changed).toEqual(expect.arrayContaining(['file.stat', 'file.readFile']));
+      expect(Date.parse(lastModified)).toBe(Number(content) * 1000);
+      expect(version).toBe(getVersion(content));
+    }
+  });
+
+  it('belongs to its content while another program replaces the file all the time', async () => {
     let running = true;
     const agent = (async () => {
       for (let second = 1; running; second = (second % 1_000_000) + 1) {
@@ -48,8 +100,8 @@ describe('the version of a document', () => {
     await new Promise(resolve => setTimeout(resolve, 20));
     const wrong: string[] = [];
     try {
-      for (let reads = 0; reads < 4000;) {
-        const document = await readProjectFile(project, path()).catch(error => {
+      for (let reads = 0; reads < 300;) {
+        const document = await readProjectFile(project(), path()).catch(error => {
           // Windows says for a moment that a file is gone while it is replaced
           if (process.platform === 'win32' && error.code === 'ENOENT') return null;
           throw error;
@@ -119,13 +171,31 @@ describe('the version of a document', () => {
     const rename = fs.rename;
     vi.spyOn(fs, 'rename').mockImplementation(async (from, to) => {
       await rename(from, to);
-      if (String(to).endsWith('design.md')) await fs.writeFile(path(), '# Agent');
+      if (!String(to).endsWith('design.md')) return;
+      await fs.writeFile(path(), '# Agent');
+      // A fast computer writes both in the same millisecond. Clients that only know the time cannot tell them apart then.
+      await fs.utimes(path(), new Date(), new Date(Date.now() + 1000));
     });
     const saved = await put('specs/demo/design', { content: 'mine', version });
     vi.mocked(fs.rename).mockRestore();
     expect((await put('specs/demo/design', { content: 'mine too', version: saved.body.version })).status).toBe(409);
     expect((await put('specs/demo/design', { content: 'mine too', lastModified: saved.body.lastModified })).status).toBe(409);
     expect(await fs.readFile(path(), 'utf-8')).toBe('# Agent');
+  });
+
+  it.skipIf(process.platform === 'win32')('is checked on the file that is replaced, also when a link moves meanwhile', async () => {
+    await dashboard.write('specs/demo/a.md', '# One');
+    await dashboard.write('specs/demo/b.md', '# One');
+    await fs.rm(path());
+    await fs.symlink('a.md', path());
+    const { version } = await open();
+    whileSaving(async () => {
+      await dashboard.write('specs/demo/a.md', '# Agent');
+      await fs.rm(path());
+      await fs.symlink('b.md', path());
+    });
+    expect((await put('specs/demo/design', { content: 'mine', version })).status).toBe(409);
+    expect(await fs.readFile(dashboard.workflowPath('specs/demo/a.md'), 'utf-8')).toBe('# Agent');
   });
 
   it.each(['version', 'lastModified'] as const)('is checked again right before the file is replaced: %s', async field => {

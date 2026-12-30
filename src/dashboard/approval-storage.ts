@@ -11,12 +11,15 @@ import { PathUtils } from '../core/path-utils.js';
 import { type FSWatcher, watchFiles } from './watch-files.js';
 
 export interface ApprovalComment {
+  id?: string;
   type: 'selection' | 'general';
   selectedText?: string;
   comment: string;
   timestamp: string;
   lineNumber?: number;
   characterPosition?: number;
+  startOffset?: number; // Position of the selected text in the file
+  endOffset?: number;
   highlightColor?: string; // Color for highlighting the selected text
 }
 
@@ -318,6 +321,14 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
       approval.annotations = annotations;
       approval.respondedAt = new Date().toISOString();
       if (comments) approval.comments = comments;
+    });
+  }
+
+  /** Changes the comments of a review that is not decided yet. Another window may have added some in the meantime. */
+  async changeComments(id: string, change: (current: ApprovalComment[]) => ApprovalComment[]): Promise<void> {
+    await this.changeApproval(id, async approval => {
+      if (approval.status !== 'pending') throw new UserError('This review already has a decision', 409);
+      approval.comments = change(approval.comments ?? []);
     });
   }
 
