@@ -9,6 +9,12 @@ export interface ParsedSpec extends SpecData {
   displayName: string;
 }
 
+/** `order-tracking_events` becomes `Order tracking events`. */
+export function toDisplayName(name: string): string {
+  const words = name.replace(/[-_]+/g, ' ').trim() || name;
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** Reads the specs and steering documents of one project. Expects a translated path. */
 export class SpecParser {
   private readonly bases: string[];
@@ -80,7 +86,7 @@ export class SpecParser {
 
       return {
         name,
-        displayName: name.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' '),
+        displayName: toDisplayName(name),
         // Some file systems do not record when a folder was created
         createdAt: (stats.birthtimeMs > 0 ? stats.birthtime : stats.mtime).toISOString(),
         lastModified: [stats.mtime.toISOString(), ...modified].sort().at(-1)!,

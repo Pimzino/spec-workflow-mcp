@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createClient, type Client } from './client';
 import type { Approval, ProjectInfo, SpecSummary, SteeringStatus } from './types';
-import { sentenceCase } from '../lib/text';
 import { useWsEvent } from './WebSocketProvider';
 
 interface Data {
@@ -24,13 +23,9 @@ const SOCKET_GRACE_MS = 1_500;
 const EMPTY: Data = { specs: [], archivedSpecs: [], approvals: [] };
 const ApiContext = createContext<ApiValue | undefined>(undefined);
 
-/** The server writes Every Word With A Capital. Long names read better as a sentence. */
-const named = (spec: SpecSummary): SpecSummary => ({ ...spec, displayName: sentenceCase(spec.name) });
-
 /** Keeps the old reference when nothing changed. The server repeats itself, and a new array re-renders every page. */
 function merge(prev: Data, update: Partial<Data>): Data {
-  const next = { ...update, specs: update.specs?.map(named), archivedSpecs: update.archivedSpecs?.map(named) };
-  const changed = Object.entries(next).filter(
+  const changed = Object.entries(update).filter(
     ([key, value]) => value !== undefined && JSON.stringify(prev[key as keyof Data]) !== JSON.stringify(value),
   );
   return changed.length ? { ...prev, ...Object.fromEntries(changed) } : prev;
