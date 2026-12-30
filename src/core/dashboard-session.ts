@@ -3,12 +3,26 @@ import { promises as fs } from 'fs';
 import { writeFileAtomic } from './atomic-file.js';
 import { ensureGlobalDir, getGlobalDir } from './global-dir.js';
 import { isRecord } from './json-file.js';
+import { identifyProcess, isHere, isProcessGone, isRunning, isSameProcess, type ProcessIdentity } from './process-identity.js';
 
-export interface DashboardSessionEntry {
+export const DASHBOARD_TEST_MESSAGE = 'MCP Workflow Dashboard Online!';
+
+/** Says where the dashboard runs, because the global folder is often shared with a container. */
+export interface DashboardSessionEntry extends ProcessIdentity {
   url: string;
   port: number;
-  pid: number;
   startedAt: string;
+}
+
+/** Whether a dashboard answers at an address. */
+export async function isDashboardAt(url: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${url}/api/test`, { signal: AbortSignal.timeout(1000) });
+    const { message } = await response.json() as { message?: unknown };
+    return response.ok && message === DASHBOARD_TEST_MESSAGE;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -32,26 +46,13 @@ export class DashboardSessionManager {
   }
 
   /**
-   * Check if a process is still running
-   */
-  private isProcessAlive(pid: number): boolean {
-    try {
-      // Sending signal 0 checks if process exists without actually sending a signal
-      process.kill(pid, 0);
-      return true;
-    } catch (error) {
-      return false;
-    }
-  }
-
-  /**
    * Register the dashboard session
    */
   async registerDashboard(url: string, port: number, pid: number): Promise<void> {
     const session: DashboardSessionEntry = {
       url,
       port,
-      pid,
+      ...identifyProcess(pid),
       startedAt: new Date().toISOString()
     };
 
@@ -59,34 +60,24 @@ export class DashboardSessionManager {
     await writeFileAtomic(this.sessionPath, JSON.stringify(session, null, 2));
   }
 
-  /**
-   * Unregister the dashboard session
-   */
+  /** Forgets this dashboard. One that was started elsewhere in the meantime stays. */
   async unregisterDashboard(): Promise<void> {
-    await fs.rm(this.sessionPath, { force: true });
+    const session = await this.readSession();
+    if (session && isSameProcess(session, identifyProcess())) await fs.rm(this.sessionPath, { force: true });
   }
 
-  /**
-   * Get the current dashboard session if it's valid
-   */
+  /** The running dashboard, or null when none can be reached. Removes only a session that is certainly over. */
   async getDashboardSession(): Promise<DashboardSessionEntry | null> {
     const session = await this.readSession();
+    if (!session) return null;
 
-    if (!session) {
+    if (isProcessGone(session)) {
+      const current = await this.readSession();
+      if (current && isSameProcess(current, session)) await fs.rm(this.sessionPath, { force: true }).catch(() => {});
       return null;
     }
-
-    // Check if the dashboard process is still alive
-    if (!this.isProcessAlive(session.pid)) {
-      // Process is dead, clean up
-      try {
-        await this.unregisterDashboard();
-      } catch (error) {
-        // Ignore cleanup errors
-      }
-      return null;
-    }
-
-    return session;
+    // Dashboards before 3.0 did not write where they run. A process with their id is a good sign.
+    if (isHere(session) || (session.host === undefined && isRunning(session.pid))) return session;
+    return await isDashboardAt(session.url) ? session : null;
   }
 }

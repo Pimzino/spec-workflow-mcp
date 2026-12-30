@@ -27,12 +27,15 @@ export function identifyProcess(pid: number = process.pid): ProcessIdentity {
   return { pid, ...getPlace() };
 }
 
-/** True only when this machine can tell. A process somewhere else may well be running. */
-export function isProcessGone({ pid, host, boot, namespace }: ProcessIdentity): boolean {
+/** Whether the process id of another process means the same here. */
+export function isHere({ host, boot, namespace }: ProcessIdentity): boolean {
   const here = getPlace();
-  if (host !== here.host || boot !== here.boot || namespace !== here.namespace) return false;
-  if (boot === 'unknown' || namespace === 'unknown') return false;
-  return !isRunning(pid);
+  return host === here.host && boot === here.boot && namespace === here.namespace && boot !== 'unknown' && namespace !== 'unknown';
+}
+
+/** True only when this machine can tell. A process somewhere else may well be running. */
+export function isProcessGone(identity: ProcessIdentity): boolean {
+  return isHere(identity) && !isRunning(identity.pid);
 }
 
 /** Whether a process id is in use on this machine. */

@@ -5,6 +5,7 @@ import { DashboardSessionManager } from './core/dashboard-session.js';
 import { homedir } from 'os';
 import { resolveGitRoot, resolveGitWorkspaceRoot } from './core/git-utils.js';
 import { PathUtils } from './core/path-utils.js';
+import { isHere } from './core/process-identity.js';
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { parseArgs } from 'util';
@@ -205,7 +206,7 @@ async function runDashboard(port: number | undefined, noOpen: boolean) {
 
 You can:
   1. Use the existing dashboard at: ${existingSession.url}
-  2. Stop it first (Ctrl+C or kill ${existingSession.pid}), then start a new one
+  2. Stop it first (${isHere(existingSession) ? `Ctrl+C or kill ${existingSession.pid}` : 'where it was started, such as in Docker'}), then start a new one
 
 Note: Only one dashboard instance is needed for all your projects.`);
   }

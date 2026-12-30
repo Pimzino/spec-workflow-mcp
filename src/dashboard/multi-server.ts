@@ -6,7 +6,7 @@ import { SecurityConfig } from '../types.js';
 import { buildApp } from './app.js';
 import { JobScheduler } from './job-scheduler.js';
 import { ProjectManager } from './project-manager.js';
-import { validateAndCheckPort } from './utils.js';
+import { toDashboardUrl, validateAndCheckPort } from './utils.js';
 import { WebSocketHub } from './websocket-hub.js';
 
 export interface MultiDashboardOptions {
@@ -67,7 +67,7 @@ export class MultiProjectDashboardServer {
   }
 
   getUrl(): string {
-    return `http://localhost:${this.options.port}`;
+    return toDashboardUrl(this.bindAddress, this.options.port ?? 0);
   }
 
   private logSecuritySettings(): void {

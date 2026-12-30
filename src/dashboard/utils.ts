@@ -1,7 +1,6 @@
-import { createServer } from 'net';
-
-// Dashboard constants
-export const DASHBOARD_TEST_MESSAGE = 'MCP Workflow Dashboard Online!';
+import { createServer, isIPv6 } from 'net';
+import { isDashboardAt } from '../core/dashboard-session.js';
+import { isLocalhostAddress } from '../core/security-utils.js';
 
 async function isPortAvailable(port: number, host: string): Promise<boolean> {
   return new Promise((resolve) => {
@@ -31,31 +30,6 @@ export async function isSpecificPortAvailable(port: number, host: string): Promi
 }
 
 /**
- * Check if an existing dashboard is running on the specified port and host
- * @param port The port number to check
- * @param host The host/IP address to check (e.g., '127.0.0.1', '0.0.0.0')
- * @returns Promise<boolean> true if a dashboard is running on the specified port and host, false otherwise
- */
-export async function checkExistingDashboard(port: number, host: string): Promise<boolean> {
-  try {
-    const response = await fetch(`http://${host}:${port}/api/test`, {
-      method: 'GET',
-      signal: AbortSignal.timeout(1000) // 1 second timeout
-    });
-    
-    if (response.ok) {
-      const data = await response.json() as { message?: string };
-      // Check if it's actually our dashboard
-      return data.message === DASHBOARD_TEST_MESSAGE;
-    }
-    return false;
-  } catch {
-    // Connection failed or timeout - no dashboard running
-    return false;
-  }
-}
-
-/**
  * Validate a port number and check if it's available on the specified host
  * @param port The port number to validate and check
  * @param host The host/IP address to check (e.g., '127.0.0.1', '0.0.0.0')
@@ -70,7 +44,7 @@ export async function validateAndCheckPort(port: number, host: string, skipDashb
   
   // Check if it's our dashboard first (more efficient when dashboard exists)
   if (!skipDashboardCheck) {
-    const isDashboard = await checkExistingDashboard(port, host);
+    const isDashboard = await isDashboardAt(toDashboardUrl(host, port));
     if (isDashboard) {
       // Let caller handle existing dashboard scenario
       throw new Error(`Port ${port} is already in use on ${host} by an existing dashboard instance.`);
@@ -82,4 +56,10 @@ export async function validateAndCheckPort(port: number, host: string, skipDashb
   if (!available) {
     throw new Error(`Port ${port} is already in use on ${host}. Please choose a different port or omit --port to use an ephemeral port.`);
   }
+}
+
+/** An address that a browser can open. A dashboard on all addresses is reachable as localhost. */
+export function toDashboardUrl(bindAddress: string, port: number): string {
+  if (isLocalhostAddress(bindAddress) || ['0.0.0.0', '::'].includes(bindAddress)) return `http://localhost:${port}`;
+  return `http://${isIPv6(bindAddress) ? `[${bindAddress}]` : bindAddress}:${port}`;
 }
