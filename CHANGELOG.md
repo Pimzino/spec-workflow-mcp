@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.0.0] - Unreleased
+## [3.0.0] - 2026-12-30
 
 Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 were never published to npm, so this release also brings their changes.
 
@@ -22,7 +22,7 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 - A Markdown editor with live preview. It warns you instead of overwriting when an agent changed the file in the meantime.
 - Support for MCP 2026-07-28. Clients on 2024-11-05 to 2025-11-25 keep working.
 - Specs show whether each document is a draft, in review, needs changes or is approved.
-- Images stored in a spec folder can be shown in its documents (#229).
+- Images stored in a spec folder can be shown in its documents (#229, thanks @Rutvij97).
 
 ### Security
 - Hardened request and file path validation in the dashboard and at server start. Thanks to @andesyteoss for reporting part of this.
@@ -30,6 +30,7 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 - npm releases are built and signed on GitHub, so you can check where a package comes from.
 
 ### Changed
+- The docs are rewritten, with a new README in 11 languages.
 - **The dashboard has a new design**: an overview, sortable tables, reviews next to their document, light and dark themes, phone layouts and full keyboard use, in all 11 languages.
 - The dashboard loads nothing from other sites.
 - Automation shows archived and deleted items separately, and marks runs that partly failed.
@@ -46,14 +47,14 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 - Manual cleanup runs appear in the history.
 - The dashboard starts without waiting for npm, shows its own version and stops within two seconds.
 - Cleanup jobs with an invalid age, type or schedule are rejected and never run. Weekly jobs made from a template now run every week. Before, they only ran when the dashboard started.
-- Refuse schedules that are too long.
+- Schedules that are too long are refused.
 
 ### Removed
 - The `config.toml` file and `--config` option from the docs. The server never read them.
 - The highlight colour picker for comments and the rich text editor.
 
 ### Fixed
-- Approving can no longer cover a text that nobody read. An approval that names neither the text nor a snapshot of it, such as one made in the VS Code extension or in an older version, shows its document as a draft again after the project is cloned, copied or restored from a backup.
+- Approving can no longer cover a text that nobody read. An approval that names neither the text nor a snapshot of it, such as one made in an older version or in the VS Code extension before 1.2.0, shows its document as a draft again after the project is cloned, copied or restored from a backup.
 - A request that names a folder is refused, and a review can be rejected whatever happened to its document.
 - A decision on a review applies only to the text you have read. If an agent changes the document in the same moment, nothing is recorded and the new text is shown.
 - Agents can send any valid Markdown for approval. Text such as `<5%`, `{x}`, `Promise<T>` or an HTML comment was refused before.
