@@ -113,9 +113,9 @@ export function TasksView({ specName, header, document }: Props) {
       value={view}
       onChange={setView}
       items={[
-        { id: 'list', label: t('tasks.list'), icon: <ListBulletIcon /> },
-        { id: 'board', label: t('tasks.board'), icon: <ViewColumnsIcon /> },
-        ...(document ? [{ id: 'document' as const, label: t('review.views.document'), icon: <DocumentTextIcon /> }] : []),
+        { id: 'list', label: t('tasks.list'), icon: <ListBulletIcon className="md:@max-[42rem]:hidden" /> },
+        { id: 'board', label: t('tasks.board'), icon: <ViewColumnsIcon className="md:@max-[42rem]:hidden" /> },
+        ...(document ? [{ id: 'document' as const, label: t('review.views.document'), icon: <DocumentTextIcon className="md:@max-[42rem]:hidden" /> }] : []),
       ]}
     />
   );

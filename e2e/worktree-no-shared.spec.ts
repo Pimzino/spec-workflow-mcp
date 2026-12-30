@@ -41,7 +41,7 @@ test('lists the worktrees separately, without the main folder', async ({ page, w
   await expect(page.locator('[data-testid^="project-dropdown-item-"]')).toHaveCount(2);
   await expect(page.getByText(/\(\d+\s+instances\)/i)).toHaveCount(0);
   await page.goto('/projects');
-  await expect(page.getByText('Connected (1 agent)')).toHaveCount(2);
+  await expect(page.getByText('Connected (1 agent)').filter({ visible: true })).toHaveCount(2);
 });
 
 test('shows only the specs of the selected worktree', async ({ page, worktrees: { a, b } }) => {

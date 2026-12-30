@@ -39,13 +39,15 @@ interface HeaderProps {
   actions?: ReactNode;
 }
 
-export function PageHeader({ title, facts, actions }: HeaderProps) {
+/** Pass `facts` also while they load: their line stays reserved, so nothing jumps. */
+export function PageHeader(props: HeaderProps) {
+  const { title, facts, actions } = props;
   useDocumentTitle(title);
   return (
     <header className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
         <h1 className="text-xl font-semibold tracking-[-0.01em]">{title}</h1>
-        {facts && <p className="tabular mt-0.5 text-ink-3">{facts}</p>}
+        {'facts' in props && <p className="tabular mt-0.5 min-h-[1lh] text-ink-3">{facts}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>

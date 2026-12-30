@@ -94,7 +94,7 @@ export default function SettingsPage() {
   return (
     <Page>
       <PageHeader title={t('nav.settings')} />
-      <div className="grid items-start gap-x-8 gap-y-4 md:grid-cols-[11rem_minmax(0,48rem)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-4 md:grid-cols-[11rem_minmax(0,48rem)]">
         <nav aria-label={t('prefs.sections')}>
           <ul className="flex gap-1 overflow-x-auto md:block md:space-y-px">
             {SECTIONS.map((id) => (

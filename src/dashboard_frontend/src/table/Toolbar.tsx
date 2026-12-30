@@ -76,21 +76,22 @@ export function Toolbar<T>({ table, searchLabel, children }: { table: Table<T>; 
     values.map((value) => ({ filter, value, values, label: filter.options.find((o) => o.value === value)?.label ?? value })),
   );
   return (
-    <div className="mb-3 space-y-2">
+    <div className="@container mb-3 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput
           aria-label={searchLabel}
           placeholder={searchLabel}
           value={table.query}
           onChange={(e) => table.setQuery(e.target.value)}
-          className="w-64 max-sm:w-full"
+          // Gives way before the row breaks, so a side panel does not push the table down
+          className="min-w-32 max-w-64 grow-[99] basis-32 max-sm:max-w-none max-sm:basis-full"
         />
         {table.active.map(({ filter }, i) => (
           <FilterMenu key={filter.id} table={table} index={i} />
         ))}
         {children}
         <span className="flex-1" />
-        <span role="status" className="tabular text-xs text-ink-3">
+        <span role="status" className="tabular text-xs text-ink-3 md:@max-[42rem]:sr-only">
           {table.filtered ? t('table.found', { count: table.found.length, total: table.total }) : t('table.total', { count: table.total })}
         </span>
         <DisplayMenu table={table} />

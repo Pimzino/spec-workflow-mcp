@@ -98,7 +98,9 @@ test('works without a mouse: change a task, edit a document, add and delete a jo
   await press('Enter');
   await expect(form).toBeHidden();
   await page.getByRole('button', { name: 'Actions for Tidy up' }).focus();
-  await press('Enter', 'End', 'Enter');
+  await press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Run now' })).toBeFocused();
+  await press('End', 'Enter');
   await expect(page.getByRole('dialog', { name: 'Delete Tidy up?' })).toBeVisible();
   await press('Escape');
   await expect(page.getByRole('dialog', { name: 'Delete Tidy up?' })).toBeHidden();
