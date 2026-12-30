@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Check translations
+        run: npm run validate:i18n
+      - name: Check types
+        run: npx tsc --noEmit
+      - run: npx vitest run
+      - run: npm run build
+      - name: Audit runtime dependencies
+        if: runner.os == 'Linux'
+        run: npm audit --omit=dev --audit-level=high
+      - name: Test the release checks
+        if: runner.os == 'Linux'
+        run: npm run test:release
+      - name: Pack
+        run: mkdir packed && npm pack --ignore-scripts --pack-destination packed
+      - name: Check package contents
+        if: runner.os == 'Linux'
+        run: node scripts/release/check-contents.mjs packed/*.tgz
+      - name: Smoke test the packed tarball
+        run: node scripts/release/smoke-test.mjs packed/*.tgz
+
+  extension:
+    name: Extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            vscode-extension/package-lock.json
+            .github/release-tools/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: vscode-extension
+      - name: Check types, lint and compile
+        run: npm run compile
+        working-directory: vscode-extension
+      - run: npm run test:unit
+        working-directory: vscode-extension
+      - name: Run tests in VS Code
+        run: npm run compile-tests && xvfb-run -a npx vscode-test
+        working-directory: vscode-extension
+      - run: npm ci --ignore-scripts
+        working-directory: .github/release-tools
+      - name: Package
+        run: ../.github/release-tools/node_modules/.bin/vsce package --no-dependencies --out ../extension.vsix
+        working-directory: vscode-extension
+      - name: Check package contents
+        run: node scripts/release/check-contents.mjs extension.vsix

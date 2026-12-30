@@ -7,7 +7,10 @@ src/**
 .yarnrc
 esbuild.js
 vsc-extension-quickstart.md
-**/tsconfig.json
+**/tsconfig*
+components.json
+tailwind.config.js
+BATCH_APPROVAL_TEST_PLAN.md
 **/eslint.config.mjs
 **/*.map
 **/*.ts

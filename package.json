@@ -9,6 +9,7 @@
   },
   "files": [
     "dist/**/*",
+    "!dist/**/__tests__/**",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
@@ -27,6 +28,7 @@
     "test": "vitest",
     "test:watch": "vitest --watch",
     "test:coverage": "vitest --coverage",
+    "test:release": "node --test scripts/release/release.test.mjs",
     "test:e2e": "playwright test",
     "test:e2e:worktree": "playwright test -c playwright.worktree.config.ts",
     "test:e2e:ui": "playwright test --ui",
@@ -46,6 +48,12 @@
   ],
   "author": "",
   "license": "GPL-3.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Pimzino/spec-workflow-mcp.git"
+  },
+  "homepage": "https://github.com/Pimzino/spec-workflow-mcp#readme",
+  "bugs": "https://github.com/Pimzino/spec-workflow-mcp/issues",
   "dependencies": {
     "@fastify/cors": "^11.4.3",
     "@fastify/static": "^11.0.0",

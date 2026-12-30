@@ -1,0 +1,127 @@
+name: Release npm package
+
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+concurrency:
+  group: release-npm-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+      file: ${{ steps.pack.outputs.file }}
+      sha256: ${{ steps.pack.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # No dependency cache here: another workflow could have written to it.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - name: Check tag, branch and changelog
+        id: tag
+        run: mkdir release && node scripts/release/verify-tag.mjs "$GITHUB_REF_NAME" . release/notes.md
+      - name: Check plugin versions
+        run: npm run check:plugin-version
+      - run: npm ci --ignore-scripts
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+      - name: Pack
+        id: pack
+        run: |
+          npm pack --ignore-scripts --pack-destination release
+          cd release
+          file=$(ls -- *.tgz)
+          sha256sum "$file" | tee "$file.sha256"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(cut -d ' ' -f 1 "$file.sha256")" >> "$GITHUB_OUTPUT"
+      - run: node scripts/release/check-contents.mjs release/*.tgz
+      - run: node scripts/release/smoke-test.mjs release/*.tgz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-package
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: npm-release
+      url: https://www.npmjs.com/package/@pimzino/spec-workflow-mcp
+    permissions:
+      id-token: write
+    env:
+      FILE: ${{ needs.build.outputs.file }}
+      SHA256: ${{ needs.build.outputs.sha256 }}
+      PRERELEASE: ${{ needs.build.outputs.prerelease }}
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+      - name: Verify checksum
+        run: echo "$SHA256  $FILE" | sha256sum --check --strict
+      # Without --tag, npm uses "latest" and refuses a version lower than the current one.
+      - name: Stage on npm
+        run: |
+          args=()
+          if [ "$PRERELEASE" = "true" ]; then args=(--tag next); fi
+          npm stage publish "./$FILE" --access public --ignore-scripts "${args[@]}"
+          echo "Staged. Approve it with 2FA: https://www.npmjs.com/package/@pimzino/spec-workflow-mcp" >> "$GITHUB_STEP_SUMMARY"
+
+  github-release:
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    permissions:
+      contents: write
+    env:
+      FILE: ${{ needs.build.outputs.file }}
+      SHA256: ${{ needs.build.outputs.sha256 }}
+      VERSION: ${{ needs.build.outputs.version }}
+      PRERELEASE: ${{ needs.build.outputs.prerelease }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+      - name: Verify checksum
+        run: echo "$SHA256  $FILE" | sha256sum --check --strict
+      - name: Wait for approval on npmjs.com
+        run: |
+          expected="sha512-$(openssl dgst -sha512 -binary "$FILE" | base64 -w0)"
+          for _ in $(seq 240); do
+            actual=$(curl -fsS "https://registry.npmjs.org/@pimzino%2fspec-workflow-mcp/$VERSION" 2>/dev/null | jq -r .dist.integrity || true)
+            if [ "$actual" = "$expected" ]; then echo "npm serves the package built here"; exit 0; fi
+            if [ -n "$actual" ]; then echo "::error::npm serves a different file for $VERSION"; exit 1; fi
+            sleep 30
+          done
+          echo "::error::Not approved on npmjs.com within 2 hours. Approve it, then re-run this job."
+          exit 1
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then echo "Release exists"; exit 0; fi
+          gh release create "$GITHUB_REF_NAME" "$FILE" "$FILE.sha256" --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md --prerelease="$PRERELEASE"
