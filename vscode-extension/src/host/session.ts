@@ -5,6 +5,7 @@ import * as vscode from 'vscode';
 import { UserError } from '../../../src/core/errors';
 import type { ProjectState, SpecRef } from '../shared/protocol';
 import { chooseLanguage, createTexts } from './i18n';
+import { showError } from './messages';
 import { Project, resolveFolder } from './project';
 
 const EMPTY: ProjectState = { folder: null, specs: [], archived: [], reviews: [], steering: [], selected: null };
@@ -137,7 +138,7 @@ export class Session implements vscode.Disposable {
     const known = error instanceof UserError || (error instanceof Error && 'code' in error && error.code === 'ENOENT');
     const show = this.t('host.showLog');
     const message = error instanceof UserError ? error.message : this.t(known ? 'host.fileMissing' : 'host.failed');
-    void vscode.window.showErrorMessage(message, ...(known ? [] : [show])).then((choice) => choice === show && this.log.show());
+    void showError(message, ...(known ? [] : [show])).then((choice) => choice === show && this.log.show());
   }
 
   dispose(): void {

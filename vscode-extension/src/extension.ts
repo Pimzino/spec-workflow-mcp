@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { findNews } from './host/news';
 import { ReviewEditor } from './host/editor';
+import { askForText, showInfo } from './host/messages';
 import { decide } from './host/reviews';
 import { Session } from './host/session';
 import { Sidebar } from './host/sidebar';
@@ -28,7 +29,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       await session.refresh();
       const undo = t('ui.undo');
       const message = t(archivedName === name ? 'specs.archivedOne' : 'specs.archivedAs', { name: archivedName });
-      void vscode.window.showInformationMessage(message, undo).then((choice) => (choice === undo ? restore(archivedName) : undefined));
+      void showInfo(message, undo).then((choice) => (choice === undo ? restore(archivedName) : undefined));
     });
   const restore = (name: string) => session.run((project) => project.restore(name).then(() => session.refresh()));
 
@@ -43,12 +44,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       case 'open-review':
         return editor.open(message.id);
       case 'decide':
-        return decide(session, message.ids, message.decision, editor.hasSeen);
+        return decide(session, message.ids, message.decision, editor);
       case 'set-task-status':
         return session.run(async (project) => {
           let reason: string | undefined;
           if (message.status === 'blocked') {
-            reason = await vscode.window.showInputBox({ title: t('tasks.blockTitle', { id: message.task }), prompt: t('tasks.blockHint'), placeHolder: t('tasks.blockReason'), ignoreFocusOut: true });
+            reason = await askForText({ title: t('tasks.blockTitle', { id: message.task }), prompt: t('tasks.blockHint'), placeHolder: t('tasks.blockReason') });
           }
           if (message.status !== 'blocked' || reason !== undefined) await project.setTaskStatus(message.spec, message.task, message.status, reason?.trim());
           // Also after Escape, so the list shows the old status again
@@ -82,7 +83,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     session.run(async (project) => {
       await session.refresh();
       const { specs } = session.state;
-      if (specs.length === 0) return void vscode.window.showInformationMessage(t('specs.none'));
+      if (specs.length === 0) return void showInfo(t('specs.none'));
       const items = specs.map((spec) => ({ label: spec.displayName, description: spec.name, ref: { name: spec.name, archived: false } satisfies SpecRef }));
       const choice = await vscode.window.showQuickPick(items, { title: t('nav.specs'), matchOnDescription: true });
       if (!choice) return;
@@ -111,7 +112,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       sidebar.play('approval-pending');
       const open = t(reviews.length === 1 ? 'host.openReview' : 'host.showReviews');
       const message = reviews.length === 1 ? t('host.newReview', { name: review.title }) : t('host.newReviews', { count: reviews.length });
-      void vscode.window.showInformationMessage(message, open).then(async (choice) => {
+      void showInfo(message, open).then(async (choice) => {
         if (choice !== open) return;
         await sidebar.show('reviews');
         if (reviews.length === 1) await editor.open(review.id);

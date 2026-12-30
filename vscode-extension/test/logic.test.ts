@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { locate, readComments } from '../src/host/comments';
 import { chooseLanguage, createTexts, LANGUAGES } from '../src/host/i18n';
 import { findNews } from '../src/host/news';
+import { plainText } from '../src/host/plain';
 import { parseMessage, type ProjectState, type Review } from '../src/shared/protocol';
 
 describe('messages from the page', () => {
@@ -24,6 +25,24 @@ describe('messages from the page', () => {
     { type: 'decide', ids: ['a'], decision: 'delete' }, { type: 'decide', ids: Array(101).fill('a'), decision: 'approve' },
     { type: 'set-task-status', spec: 's', task: '1', status: 'done' },
   ])('refuses %j', (message) => expect(parseMessage(message)).toBeNull());
+});
+
+describe('texts from files', () => {
+  const links = /\[[^\]]+\]\([^)]+\)/;
+  it.each(['[a](command:x)', '[a](https://example.com "tip")', 'x [a](file:///etc) [b](command:y?%5B1%5D)', '[[a]](command:x)'])('stays plain text in messages: %s', (text) => {
+    expect(plainText(text)).not.toMatch(links);
+    expect(plainText(text).replaceAll('\u200B', '')).toBe(text);
+  });
+  it('leaves other texts alone', () => expect(plainText('Cart (v2): [draft] a(b)')).toBe('Cart (v2): [draft] a(b)'));
+
+  it('has only one way to show a message, and trusts no text', () => {
+    const root = join(import.meta.dirname, '../src');
+    for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((name) => /\.tsx?$/.test(name))) {
+      const code = readFileSync(join(root, file), 'utf8');
+      if (!file.endsWith('messages.ts')) expect(code, file).not.toMatch(/window\.show(?:\w+Message|InputBox)/);
+      expect(code, file).not.toMatch(/isTrusted|supportHtml|appendMarkdown|dangerouslySetInnerHTML|innerHTML/);
+    }
+  });
 });
 
 describe('comments', () => {

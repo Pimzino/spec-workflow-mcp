@@ -3,7 +3,8 @@ import * as vscode from 'vscode';
 import type { Decision } from '../shared/protocol';
 import { type Selection, select } from '../../../src/dashboard_frontend/src/lib/anchor';
 import { type ReviewComment, locate } from './comments';
-import { decide } from './reviews';
+import { ask, showInfo } from './messages';
+import { decide, type Reader } from './reviews';
 import type { Session } from './session';
 
 class Note implements vscode.Comment {
@@ -29,6 +30,12 @@ const SEEN_MS = 800;
 /** The editor may show other line endings than the file has, and never shows a byte order mark. */
 const comparable = (text: string) => text.replace(/^\uFEFF/, '').replaceAll('\r\n', '\n');
 
+/** Commands can be called by anybody. Those for a comment only accept what the comment view hands over. */
+function isReply(value: unknown): value is vscode.CommentReply {
+  const { thread, text } = (value ?? {}) as Partial<vscode.CommentReply>;
+  return typeof text === 'string' && thread?.uri instanceof vscode.Uri;
+}
+
 /** Comments come from files, so they are shown as they are: no links, no images, no commands. */
 function plain(text: string): vscode.MarkdownString {
   return new vscode.MarkdownString().appendText(text);
@@ -43,7 +50,7 @@ interface OpenReview {
 }
 
 /** Documents under review in the editor: comments next to the text, and commands for the decision. */
-export class ReviewEditor implements vscode.Disposable {
+export class ReviewEditor implements Reader, vscode.Disposable {
   private readonly controller = vscode.comments.createCommentController('spec-workflow', 'Spec Workflow');
   private readonly highlight = vscode.window.createTextEditorDecorationType({
     backgroundColor: new vscode.ThemeColor('specWorkflow.commentedText'),
@@ -62,7 +69,7 @@ export class ReviewEditor implements vscode.Disposable {
   constructor(private readonly session: Session) {
     this.controller.options = { prompt: session.t('review.addComment'), placeHolder: session.t('review.commentPlaceholder') };
     this.allowComments();
-    const command = (id: string, action: (argument: never) => unknown) => vscode.commands.registerCommand(`spec-workflow.${id}`, action);
+    const command = (id: string, action: (argument: unknown) => unknown) => vscode.commands.registerCommand(`spec-workflow.${id}`, action);
     this.subscriptions = [
       this.controller,
       this.highlight,
@@ -76,11 +83,11 @@ export class ReviewEditor implements vscode.Disposable {
       command('requestRevisionFromEditor', () => this.decideHere('needs-revision')),
       command('showApprovalActions', () => this.chooseAction()),
       command('addCommentToSelection', () => this.startComment()),
-      command('saveComment', (reply: vscode.CommentReply) => this.add(reply)),
-      command('editComment', (note: Note) => this.setMode(note, vscode.CommentMode.Editing)),
-      command('cancelEditComment', (note: Note) => this.setMode(note, vscode.CommentMode.Preview)),
-      command('saveEditedComment', (note: Note) => this.change(note)),
-      command('deleteComment', (note: Note) => this.remove(note)),
+      command('saveComment', (reply: unknown) => isReply(reply) && this.add(reply)),
+      command('editComment', (note: unknown) => note instanceof Note && this.setMode(note, vscode.CommentMode.Editing)),
+      command('cancelEditComment', (note: unknown) => note instanceof Note && this.setMode(note, vscode.CommentMode.Preview)),
+      command('saveEditedComment', (note: unknown) => note instanceof Note && this.change(note)),
+      command('deleteComment', (note: unknown) => note instanceof Note && this.remove(note)),
     ];
   }
 
@@ -194,12 +201,12 @@ export class ReviewEditor implements vscode.Disposable {
 
   private async decideHere(decision: Decision): Promise<void> {
     const review = this.active;
-    if (review) await decide(this.session, [review.id], decision, this.hasSeen);
+    if (review) await decide(this.session, [review.id], decision, this);
     else this.explain();
   }
 
   private explain(): void {
-    void vscode.window.showInformationMessage(this.session.t('host.notInReview'));
+    void showInfo(this.session.t('host.notInReview'));
   }
 
   private async chooseAction(): Promise<void> {
@@ -276,7 +283,7 @@ export class ReviewEditor implements vscode.Disposable {
     if (!review) return;
     const { t } = this.session;
     const confirm = t('review.deleteComment');
-    if ((await vscode.window.showWarningMessage(`${confirm}?`, { modal: true, detail: note.saved.comment.slice(0, 200) }, confirm)) !== confirm) return;
+    if ((await ask(`${confirm}?`, note.saved.comment.slice(0, 200), confirm)) !== confirm) return;
     await this.save(review, (current) => current.filter((comment) => comment.id !== note.saved.id), () => {
       note.thread.dispose();
       review.threads = review.threads.filter((thread) => thread !== note.thread);

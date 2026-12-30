@@ -29,8 +29,9 @@ test('approves a review in the side bar and takes it back', async ({ editor: { p
   await view.getByRole('tab', { name: 'Reviews: 3' }).click();
   await view.getByRole('button', { name: 'Approve: Order tracking: requirements' }).click();
   // Nobody has read it here, so it asks
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('Not on screen here in its current version');
+  const dialog = page.locator('.monaco-dialog-box');
+  await expect(dialog).toContainText('You have not opened the current version here');
+  await expect(dialog.getByRole('button', { name: 'Open review' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Approve' }).click();
   await expect(view.getByRole('tab', { name: 'Reviews: 2' })).toBeVisible();
   expect(await workspace.stored('order-tracking', 'approval_1_order')).toMatchObject({ status: 'approved', response: 'Approved in VS Code' });
@@ -48,7 +49,7 @@ test('a double click approves one review, and an open one without a question', a
   await view.getByRole('button', { name: 'Approve: Steering: product direction' }).dblclick();
   await expect(view.getByRole('tab', { name: 'Reviews: 2' })).toBeVisible();
   await page.waitForTimeout(1500);
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.monaco-dialog-box')).toHaveCount(0);
   expect((await workspace.stored('steering', 'approval_3_product')).status).toBe('approved');
   expect((await workspace.stored('gift-cards', 'approval_2_gift')).status).toBe('pending');
 });
@@ -99,7 +100,7 @@ test('comments on a document and asks for changes', async ({ editor: { page, vie
   // Approving would drop the comment, so it asks first
   await command('Spec Workflow: Review Actions');
   await page.locator('.quick-input-list .monaco-list-row').filter({ hasText: 'Approve' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Request changes' }).click();
+  await page.locator('.monaco-dialog-box').getByRole('button', { name: 'Request changes' }).click();
   await expect.poll(async () => (await workspace.stored('gift-cards', 'approval_2_gift')).status).toBe('needs-revision');
   const saved = await workspace.stored('gift-cards', 'approval_2_gift');
   expect(saved.response).toContain('1. "The code never expires.": Codes must expire after 3 years');
@@ -123,7 +124,7 @@ test('edits and deletes a saved comment', async ({ editor: { page, view }, works
   await expect.poll(async () => (await workspace.stored('gift-cards', 'approval_2_gift')).comments).toMatchObject([{ id: 'c1', comment: 'Now with a new text' }]);
   await widget.locator('.review-comment').hover();
   await widget.getByRole('button', { name: 'Delete Comment' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete comment' }).click();
+  await page.locator('.monaco-dialog-box').getByRole('button', { name: 'Delete comment' }).click();
   await expect.poll(async () => (await workspace.stored('gift-cards', 'approval_2_gift')).comments).toEqual([]);
 });
 
@@ -203,6 +204,28 @@ test('shows text from files as text', async ({ editor: { page, view, problems },
   expect(await view.locator('body').getAttribute('data-hacked')).toBeNull();
   expect(await view.locator('img').count()).toBe(0);
   expect(problems).toEqual([]);
+});
+
+test('shows review texts as plain text in messages and dialogs', async ({ editor: { page, view }, workspace }) => {
+  const title = '[Read this first](command:workbench.action.toggleZenMode) [or this](https://example.com/)';
+  await workspace.review('approval_0_link', 'gift-cards', 'specs/gift-cards/requirements.md', title, 200, { comments: [{ id: 'c', type: 'general', comment: title, timestamp: '2026-01-01T00:00:00Z' }] });
+  const message = page.locator('.notification-list-item').filter({ hasText: 'Read this first' });
+  await expect(message).toContainText('Review requested: [Read this first]');
+  await expect(message.locator('.notification-list-item-message a')).toHaveCount(0);
+
+  await view.getByRole('tab', { name: 'Reviews: 4' }).click();
+  await view.getByRole('button', { name: /^Approve: \[Read this first\]/ }).click();
+  const dialog = page.locator('.monaco-dialog-box');
+  await expect(dialog).toContainText('[Read this first]');
+  await expect(dialog.locator('a[href], .dialog-message-text a')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+  // A file that is gone: the text of the error comes from the review as well
+  await workspace.review('approval_0_link', 'gift-cards', `${title}.md`, title, 200);
+  await view.getByRole('button', { name: /^\[Read this first\]/ }).click();
+  const problem = page.locator('.notification-list-item').filter({ hasText: 'File not found' });
+  await expect(problem).toContainText('[Read this first]');
+  await expect(problem.locator('.notification-list-item-message a')).toHaveCount(0);
 });
 
 test('works with the keyboard', async ({ editor: { view } }) => {

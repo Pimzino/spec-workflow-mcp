@@ -95,7 +95,7 @@ code {
 
 .tabs button {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
   align-items: center;
   gap: 5px;
   min-width: 22px;
@@ -104,6 +104,10 @@ code {
   border-bottom: 1px solid transparent;
   color: var(--vscode-panelTitle-inactiveForeground, var(--quiet));
   white-space: nowrap;
+}
+
+.tabs button[aria-selected='true'] {
+  flex: 0 1 auto;
 }
 
 .tabs button:hover,
@@ -157,14 +161,14 @@ main {
   padding: 5px 12px;
 }
 
-.rows > li > .row:hover:enabled,
+.rows > li:not(.with-actions) > .row:hover:enabled,
 .with-actions:hover {
   background: var(--vscode-list-hoverBackground);
   color: var(--vscode-list-hoverForeground, inherit);
 }
 
-.vscode-high-contrast .rows > li > .row:hover:enabled,
-.vscode-high-contrast-light .rows > li > .row:hover:enabled,
+.vscode-high-contrast .rows > li:not(.with-actions) > .row:hover:enabled,
+.vscode-high-contrast-light .rows > li:not(.with-actions) > .row:hover:enabled,
 .vscode-high-contrast .with-actions:hover,
 .vscode-high-contrast-light .with-actions:hover {
   outline: 1px dashed var(--vscode-contrastActiveBorder);
@@ -254,7 +258,8 @@ main {
     display: none;
   }
 
-  .details {
+  .details,
+  .task-bar {
     padding-inline-start: 18px;
   }
 }
@@ -414,6 +419,18 @@ main {
   color: var(--vscode-inputOption-activeForeground, inherit);
 }
 
+/* These themes have no fill for what is switched on */
+.vscode-high-contrast .secondary[aria-pressed='true'],
+.vscode-high-contrast-light .secondary[aria-pressed='true'] {
+  outline: 2px solid var(--vscode-contrastActiveBorder);
+  outline-offset: -1px;
+  font-weight: 600;
+}
+
+select {
+  text-overflow: ellipsis;
+}
+
 select,
 input[type='search'] {
   height: 26px;
@@ -435,7 +452,7 @@ input::placeholder {
 }
 
 input[type='checkbox'] {
-  accent-color: var(--vscode-checkbox-selectBackground, var(--vscode-focusBorder));
+  accent-color: var(--vscode-button-background, var(--vscode-focusBorder));
 }
 
 .section-title .link {
@@ -572,6 +589,7 @@ section {
 }
 
 .task-bar select {
+  min-width: 0;
   height: 22px;
   padding: 0 2px;
   border-color: var(--vscode-contrastBorder, transparent);
@@ -591,6 +609,7 @@ section {
 
 .details {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   padding: 2px 12px 10px 30px;
   padding-inline: 30px 12px;

@@ -108,7 +108,9 @@ function Entry({ entry }: { entry: ImplementationLogEntry }) {
       <button type="button" className="row" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="name">
           <Icon name={open ? 'chevron-down' : 'chevron-right'} />
-          <bdi>{entry.summary}</bdi>
+          <span>
+            <bdi>{entry.summary}</bdi>
+          </span>
         </span>
         <span className="meta indented">
           <span>{t('tasks.panelTitle', { id: entry.taskId })}</span>
