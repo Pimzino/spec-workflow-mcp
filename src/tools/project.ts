@@ -1,4 +1,5 @@
-import { isAbsolute, relative, resolve, sep } from 'path';
+import { realpathSync } from 'fs';
+import { dirname, isAbsolute, relative, resolve } from 'path';
 import { PathUtils } from '../core/path-utils.js';
 import { ToolContext } from '../types.js';
 
@@ -17,6 +18,18 @@ function toAgentPath(path: string): string {
   return PathUtils.toUnixPath(PathUtils.reverseTranslatePath(path));
 }
 
+/**
+ * One spelling per folder, for comparisons only. Windows knows a folder by several:
+ * C:\ and c:/, or RUNNER~1 for a longer name. Links also give a folder a second path.
+ */
+function canonicalPath(path: string): string {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    return resolve(path);
+  }
+}
+
 /** Work out which project a call is about. Agents may pass their own projectPath. */
 export function resolveProject(context: ToolContext, requestedPath?: string): ResolvedProject {
   let path = requestedPath ? PathUtils.translatePath(requestedPath) : context.projectPath;
@@ -25,7 +38,7 @@ export function resolveProject(context: ToolContext, requestedPath?: string): Re
   }
 
   // An agent in a git worktree passes the worktree, but its specs live in the main repository
-  if (context.workspacePath && resolve(path) === resolve(context.workspacePath)) {
+  if (context.workspacePath && canonicalPath(path) === canonicalPath(context.workspacePath)) {
     path = context.projectPath;
   }
 
@@ -35,14 +48,20 @@ export function resolveProject(context: ToolContext, requestedPath?: string): Re
 
 /** Agents receive absolute paths, so accept one back when it is inside the project. */
 export function toProjectRelativePath(projectPath: string, filePath: string): string {
-  const path = PathUtils.translatePath(filePath);
-  if (!isAbsolute(path)) return filePath;
+  const translatedPath = PathUtils.translatePath(filePath);
+  if (!isAbsolute(translatedPath)) return filePath;
 
-  const relativePath = relative(projectPath, path);
-  if (relativePath.split(sep)[0] === '..' || isAbsolute(relativePath)) {
-    throw new Error(`Security error: filePath must be inside the project folder ${toAgentPath(projectPath)}`);
+  // Walk up to the project instead of comparing text, because the agent may spell the folder differently
+  const path = resolve(translatedPath);
+  const project = canonicalPath(projectPath);
+  let folder = path;
+  while (canonicalPath(folder) !== project) {
+    if (dirname(folder) === folder) {
+      throw new Error(`Security error: filePath must be inside the project folder ${toAgentPath(projectPath)}`);
+    }
+    folder = dirname(folder);
   }
-  return PathUtils.toUnixPath(relativePath);
+  return PathUtils.toUnixPath(relative(folder, path));
 }
 
 /** The lines that tell an agent where to work. Each prompt states them once. */

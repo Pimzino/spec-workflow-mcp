@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { spawn, execFileSync } from 'child_process';
+import { spawn, execFileSync, type ChildProcess } from 'child_process';
 import {
   cpSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync
 } from 'fs';
 import { tmpdir } from 'os';
-import { dirname, join, resolve } from 'path';
+import { dirname, join, resolve, sep } from 'path';
 import ts from 'typescript';
 
-const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'specwf-stdio-')));
+const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'specwf-stdio-')));
 
 // Compiles the source once, so a stale build cannot pass.
 // Set MCP_TEST_ENTRY=dist/index.js to test the build instead.
@@ -28,7 +28,14 @@ beforeAll(() => {
   symlinkSync(resolve('node_modules'), join(target, 'node_modules'), 'junction');
 });
 
-afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+const running = new Set<{ child: ChildProcess; exited: Promise<unknown> }>();
+
+afterAll(async () => {
+  // A failed test leaves its server running, and Windows cannot delete the folder of a running process
+  for (const { child } of running) child.kill();
+  await Promise.all([...running].map(({ exited }) => exited));
+  rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+});
 
 const LEGACY_VERSIONS = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'];
 const MODERN_VERSION = '2026-07-28';
@@ -90,6 +97,10 @@ function startServer(cwd: string, args: string[], env: Record<string, string>) {
     waiters.splice(0).forEach(wake => wake());
   }));
 
+  const server = { child, exited };
+  running.add(server);
+  void exited.then(() => running.delete(server));
+
   const send = (...batch: object[]) =>
     child.stdin.write(batch.map(message => JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n').join(''));
 
@@ -139,6 +150,8 @@ const requestApproval = {
     type: 'document', category: 'spec', categoryName: 'demo'
   }
 };
+/** Agents get forward slashes on every system */
+const agentPath = (path: string) => path.split(sep).join('/');
 const text = (message?: Message): string => message?.result.content[0].text;
 const body = (message?: Message) => JSON.parse(text(message));
 const promptText = (message?: Message): string => message?.result.messages[0].content.text;
@@ -157,7 +170,7 @@ function expectSessionAnswers(server: ReturnType<typeof startServer>, project: s
   expect(body(server.answer(2)).data.overallStatus).toBe('implementing');
   expect(server.answer(3)?.result.isError).toBe(false);
   expect(server.answer(4)?.result.prompts.map((prompt: any) => prompt.name)).toEqual(PROMPTS);
-  expect(promptText(server.answer(5))).toContain(`${project}/.spec-workflow`);
+  expect(promptText(server.answer(5))).toContain(`${agentPath(project)}/.spec-workflow`);
 }
 
 describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
@@ -251,6 +264,15 @@ describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
     expect(server.messages).toHaveLength(101);
   });
 
+  it('does not mistake a repository for a worktree', async () => {
+    const { project, start } = createWorkspace();
+    execFileSync('git', ['-C', project, 'init', '-q']);
+    const server = start();
+    await server.request(0, 'initialize', initialize('2025-06-18')[0].params);
+    await server.end();
+    expect(server.stderr()).not.toContain('Git worktree detected');
+  });
+
   it('exits when the client stops reading', async () => {
     const { start } = createWorkspace();
     const server = start();
@@ -261,7 +283,8 @@ describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
     expect(await exited).toBe(0);
   });
 
-  it('exits on SIGTERM and removes itself from the registry', async () => {
+  // Windows has no signals: kill() ends the process at once, so it cannot clean up
+  it.skipIf(process.platform === 'win32')('exits on SIGTERM and removes itself from the registry', async () => {
     const { project, home, start } = createWorkspace();
     const server = start();
     await server.request(0, 'initialize', initialize('2025-06-18')[0].params);
@@ -307,7 +330,7 @@ describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
 
       const call = await server.request(2, 'tools/call', { name: 'spec-workflow-guide' });
       expect(call.result.isError).toBe(true);
-      expect(text(call)).toContain(`Project path does not exist: ${missing}`);
+      expect(body(call).message).toContain(`Project path does not exist: ${missing}`);
       expect((await server.request(3, 'tools/call', requestApproval)).result.isError).toBe(true);
       expect((await server.request(4, 'prompts/get', { name: 'inject-steering-guide' })).error?.message).toContain(missing);
 
@@ -352,17 +375,17 @@ describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
       const prompt = promptText(await server.request(1, 'prompts/get', {
         name: 'create-spec', arguments: { specName: 'new', documentType: 'design' }
       }));
-      expect(prompt).toContain(`- Project: ${worktree}\n`);
-      expect(prompt).toContain(`- Workflow folder: ${project}/.spec-workflow\n`);
+      expect(prompt).toContain(`- Project: ${agentPath(worktree)}\n`);
+      expect(prompt).toContain(`- Workflow folder: ${agentPath(project)}/.spec-workflow\n`);
 
       mkdirSync(join(project, '.spec-workflow/specs/new'));
       const status = text(await server.request(2, 'tools/call', { name: 'spec-status', arguments: { specName: 'new', projectPath: worktree } }));
       const template = status.match(/otherwise (\S+template\.md)/)?.[1];
-      expect(template).toBe(`${project}/.spec-workflow/templates/requirements-template.md`);
+      expect(template).toBe(`${agentPath(project)}/.spec-workflow/templates/requirements-template.md`);
       expect(existsSync(template!)).toBe(true);
 
       for (const name of ['spec-workflow-guide', 'steering-guide']) {
-        expect(text(await server.request(name.length, 'tools/call', { name }))).toContain(`${project}/.spec-workflow`);
+        expect(text(await server.request(name.length, 'tools/call', { name }))).toContain(`${agentPath(project)}/.spec-workflow`);
       }
 
       const absolute = await server.request(3, 'tools/call', {
@@ -370,7 +393,7 @@ describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
         arguments: {
           ...requestApproval.arguments,
           projectPath: worktree,
-          filePath: `${project}/.spec-workflow/specs/demo/requirements.md`
+          filePath: `${agentPath(project)}/.spec-workflow/specs/demo/requirements.md`
         }
       });
       expect(absolute.result.isError).toBe(false);
@@ -409,13 +432,13 @@ describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
         const answer = await server.request(index + 1, 'tools/call', call);
         expect(answer.result.isError).toBe(call.arguments?.specName === 'missing');
         expect(text(answer)).toContain(host);
-        expect(text(answer)).not.toContain(root);
+        expect(text(answer).replaceAll('\\\\', '/')).not.toContain(agentPath(root));
       }
       for (const [index, name] of PROMPTS.entries()) {
         const args = { specName: 'demo', documentType: 'tasks', docType: 'tech' };
         const prompt = promptText(await server.request(index + 20, 'prompts/get', { name, arguments: args }));
         expect(prompt).toContain(`${host}/.spec-workflow`);
-        expect(prompt).not.toContain(root);
+        expect(agentPath(prompt)).not.toContain(agentPath(root));
       }
       await server.end();
     });

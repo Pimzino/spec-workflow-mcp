@@ -57,7 +57,9 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     // Clean up stale instances once at startup (self-healing for crashes)
     await this.registry.cleanupStaleProjects();
 
-    this.registryWatcher = await watchFiles(this.registry.getRegistryPath(), '.json');
+    // Polled, because system events can be lost: the first ones after a start on macOS, and all from
+    // the host in a Docker container. A missed one would hide a project until the next change.
+    this.registryWatcher = await watchFiles(this.registry.getRegistryPath(), '.json', { usePolling: true, interval: 500 });
     this.registryWatcher.on('add', () => this.syncWithRegistry());
     this.registryWatcher.on('change', () => this.syncWithRegistry());
     await this.syncWithRegistry();
@@ -203,6 +205,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
       }
       if (!entry) throw new Error(`Project was not registered: ${workspacePath}`);
       if (!this.projects.has(entry.projectId)) await this.addProject(entry);
+      this.emit('projects-update', this.getProjectsList());
       return entry.projectId;
     });
   }
@@ -214,6 +217,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     await this.exclusive(async () => {
       await this.registry.unregisterProjectById(projectId);
       await this.removeProject(projectId);
+      this.emit('projects-update', this.getProjectsList());
     });
   }
 

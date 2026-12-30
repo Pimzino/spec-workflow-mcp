@@ -80,7 +80,8 @@ export class PathUtils {
     let normalizedPath = this.normalizeForComparison(path);
     let normalizedPrefix = this.normalizeForComparison(prefix);
 
-    if (this.IS_CASE_INSENSITIVE) {
+    // A Linux container can hold a Windows host prefix, and editors differ on C: or c:
+    if (this.IS_CASE_INSENSITIVE || /^[A-Za-z]:\//.test(normalizedPrefix)) {
       normalizedPath = normalizedPath.toLowerCase();
       normalizedPrefix = normalizedPrefix.toLowerCase();
     }

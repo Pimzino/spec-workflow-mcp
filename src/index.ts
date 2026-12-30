@@ -138,7 +138,7 @@ export function parseArguments(args: string[]) {
 
   // Agents receive these paths, so they must be absolute
   const projectPath = resolve(PathUtils.translatePath(expandTildePath(positionals[0] || process.cwd())));
-  const workspacePath = resolveGitWorkspaceRoot(projectPath);
+  const workspacePath = resolve(resolveGitWorkspaceRoot(projectPath));
   const workflowRootPath = noSharedWorktreeSpecs ? workspacePath : resolve(resolveGitRoot(workspacePath));
 
   if (!positionals[0] && !isDashboardMode) {

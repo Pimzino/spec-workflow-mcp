@@ -4,6 +4,7 @@ import { hasCode } from './errors.js';
 
 /** A lock is held for milliseconds. One this old belongs to a process that died. */
 const STALE_LOCK_MS = 10_000;
+const REFUSED_TIMEOUT_MS = 3000;
 
 const queues = new Map<string, Promise<unknown>>();
 
@@ -50,23 +51,33 @@ export function withFileLock<T>(filePath: string, task: () => Promise<T>): Promi
   return runExclusive(filePath, async () => {
     const lockPath = `${filePath}.lock`;
     const token = randomUUID();
-    while (!(await acquire(lockPath, token))) await pause(10 + Math.random() * 30);
+    let refusedSince: number | undefined;
+    for (;;) {
+      const result = await acquire(lockPath, token);
+      if (result === 'acquired') break;
+      // A deleted lock file goes away soon. If it does not, this folder may not be written to at all.
+      if (result === 'taken') refusedSince = undefined;
+      else if (Date.now() - (refusedSince ??= Date.now()) > REFUSED_TIMEOUT_MS) throw result;
+      await pause(10 + Math.random() * 30);
+    }
     try {
       return await task();
     } finally {
       const holder = await fs.readFile(lockPath, 'utf-8').catch(() => null);
-      if (holder === token) await fs.rm(lockPath, { force: true });
+      if (holder === token) await fs.rm(lockPath, { force: true, maxRetries: 5 });
     }
   });
 }
 
-async function acquire(lockPath: string, token: string): Promise<boolean> {
+/** Returns the error when Windows refuses for a reason that may be temporary. */
+async function acquire(lockPath: string, token: string): Promise<'acquired' | 'taken' | Error> {
   try {
     await fs.writeFile(lockPath, token, { flag: 'wx' });
-    return true;
+    return 'acquired';
   } catch (error) {
-    // Windows reports EPERM while a deleted file is still open somewhere
-    if (!hasCode(error, 'EEXIST') && !(process.platform === 'win32' && hasCode(error, 'EPERM'))) throw error;
+    // Windows reports EPERM while a deleted file is still open somewhere, and also without write permission
+    if (process.platform === 'win32' && hasCode(error, 'EPERM')) return error as Error;
+    if (!hasCode(error, 'EEXIST')) throw error;
   }
 
   if (await isStale(lockPath)) {
@@ -78,7 +89,7 @@ async function acquire(lockPath: string, token: string): Promise<boolean> {
       await fs.rm(discarded, { force: true });
     }
   }
-  return false;
+  return 'taken';
 }
 
 async function isStale(lockPath: string): Promise<boolean> {
