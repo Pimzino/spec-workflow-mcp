@@ -132,3 +132,13 @@ test.describe('a review that is not here', () => {
     await expect(page.getByTestId('project-dropdown-toggle')).toContainText('other');
   });
 });
+
+test('shows Markdown that only looks like HTML or code', async ({ page, dashboard }) => {
+  const lines = ['Answers in <5% of {total} calls', 'Returns Map<string, T> and Promise<T>', 'Before <!-- a note --> after', 'One <b>never closed'];
+  await dashboard.write('shop', 'specs/odd-text/design.md', `# Odd text\n\n${lines.join('\n\n')}\n\n| Limit | Type |\n|---|---|\n| <5% | {x} |\n\nThe **end**\n`);
+  const id = await dashboard.requestApproval('shop', { spec: 'odd-text', doc: 'design', title: 'Odd text', hoursAgo: 1 });
+  await page.goto(`/reviews/${id}`);
+  for (const line of lines) await expect(page.locator('.doc').getByText(line, { exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '<5%' })).toBeVisible();
+  await expect(page.locator('.doc strong')).toHaveText('end');
+});

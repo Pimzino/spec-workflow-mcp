@@ -222,59 +222,35 @@ describe('Tool projectPath fallback behavior', () => {
       expect(result.message).not.toContain('PathUtils.translatePath is not available');
     });
 
-    it('should block approval request for markdown with MDX-incompatible content', async () => {
-      const tempProject = await createTempProject('specwf-mdx-');
-      const relativePath = '.spec-workflow/specs/test-spec/requirements.md';
-      const absolutePath = join(tempProject, relativePath);
-
+    it.each([
+      ['requirements.md', '# Test\n\n- Threshold: <5% of {total}\n- Returns Map<string, T>\n\n<!-- note -->\n\n<details>\nnever closed\n'],
+      ['tasks.md', '# Tasks\n\n<!-- note -->\n\n- [ ] 1. Return Promise<T> in <5% of cases\n  - Use {x}\n']
+    ])('should accept any valid Markdown in %s', async (name, content) => {
+      const tempProject = await createTempProject('specwf-markdown-');
+      const filePath = `.spec-workflow/specs/test-spec/${name}`;
       try {
-        await mkdir(dirname(absolutePath), { recursive: true });
-        await writeFile(absolutePath, '# Test\\n\\n- Threshold: <5%\\n', 'utf-8');
-
+        await mkdir(dirname(join(tempProject, filePath)), { recursive: true });
+        await writeFile(join(tempProject, filePath), content, 'utf-8');
         const result = await approvalsHandler(
-          {
-            action: 'request',
-            title: 'Review requirements',
-            filePath: relativePath,
-            type: 'document',
-            category: 'spec',
-            categoryName: 'test-spec'
-          },
+          { action: 'request', title: 'Review', filePath, type: 'document', category: 'spec', categoryName: 'test-spec' },
           { projectPath: tempProject }
         );
-
-        expect(result.success).toBe(false);
-        expect(result.message).toContain('MDX compatibility errors');
-        expect(result.nextSteps?.some(step => step.includes('mdx-compile-error'))).toBe(true);
+        expect(result).toMatchObject({ success: true, data: { filePath, status: 'pending' } });
       } finally {
         await rm(tempProject, { recursive: true, force: true });
       }
     });
 
-    it('should block approval request for tasks markdown with MDX-incompatible content', async () => {
-      const tempProject = await createTempProject('specwf-mdx-tasks-');
-      const relativePath = '.spec-workflow/specs/test-spec/tasks.md';
-      const absolutePath = join(tempProject, relativePath);
-
+    it('should still explain a wrong task list and a missing document', async () => {
+      const tempProject = await createTempProject('specwf-markdown-');
+      const request = (filePath: string) => approvalsHandler(
+        { action: 'request', title: 'Review', filePath, type: 'document', category: 'spec', categoryName: 'test-spec' },
+        { projectPath: tempProject }
+      );
       try {
-        await mkdir(dirname(absolutePath), { recursive: true });
-        await writeFile(absolutePath, '# Tasks\\n\\n- [ ] 1. Check threshold <5%\\n', 'utf-8');
-
-        const result = await approvalsHandler(
-          {
-            action: 'request',
-            title: 'Review tasks',
-            filePath: relativePath,
-            type: 'document',
-            category: 'spec',
-            categoryName: 'test-spec'
-          },
-          { projectPath: tempProject }
-        );
-
-        expect(result.success).toBe(false);
-        expect(result.message).toContain('MDX compatibility errors');
-        expect(result.nextSteps?.some(step => step.includes('mdx-compile-error'))).toBe(true);
+        await writeFile(join(tempProject, 'tasks.md'), '- [ ] No number\n', 'utf-8');
+        expect((await request('tasks.md')).message).toContain('Tasks document has format errors');
+        expect((await request('none.md')).message).toContain('Failed to read the document');
       } finally {
         await rm(tempProject, { recursive: true, force: true });
       }

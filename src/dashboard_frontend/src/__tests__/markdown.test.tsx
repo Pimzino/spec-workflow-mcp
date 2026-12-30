@@ -35,6 +35,15 @@ describe('Markdown', () => {
     expectMapped(html('a <b>bold</b>\n\n<!-- note -->'), 'a <b>bold</b>\n\n<!-- note -->');
   });
 
+  it('shows everything that is not HTML after all', () => {
+    const text = (source: string) => html(source).replace(/<[^>]*>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>').trim();
+    for (const source of ['under <5% of {x} and {{y}}', 'a Map<string, T> or Promise<T>', 'before <!-- note --> after', '<!-- note -->', 'one<br>two <b>open', '</p> stray', 'export const a = {']) {
+      expect(text(source)).toBe(source);
+      expectMapped(html(source), source);
+    }
+    expect(html('<div>\n\nnever closed **bold**')).toContain('<strong>');
+  });
+
   it('resolves images from the assets folder only', () => {
     const assetUrl = (path: string) => `/assets-api/${path}`;
     expect(html('![d](./assets/flow.svg)', { assetUrl })).toContain('src="/assets-api/flow.svg"');
