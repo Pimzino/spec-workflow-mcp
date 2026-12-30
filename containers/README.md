@@ -46,24 +46,14 @@ docker run -p 5000:5000 -v "./workspace/.spec-workflow:/workspace/.spec-workflow
 
 ## Testing the Docker Image
 
-A comprehensive test script is provided to validate the Docker image configurations:
+This builds both images and lets a real MCP server on your computer work with the dashboard in the container. CI runs it too.
 
 ```bash
-# From the containers directory
-./test-docker.sh
+# From the repository root
+npm ci
+npm run build
+node containers/test-docker.mjs
 ```
-
-The test script validates:
-
-| Test | Description |
-|------|-------------|
-| **Image Build** | Verifies the Docker image builds successfully |
-| **Docker Default Config** | Tests app binding to 0.0.0.0, Docker exposing to localhost |
-| **Security Check** | Verifies app-level security block (when overriding Docker defaults) |
-| **Network Exposure** | Tests full network port mapping |
-| **Rate Limiting** | Verifies rate limiting configuration |
-| **Non-Root User** | Confirms container runs as non-privileged user |
-| **Custom Port** | Tests custom port configuration |
 
 ### Running Individual Tests
 

@@ -1,3 +1,4 @@
+import { isIP } from 'net';
 import { join } from 'path';
 import { promises as fs } from 'fs';
 import { writeFileAtomic } from './atomic-file.js';
@@ -14,10 +15,21 @@ export interface DashboardSessionEntry extends ProcessIdentity {
   startedAt: string;
 }
 
+/**
+ * The session file can come from somebody else, for example when the global folder is inside a repository.
+ * So accept only what a dashboard writes: http, this computer or an IP address, and nothing after the port.
+ */
+function parseAddress(url: unknown): string | null {
+  if (typeof url !== 'string' || !URL.canParse(url)) return null;
+  const { protocol, hostname, origin, href } = new URL(url);
+  const isLocalOrIp = hostname === 'localhost' || isIP(hostname.replace(/^\[|\]$/g, '')) !== 0;
+  return protocol === 'http:' && isLocalOrIp && href === `${origin}/` ? origin : null;
+}
+
 /** Whether a dashboard answers at an address. */
 export async function isDashboardAt(url: string): Promise<boolean> {
   try {
-    const response = await fetch(`${url}/api/test`, { signal: AbortSignal.timeout(1000) });
+    const response = await fetch(`${url}/api/test`, { redirect: 'error', signal: AbortSignal.timeout(1000) });
     const { message } = await response.json() as { message?: unknown };
     return response.ok && message === DASHBOARD_TEST_MESSAGE;
   } catch {
@@ -37,9 +49,9 @@ export class DashboardSessionManager {
   private async readSession(): Promise<DashboardSessionEntry | null> {
     try {
       const session: unknown = JSON.parse(await fs.readFile(this.sessionPath, 'utf-8'));
-      return isRecord(session) && typeof session.url === 'string' && Number.isInteger(session.pid)
-        ? session as unknown as DashboardSessionEntry
-        : null;
+      if (!isRecord(session) || !Number.isInteger(session.pid)) return null;
+      const url = parseAddress(session.url);
+      return url === null ? null : { ...session as unknown as DashboardSessionEntry, url };
     } catch {
       return null;
     }
