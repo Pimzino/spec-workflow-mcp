@@ -1,16 +1,5 @@
-import type { ComponentType, SVGProps } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ArrowUturnLeftIcon,
-  CheckCircleIcon,
-  DocumentTextIcon,
-  EyeIcon,
-  MinusIcon,
-  NoSymbolIcon,
-  PencilIcon,
-  PlayCircleIcon,
-  XCircleIcon,
-} from '@heroicons/react/24/outline';
 import { cn } from '../lib/cn';
 
 export type Status =
@@ -26,47 +15,47 @@ export type Status =
   | 'completed'
   | 'blocked';
 
-interface Look {
-  icon: ComponentType<SVGProps<SVGSVGElement>>;
-  className: string;
-}
-
-export const STATUS_LOOK: Record<Status, Look> = {
-  missing: { icon: MinusIcon, className: 'text-ink-3' },
-  draft: { icon: PencilIcon, className: 'text-ink-2' },
-  written: { icon: DocumentTextIcon, className: 'text-ink-2' },
-  // The only filled status. It is the one that needs the reader.
-  'in-review': { icon: EyeIcon, className: 'bg-mark text-on-mark' },
-  'changes-requested': { icon: ArrowUturnLeftIcon, className: 'text-warn' },
-  approved: { icon: CheckCircleIcon, className: 'text-ok' },
-  rejected: { icon: XCircleIcon, className: 'text-bad' },
-  pending: { icon: MinusIcon, className: 'text-ink-3' },
-  'in-progress': { icon: PlayCircleIcon, className: 'text-ink' },
-  completed: { icon: CheckCircleIcon, className: 'text-ok' },
-  blocked: { icon: NoSymbolIcon, className: 'text-warn' },
+/** One look for every status. The dot repeats what the text says, so colour never carries the meaning alone. */
+export const STATUS_DOT: Record<Status, string> = {
+  missing: 'border border-dashed border-edge',
+  draft: 'border border-ink-3',
+  written: 'bg-ink-3',
+  'in-review': 'bg-mark ring-1 ring-on-mark/60 dark:ring-0',
+  'changes-requested': 'bg-warn',
+  approved: 'bg-ok',
+  rejected: 'bg-bad',
+  pending: 'border border-ink-3',
+  'in-progress': 'border-2 border-ink-2',
+  completed: 'bg-ok',
+  blocked: 'bg-bad',
 };
 
-export function StatusBadge({ status, label, className }: { status: Status; label?: string; className?: string }) {
+export function StatusDot({ status, className }: { status: Status; className?: string }) {
+  return <span aria-hidden className={cn('size-1.75 shrink-0 rounded-full', STATUS_DOT[status], className)} />;
+}
+
+/** `plain` drops the frame, for columns that hold nothing but statuses. */
+export function StatusBadge({ status, label, plain, className }: { status: Status; label?: string; plain?: boolean; className?: string }) {
   const { t } = useTranslation();
-  const { icon: Icon, className: look } = STATUS_LOOK[status];
   return (
-    <span className={cn('inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-hover ps-1.5 pe-2.5 text-xs font-medium whitespace-nowrap', look, className)}>
-      <Icon className="size-4" aria-hidden />
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 text-xs whitespace-nowrap',
+        !plain && 'h-5 rounded-[4px] border border-line bg-hover/60 px-1.5 text-ink',
+        plain && (status === 'missing' ? 'text-ink-3' : 'text-ink-2'),
+        className,
+      )}
+    >
+      <StatusDot status={status} />
       {label ?? t(`status.${status}`)}
     </span>
   );
 }
 
-/** A small count or word. `needsYou` paints it with the highlighter. */
-export function Badge({ children, needsYou, className }: { children: React.ReactNode; needsYou?: boolean; className?: string }) {
+/** A small count. */
+export function Badge({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span
-      className={cn(
-        'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-medium',
-        needsYou ? 'bg-mark text-on-mark' : 'bg-hover text-ink-2',
-        className,
-      )}
-    >
+    <span className={cn('tabular inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-[4px] bg-hover px-1 text-xs text-ink-2', className)}>
       {children}
     </span>
   );

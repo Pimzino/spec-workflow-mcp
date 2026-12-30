@@ -24,7 +24,7 @@ export function Field({ label, hint, error, hideLabel, children }: FieldProps) {
       </label>
       {children({ id, 'aria-describedby': note ? `${id}n` : undefined, 'aria-invalid': error ? true : undefined })}
       {note && (
-        <p id={`${id}n`} className={cn('mt-1.5 text-[0.8125rem]', error ? 'text-bad' : 'text-ink-3')}>
+        <p id={`${id}n`} className={cn('mt-1.5 text-sm', error ? 'text-bad' : 'text-ink-3')}>
           {note}
         </p>
       )}
@@ -33,14 +33,14 @@ export function Field({ label, hint, error, hideLabel, children }: FieldProps) {
 }
 
 export function Input({ className, ...rest }: ComponentProps<'input'>) {
-  return <input {...rest} className={cn(control, 'touch h-9 px-3', className)} />;
+  return <input {...rest} className={cn(control, 'touch h-8 px-2.5', className)} />;
 }
 
 export function SearchInput({ className, ...rest }: Omit<ComponentProps<'input'>, 'type'>) {
   return (
     <div className={cn('relative', className)}>
-      <MagnifyingGlassIcon className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
-      <Input type="search" data-search {...rest} className="ps-9" />
+      <MagnifyingGlassIcon className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
+      <Input type="search" data-search {...rest} className="ps-8" />
     </div>
   );
 }
@@ -52,10 +52,10 @@ export function Textarea({ className, ...rest }: ComponentProps<'textarea'>) {
 export function Select({ className, children, ...rest }: ComponentProps<'select'>) {
   return (
     <span className={cn('relative inline-flex', className)}>
-      <select {...rest} className={cn(control, 'touch h-9 field-sizing-content appearance-none text-ellipsis ps-3 pe-9')}>
+      <select {...rest} className={cn(control, 'touch h-8 field-sizing-content appearance-none text-ellipsis ps-2.5 pe-8')}>
         {children}
       </select>
-      <ChevronDownIcon className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-ink-2" />
+      <ChevronDownIcon className="pointer-events-none absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-2" />
     </span>
   );
 }

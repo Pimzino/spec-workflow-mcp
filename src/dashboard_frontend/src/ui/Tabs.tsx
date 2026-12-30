@@ -46,7 +46,7 @@ export function Tabs<T extends string>({ items, value, onChange, label, idBase, 
           disabled={item.disabled}
           onClick={() => onChange(item.id)}
           className={cn(
-            'touch -mb-px flex items-center gap-2 border-b-2 border-transparent py-2.5 font-medium whitespace-nowrap text-ink-3 transition-colors duration-150 hover:text-ink focus-visible:-outline-offset-2 disabled:opacity-45',
+            'touch -mb-px flex items-center gap-2 border-b-2 border-transparent py-2 font-medium whitespace-nowrap text-ink-3 transition-colors duration-150 hover:text-ink focus-visible:-outline-offset-2 disabled:opacity-45',
             item.id === value && 'border-ink text-ink',
           )}
         >
@@ -77,7 +77,7 @@ export function SegmentedControl<T extends string>({ items, value, onChange, lab
         <label
           key={item.id}
           className={cn(
-            'touch relative flex h-7 flex-1 items-center justify-center gap-1.5 rounded-[6px] px-2.5 text-[0.8125rem] font-medium whitespace-nowrap text-ink-3 transition-colors duration-150 hover:text-ink',
+            'touch relative flex h-6.5 flex-1 items-center justify-center gap-1.5 rounded-[4px] px-2.5 text-sm font-medium whitespace-nowrap text-ink-3 transition-colors duration-150 hover:text-ink',
             'has-focus-visible:outline-2 has-focus-visible:outline-ring [&>svg]:size-4',
             item.id === value && 'bg-raised text-ink shadow-[0_1px_2px_rgb(0_0_0/0.12)]',
             item.disabled && 'pointer-events-none opacity-45',

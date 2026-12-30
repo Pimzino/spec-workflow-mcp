@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
 import { ApiProvider } from '../api/ApiProvider';
 import { ProjectProvider, useProjects } from '../api/ProjectProvider';
 import { WebSocketProvider } from '../api/WebSocketProvider';
@@ -15,8 +15,13 @@ import { ThemeProvider } from './ThemeProvider';
 const ReviewsPage = lazy(() => import('../pages/reviews/ReviewsPage'));
 const ReviewPage = lazy(() => import('../pages/review/ReviewPage'));
 const SettingsPage = lazy(() => import('../pages/settings/SettingsPage'));
-const SpecsPage = lazy(() => import('../modules/pages/SpecsPage').then((m) => ({ default: m.SpecsPage })));
-const TasksPage = lazy(() => import('../modules/pages/TasksPage').then((m) => ({ default: m.TasksPage })));
+const ProjectsPage = lazy(() => import('../pages/projects/ProjectsPage'));
+const SpecsPage = lazy(() => import('../pages/specs/SpecsPage'));
+const SpecPage = lazy(() => import('../pages/specs/SpecPage'));
+const TasksPage = lazy(() => import('../pages/tasks/TasksPage'));
+const ActivityPage = lazy(() => import('../pages/activity/ActivityPage'));
+const SpecTasksPage = lazy(() => import('../modules/pages/TasksPage').then((m) => ({ default: m.TasksPage })));
+const AutomationPage = lazy(() => import('../modules/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const LogsPage = lazy(() => import('../modules/pages/LogsPage').then((m) => ({ default: m.LogsPage })));
 const SteeringPage = lazy(() => import('../modules/pages/SteeringPage').then((m) => ({ default: m.SteeringPage })));
 const ComponentsPage = import.meta.env.DEV ? lazy(() => import('../pages/dev/ComponentsPage')) : null;
@@ -25,6 +30,12 @@ const ComponentsPage = import.meta.env.DEV ? lazy(() => import('../pages/dev/Com
 function ReviewRoute() {
   const { id = '' } = useParams();
   return <ReviewPage key={id} id={id} />;
+}
+
+/** One spec still opens in the old task page. All tasks together have the new table. */
+function TasksRoute() {
+  const [params] = useSearchParams();
+  return params.has('spec') ? <Page><SpecTasksPage /></Page> : <TasksPage />;
 }
 
 function Pages() {
@@ -40,10 +51,14 @@ function Pages() {
         <Route path="/" element={<OverviewPage />} />
         <Route path="/reviews" element={<ReviewsPage />} />
         <Route path="/reviews/:id" element={<ReviewRoute />} />
-        <Route path="/specs/*" element={<Page wide><SpecsPage /></Page>} />
-        <Route path="/tasks" element={<Page wide><TasksPage /></Page>} />
-        <Route path="/logs" element={<Page wide><LogsPage /></Page>} />
-        <Route path="/steering" element={<Page wide><SteeringPage /></Page>} />
+        <Route path="/projects" element={<ProjectsPage />} />
+        <Route path="/specs" element={<SpecsPage />} />
+        <Route path="/specs/:name/:tab?" element={<SpecPage />} />
+        <Route path="/tasks" element={<TasksRoute />} />
+        <Route path="/activity" element={<ActivityPage />} />
+        <Route path="/logs" element={<Page><LogsPage /></Page>} />
+        <Route path="/steering" element={<Page><SteeringPage /></Page>} />
+        <Route path="/automation" element={<Page><AutomationPage /></Page>} />
         <Route path="/settings" element={<SettingsPage />} />
         {ComponentsPage && <Route path="/dev/components" element={<ComponentsPage />} />}
         <Route path="*" element={<Navigate to="/" replace />} />

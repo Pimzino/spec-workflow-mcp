@@ -56,7 +56,7 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
         <div className="grid gap-x-10 gap-y-6 pt-2 sm:grid-cols-2">
           {SHEET.map((group) => (
             <section key={group.title}>
-              <h3 className="mb-2 text-[0.8125rem] text-ink-3">{t(group.title)}</h3>
+              <h3 className="mb-2 text-sm text-ink-3">{t(group.title)}</h3>
               <dl className="space-y-2">
                 {group.rows.map(([keys, label]) => (
                   <div key={keys} className="flex items-center justify-between gap-4">

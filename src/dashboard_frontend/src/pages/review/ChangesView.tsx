@@ -22,7 +22,7 @@ export function ChangesView({ snapshots, versions }: { snapshots: DocumentSnapsh
   ));
 
   return (
-    <section aria-label={t('review.views.changes')} className="overflow-hidden rounded-panel bg-paper">
+    <section aria-label={t('review.views.changes')} className="pb-10">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-4">
         <Select aria-label={t('diff.from')} value={versions.from} onChange={(e) => versions.setFrom(Number(e.target.value))} className="max-w-full">
           {options}

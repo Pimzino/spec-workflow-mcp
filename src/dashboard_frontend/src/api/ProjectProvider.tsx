@@ -1,18 +1,29 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { readStored, writeStored } from '../lib/useStoredState';
-import { getJson } from './client';
+import { getJson, send } from './client';
+import type { Result } from './types';
 
 export interface Project {
   projectId: string;
   projectName: string;
   projectPath: string;
+  /** The agents that are connected now. Empty when none is running. */
   instances: { pid: number; registeredAt: string }[];
+  /** False when the folder is missing. Older servers do not send it. */
+  available?: boolean;
 }
+
+export type ProjectState = 'connected' | 'idle' | 'missing';
+
+export const projectState = ({ available, instances }: Project): ProjectState =>
+  available === false ? 'missing' : instances.length ? 'connected' : 'idle';
 
 interface ProjectValue {
   projects: Project[];
   currentProject: Project | null;
   setCurrentProject: (projectId: string) => void;
+  /** Takes a project off the list. Its files stay where they are. */
+  removeProject: (projectId: string) => Promise<Result>;
   loading: boolean;
   /** A chosen project that is gone. `current` tells whether its last state is still on screen. */
   missing: { name: string; current: boolean } | null;
@@ -45,6 +56,16 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     setWanted(projectId);
   }, []);
 
+  const removeProject = useCallback(async (projectId: string) => {
+    const result = await send('DELETE', `/api/projects/${encodeURIComponent(projectId)}`);
+    if (result.ok) {
+      setProjects((prev) => prev.filter((p) => p.projectId !== projectId));
+      // Removing the open project is a choice, so moving on to another one is expected
+      setWanted((current) => (current === projectId ? null : current));
+    }
+    return result;
+  }, []);
+
   // Never switch behind the user's back. A project that disappears stays on screen, and comes back by itself.
   const found = projects.find((p) => p.projectId === wanted);
   const kept = shown?.projectId === wanted ? shown : null;
@@ -62,8 +83,8 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     const last = readStored<{ id: string; name: string } | null>(NAME_KEY, null);
     const name = kept?.projectName ?? (last && last.id === wanted ? last.name : null);
     const missing = !loading && wanted && !found && name ? { name, current: Boolean(kept) } : null;
-    return { projects, currentProject, setCurrentProject, loading, missing };
-  }, [projects, currentProject, setCurrentProject, loading, wanted, found, kept]);
+    return { projects, currentProject, setCurrentProject, removeProject, loading, missing };
+  }, [projects, currentProject, setCurrentProject, removeProject, loading, wanted, found, kept]);
   return <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>;
 }
 

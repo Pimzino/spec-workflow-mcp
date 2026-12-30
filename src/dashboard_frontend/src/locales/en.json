@@ -4,29 +4,63 @@
     "menu": "Menu",
     "openMenu": "Open menu",
     "skip": "Skip to content",
+    "breadcrumb": "Breadcrumb",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "groups": {
+      "work": "Work",
+      "records": "Records",
+      "configure": "Configure"
+    },
     "overview": "Overview",
     "reviews": "Reviews",
-    "waiting": "waiting",
+    "pending": "pending",
     "specs": "Specs",
     "tasks": "Tasks",
-    "logs": "Logs",
+    "logs": "Implementation logs",
+    "activity": "Activity",
     "steering": "Steering",
-    "settings": "Settings"
+    "automation": "Automation",
+    "settings": "Settings",
+    "docs": "Documentation"
   },
   "support": {
     "project": "Support this project"
   },
   "connection": {
-    "lost": "Live updates stopped.",
-    "detail": "Check that the dashboard is still running. This page reconnects by itself."
+    "ok": "Connected",
+    "lost": "Not connected",
+    "detail": "Live updates stopped. Check that the dashboard is running. The page reconnects by itself."
   },
   "projects": {
     "select": "Choose a project",
     "current": "Project: {{name}}",
     "search": "Search projects",
     "noResults": "No project matches.",
-    "gone": "{{name}} is not connected anymore. You still see its last state.",
-    "unavailable": "{{name}} is not connected right now, so you see {{current}}."
+    "gone": "{{name}} is no longer in the list. This is its last known state.",
+    "unavailable": "{{name}} is not in the list, so {{current}} is open.",
+    "title": "Projects",
+    "all": "All projects",
+    "facts": "Projects: {{count}}, connected agents: {{agents}}, pending reviews: {{reviews}}, specs: {{specs}}",
+    "currentBadge": "Open",
+    "columns": {
+      "name": "Name",
+      "path": "Path",
+      "reviews": "Pending reviews",
+      "specs": "Specs",
+      "activity": "Last activity",
+      "state": "Agent"
+    },
+    "state": {
+      "connected_one": "Connected ({{count}} agent)",
+      "connected_other": "Connected ({{count}} agents)",
+      "idle": "No agent connected",
+      "missing": "Folder not found"
+    },
+    "remove": "Remove from list",
+    "removeTitle": "Remove {{name}} from the list?",
+    "removeBody": "No files are deleted. The project returns to the list when an agent opens it again.",
+    "removeFailed": "Not removed: {{name}}"
   },
   "noProjects": {
     "title": "No project is connected yet",
@@ -52,7 +86,7 @@
     "missing": "Not started",
     "draft": "Draft",
     "written": "Written",
-    "in-review": "Waiting for you",
+    "in-review": "Pending review",
     "changes-requested": "Changes requested",
     "approved": "Approved",
     "rejected": "Rejected",
@@ -69,49 +103,80 @@
     "progress": "{{done}} of {{total}} done"
   },
   "overview": {
-    "waiting_one": "{{count}} document is waiting for your review",
-    "waiting_other": "{{count}} documents are waiting for your review",
-    "waitingHint": "Your agent continues when you decide.",
-    "start": "Start reviewing",
-    "clear": "Nothing needs you right now",
-    "clearHint": "New reviews show up here as soon as your agent asks for one.",
-    "showAll": "Show all ({{count}})",
-    "activeSpecs": "Active specs",
-    "allDone": "All specs are built. Start the next one.",
-    "noSpecs": "Start your first spec",
+    "summary": "Summary",
+    "pending": "Pending reviews",
+    "oldest": "Oldest: {{age}}",
+    "queueEmpty": "Queue is empty",
+    "running": "Specs in progress",
+    "ofSpecs": "of {{count}}",
+    "done": "Tasks done",
+    "doneOf": "{{done}} of {{total}}",
+    "blocked": "Blocked tasks",
+    "inSpecs": "Specs affected: {{count}}",
+    "noneBlocked": "No blocked work",
+    "queue": "Review queue",
+    "queueHint": "Review requests from agents appear here.",
+    "delivery": "Spec delivery",
+    "viewAll": "View all {{count}}",
+    "allDone": "All specs are completed",
     "specPrompt": "Create a spec for: a contact form with spam protection",
-    "specPromptHint": "Tell your agent what you want to build. It writes the requirements first and asks you to review them.",
-    "activity": "Recent activity"
+    "specPromptHint": "Specs are created by the coding agent. Example prompt:",
+    "activity": "Recent activity",
+    "environment": "Environment",
+    "agents": "Agent",
+    "path": "Project path",
+    "latest": "Last change {{time}}"
   },
   "activity": {
-    "updated": "{{doc}} updated",
-    "review": "Review requested",
-    "logged": "Task {{task}} logged in {{spec}}"
+    "updated": "{{doc}} changed",
+    "requested": "Review requested",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "needs-revision": "Changes requested",
+    "logged": "Task {{task}} logged",
+    "none": "No activity recorded",
+    "facts": "Records: {{count}}",
+    "search": "Search activity",
+    "columns": {
+      "time": "Time",
+      "event": "Event",
+      "subject": "Subject",
+      "detail": "Details",
+      "lines": "Lines"
+    },
+    "types": {
+      "task-logged": "Task logged",
+      "review-requested": "Review requested",
+      "review-decided": "Review decided",
+      "document-changed": "Document changed"
+    }
   },
   "reviews": {
-    "subtitle": "Read what your agent wrote, then approve it or ask for changes.",
-    "filter": "Filter",
-    "all": "All documents",
-    "newest": "Newest first",
-    "oldest": "Oldest first",
-    "selectAll": "Select all",
-    "select": "Select {{title}}",
-    "empty": "No reviews are waiting",
-    "emptyHint": "Your agent asks for a review when a document is ready. If it moved on without asking, tell it:",
+    "facts": "{{count}} pending, oldest {{age}}",
+    "none": "No pending reviews",
+    "openOldest": "Open oldest review",
+    "search": "Search reviews",
+    "columns": {
+      "document": "Document",
+      "type": "Type",
+      "spec": "Spec",
+      "file": "File",
+      "requested": "Requested",
+      "age": "Waiting"
+    },
+    "empty": "No pending reviews",
+    "emptyHint": "Agents request a review when a document is ready. Example prompt:",
     "emptyPrompt": "Request approval in the dashboard for the document you just wrote",
     "kind": {
       "steering": "Steering",
       "other": "Document"
     },
     "batch": {
-      "label": "Selected reviews",
-      "selected": "Selected: {{count}}",
-      "clear": "Clear",
       "approved": "Documents approved: {{count}}",
       "rejected": "Documents rejected: {{count}}",
       "failed": "Not saved: {{count}}",
       "approveTitle": "Approve the selected documents ({{count}})?",
-      "approveBody": "Your agent continues with all of them.",
+      "approveBody": "The agents continue with these documents.",
       "rejectTitle": "Reject the selected documents ({{count}})?"
     }
   },
@@ -122,13 +187,12 @@
       "document": "Document",
       "markdown": "Markdown",
       "side": "Side by side",
-      "changes": "Changes"
+      "changes": "Changes",
+      "source": "Source"
     },
-    "sentAt": "Sent {{time}}",
-    "changedSince": "Since version {{version}}:",
     "showChanges": "Show changes",
-    "closed": "This review is already decided. You can read the document, but not change the decision here.",
-    "notFound": "This review does not exist anymore",
+    "closed": "This review is decided. The document is read-only.",
+    "notFound": "This review does not exist",
     "notFoundHint": "It was decided or removed, or the file was deleted.",
     "backToList": "Back to reviews",
     "comment": "Comment",
@@ -136,8 +200,8 @@
     "commentDiagram": "Comment on diagram",
     "commentsTitle": "Comments",
     "comments": "Comments: {{count}}",
-    "emptyRail": "Select text in the document to comment on it.",
-    "textChanged": "The text it was about has changed",
+    "emptyRail": "Select text in the document to add a comment.",
+    "textChanged": "The commented text has changed",
     "addGeneral": "General comment",
     "addComment": "Add comment",
     "commentLabel": "Your comment",
@@ -156,21 +220,31 @@
     "sendFailed": "Your decision was not saved",
     "undoFailed": "Undo did not work",
     "changesDialog": {
-      "withComments": "Your agent gets your comments ({{count}}) and rewrites the document.",
-      "noComments": "Your agent gets this note and rewrites the document.",
-      "optionalNote": "Anything else? (optional)",
+      "withComments": "The agent receives {{count}} comments and revises the document.",
+      "noComments": "The agent receives this note and revises the document.",
+      "optionalNote": "Note (optional)",
       "send": "Send to agent"
     },
     "rejectDialog": {
       "title": "Reject this document?",
-      "body": "Rejecting stops this work. To get a better version, request changes instead.",
-      "reason": "Why?"
+      "body": "Rejecting stops this work. To get a revised version, request changes instead.",
+      "reason": "Reason"
     },
     "approveDialog": {
       "title": "Unsent comments: {{count}}",
       "body": "Approving does not send comments. Send them as a change request, or approve and discard them.",
       "discard": "Approve and discard"
-    }
+    },
+    "queue": "Pending reviews",
+    "toggleQueue": "Show the queue",
+    "details": "Details",
+    "detailsAndComments": "Details and comments",
+    "history": "History",
+    "version": "Version",
+    "changesSince": "Since version {{version}}",
+    "compare": "Compare",
+    "noComments": "No comments",
+    "agentLater": "No agent is connected. It picks this up the next time it runs."
   },
   "diff": {
     "from": "Older version",
@@ -587,6 +661,85 @@
       "version": "Version",
       "loading": "Loading changelog...",
       "notFound": "Changelog not found for this version"
+    }
+  },
+  "version": {
+    "label": "Version",
+    "update": "{{version}} available",
+    "current": "Up to date"
+  },
+  "search": {
+    "open": "Search",
+    "placeholder": "Search specs, documents, tasks, reviews and pages",
+    "results": "Results",
+    "pages": "Pages",
+    "actions": "Actions",
+    "documents": "Documents",
+    "nextReview": "Open the oldest review",
+    "useLight": "Use the light theme",
+    "useDark": "Use the dark theme",
+    "none": "No results"
+  },
+  "table": {
+    "selectAll": "Select all rows",
+    "select": "Select {{name}}",
+    "actions": "Actions",
+    "actionsFor": "Actions for {{name}}",
+    "display": "Display options",
+    "compact": "Compact rows",
+    "columns": "Columns",
+    "found": "{{count}} of {{total}}",
+    "total": "{{count}} total",
+    "removeFilter": "Remove filter {{name}}",
+    "clear": "Clear filters",
+    "pages": "Pages",
+    "range": "{{from}} to {{to}} of {{total}}",
+    "previous": "Previous page",
+    "next": "Next page",
+    "noResults": "No results for these filters",
+    "bulk": "Selected rows",
+    "selected": "{{count}} selected",
+    "clearSelection": "Clear selection"
+  },
+  "specs": {
+    "facts": "{{count}} active, {{progress}} in progress, {{review}} pending review, {{done}} done",
+    "views": "Specs",
+    "active": "Active",
+    "archived": "Archived",
+    "search": "Search specs",
+    "none": "No specs",
+    "noArchived": "No archived specs",
+    "columns": {
+      "name": "Name",
+      "status": "Status",
+      "current": "Current document",
+      "progress": "Progress",
+      "changed": "Last change",
+      "folder": "Folder",
+      "phases": "Phases"
+    },
+    "archive": "Archive",
+    "restore": "Restore",
+    "archivedOne": "Archived: {{name}}",
+    "archivedMany": "Specs archived: {{count}}",
+    "archivedAs": "The name was taken in the archive. New name: {{name}}",
+    "archiveFailed": "Not archived: {{name}}",
+    "restoreFailed": "Not restored: {{name}}"
+  },
+  "spec": {
+    "notFound": "This spec does not exist",
+    "documents": "Documents",
+    "missing": "{{doc}} not written yet"
+  },
+  "tasks": {
+    "facts": "{{done}} of {{total}} done, {{blocked}} blocked",
+    "search": "Search tasks",
+    "none": "No tasks",
+    "noneHint": "Tasks appear when a spec has a task breakdown.",
+    "columns": {
+      "id": "ID",
+      "task": "Task",
+      "reason": "Blocked by"
     }
   }
 }

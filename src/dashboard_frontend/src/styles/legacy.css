@@ -25,6 +25,6 @@
   }
   .btn-secondary { background: var(--paper); color: var(--ink); border-color: var(--line); }
   .btn-danger { background: var(--bad-fill); color: #fff; }
-  .card, .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
+  .card, .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
   .panel { padding: 16px; }
 }

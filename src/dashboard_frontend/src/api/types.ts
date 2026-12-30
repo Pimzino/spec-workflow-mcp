@@ -16,7 +16,7 @@ export interface SpecSummary {
   createdAt?: string;
   lastModified?: string;
   status?: string;
-  taskProgress?: { total: number; completed: number; pending?: number };
+  taskProgress?: { total: number; completed: number; pending?: number; inProgress?: number; blocked?: number };
   phases?: Partial<Record<DocName | 'implementation', Phase>>;
 }
 
@@ -97,6 +97,30 @@ export interface SpecTask {
   description: string;
   status: TaskStatus;
   isHeader?: boolean;
+}
+
+/** One task in the list of all tasks of a project. */
+export interface ProjectTask {
+  specName: string;
+  id: string;
+  description: string;
+  status: TaskStatus;
+  blockedReason?: string;
+  files?: string[];
+}
+
+export type ActivityEvent = { at: string } & (
+  | { type: 'document-changed'; specName: string; document: DocName }
+  | { type: 'review-requested'; approvalId: string; title: string; specName?: string; pending: boolean }
+  | { type: 'review-decided'; approvalId: string; title: string; specName?: string; status: Approval['status'] }
+  | { type: 'task-logged'; logId: string; specName: string; taskId: string; summary: string; linesAdded: number; linesRemoved: number; files: number }
+);
+
+export interface ProjectSummary {
+  projectId: string;
+  specs: number;
+  pendingReviews: number;
+  lastActivity: string | null;
 }
 
 export interface TaskStatusEvent {

@@ -1,71 +1,104 @@
-import type { ComponentType, SVGProps } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import {
-  AdjustmentsHorizontalIcon,
-  ClipboardDocumentCheckIcon,
-  Cog6ToothIcon,
-  DocumentTextIcon,
-  EyeIcon,
-  HeartIcon,
-  HomeIcon,
-  QueueListIcon,
-} from '@heroicons/react/24/outline';
+import { BookOpenIcon, ChevronDoubleLeftIcon, HeartIcon, TagIcon } from '@heroicons/react/24/outline';
 import { useApi } from '../api/ApiProvider';
 import { cn } from '../lib/cn';
-import { Inbox } from '../notifications/Inbox';
-import { Badge } from '../ui/StatusBadge';
+import { isNewer } from '../lib/version';
+import { IconButton } from '../ui/IconButton';
+import { StatusDot } from '../ui/StatusBadge';
+import { Tooltip } from '../ui/Tooltip';
+import { NAVIGATION, type Section } from './navigation';
 import { ProjectSwitcher } from './ProjectSwitcher';
 
+const DOCS_URL = 'https://github.com/Pimzino/spec-workflow-mcp#readme';
 const SUPPORT_URL = 'https://buymeacoffee.com/pimzino';
-const item = 'touch flex h-9 items-center gap-3 rounded-control px-2.5 text-ink-2 transition-colors duration-150 hover:bg-hover hover:text-ink [&>svg]:size-[1.125rem]';
+const row = 'touch flex h-7.5 items-center gap-2.5 rounded-control px-2 text-ink-2 transition-colors duration-150 hover:bg-hover hover:text-ink [&>svg]:size-4 [&>svg]:shrink-0';
 
-function NavItem({ to, icon: Icon, label, count }: { to: string; icon: ComponentType<SVGProps<SVGSVGElement>>; label: string; count?: number }) {
+function Item({ section, count, collapsed }: { section: Section; count?: number; collapsed?: boolean }) {
   const { t } = useTranslation();
+  const label = t(section.label);
+  const link = (
+    <NavLink
+      to={section.path}
+      end={section.path === '/'}
+      aria-label={collapsed ? label : undefined}
+      className={({ isActive }) => cn(row, collapsed && 'justify-center px-0', isActive && 'bg-hover font-medium text-ink')}
+    >
+      <section.icon aria-hidden />
+      {!collapsed && <span className="flex-1 truncate">{label}</span>}
+      {!collapsed && Boolean(count) && (
+        <span className="tabular flex items-center gap-1.5 text-xs font-normal text-ink-2">
+          <StatusDot status="in-review" />
+          {count}
+          <span className="sr-only"> {t('nav.pending')}</span>
+        </span>
+      )}
+    </NavLink>
+  );
+  return <li>{collapsed ? <Tooltip text={label}>{link}</Tooltip> : link}</li>;
+}
+
+function Version() {
+  const { t } = useTranslation();
+  const { info } = useApi();
+  if (!info?.version) return null;
+  const update = isNewer(info.latestVersion, info.version);
   return (
     <li>
-      <NavLink to={to} end={to === '/'} className={({ isActive }) => cn(item, isActive && 'bg-hover font-medium text-ink')}>
-        <Icon aria-hidden />
-        <span className="flex-1">{label}</span>
-        {Boolean(count) && (
-          <Badge needsYou>
-            {count}
-            <span className="sr-only"> {t('nav.waiting')}</span>
-          </Badge>
-        )}
+      <NavLink to="/settings#about" className={row}>
+        <TagIcon aria-hidden />
+        <span className="tabular">{info.version}</span>
+        <span className="truncate text-xs text-ink-3">{update ? t('version.update', { version: info.latestVersion }) : info.latestVersion ? t('version.current') : ''}</span>
       </NavLink>
     </li>
   );
 }
 
-export function Sidebar({ inDrawer }: { inDrawer?: boolean }) {
+export function Sidebar({ collapsed, onCollapse }: { collapsed?: boolean; onCollapse?: () => void }) {
   const { t } = useTranslation();
   const { approvals } = useApi();
+  const pending = approvals.filter((a) => a.status === 'pending').length;
   return (
-    <div className="flex h-full flex-col gap-4 p-3">
-      <div className="flex items-center gap-1">
-        <ProjectSwitcher />
-        {!inDrawer && <Inbox />}
+    <div className="flex h-full flex-col">
+      <div className={cn('border-b border-line p-2', collapsed && 'px-1.5')}>
+        <ProjectSwitcher collapsed={collapsed} />
       </div>
-      <nav aria-label={t('nav.label')} className="flex-1 overflow-y-auto">
-        <ul className="space-y-0.5">
-          <NavItem to="/" icon={HomeIcon} label={t('nav.overview')} />
-          <NavItem to="/reviews" icon={EyeIcon} label={t('nav.reviews')} count={approvals.filter((a) => a.status === 'pending').length} />
-          <NavItem to="/specs" icon={DocumentTextIcon} label={t('nav.specs')} />
-          <NavItem to="/tasks" icon={ClipboardDocumentCheckIcon} label={t('nav.tasks')} />
-          <NavItem to="/logs" icon={QueueListIcon} label={t('nav.logs')} />
-          <NavItem to="/steering" icon={AdjustmentsHorizontalIcon} label={t('nav.steering')} />
-        </ul>
+      <nav aria-label={t('nav.label')} className="flex-1 overflow-y-auto p-2">
+        {NAVIGATION.map((group) => (
+          <section key={group.label} className="mb-3" aria-label={t(group.label)}>
+            {collapsed ? <hr className="mx-1 mb-2 border-line first:hidden" /> : <h2 className="px-2 pt-1 pb-1 text-xs text-ink-3">{t(group.label)}</h2>}
+            <ul className="space-y-px">
+              {group.items.map((section) => (
+                <Item key={section.path} section={section} collapsed={collapsed} count={section.path === '/reviews' ? pending : undefined} />
+              ))}
+            </ul>
+          </section>
+        ))}
       </nav>
-      <ul className="space-y-0.5">
-        <NavItem to="/settings" icon={Cog6ToothIcon} label={t('nav.settings')} />
-        <li>
-          <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className={item}>
-            <HeartIcon aria-hidden />
-            {t('support.project')}
-          </a>
-        </li>
-      </ul>
+      <div className={cn('flex items-end border-t border-line p-2', collapsed && 'justify-center')}>
+        {!collapsed && (
+          <ul className="min-w-0 flex-1 space-y-px">
+            <Version />
+            <li>
+              <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className={row}>
+                <BookOpenIcon aria-hidden />
+                {t('nav.docs')}
+              </a>
+            </li>
+            <li>
+              <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className={row}>
+                <HeartIcon aria-hidden />
+                {t('support.project')}
+              </a>
+            </li>
+          </ul>
+        )}
+        {onCollapse && (
+          <IconButton label={t(collapsed ? 'nav.expand' : 'nav.collapse')} aria-expanded={!collapsed} onClick={onCollapse} className="aria-expanded:bg-transparent aria-expanded:hover:bg-hover">
+            <ChevronDoubleLeftIcon className={cn('rtl:rotate-180', collapsed && 'rotate-180 rtl:rotate-0')} />
+          </IconButton>
+        )}
+      </div>
     </div>
   );
 }

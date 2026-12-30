@@ -27,7 +27,7 @@ export function Mermaid({ code }: { code: string }) {
           startOnLoad: false,
           securityLevel: 'strict',
           theme: 'base',
-          fontFamily: '"Onest Variable", system-ui, sans-serif',
+          fontFamily: '"Inter Variable", system-ui, sans-serif',
           themeVariables: {
             darkMode: resolved === 'dark',
             fontSize: '14px',

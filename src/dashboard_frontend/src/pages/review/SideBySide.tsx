@@ -21,7 +21,7 @@ export function SideBySide({ left, right }: { left: ReactNode; right: ReactNode 
   };
 
   return (
-    <div className="grid gap-px md:grid-cols-2">
+    <div className="grid divide-x divide-line md:grid-cols-2 rtl:divide-x-reverse">
       {[left, right].map((content, i) => (
         <div
           key={i}
@@ -30,7 +30,7 @@ export function SideBySide({ left, right }: { left: ReactNode; right: ReactNode 
           onScroll={() => follow(i)}
           onPointerEnter={() => (leader.current = i)}
           onFocus={() => (leader.current = i)}
-          className="h-[calc(100dvh-13rem)] min-h-80 overflow-y-auto px-6 py-8 focus-visible:-outline-offset-2 [&_.doc]:max-w-none"
+          className="h-[calc(100dvh-8.5rem)] min-h-80 overflow-y-auto px-6 py-6 focus-visible:-outline-offset-2 [&_.doc]:max-w-none"
         >
           {content}
         </div>

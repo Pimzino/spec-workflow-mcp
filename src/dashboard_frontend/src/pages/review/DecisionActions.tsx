@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChatBubbleLeftRightIcon, PlusIcon } from '@heroicons/react/24/outline';
-import { cn } from '../../lib/cn';
 import { useShortcuts } from '../../lib/useShortcuts';
+import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Field, Textarea } from '../../ui/Field';
@@ -12,13 +11,11 @@ interface Props {
   commentCount: number;
   sending: Decision | null;
   decide: (decision: Decision, note?: string) => Promise<boolean>;
-  onAddGeneral: () => void;
-  /** Set when there is no room for the comments rail. */
-  onShowComments?: () => void;
   className?: string;
 }
 
-export function DecisionBar({ commentCount, sending, decide, onAddGeneral, onShowComments, className }: Props) {
+/** Approve leads until there are comments. Then asking for changes is the likely next step. */
+export function DecisionActions({ commentCount, sending, decide, className }: Props) {
   const { t } = useTranslation();
   const [dialog, setDialog] = useState<Decision | null>(null);
   const [note, setNote] = useState('');
@@ -28,11 +25,10 @@ export function DecisionBar({ commentCount, sending, decide, onAddGeneral, onSho
     setDialog(decision);
   };
   const approve = () => (commentCount ? ask('approve') : void decide('approve'));
-  const requestChanges = () => ask('needs-revision');
   const send = async (decision: Decision) => {
     if (await decide(decision, note.trim())) setDialog(null);
   };
-  useShortcuts(sending ? {} : { a: approve, r: requestChanges, x: () => ask('reject') });
+  useShortcuts(sending ? {} : { a: approve, r: () => ask('needs-revision'), x: () => ask('reject') });
 
   const close = () => setDialog(null);
   const cancel = (
@@ -40,38 +36,21 @@ export function DecisionBar({ commentCount, sending, decide, onAddGeneral, onSho
       {t('ui.cancel')}
     </Button>
   );
+  const busy = Boolean(sending);
 
   return (
     <>
-      <div className={cn('pointer-events-none sticky bottom-0 z-20 mt-8 pb-3 sm:pb-5', className)}>
-        <div
-          role="group"
-          aria-label={t('review.decision')}
-          className="pointer-events-auto mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-sheet bg-raised p-2 shadow-float max-sm:[&_button]:px-2.5 sm:p-2.5"
-        >
-          {onShowComments ? (
-            <Button variant="ghost" icon={<ChatBubbleLeftRightIcon className="size-4" />} onClick={onShowComments}>
-              <span className="max-sm:sr-only">{commentCount ? t('review.comments', { count: commentCount }) : t('review.commentsTitle')}</span>
-              {commentCount > 0 && <span aria-hidden className="sm:hidden">{commentCount}</span>}
-            </Button>
-          ) : (
-            <Button variant="ghost" icon={<PlusIcon className="size-4" />} onClick={onAddGeneral}>
-              {t('review.addGeneral')}
-            </Button>
-          )}
-          <div className="flex flex-1 flex-wrap justify-end gap-2 max-sm:gap-1.5">
-            <Button variant="danger-quiet" disabled={Boolean(sending)} onClick={() => ask('reject')}>
-              {t('review.reject')}
-            </Button>
-            <Button variant={commentCount ? 'primary' : 'secondary'} disabled={Boolean(sending)} onClick={requestChanges}>
-              {t('review.requestChanges')}
-              {commentCount > 0 && <span className="rounded-full bg-on-ink/20 px-1.5 text-xs">{commentCount}</span>}
-            </Button>
-            <Button variant={commentCount ? 'secondary' : 'primary'} loading={sending === 'approve'} disabled={Boolean(sending)} onClick={approve}>
-              {t('review.approve')}
-            </Button>
-          </div>
-        </div>
+      <div role="group" aria-label={t('review.decision')} className={cn('flex flex-wrap items-center justify-end gap-2', className)}>
+        <Button variant="danger-quiet" disabled={busy} onClick={() => ask('reject')}>
+          {t('review.reject')}
+        </Button>
+        <Button variant={commentCount ? 'primary' : 'secondary'} disabled={busy} onClick={() => ask('needs-revision')}>
+          {t('review.requestChanges')}
+          {commentCount > 0 && <span className="tabular rounded-[4px] bg-on-ink/20 px-1 text-xs">{commentCount}</span>}
+        </Button>
+        <Button variant={commentCount ? 'secondary' : 'primary'} loading={sending === 'approve'} disabled={busy} onClick={approve}>
+          {t('review.approve')}
+        </Button>
       </div>
 
       <Dialog
@@ -107,9 +86,7 @@ export function DecisionBar({ commentCount, sending, decide, onAddGeneral, onSho
           </>
         }
       >
-        <Field label={t('review.rejectDialog.reason')}>
-          {(props) => <Textarea {...props} value={note} onChange={(e) => setNote(e.target.value)} />}
-        </Field>
+        <Field label={t('review.rejectDialog.reason')}>{(props) => <Textarea {...props} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
       </Dialog>
 
       <Dialog

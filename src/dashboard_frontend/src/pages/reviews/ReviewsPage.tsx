@@ -2,104 +2,80 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApi } from '../../api/ApiProvider';
 import { waitingReviews } from '../../api/phases';
+import type { Approval } from '../../api/types';
 import { Page, PageHeader } from '../../app/Page';
-import { useStoredState } from '../../lib/useStoredState';
-import { Checkbox, Select } from '../../ui/Field';
-import { List } from '../../ui/List';
+import { useTime } from '../../lib/time';
+import { DataTable } from '../../table/DataTable';
+import { NoResults, Pager, Toolbar } from '../../table/Toolbar';
+import { useTable, type Filter } from '../../table/useTable';
+import { ButtonLink } from '../../ui/Button';
 import { EmptyState, ErrorState, SkeletonRows } from '../../ui/states';
-import { BatchBar } from './BatchBar';
-import { ReviewRow } from './ReviewRow';
+import { ReviewBulkActions } from './ReviewBulkActions';
+import { reviewHref, useReviewColumns, useReviewNames } from './columns';
+
+const rowId = (a: Approval) => a.id;
 
 export default function ReviewsPage() {
   const { t } = useTranslation();
-  const { approvals, specs, loaded, error, reloadAll } = useApi();
-  const [filter, setFilter] = useStoredState('swm:reviews:filter', 'all');
-  const [sort, setSort] = useStoredState<'newest' | 'oldest'>('swm:reviews:sort', 'oldest');
+  const { approvals, loaded, error, reloadAll } = useApi();
+  const time = useTime();
+  const names = useReviewNames();
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const waiting = useMemo(() => waitingReviews(approvals), [approvals]);
 
-  const pending = useMemo(() => waitingReviews(approvals), [approvals]);
-  const groups = [...new Set(pending.flatMap((a) => a.categoryName ?? []))].sort();
-  const active = groups.includes(filter) ? filter : 'all';
-  const shown = pending
-    .filter((a) => active === 'all' || a.categoryName === active);
-  if (sort === 'newest') shown.reverse();
-  // Only what is still on screen counts. A review that was decided elsewhere drops out by itself.
-  const selected = shown.filter((a) => picked.has(a.id)).map((a) => a.id);
+  const filters = useMemo<Filter<Approval>[]>(() => {
+    const unique = (values: (string | null)[]) => [...new Set(values.filter((v): v is string => Boolean(v)))].sort();
+    return [
+      { id: 'type', label: t('reviews.columns.type'), value: names.kind, options: unique(waiting.map(names.kind)).map((value) => ({ value, label: value })) },
+      { id: 'spec', label: t('reviews.columns.spec'), value: (a) => a.categoryName, options: waiting.filter(names.spec).map((a) => ({ value: a.categoryName ?? '', label: names.spec(a) ?? '' })).filter((o, i, all) => all.findIndex((x) => x.value === o.value) === i) },
+    ];
+  }, [t, names, waiting]);
+  const table = useTable({
+    name: 'reviews',
+    rows: waiting,
+    rowId,
+    columns: useReviewColumns(),
+    filters,
+    search: (a) => `${a.title} ${a.filePath}`,
+    defaultSort: '-age',
+  });
+  // Only what is still in the list counts. A review that was decided elsewhere drops out by itself.
+  const selected = table.found.filter((a) => picked.has(a.id)).map(rowId);
+  const oldest = waiting[0];
 
-  const toggle = (id: string) => {
-    const next = new Set(picked);
-    if (!next.delete(id)) next.add(id);
-    setPicked(next);
-  };
-  const groupName = (name: string) =>
-    name === 'steering' ? t('reviews.kind.steering') : (specs.find((s) => s.name === name)?.displayName ?? name);
-
+  if (!loaded) return <Page>{error ? <ErrorState title={t('ui.loadFailed')} detail={error} onRetry={reloadAll} /> : <SkeletonRows rows={8} />}</Page>;
   return (
     <Page>
       <PageHeader
         title={t('nav.reviews')}
-        actions={
-          pending.length > 1 && (
-            <>
-              <Select aria-label={t('reviews.filter')} value={active} onChange={(e) => setFilter(e.target.value)}>
-                <option value="all">{t('reviews.all')}</option>
-                {groups.map((name) => (
-                  <option key={name} value={name}>
-                    {groupName(name)}
-                  </option>
-                ))}
-              </Select>
-              <Select aria-label={t('ui.sort')} value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
-                <option value="oldest">{t('reviews.oldest')}</option>
-                <option value="newest">{t('reviews.newest')}</option>
-              </Select>
-            </>
-          )
-        }
-      >
-        {t('reviews.subtitle')}
-      </PageHeader>
-
-      {!loaded && (error ? <ErrorState title={t('ui.loadFailed')} detail={error} onRetry={reloadAll} /> : <SkeletonRows />)}
-      {loaded && shown.length === 0 && (
+        facts={oldest ? t('reviews.facts', { count: waiting.length, age: time.duration(oldest.createdAt ?? '') }) : t('reviews.none')}
+        actions={oldest && <ButtonLink variant="primary" to={reviewHref(oldest)}>{t('reviews.openOldest')}</ButtonLink>}
+      />
+      {waiting.length === 0 ? (
         <EmptyState title={t('reviews.empty')} command={t('reviews.emptyPrompt')}>
           {t('reviews.emptyHint')}
         </EmptyState>
-      )}
-      {shown.length > 0 && (
+      ) : (
         <>
-          {shown.length > 1 && (
-            <label className="mb-1 inline-flex items-center gap-4 px-4 py-2 text-[0.8125rem] text-ink-2">
-              <Checkbox
-                checked={selected.length === shown.length}
-                indeterminate={selected.length > 0 && selected.length < shown.length}
-                onChange={(e) => setPicked(new Set(e.target.checked ? shown.map((a) => a.id) : []))}
-              />
-              {t('reviews.selectAll')}
-            </label>
-          )}
-          <List>
-            {shown.map((approval) => (
-              <ReviewRow
-                key={approval.id}
-                approval={approval}
-                before={
-                  shown.length > 1 && (
-                    <label className="touch relative z-10 -m-2 grid place-items-center p-2">
-                      <Checkbox
-                        checked={picked.has(approval.id)}
-                        onChange={() => toggle(approval.id)}
-                        aria-label={t('reviews.select', { title: approval.title })}
-                      />
-                    </label>
-                  )
-                }
-              />
-            ))}
-          </List>
+          <Toolbar table={table} searchLabel={t('reviews.search')} />
+          <ReviewBulkActions ids={selected} onDone={() => setPicked(new Set())} />
+          <DataTable
+            label={t('nav.reviews')}
+            columns={table.columns}
+            rows={table.rows}
+            rowId={rowId}
+            rowHref={reviewHref}
+            testId={(a) => `approval-item-${a.id}`}
+            selection={{ ids: new Set(selected), change: setPicked, label: (id) => t('table.select', { name: waiting.find((a) => a.id === id)?.title }) }}
+            sort={table.sort}
+            onSort={table.setSort}
+            compact={table.compact}
+            sticky
+            empty={<NoResults table={table} />}
+            footer={<Pager table={table} />}
+          />
         </>
       )}
-      <BatchBar ids={selected} onDone={() => setPicked(new Set())} />
     </Page>
   );
 }

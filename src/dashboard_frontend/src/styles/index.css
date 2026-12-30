@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@fontsource-variable/onest";
+@import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
 @import "./tokens.css";
 @import "./base.css";
@@ -35,9 +35,14 @@
   --color-warn: var(--warn);
   --font-sans: var(--sans);
   --font-mono: var(--mono);
-  --radius-control: 8px;
-  --radius-panel: 14px;
-  --radius-sheet: 20px;
+  --radius-control: 6px;
+  --radius-panel: 8px;
+  --radius-dialog: 10px;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
   --shadow-float: var(--float);
 }
 

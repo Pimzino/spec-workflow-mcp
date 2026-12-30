@@ -18,7 +18,7 @@ export function Inbox() {
   return (
     <Popover
       label={t('notify.title')}
-      placement="bottom-start"
+      placement="bottom-end"
       className="w-80 p-1.5"
       trigger={(props) => (
         <IconButton {...props} label={news ? t('notify.titleUnread', { count: news }) : t('notify.title')}>
@@ -32,7 +32,7 @@ export function Inbox() {
           <div className="flex items-center justify-between px-2.5 py-1.5">
             <h2 className="font-medium">{t('notify.title')}</h2>
             {unread.length > 0 && (
-              <button type="button" onClick={markAllRead} className="text-[0.8125rem] text-ink-3 hover:text-ink">
+              <button type="button" onClick={markAllRead} className="text-sm text-ink-3 hover:text-ink">
                 {t('notify.markRead')}
               </button>
             )}

@@ -19,7 +19,7 @@ export function IconButton({ label, size = 'md', shortcut, className, children, 
         className={cn(
           'touch relative inline-flex shrink-0 items-center justify-center rounded-control text-ink-2 transition-colors duration-150',
           'hover:bg-hover hover:text-ink aria-expanded:bg-hover aria-pressed:bg-hover aria-pressed:text-ink disabled:pointer-events-none disabled:opacity-45',
-          size === 'sm' ? 'size-7 [&>svg]:size-4' : 'size-9 [&>svg]:size-5',
+          size === 'sm' ? 'size-6 [&>svg]:size-3.5' : 'size-8 [&>svg]:size-4',
           className,
         )}
       >

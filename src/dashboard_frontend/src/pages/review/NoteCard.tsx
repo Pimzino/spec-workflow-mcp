@@ -34,7 +34,7 @@ export function Composer({ quote, initial = '', onSave, onCancel }: ComposerProp
   };
   return (
     <div ref={root} className="scroll-my-4 space-y-2">
-      {quote && <p className="line-clamp-2 text-[0.8125rem] text-ink-3">{plainQuote(quote)}</p>}
+      {quote && <p className="line-clamp-2 text-sm text-ink-3">{plainQuote(quote)}</p>}
       <Textarea
         autoFocus
         rows={3}
@@ -75,10 +75,10 @@ export function NoteCard({ note, active, onActivate, onEdit, onRemove }: CardPro
       id={`note-${comment.id}`}
       aria-label={label}
       tabIndex={-1}
-      onClick={onActivate}
+      onClick={(e) => (e.target as Element).closest('button, textarea') || onActivate()}
       className={cn(
-        'group/note rounded-panel bg-paper p-3 transition-shadow duration-150 focus-visible:outline-none',
-        active && 'shadow-[0_0_0_1.5px_var(--ink)] focus-visible:shadow-[0_0_0_1.5px_var(--ink)]',
+        'group/note cursor-pointer rounded-control border border-line bg-paper p-2.5 transition-colors duration-150 hover:border-edge focus-visible:outline-none',
+        active && 'border-ink hover:border-ink',
       )}
     >
       {editing ? (
@@ -92,13 +92,13 @@ export function NoteCard({ note, active, onActivate, onEdit, onRemove }: CardPro
         />
       ) : (
         <>
-          <div className="mb-1 flex min-h-7 items-center gap-2">
+          <div className="mb-0.5 flex min-h-6 items-center gap-2">
             {n ? (
-              <span className="grid h-4 min-w-4 place-items-center rounded-[3px] bg-mark px-1 text-[0.6875rem] font-semibold text-on-mark">{n}</span>
+              <span className="grid h-4 min-w-4 place-items-center rounded-[3px] bg-mark px-1 text-[0.6875rem] font-medium text-on-mark">{n}</span>
             ) : (
-              <span className="text-[0.8125rem] text-ink-3">{label}</span>
+              <span className="text-sm text-ink-3">{label}</span>
             )}
-            {comment.selectedText && <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-ink-3">{plainQuote(comment.selectedText)}</span>}
+            {comment.selectedText && <span className="min-w-0 flex-1 truncate text-sm text-ink-3">{plainQuote(comment.selectedText)}</span>}
             <span
               className={cn(
                 'ms-auto flex shrink-0 opacity-0 transition-opacity duration-150 group-focus-within/note:opacity-100 group-hover/note:opacity-100 pointer-coarse:opacity-100',

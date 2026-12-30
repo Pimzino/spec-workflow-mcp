@@ -29,6 +29,23 @@ export function waitingReviews(approvals: Approval[]): Approval[] {
     .sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
 }
 
+/** One word for a whole spec. What stops it comes before what moves it. */
+export function specStatus(spec: SpecSummary, approvals: Approval[]): Status {
+  const documents = DOCS.map((doc) => docStatus(spec, doc, approvals));
+  const { total = 0, completed = 0, blocked = 0 } = spec.taskProgress ?? {};
+  if (documents.includes('in-review')) return 'in-review';
+  if (documents.includes('changes-requested')) return 'changes-requested';
+  if (blocked) return 'blocked';
+  if (total && completed >= total) return 'completed';
+  return completed ? 'in-progress' : 'draft';
+}
+
+/** The document the work is at: the first one that is not approved, or the last one that exists. */
+export function currentDocument(spec: SpecSummary, approvals: Approval[]): DocName | null {
+  const existing = DOCS.filter((doc) => spec.phases?.[doc]?.exists);
+  return existing.find((doc) => docStatus(spec, doc, approvals) !== 'approved') ?? existing.at(-1) ?? null;
+}
+
 export function specSteps(spec: SpecSummary, approvals: Approval[]): PhaseStep[] {
   const progress = spec.taskProgress;
   const build: Status =

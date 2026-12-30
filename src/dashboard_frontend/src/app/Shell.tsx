@@ -1,43 +1,22 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
-import { Bars3Icon, SignalSlashIcon } from '@heroicons/react/24/outline';
 import { useProjects } from '../api/ProjectProvider';
-import { useWs } from '../api/WebSocketProvider';
-import { Inbox } from '../notifications/Inbox';
-import { Drawer } from '../ui/Dialog';
-import { IconButton } from '../ui/IconButton';
 import { useMedia } from '../lib/useMedia';
+import { useStoredState } from '../lib/useStoredState';
+import { Drawer } from '../ui/Dialog';
+import { CommandPalette } from './CommandPalette';
+import { ItemProvider } from './Page';
 import { ShortcutsProvider } from './Shortcuts';
 import { Sidebar } from './Sidebar';
-
-/** Says something only when live updates have been gone long enough to matter. */
-function ConnectionNotice() {
-  const { t } = useTranslation();
-  const { connected } = useWs();
-  const [late, setLate] = useState(false);
-  useEffect(() => {
-    if (connected) return setLate(false);
-    const timer = setTimeout(() => setLate(true), 3_000);
-    return () => clearTimeout(timer);
-  }, [connected]);
-  if (!late) return null;
-  return (
-    <div role="status" className="flex items-center gap-2 bg-hover px-4 py-2 text-[0.8125rem] sm:px-8">
-      <SignalSlashIcon className="size-4 shrink-0 text-bad" aria-hidden />
-      <span>
-        <strong className="font-medium">{t('connection.lost')}</strong> <span className="text-ink-2">{t('connection.detail')}</span>
-      </span>
-    </div>
-  );
-}
+import { TopBar } from './TopBar';
 
 function MissingProjectNotice() {
   const { t } = useTranslation();
   const { missing, currentProject } = useProjects();
   if (!missing) return null;
   return (
-    <p role="status" className="bg-hover px-4 py-2 text-[0.8125rem] sm:px-8">
+    <p role="status" className="border-b border-line bg-hover px-4 py-2 sm:px-6">
       {missing.current
         ? t('projects.gone', { name: missing.name })
         : t('projects.unavailable', { name: missing.name, current: currentProject?.projectName })}
@@ -45,48 +24,59 @@ function MissingProjectNotice() {
   );
 }
 
+/** Top bar over everything, sidebar, and a content area that scrolls on its own. */
 export function Shell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const { currentProject } = useProjects();
   const desktop = useMedia('(min-width: 1024px)');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [collapsed, setCollapsed] = useStoredState('spec-workflow-sidebar-collapsed', false);
+  const main = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setMenuOpen(false);
-    scrollTo(0, 0);
+    main.current?.scrollTo(0, 0);
   }, [pathname]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    addEventListener('keydown', onKeyDown);
+    return () => removeEventListener('keydown', onKeyDown);
+  }, []);
 
   return (
     <ShortcutsProvider>
-      <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <ItemProvider>
         <a href="#main" className="sr-only z-50 rounded-control bg-ink px-4 py-2 text-on-ink focus:not-sr-only focus:fixed focus:start-3 focus:top-3">
           {t('nav.skip')}
         </a>
-        {desktop ? (
-          <aside className="sticky top-0 h-dvh">
+        <div className="flex h-dvh flex-col">
+          <TopBar onMenu={desktop ? undefined : () => setMenuOpen(true)} onSearch={() => setSearchOpen(true)} />
+          <div className="flex min-h-0 flex-1">
+            {desktop && (
+              <aside className={collapsed ? 'w-12 shrink-0 border-e border-line' : 'w-58 shrink-0 border-e border-line'}>
+                <Sidebar collapsed={collapsed} onCollapse={() => setCollapsed(!collapsed)} />
+              </aside>
+            )}
+            <main ref={main} id="main" tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto outline-none focus-visible:outline-none">
+              <MissingProjectNotice />
+              {children}
+            </main>
+          </div>
+        </div>
+        {!desktop && (
+          <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} side="start" title={t('nav.menu')} hideTitle width="17rem" bodyClassName="p-0">
             <Sidebar />
-          </aside>
-        ) : (
-          <>
-            <div className="flex h-14 items-center gap-1 px-2">
-              <IconButton label={t('nav.openMenu')} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
-                <Bars3Icon />
-              </IconButton>
-              <span className="min-w-0 flex-1 truncate font-medium">{currentProject?.projectName}</span>
-              <Inbox />
-            </div>
-            <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} side="start" title={t('nav.menu')} hideTitle width="17rem" bodyClassName="p-0">
-              <Sidebar inDrawer />
-            </Drawer>
-          </>
+          </Drawer>
         )}
-        <main id="main" tabIndex={-1} className="min-w-0 outline-none focus-visible:outline-none">
-          <ConnectionNotice />
-          <MissingProjectNotice />
-          {children}
-        </main>
-      </div>
+        <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
+      </ItemProvider>
     </ShortcutsProvider>
   );
 }

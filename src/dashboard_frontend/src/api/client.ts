@@ -1,10 +1,12 @@
 import type {
+  ActivityEvent,
   Approval,
   BatchApprovalResult,
   DiffResult,
   DocumentSnapshot,
   LogEntries,
   ProjectInfo,
+  ProjectTask,
   Result,
   SpecSummary,
   StoredDocument,
@@ -62,6 +64,8 @@ export function createClient(projectId: string) {
     getSpecs: () => getJson<SpecSummary[]>(`${base}/specs`),
     getArchivedSpecs: () => getJson<SpecSummary[]>(`${base}/specs/archived`),
     getApprovals: () => getJson<Approval[]>(`${base}/approvals`),
+    getTasks: () => getJson<ProjectTask[]>(`${base}/tasks`),
+    getActivity: (limit?: number) => getJson<{ total: number; events: ActivityEvent[] }>(`${base}/activity${limit ? `?limit=${limit}` : ''}`),
     getInfo: () => getJson<ProjectInfo>(`${base}/info`),
 
     getAllSpecDocuments: (name: string) => getJson<Record<string, StoredDocument>>(`${spec(name)}/all`),
@@ -69,8 +73,8 @@ export function createClient(projectId: string) {
     saveSpecDocument: (name: string, doc: string, content: string) => send('PUT', `${spec(name)}/${seg(doc)}`, { content }),
     saveArchivedSpecDocument: (name: string, doc: string, content: string) =>
       send('PUT', `${spec(name)}/${seg(doc)}/archived`, { content }),
-    archiveSpec: (name: string) => send('POST', `${spec(name)}/archive`, {}),
-    unarchiveSpec: (name: string) => send('POST', `${spec(name)}/unarchive`, {}),
+    archiveSpec: (name: string) => send<{ archivedName?: string }>('POST', `${spec(name)}/archive`, {}),
+    unarchiveSpec: (name: string) => send<{ archivedName?: string }>('POST', `${spec(name)}/unarchive`, {}),
     assetUrl: (name: string, path: string, archived = false) =>
       `${spec(name)}/assets/${path.split('/').map(seg).join('/')}${archived ? '?archived=true' : ''}`,
 

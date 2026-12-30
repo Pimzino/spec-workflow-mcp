@@ -2,12 +2,10 @@ import { useTranslation } from 'react-i18next';
 import { Page, PageHeader } from '../../app/Page';
 import { useTheme, type Theme } from '../../app/ThemeProvider';
 import { LANGUAGES, setLanguage } from '../../i18n';
-import { SettingsPage as CleanupJobs } from '../../modules/pages/SettingsPage';
 import { useNotifications } from '../../notifications/NotificationProvider';
 import { playChime } from '../../notifications/sound';
 import { Button } from '../../ui/Button';
 import { Select, Switch } from '../../ui/Field';
-import { List } from '../../ui/List';
 import { SegmentedControl } from '../../ui/Tabs';
 
 const row = 'flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3';
@@ -21,7 +19,7 @@ export default function SettingsPage() {
   return (
     <Page>
       <PageHeader title={t('nav.settings')} />
-      <List className="mb-10">
+      <ul className="max-w-3xl divide-y divide-line rounded-panel border border-line bg-paper">
         <li className={row}>
           <span className="font-medium">{t('prefs.theme')}</span>
           <SegmentedControl
@@ -68,8 +66,7 @@ export default function SettingsPage() {
             <Switch id="sound" checked={soundOn} onChange={(e) => setSoundOn(e.target.checked)} />
           </span>
         </li>
-      </List>
-      <CleanupJobs />
+      </ul>
     </Page>
   );
 }

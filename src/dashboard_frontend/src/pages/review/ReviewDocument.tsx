@@ -54,11 +54,11 @@ export function ReviewDocument({ docRef, source, marks, view, activeId, assetUrl
       timer = window.setTimeout(read, 180);
     };
     document.addEventListener('selectionchange', onChange);
-    addEventListener('scroll', onChange, { passive: true });
+    addEventListener('scroll', onChange, { passive: true, capture: true });
     return () => {
       clearTimeout(timer);
       document.removeEventListener('selectionchange', onChange);
-      removeEventListener('scroll', onChange);
+      removeEventListener('scroll', onChange, { capture: true });
     };
   }, [docRef, source, onComment]);
 
@@ -96,7 +96,11 @@ export function ReviewDocument({ docRef, source, marks, view, activeId, assetUrl
       <Markdown source={source} marks={marks} assetUrl={assetUrl} />
     </div>
   );
-  const raw = <SourceView source={source} marks={marks} />;
+  const raw = (
+    <div className="mx-auto max-w-4xl">
+      <SourceView source={source} marks={marks} />
+    </div>
+  );
 
   return (
     <>
@@ -104,7 +108,7 @@ export function ReviewDocument({ docRef, source, marks, view, activeId, assetUrl
         ref={docRef}
         data-commentable={onComment ? '' : undefined}
         aria-label={t('review.document')}
-        className={cn('min-w-0 overflow-hidden rounded-panel bg-paper', view !== 'side' && 'px-5 py-8 sm:px-12 sm:py-12')}
+        className={cn('min-w-0', view !== 'side' && 'px-5 pt-6 pb-24 sm:px-8')}
         onClick={(e) => {
           const target = e.target as Element;
           if (target.closest('[data-comment-block]')) return comment(parseBlock(target.closest('[data-b]')));

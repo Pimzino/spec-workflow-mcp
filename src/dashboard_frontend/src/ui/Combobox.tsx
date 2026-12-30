@@ -105,7 +105,7 @@ export function Combobox({ options, value, onChange, label, placeholder, emptyTe
             onPointerMove={() => setActive(i)}
             className={cn('cursor-pointer rounded-control px-2.5 py-1.5', i === active && 'bg-hover')}
           >
-            <span className={cn(option.value === value && 'font-semibold')}>{option.label}</span>
+            <span className={cn(option.value === value && 'font-medium')}>{option.label}</span>
             {option.hint && <span className="ms-2 text-xs text-ink-3">{option.hint}</span>}
           </li>
         ))}

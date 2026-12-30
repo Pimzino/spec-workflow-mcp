@@ -75,11 +75,11 @@ export default function DiffView({ before, after, layout }: { before: string; af
   if (added + removed === 0) return <p className="p-6 text-ink-2">{t('diff.same')}</p>;
   return (
     <div>
-      <p className="px-4 py-3 text-[0.8125rem]">
+      <p className="px-4 py-3 text-sm">
         <span className="font-medium text-ok">{t('diff.added', { count: added })}</span>
         <span className="ms-3 font-medium text-bad">{t('diff.removed', { count: removed })}</span>
       </p>
-      <div dir="ltr" className="pb-3 [font-variant-ligatures:none] font-mono text-[0.8125rem] leading-[1.7]">
+      <div dir="ltr" className="pb-3 [font-variant-ligatures:none] font-mono text-sm leading-[1.7]">
         {foldRows(rows).map((block, i) =>
           block.kind === 'rows' || open.has(block.id) ? (
             <Rows key={i} rows={block.rows} layout={layout} />
@@ -88,7 +88,7 @@ export default function DiffView({ before, after, layout }: { before: string; af
               key={i}
               type="button"
               onClick={() => setOpen(new Set([...open, block.id]))}
-              className="touch flex w-full items-center justify-center gap-2 bg-canvas py-1.5 font-sans text-[0.8125rem] text-ink-3 hover:text-ink focus-visible:-outline-offset-2"
+              className="touch flex w-full items-center justify-center gap-2 bg-canvas py-1.5 font-sans text-sm text-ink-3 hover:text-ink focus-visible:-outline-offset-2"
             >
               <ChevronUpDownIcon className="size-4" aria-hidden />
               {t('diff.unfold', { count: block.rows.length })}

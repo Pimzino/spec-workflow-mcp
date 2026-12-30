@@ -7,7 +7,7 @@
   --canvas: light-dark(#f7f7f7, #1a1a1a);
   --paper: light-dark(#ffffff, #212121);
   --raised: light-dark(#ffffff, #2a2a2a);
-  --hover: light-dark(#ededed, #2c2c2c);
+  --hover: light-dark(#eeeeee, #292929);
   --control: light-dark(#e8e8e8, #3c3c3c);
   --control-hover: light-dark(#dadada, #4a4a4a);
 
@@ -17,7 +17,7 @@
   --on-ink: light-dark(#ffffff, #171717);
 
   /* line only separates. edge outlines a control and keeps 3:1 against every surface. */
-  --line: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.06));
+  --line: light-dark(rgb(0 0 0 / 0.11), rgb(255 255 255 / 0.095));
   --edge: light-dark(#8a8a8a, #7d7d7d);
 
   /* The well behind a segmented control. The chosen part rises to the raised tone. */
@@ -37,9 +37,9 @@
   --bad-fill: #bf2424;
   --warn: light-dark(#a84a00, #f3a55f);
 
-  --float: 0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.09)), 0 12px 32px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.45));
+  --float: 0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12)), 0 8px 24px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.45));
 
-  --sans: "Onest Variable", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans",
+  --sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans",
     "Yu Gothic UI", "Apple SD Gothic Neo", "Malgun Gothic", "Microsoft YaHei UI", "Noto Sans",
     "Noto Sans Arabic", "Noto Sans CJK SC", sans-serif;
   --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;

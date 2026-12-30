@@ -1,19 +1,15 @@
 @layer base {
-  html {
-    scroll-padding-block: 7rem 6rem;
-  }
-
   body {
     background: var(--canvas);
     color: var(--ink);
     font-family: var(--sans);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     line-height: 1.5;
+    letter-spacing: -0.006em;
     -webkit-font-smoothing: antialiased;
   }
 
   time,
-  td,
   .tabular {
     font-variant-numeric: tabular-nums;
   }
@@ -86,7 +82,7 @@
     height: fit-content;
     max-height: calc(100dvh - 2rem);
     width: min(var(--w, 28rem), calc(100vw - 2rem));
-    border-radius: 20px;
+    border-radius: 10px;
   }
 
   .modal-drawer {
@@ -118,7 +114,7 @@
     inset: auto;
     overflow: auto;
     background: var(--raised);
-    border-radius: 14px;
+    border-radius: 8px;
     box-shadow: var(--float);
     max-width: calc(100vw - 16px);
     max-height: min(28rem, calc(100dvh - 16px));
@@ -134,8 +130,8 @@
     pointer-events: none;
     background: var(--ink);
     color: var(--on-ink);
-    border-radius: 8px;
-    padding: 4px 8px;
+    border-radius: 5px;
+    padding: 3px 7px;
     font-size: 0.75rem;
     line-height: 1rem;
     max-width: 18rem;

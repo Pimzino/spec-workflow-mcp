@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useApi } from '../../api/ApiProvider';
+import { useProjects } from '../../api/ProjectProvider';
 import { waitingReviews } from '../../api/phases';
 import type { Approval, ReviewComment } from '../../api/types';
 import { useNotifications } from '../../notifications/NotificationProvider';
@@ -15,6 +16,7 @@ export function useDecision(approval: Approval | undefined, comments: ReviewComm
   const navigate = useNavigate();
   const { approvals, approvalsAction, approvalsUndoBatch, reloadAll } = useApi();
   const { toast } = useNotifications();
+  const { currentProject } = useProjects();
   const [sending, setSending] = useState<Decision | null>(null);
 
   const undo = async (id: string, saved: ReviewComment[]) => {
@@ -57,6 +59,7 @@ export function useDecision(approval: Approval | undefined, comments: ReviewComm
     toast({
       tone: decision === 'approve' ? 'success' : 'info',
       message: t(`review.sent.${decision}`, { title }),
+      detail: currentProject?.instances.length ? undefined : t('review.agentLater'),
       action: { label: t('ui.undo'), run: () => void undo(id, comments) },
     });
     const next = waitingReviews(approvals).find((a) => a.id !== id);

@@ -12,7 +12,8 @@ if (moved) history.replaceState(null, '', moved);
 void initI18n().then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <BrowserRouter>
+      {/* Inputs are bound to the URL. A transition would let them lag behind the typing. */}
+      <BrowserRouter useTransitions={false}>
         <App />
       </BrowserRouter>
     </StrictMode>,
