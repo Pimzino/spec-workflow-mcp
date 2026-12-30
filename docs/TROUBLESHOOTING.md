@@ -16,6 +16,7 @@ Find what you see, then do what it says. In the examples, replace `/path/to/your
 - ["Port 5000 is already in use", or the page shows "403"](#port-5000-is-already-in-use-or-the-page-shows-403)
 - ["Dashboard is already running"](#dashboard-is-already-running)
 - [My project is missing](#my-project-is-missing)
+- [A project I removed is back](#a-project-i-removed-is-back)
 - ["Host not allowed" or "Origin not allowed"](#host-not-allowed-or-origin-not-allowed)
 - ["Binding to '0.0.0.0' requires explicit allowExternalAccess"](#binding-to-0000-requires-explicit-allowexternalaccess)
 - ["Too many requests"](#too-many-requests)
@@ -26,7 +27,6 @@ Find what you see, then do what it says. In the examples, replace `/path/to/your
 - [I approved, but the agent does not continue](#i-approved-but-the-agent-does-not-continue)
 - [The agent continues without my approval](#the-agent-continues-without-my-approval)
 - [No review appears](#no-review-appears)
-- ["MDX compatibility errors"](#mdx-compatibility-errors)
 - ["Tasks document has format errors", or tasks are missing](#tasks-document-has-format-errors-or-tasks-are-missing)
 - [Finished tasks have no implementation log](#finished-tasks-have-no-implementation-log)
 - [A diagram shows an error](#a-diagram-shows-an-error)
@@ -110,7 +110,7 @@ The agent finds the new address by itself.
 
 ### "Dashboard is already running"
 
-One dashboard is enough for all projects. Open the address in the message. To start a new one, stop the old one with Ctrl+C in its terminal, or with the `kill` command from the message.
+One dashboard is enough for all projects. Open the address in the message. To start a new one, first stop the old one where it runs: with Ctrl+C in its terminal or with the `kill` command from the message. A dashboard in Docker is stopped with [`docker compose down`](../containers/README.md#start).
 
 ### My project is missing
 
@@ -119,6 +119,10 @@ A project appears when your AI tool starts the server for it.
 1. Open the project in your AI tool and check that `spec-workflow` is connected. In Claude Code, `/mcp` shows it.
 2. If you set `SPEC_WORKFLOW_HOME`, the dashboard and the AI tool need the same value.
 3. If the dashboard runs in Docker, the project must be inside [`HOST_PROJECT_ROOT`](../containers/README.md#settings).
+
+### A project I removed is back
+
+A project returns to the list when an agent opens it again. To keep it out, remove the server from the configuration of that project first.
 
 ### "Host not allowed" or "Origin not allowed"
 
@@ -137,12 +141,10 @@ You set `SPEC_WORKFLOW_BIND_ADDRESS`, but the dashboard has no login, so you mus
 ### "Too many requests"
 
 The dashboard answers 120 requests per minute for each client. Wait a moment, the page tries again by itself. If this happens often, for example behind a reverse proxy, set [`SPEC_WORKFLOW_RATE_LIMIT_ENABLED=false`](CONFIGURATION.md#environment-variables).
-<!-- UI: message "Too many requests. Trying again in N s." -->
 
 ### The page does not update
 
 The page says "Not connected" when it lost the dashboard. Check that the dashboard still runs in its terminal. The page connects again by itself. Behind a reverse proxy, check that it [passes on WebSocket connections](CONFIGURATION.md#reverse-proxy).
-<!-- UI: text "Not connected". -->
 
 ## Reviews and tasks
 
@@ -160,10 +162,6 @@ Stop it and write: "Do not continue before the document is approved in the dashb
 
 - Check that the right project is selected in the dashboard.
 - The agent may have asked in the chat only. Write: "Request approval in the dashboard for the document you just wrote."
-
-### "MDX compatibility errors"
-
-The document contains text that the dashboard could not display, most often a `<` before a number, such as `<5%`. The agent gets the line number and usually fixes it. If not, tell it to write `&lt;5%` or to put the text in backticks.
 
 ### "Tasks document has format errors", or tasks are missing
 
