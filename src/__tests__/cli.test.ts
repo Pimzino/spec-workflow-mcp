@@ -3,7 +3,7 @@ import { spawn } from 'child_process';
 import { promises as fs } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import ts from 'typescript';
+import { transformWithOxc } from 'vite';
 
 const INITIALIZE = '{"jsonrpc":"2.0","id":7,"method":"initialize","params":{}}\n';
 let dir: string;
@@ -11,9 +11,9 @@ let dir: string;
 beforeEach(async () => {
   dir = await fs.mkdtemp(join(tmpdir(), 'specwf-cli-'));
   const source = await fs.readFile(new URL('../cli.ts', import.meta.url), 'utf-8');
-  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } });
+  const { code } = await transformWithOxc(source, 'cli.ts');
   await fs.writeFile(join(dir, 'package.json'), '{"type":"module"}');
-  await fs.writeFile(join(dir, 'cli.js'), outputText);
+  await fs.writeFile(join(dir, 'cli.js'), code);
   await fs.writeFile(join(dir, 'index.js'), 'setTimeout(() => { throw new Error("reported twice"); }, 20); throw new Error("a dependency cannot load");');
 });
 

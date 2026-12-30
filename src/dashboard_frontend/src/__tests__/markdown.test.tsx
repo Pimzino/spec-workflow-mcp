@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -17,9 +17,6 @@ import { SourceView } from '../markdown/SourceView';
 vi.mock('react-markdown', async (original) => {
   const actual = await original<typeof import('react-markdown')>();
   return { ...actual, default: vi.fn(actual.default) };
-});
-beforeEach(() => {
-  vi.mocked(ReactMarkdown).mockClear();
 });
 
 beforeAll(async () => {
