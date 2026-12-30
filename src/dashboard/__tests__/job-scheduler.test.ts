@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { promises as fs } from 'fs';
+import * as cron from 'node-cron';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { SpecArchiveService } from '../../core/archive-service.js';
@@ -8,6 +9,9 @@ import { SpecParser } from '../../core/parser.js';
 import { AutomationJob } from '../../types.js';
 import { ApprovalStorage } from '../approval-storage.js';
 import { JobScheduler } from '../job-scheduler.js';
+
+// Still works, and counts what the library is asked
+vi.mock('node-cron', { spy: true });
 
 const originalHome = process.env[SPEC_WORKFLOW_HOME_ENV];
 const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
@@ -228,6 +232,18 @@ describe('jobs saved by an older version', () => {
     expect(await scheduler.getJobExecutionHistory('saved')).toMatchObject([{ success: true, itemsArchived: 1, itemsDeleted: 0 }]);
     expect(await scheduler.getJob('saved')).toMatchObject({ schedule, enabled: true });
     expect(vi.mocked(console.error).mock.calls.flat().join('\n')).toContain(`Scheduled job "Weekly" with cron: ${schedule}`);
+  });
+
+  it.each([['a long text', `0 2 * * ${'0,'.repeat(50)}0`], ['a long number', '0 2 * * 100'], ['no text', 5]])('never reach the library with %s as schedule', async (_what, schedule) => {
+    await saveJob(schedule as string);
+    await scheduler.initialize();
+    expect(cron.validate).not.toHaveBeenCalled();
+    expect(cron.schedule).not.toHaveBeenCalled();
+    expect(await scheduler.getAllJobs()).toMatchObject([{ id: 'saved', problem: 'Invalid cron schedule' }]);
+    expect(await scheduler.getJobExecutionHistory('saved')).toMatchObject([{ success: false, error: 'Invalid cron schedule' }]);
+    await scheduler.updateJob('saved', { schedule: '0 2 * * 0' });
+    expect(cron.schedule).toHaveBeenCalledOnce();
+    expect(await scheduler.getAllJobs()).toEqual([expect.not.objectContaining({ problem: expect.anything() })]);
   });
 
   it('keep the old results in their history', async () => {

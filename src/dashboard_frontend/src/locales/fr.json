@@ -603,6 +603,8 @@
     "deleted": "Supprimés",
     "recentRuns": "Exécutions récentes",
     "neverRun": "Aucune exécution",
+    "cannotRun": "Ne peut pas s’exécuter",
+    "cannotRunHint": "La tâche ne s’exécutera pas tant que vous ne l’aurez pas modifiée.",
     "succeeded": "Réussie",
     "partlyFailed": "Échec partiel",
     "failed": "Échouée",

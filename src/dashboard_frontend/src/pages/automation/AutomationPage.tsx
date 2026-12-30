@@ -13,6 +13,7 @@ import { Switch } from '../../ui/Field';
 import { IconButton } from '../../ui/IconButton';
 import { Menu } from '../../ui/Menu';
 import { WithSidePanel } from '../../ui/SidePanel';
+import { StatusBadge } from '../../ui/StatusBadge';
 import { EmptyState, ErrorState, SkeletonRows } from '../../ui/states';
 import { Time } from '../../ui/Time';
 import { JobDetails, useCounts, useScheduleText } from './JobDetails';
@@ -84,7 +85,18 @@ export default function AutomationPage() {
             activeId={open?.id}
             sticky
             columns={[
-              { id: 'name', header: t('automation.name'), phone: true, className: FILL, cell: (job) => <RowLink to={hrefOf(job)} title={job.name}>{job.name}</RowLink> },
+              {
+                id: 'name',
+                header: t('automation.name'),
+                phone: true,
+                className: FILL,
+                cell: (job) => (
+                  <span className="flex min-w-0 items-center gap-2">
+                    <RowLink to={hrefOf(job)} title={job.name}>{job.name}</RowLink>
+                    {job.problem && <StatusBadge status="blocked" label={t('automation.cannotRun')} className="shrink-0" />}
+                  </span>
+                ),
+              },
               { id: 'action', header: t('automation.columns.action'), className: 'whitespace-nowrap text-ink-2', cell: (job) => t(`automation.types.${job.type}`) },
               { id: 'age', header: t('automation.columns.age'), align: 'end', room: 'medium', className: 'tabular whitespace-nowrap', cell: (job) => t('automation.days', { count: job.config.daysOld }) },
               { id: 'schedule', header: t('automation.columns.schedule'), room: 'wide', className: 'whitespace-nowrap text-ink-2', cell: (job) => schedule(job.schedule) },

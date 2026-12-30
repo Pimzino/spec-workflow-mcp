@@ -603,6 +603,8 @@
     "deleted": "Eliminati",
     "recentRuns": "Esecuzioni recenti",
     "neverRun": "Ancora nessuna esecuzione",
+    "cannotRun": "Non eseguibile",
+    "cannotRunHint": "Il job non verrà eseguito finché non lo modifichi.",
     "succeeded": "Riuscita",
     "partlyFailed": "Non riuscito in parte",
     "failed": "Non riuscita",
