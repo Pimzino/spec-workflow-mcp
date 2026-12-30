@@ -65,7 +65,7 @@ For the dashboard, set them in the terminal before you start it. For the MCP ser
 | `SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` | dashboard | `false` | Must be `true` for any address that is not local |
 | `SPEC_WORKFLOW_ALLOWED_HOSTS` | dashboard | empty | Host names you open the dashboard on, separated by commas. `localhost` and IP addresses always work |
 | `SPEC_WORKFLOW_RATE_LIMIT_ENABLED` | dashboard | `true` | Limits each client to 120 requests per minute. The files of the page do not count |
-| `SPEC_WORKFLOW_CORS_ENABLED` | dashboard | `true` | Sends CORS headers for the dashboard's own address. Requests from other websites are rejected either way |
+| `SPEC_WORKFLOW_CORS_ENABLED` | dashboard | `true` | Sends CORS headers for the dashboard's own address. Other websites cannot read your data or change anything either way |
 | `SPEC_WORKFLOW_HOST_PATH_PREFIX` | both | empty | For Docker: start of the project paths on your computer |
 | `SPEC_WORKFLOW_CONTAINER_PATH_PREFIX` | both | empty | For Docker: the same folder inside the container |
 
@@ -77,21 +77,21 @@ The two path variables work only together. The [Docker setup](../containers/READ
 
 ## Browsers
 
-The dashboard needs Chrome 111, Firefox 114, Safari 16.4 or newer. Edge and other browsers based on Chrome need the same version as Chrome.
+The dashboard needs Chrome or Edge 114, Firefox 125, Safari 17 or newer. Other browsers based on Chrome need the same version as Chrome.
 
 ## Network access
 
-**The dashboard has no login.** Everyone who can reach its address can read and change your specs and approve requests. It listens only on your own computer unless you change that.
+**The dashboard has no login.** It listens only on your own computer unless you change that.
 
-To open it to other computers on a network you trust:
+To use it from another computer, put a [reverse proxy with a login](#reverse-proxy) in front of it. Do not open the dashboard itself to a network. Anybody on that network could then:
 
-```bash
-SPEC_WORKFLOW_BIND_ADDRESS=0.0.0.0 SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS=true npx -y @pimzino/spec-workflow-mcp@latest --dashboard
-```
+- read your specs, change them and delete them
+- approve requests, and change the tasks and prompts that your agent follows
+- add other folders of your computer as projects
 
-Then open `http://<IP address of this computer>:5000`. To use a host name, such as `my-pc.lan`, add `SPEC_WORKFLOW_ALLOWED_HOSTS=my-pc.lan`.
+The connection is not encrypted either.
 
-For anything beyond that, use a reverse proxy with a login.
+`SPEC_WORKFLOW_BIND_ADDRESS` and `SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` exist for containers and proxies that cannot reach `127.0.0.1`. If you set them, make sure that only the proxy can reach the port.
 
 ## Reverse proxy
 
@@ -155,7 +155,7 @@ These files are in `~/.spec-workflow-mcp`, or in `SPEC_WORKFLOW_HOME` if you set
 | `activeSession.json` | Address of the running dashboard |
 | `settings.json` | Automation jobs |
 | `job-execution-history.json` | Results of these jobs |
-| `audit.log`, `audit-<date>.log` | Every request to the dashboard, one file per day, kept for 30 days |
+| `audit.log`, `audit-<date>.log` | Requests to the dashboard, one file per day, kept for 30 days. Requests that were rejected for their host name, their origin or the rate limit are not in it |
 | `migration.log` | Conversion of implementation logs from older versions |
 
 Theme, language and sound are saved in your browser.

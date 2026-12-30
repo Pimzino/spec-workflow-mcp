@@ -126,6 +126,8 @@ Put this in `.mcp.json` in your project:
 }
 ```
 
+Claude Code reads the same file. If you use both, keep one entry with the full path. Do not commit it for a team, because the path is only right on your computer.
+
 For all projects, use `~/.copilot/mcp-config.json`. The older `.vscode/mcp.json` is deprecated.
 
 [VS Code documentation](https://code.visualstudio.com/docs/copilot/reference/mcp-configuration)

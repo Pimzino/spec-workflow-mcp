@@ -144,7 +144,7 @@ See [network access](CONFIGURATION.md#network-access).
 
 ### "Binding to '0.0.0.0' requires explicit allowExternalAccess"
 
-You set `SPEC_WORKFLOW_BIND_ADDRESS`, but the dashboard has no login, so you must confirm this. Read [network access](CONFIGURATION.md#network-access), then set `SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS=true` as well.
+You set `SPEC_WORKFLOW_BIND_ADDRESS`, but the dashboard has no login. Read [network access](CONFIGURATION.md#network-access) first. If only a proxy with a login can reach the port, set `SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS=true` as well.
 
 ### "Too many requests"
 
@@ -224,11 +224,9 @@ Mermaid does not accept brackets in a label without quotes. Write `B["Platform::
 
 ### "Exceeds maximum allowed tokens"
 
-Claude Code limits the size of a tool answer. A review with many comments can be larger. Raise the limit before you start Claude Code:
+Claude Code limits the size of a tool answer. A review with many comments can be larger. Claude Code then saves the answer to a file, and the agent can read it there. Ask it to do so if it does not.
 
-```bash
-export MAX_MCP_OUTPUT_TOKENS=50000
-```
+`MAX_MCP_OUTPUT_TOKENS` raises the limit, but text of more than 50,000 characters always goes to a file.
 
 ### My changes to a template disappear
 

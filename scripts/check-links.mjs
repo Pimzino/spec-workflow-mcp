@@ -49,7 +49,13 @@ function checkFiles(root, files) {
     for (const link of findLinks(readFileSync(join(root, file), 'utf8'))) {
       const isOwn = link.startsWith(OWN_FILES);
       if (!isOwn && /^([a-z][a-z\d+.-]*:|\/\/)/i.test(link)) continue;
-      const [path, anchor] = (isOwn ? link.slice(OWN_FILES.length) : link).split('#').map(decodeURIComponent);
+      let path, anchor;
+      try {
+        [path, anchor] = (isOwn ? link.slice(OWN_FILES.length) : link).split('#').map(decodeURIComponent);
+      } catch {
+        problems.push(`${file}: ${link} has a broken % code`);
+        continue;
+      }
       const target = path ? resolve(root, isOwn ? '' : dirname(file), path) : resolve(root, file);
       if (relative(root, target).startsWith(`..${sep}`) || !existsSync(target)) {
         problems.push(`${file}: ${link} does not exist`);

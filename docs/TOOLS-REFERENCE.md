@@ -59,7 +59,9 @@ Returns which documents of a spec exist and how many tasks are done.
 
 ### `approvals`
 
-Asks for a review, reads the answer and removes the request afterwards. The tool cannot approve anything. Only you can, in the dashboard or in VS Code.
+Asks for a review, reads the answer and removes the request afterwards. The tool cannot approve anything. You do that in the dashboard or in VS Code.
+
+This guides the agent, but it is not a technical barrier. An agent that may run commands on your computer could call the dashboard itself.
 
 | Argument | Required | Description |
 | --- | --- | --- |
