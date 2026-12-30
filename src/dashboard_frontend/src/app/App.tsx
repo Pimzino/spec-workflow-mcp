@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { lazy, Suspense, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { ApiProvider } from '../api/ApiProvider';
 import { ProjectProvider, useProjects, type Project as ProjectEntry } from '../api/ProjectProvider';
 import { useWsEvent, WebSocketProvider } from '../api/WebSocketProvider';
@@ -60,6 +60,12 @@ function Pages() {
   );
 }
 
+/** A page that fails leaves the navigation and the project switcher in place. */
+function PageBoundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>;
+}
+
 function LiveProjects() {
   const { receiveProjects } = useProjects();
   useWsEvent<{ projects: ProjectEntry[] }>('projects-update', ({ projects }) => receiveProjects(projects));
@@ -76,7 +82,9 @@ function Project() {
       <ApiProvider key={projectId} projectId={projectId}>
         <NotificationProvider>
           <Shell>
-            <Pages />
+            <PageBoundary>
+              <Pages />
+            </PageBoundary>
           </Shell>
         </NotificationProvider>
       </ApiProvider>

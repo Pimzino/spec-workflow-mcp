@@ -69,7 +69,8 @@ export const test = base.extend<Options & { workspace: Workspace; editor: Editor
     await writeFile(join(root, 'user', 'User', 'settings.json'), JSON.stringify({ ...SETTINGS, ...settings }));
     // A test may change the list of extensions
     await cp(installed.extensions, join(root, 'extensions'), { recursive: true });
-    const { ELECTRON_RUN_AS_NODE: _unused, ...env } = process.env;
+    const { ELECTRON_RUN_AS_NODE: runAsNode, ...env } = process.env;
+    void runAsNode;
     const app = await _electron.launch({
       executablePath: installed.executable,
       args: ['--no-sandbox', '--disable-gpu', '--skip-welcome', '--skip-release-notes', '--disable-updates', `--user-data-dir=${join(root, 'user')}`, `--extensions-dir=${join(root, 'extensions')}`, workspace.folder],

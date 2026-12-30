@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { cn } from '../../lib/cn';
@@ -10,21 +10,23 @@ import type { Note } from './comments';
 
 interface ComposerProps {
   quote?: string;
-  initial?: string;
-  onSave: (text: string) => void;
+  text: string;
+  isNew?: boolean;
+  onChange: (text: string) => void;
+  onSave: () => void;
   onCancel: () => void;
 }
 
-export function Composer({ quote, initial = '', onSave, onCancel }: ComposerProps) {
+/** The text belongs to the page, which keeps it when this field goes away. */
+export function Composer({ quote, text, isNew, onChange, onSave, onCancel }: ComposerProps) {
   const { t } = useTranslation();
-  const [text, setText] = useState(initial);
   const root = useRef<HTMLDivElement>(null);
   // Wait a frame: the rail places the card after it is mounted.
   useEffect(() => {
     const frame = requestAnimationFrame(() => root.current?.scrollIntoView({ block: 'nearest' }));
     return () => cancelAnimationFrame(frame);
   }, []);
-  const save = () => text.trim() && onSave(text.trim());
+  const save = () => text.trim() && onSave();
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) save();
     else if (e.key === 'Escape') onCancel();
@@ -41,7 +43,7 @@ export function Composer({ quote, initial = '', onSave, onCancel }: ComposerProp
         aria-label={t('review.commentLabel')}
         placeholder={t('review.commentPlaceholder')}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => onChange(e.target.value)}
         onKeyDown={onKeyDown}
       />
       <div className="flex justify-end gap-2">
@@ -49,7 +51,7 @@ export function Composer({ quote, initial = '', onSave, onCancel }: ComposerProp
           {t('ui.cancel')}
         </Button>
         <Button size="sm" variant="primary" disabled={!text.trim()} onClick={save} title="Ctrl + Enter">
-          {initial ? t('ui.save') : t('review.addComment')}
+          {isNew ? t('review.addComment') : t('ui.save')}
         </Button>
       </div>
     </div>
@@ -60,13 +62,14 @@ interface CardProps {
   note: Note;
   active: boolean;
   onActivate: () => void;
-  onEdit: (text: string) => void;
+  /** The text field, while the comment is edited. */
+  editor?: ReactNode;
+  onEdit: () => void;
   onRemove: () => void;
 }
 
-export function NoteCard({ note, active, onActivate, onEdit, onRemove }: CardProps) {
+export function NoteCard({ note, active, editor, onActivate, onEdit, onRemove }: CardProps) {
   const { t } = useTranslation();
-  const [editing, setEditing] = useState(false);
   const { comment, n } = note;
   const label = n ? t('review.commentN', { n }) : comment.type === 'general' ? t('review.addGeneral') : t('review.textChanged');
 
@@ -81,16 +84,7 @@ export function NoteCard({ note, active, onActivate, onEdit, onRemove }: CardPro
         active && 'border-ink hover:border-ink',
       )}
     >
-      {editing ? (
-        <Composer
-          initial={comment.comment}
-          onCancel={() => setEditing(false)}
-          onSave={(text) => {
-            onEdit(text);
-            setEditing(false);
-          }}
-        />
-      ) : (
+      {editor ?? (
         <>
           <div className="mb-0.5 flex min-h-6 items-center gap-2">
             {n ? (
@@ -105,7 +99,7 @@ export function NoteCard({ note, active, onActivate, onEdit, onRemove }: CardPro
                 active && 'opacity-100',
               )}
             >
-              <IconButton size="sm" label={t('review.editComment')} onClick={() => setEditing(true)}>
+              <IconButton size="sm" label={t('review.editComment')} onClick={onEdit}>
                 <PencilIcon />
               </IconButton>
               <IconButton size="sm" label={t('review.deleteComment')} onClick={onRemove}>

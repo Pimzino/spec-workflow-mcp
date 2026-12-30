@@ -73,7 +73,7 @@
     "@fontsource-variable/jetbrains-mono": "^6.0.1",
     "@heroicons/react": "^2.2.0",
     "@modelcontextprotocol/client": "^2.6.0",
-    "@playwright/test": "^1.58.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/diff": "^5.2.3",
     "@types/hast": "^3.0.5",

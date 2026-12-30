@@ -2,9 +2,11 @@ import { EventEmitter } from 'events';
 import { promises as fs } from 'fs';
 import { join, isAbsolute, resolve, basename } from 'path';
 import { diffLines, Change } from 'diff';
-import { FileSnapshotMetadata, isApprovalRecord, readSnapshotMetadata } from '../core/approval-files.js';
+import { areComments, FileSnapshotMetadata, hasKnownStatus, isApprovalRecord, readSnapshotMetadata } from '../core/approval-files.js';
 import { runExclusive, writeFileAtomic } from '../core/atomic-file.js';
+import { readDocumentFile } from '../core/document-file.js';
 import { hasCode, UserError } from '../core/errors.js';
+import { isRecord } from '../core/json-file.js';
 import { PathUtils } from '../core/path-utils.js';
 import { type FSWatcher, watchFiles } from './watch-files.js';
 
@@ -37,6 +39,11 @@ export interface DocumentSnapshot {
   };
   comments?: ApprovalComment[];
   annotations?: string;
+}
+
+function isSnapshot(value: unknown): value is DocumentSnapshot {
+  return isRecord(value) && Number.isSafeInteger(value.version) && hasKnownStatus(value.status) && areComments(value.comments) &&
+    ['id', 'approvalId', 'approvalTitle', 'timestamp', 'trigger', 'content'].every(key => typeof value[key] === 'string');
 }
 
 export interface DiffResult {
@@ -271,7 +278,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   private async readApproval(path: string): Promise<ApprovalRequest | null> {
     const realPath = await PathUtils.resolveRealPathWithinBases(path, this.bases);
     const approval: unknown = JSON.parse(await fs.readFile(realPath, 'utf-8'));
-    return isApprovalRecord(approval) ? approval as ApprovalRequest : null;
+    return isApprovalRecord(approval) && hasKnownStatus(approval.status) ? approval as ApprovalRequest : null;
   }
 
   private async writeJson(path: string, value: unknown): Promise<void> {
@@ -443,7 +450,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
       throw new UserError(`File not found in project: ${approval.filePath}`, 404);
     }
 
-    const [content, stats] = await Promise.all([fs.readFile(filePath, 'utf-8'), fs.stat(filePath)]);
+    const { content, modifiedAt } = await readDocumentFile(filePath);
     const snapshotsDir = await PathUtils.ensureDirWithinBases(this.getSnapshotsDir(approval), this.bases);
 
     // Load or create metadata
@@ -484,9 +491,9 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
       status: approval.status,
       content,
       fileStats: {
-        size: stats.size,
+        size: Buffer.byteLength(content),
         lines: content.split('\n').length,
-        lastModified: stats.mtime.toISOString()
+        lastModified: modifiedAt.toISOString()
       },
       comments: approval.comments || [],
       annotations: approval.annotations || undefined
@@ -520,10 +527,13 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
       const snapshots: DocumentSnapshot[] = [];
 
       for (const snapMeta of metadata.snapshots) {
-        const snapPath = await PathUtils.resolveRealPathWithinBases(join(snapshotsDir, snapMeta.filename), this.bases);
-        const snapshotContent = await fs.readFile(snapPath, 'utf-8');
-        const snapshot: DocumentSnapshot = JSON.parse(snapshotContent);
-        snapshots.push(snapshot);
+        try {
+          const snapPath = await PathUtils.resolveRealPathWithinBases(join(snapshotsDir, snapMeta.filename), this.bases);
+          const snapshot: unknown = JSON.parse(await fs.readFile(snapPath, 'utf-8'));
+          if (isSnapshot(snapshot)) snapshots.push(snapshot);
+        } catch (error) {
+          console.error(`Skipping the version ${snapMeta.filename} of ${approval.filePath}:`, error);
+        }
       }
 
       return snapshots.sort((a, b) => a.version - b.version);

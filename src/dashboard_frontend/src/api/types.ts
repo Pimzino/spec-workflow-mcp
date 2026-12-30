@@ -138,7 +138,13 @@ export interface TaskStatusEvent {
   inProgress: string | null;
 }
 
-export type StoredDocument = { content: string; lastModified: string } | null;
+/** `version` is made from the content. Two changes can carry the same time, so only the version tells them apart. */
+export interface DocumentState {
+  lastModified: string;
+  version: string;
+}
+export type DocumentVersion = { content: string } & DocumentState;
+export type StoredDocument = DocumentVersion | null;
 
 export interface Result<T = unknown> {
   ok: boolean;

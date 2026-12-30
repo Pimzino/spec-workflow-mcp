@@ -10,8 +10,8 @@ function getTasksPath(project: ProjectFolders, specName: string): string {
 }
 
 export async function readTasks(project: ProjectFolders, specName: string) {
-  const { content, lastModified } = await readProjectFile(project, getTasksPath(project, specName));
-  return { content, lastModified, parsed: parseTasksFromMarkdown(content) };
+  const { content, lastModified, version } = await readProjectFile(project, getTasksPath(project, specName));
+  return { content, lastModified, version, parsed: parseTasksFromMarkdown(content) };
 }
 
 export interface TaskChange {
@@ -27,8 +27,8 @@ export function changeTaskStatus(
   { status, reason }: TaskChange
 ): Promise<{ task: ParsedTask; changed: boolean }> {
   const path = getTasksPath(project, specName);
-  return runExclusive(path, async () => {
-    const { content, parsed } = await readTasks(project, specName).catch(error => {
+  const attempt = async () => {
+    const { content, version, parsed } = await readTasks(project, specName).catch(error => {
       throw hasCode(error, 'ENOENT') ? new UserError('Tasks file not found', 404) : error;
     });
     const task = parsed.tasks.find(candidate => candidate.id === taskId);
@@ -39,7 +39,17 @@ export function changeTaskStatus(
 
     const updated = updateTaskStatus(content, taskId, status, reason);
     if (updated === content) throw new Error(`Failed to update task ${taskId} in ${path}`);
-    await writeProjectFile(project, path, updated);
+    await writeProjectFile(project, path, updated, { version });
     return { task: { ...task, status }, changed: true };
+  };
+  return runExclusive(path, async () => {
+    // An agent may write the file at the same time. Then the change is made in its new text.
+    for (let left = 5; ; left--) {
+      try {
+        return await attempt();
+      } catch (error) {
+        if (left === 0 || !(error instanceof UserError && error.statusCode === 409)) throw error;
+      }
+    }
   });
 }

@@ -81,7 +81,8 @@
     "retry": "Try again",
     "loading": "Loading",
     "loadFailed": "This page could not load",
-    "crashed": "Something went wrong"
+    "crashed": "Something went wrong",
+    "showAll": "Show all {{count}}"
   },
   "status": {
     "missing": "Not started",
@@ -220,7 +221,8 @@
     "sendFailed": "Your decision was not saved",
     "undoFailed": "Undo did not work",
     "changesDialog": {
-      "withComments": "The agent receives {{count}} comments and revises the document.",
+      "withComments_one": "The agent receives {{count}} comment and revises the document.",
+      "withComments_other": "The agent receives {{count}} comments and revises the document.",
       "noComments": "The agent receives this note and revises the document.",
       "optionalNote": "Note (optional)",
       "send": "Send to agent"
@@ -244,7 +246,9 @@
     "changesSince": "Since version {{version}}",
     "compare": "Compare",
     "noComments": "No comments",
-    "agentLater": "No agent is connected. It picks this up the next time it runs."
+    "agentLater": "No agent is connected. It picks this up the next time it runs.",
+    "changed": "The document has changed. Read the new version before you decide.",
+    "commentsLost": "Unsent comments: {{count}}. This decision discards them."
   },
   "diff": {
     "from": "Older version",
@@ -274,7 +278,8 @@
     "diagram": "Diagram",
     "diagramFailed": "This diagram has an error, so here is its source.",
     "remoteImage": "Image on another site: {{name}}",
-    "missingImage": "Image not found: {{name}}"
+    "missingImage": "Image not found: {{name}}",
+    "failed": "This document cannot be shown with its formatting. This is its source text."
   },
   "notify": {
     "region": "Messages",
@@ -287,7 +292,7 @@
     "review": "Review requested: {{title}}",
     "taskStarted": "{{spec}}: started {{task}}",
     "taskDone": "{{spec}}: {{completed}} of {{total}} tasks done",
-    "specDone": "{{spec}}: all {{total}} tasks are done",
+    "specDone": "{{spec}}: all tasks are done",
     "rateLimit": "Too many requests. Trying again in {{seconds}} s."
   },
   "prefs": {
@@ -430,7 +435,8 @@
     "openReview": "Open review",
     "created": "Created",
     "missingHint": "The agent writes this document. Example prompt:",
-    "prompt": "Write the {{doc}} document for the spec {{name}}"
+    "prompt": "Write the {{doc}} document for the spec {{name}}",
+    "gone": "This spec was archived or removed. Your text is still here, but it cannot be saved now."
   },
   "tasks": {
     "facts": "{{done}} of {{total}} done, {{blocked}} blocked",

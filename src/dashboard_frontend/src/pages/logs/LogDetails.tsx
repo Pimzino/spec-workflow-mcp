@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { ImplementationLogEntry } from '../../types';
+import { Button } from '../../ui/Button';
 import { CopyButton } from '../../ui/CopyButton';
 import { Facts } from '../../ui/Panel';
 import { PanelSection } from '../../ui/SidePanel';
@@ -19,6 +20,62 @@ function Path({ value }: { value: string }) {
   );
 }
 
+const FIRST = 50;
+
+/** Generated code can touch thousands of files. The rest is plain text, which costs next to nothing. */
+function Files({ files }: { files: string[] }) {
+  const { t } = useTranslation();
+  const [all, setAll] = useState(false);
+  return (
+    <>
+      <ul className="space-y-0.5">
+        {files.slice(0, FIRST).map((file, i) => (
+          <li key={i}>
+            <Path value={file} />
+          </li>
+        ))}
+        {all &&
+          files.slice(FIRST).map((file, i) => (
+            <li key={i + FIRST} dir="ltr" className="font-mono text-xs leading-6 break-all">
+              {file}
+            </li>
+          ))}
+      </ul>
+      {files.length > FIRST && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {!all && (
+            <Button size="sm" onClick={() => setAll(true)}>
+              {t('ui.showAll', { count: files.length })}
+            </Button>
+          )}
+          <CopyButton label={t('ui.copy')} text={files.join('\n')} />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Shows more on request, because every item has its own buttons. */
+function Artifacts({ items }: { items: Artifact[] }) {
+  const { t } = useTranslation();
+  const [shown, setShown] = useState(FIRST);
+  const more = Math.min(FIRST, items.length - shown);
+  return (
+    <>
+      <ul className="divide-y divide-line">
+        {items.slice(0, shown).map((item, i) => (
+          <ArtifactItem key={i} {...item} />
+        ))}
+      </ul>
+      {more > 0 && (
+        <Button size="sm" className="mt-2" onClick={() => setShown(shown + more)}>
+          {t('tasks.showMore', { count: more })}
+        </Button>
+      )}
+    </>
+  );
+}
+
 interface Artifact {
   name: ReactNode;
   tag?: string;
@@ -31,10 +88,12 @@ function ArtifactItem({ name, tag, purpose, facts, location }: Artifact) {
   const known = facts.filter((fact): fact is [string, string] => Boolean(fact[1]));
   return (
     <li className="space-y-1 py-2.5 first:pt-0 last:pb-0">
-      <p className="flex flex-wrap items-center gap-2 font-medium break-words">
-        {name}
-        {tag && <Badge>{tag}</Badge>}
-      </p>
+      {(name || tag) && (
+        <p className="flex flex-wrap items-center gap-2 font-medium break-words">
+          {name}
+          {tag && <Badge>{tag}</Badge>}
+        </p>
+      )}
       {purpose && <p className="break-words text-ink-2">{purpose}</p>}
       {known.length > 0 && (
         <Facts className="text-xs" items={known.map(([label, value]) => ({ label, value: <span className="font-mono break-words">{value}</span> }))} />
@@ -46,12 +105,18 @@ function ArtifactItem({ name, tag, purpose, facts, location }: Artifact) {
 
 function useArtifacts(artifacts: ImplementationLogEntry['artifacts'] | undefined): { title: string; items: Artifact[] }[] {
   const { t } = useTranslation();
-  const scope = (exported: boolean) => t(exported ? 'logs.exported' : 'logs.private');
+  // Logs are written by agents, so any part can be missing
+  const scope = (exported?: boolean) => (exported === undefined ? undefined : t(exported ? 'logs.exported' : 'logs.private'));
+  const endpoint = (parts: (string | undefined)[]) => {
+    const text = parts.filter(Boolean).join(' ');
+    return text && <code className="font-mono text-xs">{text}</code>;
+  };
   const groups = [
     {
       title: t('logs.endpoints'),
       items: artifacts?.apiEndpoints?.map((a) => ({
-        name: <code className="font-mono text-xs">{`${a.method} ${a.path}`}</code>,
+        // The heading of an endpoint without a method is read as its name
+        name: endpoint(a.method || a.path ? [a.method, a.path] : [(a as { name?: string }).name]),
         purpose: a.purpose,
         facts: [[t('logs.request'), a.requestFormat], [t('logs.response'), a.responseFormat]] as Artifact['facts'],
         location: a.location,
@@ -126,23 +191,13 @@ export function LogDetails({ entry, specName, specTitle }: { entry: Implementati
         ([title, list]) =>
           list.length > 0 && (
             <PanelSection key={title} title={`${title} (${list.length})`}>
-              <ul className="space-y-0.5">
-                {list.map((file) => (
-                  <li key={file}>
-                    <Path value={file} />
-                  </li>
-                ))}
-              </ul>
+              <Files files={list} />
             </PanelSection>
           ),
       )}
       {artifacts.map(({ title, items }) => (
         <PanelSection key={title} title={`${title} (${items.length})`}>
-          <ul className="divide-y divide-line">
-            {items.map((item, i) => (
-              <ArtifactItem key={i} {...item} />
-            ))}
-          </ul>
+          <Artifacts items={items} />
         </PanelSection>
       ))}
     </>

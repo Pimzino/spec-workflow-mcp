@@ -1,18 +1,34 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { ReviewComment } from '../../api/types';
-import { readStored, writeStored } from '../../lib/useStoredState';
+import { clearStored, readStored, useSharedState, writeStored } from '../../lib/useStoredState';
 import type { SourceMark, SourceRange } from '../../markdown/sourceMap';
 
 const HIGHLIGHT = { bg: 'rgba(255, 230, 46, 0.35)', border: '#FFE62E', name: '#FFE62E' };
 const storageKey = (reviewId: string) => `swm:comments:${reviewId}`;
+const draftsKey = (reviewId: string) => `swm:drafts:${reviewId}`;
+export const noteKey = (reviewId: string) => `swm:note:${reviewId}`;
 
-/** Where a comment sits now. The agent may rewrite the file while someone reads, so offsets are checked against the text. */
-export function anchor(comment: ReviewComment, source: string): SourceRange | null {
-  const { selectedText: text, startOffset: start = -1, endOffset: end = -1 } = comment;
-  if (comment.type !== 'selection' || !text) return null;
+type Selection = Required<Pick<ReviewComment, 'selectedText' | 'startOffset' | 'endOffset'>>;
+
+/** The text is kept, not only its position: the agent may rewrite the file while somebody types. */
+export const select = (source: string, { start, end }: SourceRange): Selection => ({ selectedText: source.slice(start, end), startOffset: start, endOffset: end });
+
+/** Where a selected text sits now. When it occurs more than once, the place closest to the old one wins. */
+export function find({ selectedText: text, startOffset: start = -1, endOffset: end = -1 }: Partial<Selection>, source: string): SourceRange | null {
+  if (!text) return null;
   if (start >= 0 && source.slice(start, end) === text) return { start, end };
-  const found = source.indexOf(text);
+  const before = start < 0 ? -1 : source.lastIndexOf(text, start);
+  const after = source.indexOf(text, Math.max(0, start));
+  const found = before < 0 || (after >= 0 && after - start < start - before) ? after : before;
   return found < 0 ? null : { start: found, end: found + text.length };
+}
+
+export const anchor = (comment: ReviewComment, source: string): SourceRange | null => (comment.type === 'selection' ? find(comment, source) : null);
+
+/** With the position in the text that is on screen now. */
+function placed(comment: ReviewComment, source: string): ReviewComment {
+  const range = anchor(comment, source);
+  return range ? { ...comment, startOffset: range.start, endOffset: range.end } : comment;
 }
 
 export interface Note {
@@ -24,9 +40,9 @@ export interface Note {
 
 /** General comments first, then the rest in reading order. */
 export function toNotes(comments: ReviewComment[], source: string): Note[] {
-  const placed = comments.map((comment) => ({ comment, range: anchor(comment, source) }));
-  const loose = placed.filter((note) => !note.range);
-  const inText = placed.filter((note) => note.range).sort((a, b) => a.range!.start - b.range!.start);
+  const all = comments.map((comment) => ({ comment, range: anchor(comment, source) }));
+  const loose = all.filter((note) => !note.range);
+  const inText = all.filter((note) => note.range).sort((a, b) => a.range!.start - b.range!.start);
   return [...loose, ...inText.map((note, i) => ({ ...note, n: i + 1 }))];
 }
 
@@ -35,52 +51,81 @@ export function toMarks(notes: Note[], draft: SourceRange | null): SourceMark[] 
   return draft ? [...marks, { ...draft, id: 'draft' }] : marks;
 }
 
-export function saveComments(reviewId: string, comments: ReviewComment[]) {
-  if (comments.length) writeStored(storageKey(reviewId), comments);
-  else localStorage.removeItem(storageKey(reviewId));
+/** Text that is being typed: a new comment, or a new version of the comment with this id. */
+export interface Draft {
+  text: string;
+  selection?: Selection;
+}
+export type Drafts = Record<string, Draft>;
+export const NEW = 'new';
+
+const newId = () => `comment_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+
+export function createComment(text: string, selection?: Selection): ReviewComment {
+  const base = { id: newId(), comment: text, timestamp: new Date().toISOString() };
+  return selection ? { ...base, type: 'selection', ...selection, highlightColor: HIGHLIGHT } : { ...base, type: 'general' };
 }
 
-/** Comments are kept in the browser until the decision is sent, so a reload does not lose them. */
+/** All comments as they would be sent now. What is still in a text field counts, so it is not lost. */
+export function withDrafts(comments: ReviewComment[], drafts: Drafts): ReviewComment[] {
+  const edited = comments.map((comment) => {
+    const text = drafts[comment.id]?.text.trim();
+    return text && text !== comment.comment ? { ...comment, comment: text, timestamp: new Date().toISOString() } : comment;
+  });
+  const added = drafts[NEW];
+  return added?.text.trim() ? [...edited, createComment(added.text.trim(), added.selection)] : edited;
+}
+
+const NO_COMMENTS: ReviewComment[] = [];
+const NO_DRAFTS: Drafts = {};
+
+/** What a person wrote about a review and did not send yet. */
+export const readUnsent = (reviewId: string): ReviewComment[] => withDrafts(readStored(storageKey(reviewId), NO_COMMENTS), readStored(draftsKey(reviewId), NO_DRAFTS));
+
+/** After a decision nothing is left, after an undo the comments are back. */
+export function replaceUnsent(reviewId: string, comments: ReviewComment[]) {
+  clearStored(draftsKey(reviewId));
+  if (comments.length) writeStored(storageKey(reviewId), comments);
+  else clearStored(storageKey(reviewId));
+}
+
+/** Comments and half-typed text stay in the browser until the decision is sent. Every window works on the same comments. */
 export function useComments(reviewId: string, source: string) {
-  const [comments, setComments] = useState<ReviewComment[]>(() => readStored(storageKey(reviewId), []));
-  const change = useCallback(
-    (update: (prev: ReviewComment[]) => ReviewComment[]) =>
-      setComments((prev) => {
-        const next = update(prev);
-        saveComments(reviewId, next);
+  const [comments, change] = useSharedState(storageKey(reviewId), NO_COMMENTS);
+  const [drafts, setDrafts] = useState(() => readStored(draftsKey(reviewId), NO_DRAFTS));
+
+  const setDraft = useCallback(
+    (key: string, draft: Draft | null) =>
+      setDrafts(({ [key]: _old, ...others }) => {
+        const next = draft ? { ...others, [key]: draft } : others;
+        if (Object.keys(next).length) writeStored(draftsKey(reviewId), next);
+        else clearStored(draftsKey(reviewId));
         return next;
       }),
     [reviewId],
   );
-
-  const add = useCallback(
-    (comment: string, range: SourceRange | null) => {
-      const id = `comment_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
-      const base = { id, comment, timestamp: new Date().toISOString() };
-      change((prev) => [
-        ...prev,
-        range
-          ? {
-              ...base,
-              type: 'selection',
-              selectedText: source.slice(range.start, range.end),
-              startOffset: range.start,
-              endOffset: range.end,
-              highlightColor: HIGHLIGHT,
-            }
-          : { ...base, type: 'general' },
-      ]);
-      return id;
+  /** Turns a draft into a comment. Returns its id. */
+  const save = useCallback(
+    (key: string): string => {
+      const draft = drafts[key];
+      const text = draft?.text.trim();
+      if (!draft || !text) return key;
+      const added = key === NEW ? createComment(text, draft.selection) : null;
+      change((prev) => (added ? [...prev, added] : prev.map((c) => (c.id === key ? { ...c, comment: text, timestamp: new Date().toISOString() } : c))));
+      setDraft(key, null);
+      return added?.id ?? key;
     },
-    [change, source],
+    [drafts, change, setDraft],
   );
-  const edit = useCallback(
-    (id: string, comment: string) =>
-      change((prev) => prev.map((c) => (c.id === id ? { ...c, comment, timestamp: new Date().toISOString() } : c))),
-    [change],
+  const remove = useCallback(
+    (id: string) => {
+      change((prev) => prev.filter((c) => c.id !== id));
+      setDraft(id, null);
+    },
+    [change, setDraft],
   );
-  const remove = useCallback((id: string) => change((prev) => prev.filter((c) => c.id !== id)), [change]);
 
   const notes = useMemo(() => toNotes(comments, source), [comments, source]);
-  return { comments, notes, add, edit, remove };
+  const unsent = useMemo(() => withDrafts(comments, drafts).map((comment) => placed(comment, source)), [comments, drafts, source]);
+  return { notes, unsent, drafts, setDraft, save, remove };
 }

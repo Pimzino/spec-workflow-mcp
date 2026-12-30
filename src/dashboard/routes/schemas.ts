@@ -2,5 +2,5 @@
 export const contentBody = {
   type: 'object',
   required: ['content'],
-  properties: { content: { type: 'string' }, lastModified: { type: 'string' } }
+  properties: { content: { type: 'string' }, lastModified: { type: 'string' }, version: { type: 'string' } }
 };

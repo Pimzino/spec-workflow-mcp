@@ -80,7 +80,8 @@
     "retry": "다시 시도",
     "loading": "불러오는 중",
     "loadFailed": "이 페이지를 불러오지 못했습니다",
-    "crashed": "문제가 발생했습니다"
+    "crashed": "문제가 발생했습니다",
+    "showAll": "모두 보기 ({{count}})"
   },
   "status": {
     "missing": "시작 전",
@@ -219,7 +220,7 @@
     "sendFailed": "결정이 저장되지 않았습니다",
     "undoFailed": "실행 취소하지 못했습니다",
     "changesDialog": {
-      "withComments": "에이전트가 댓글({{count}})을 받아 문서를 수정합니다.",
+      "withComments_other": "에이전트가 댓글 {{count}}개를 받아 문서를 수정합니다.",
       "noComments": "에이전트가 이 메모를 받아 문서를 수정합니다.",
       "optionalNote": "메모(선택)",
       "send": "에이전트에게 보내기"
@@ -243,7 +244,9 @@
     "changesSince": "버전 {{version}} 이후",
     "compare": "비교",
     "noComments": "댓글 없음",
-    "agentLater": "연결된 에이전트가 없습니다. 다음에 실행될 때 처리합니다."
+    "agentLater": "연결된 에이전트가 없습니다. 다음에 실행될 때 처리합니다.",
+    "changed": "문서가 변경되었습니다. 결정하기 전에 새 버전을 읽어 주세요.",
+    "commentsLost": "보내지 않은 댓글: {{count}}. 이 결정으로 삭제됩니다."
   },
   "diff": {
     "from": "이전 버전",
@@ -271,7 +274,8 @@
     "diagram": "다이어그램",
     "diagramFailed": "이 다이어그램에 오류가 있어 원본을 표시합니다.",
     "remoteImage": "다른 사이트의 이미지: {{name}}",
-    "missingImage": "이미지를 찾을 수 없음: {{name}}"
+    "missingImage": "이미지를 찾을 수 없음: {{name}}",
+    "failed": "이 문서는 서식을 적용해 표시할 수 없습니다. 원본 텍스트입니다."
   },
   "notify": {
     "region": "메시지",
@@ -284,7 +288,7 @@
     "review": "리뷰 요청됨: {{title}}",
     "taskStarted": "{{spec}}: {{task}} 시작됨",
     "taskDone": "{{spec}}: 작업 {{total}}개 중 {{completed}}개 완료",
-    "specDone": "{{spec}}: 작업 {{total}}개 모두 완료",
+    "specDone": "{{spec}}: 모든 작업 완료",
     "rateLimit": "요청이 너무 많습니다. {{seconds}}초 후에 다시 시도합니다."
   },
   "prefs": {
@@ -427,7 +431,8 @@
     "openReview": "리뷰 열기",
     "created": "생성 시각",
     "missingHint": "이 문서는 에이전트가 작성합니다. 지시 예시:",
-    "prompt": "스펙 {{name}}의 {{doc}} 문서를 작성해 줘"
+    "prompt": "스펙 {{name}}의 {{doc}} 문서를 작성해 줘",
+    "gone": "이 스펙은 보관되었거나 제거되었습니다. 작성한 내용은 그대로 있지만 지금은 저장할 수 없습니다."
   },
   "tasks": {
     "facts": "{{total}}개 중 {{done}}개 완료, {{blocked}}개 차단됨",

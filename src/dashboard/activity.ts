@@ -29,7 +29,7 @@ export async function getActivity({ parser, approvalStorage, projectPath }: Proj
     if (respondedAt && status !== 'pending') events.push({ type: 'review-decided', at: respondedAt, ...about, status });
   }
   for (const { name } of specs) {
-    const logs = await new ImplementationLogManager(PathUtils.getSpecPath(projectPath, name)).getAllLogs();
+    const logs = await new ImplementationLogManager(PathUtils.getSpecPath(projectPath, name), { skipUnreadable: true }).getAllLogs();
     for (const { id, taskId, timestamp, summary, statistics, filesModified, filesCreated } of logs) {
       events.push({
         type: 'task-logged', at: timestamp, logId: id, specName: name, taskId, summary,
@@ -44,8 +44,9 @@ export async function getActivity({ parser, approvalStorage, projectPath }: Proj
 export async function getAllTasks(project: ProjectContext) {
   const specs = (await project.parser.getAllSpecs()).filter(spec => spec.phases.tasks.exists);
   const lists = await Promise.all(specs.map(async ({ name }) => {
-    const { parsed } = await readTasks(project, name);
-    return parsed.tasks.map(({ id, description, status, blockedReason, files }) =>
+    // The file may be gone since the specs were read
+    const tasks = await readTasks(project, name).then(({ parsed }) => parsed.tasks, () => []);
+    return tasks.map(({ id, description, status, blockedReason, files }) =>
       ({ specName: name, id, description, status, blockedReason, files }));
   }));
   return lists.flat();
