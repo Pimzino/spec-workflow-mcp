@@ -38,7 +38,7 @@ const implementationLogBody = {
 };
 
 function getLogs(project: ProjectContext, name: string): ImplementationLogManager {
-  return new ImplementationLogManager(PathUtils.getSpecPath(project.projectPath, name));
+  return new ImplementationLogManager(PathUtils.getSpecPath(project.projectPath, name), { skipUnreadable: true });
 }
 
 async function readDocuments(project: ProjectContext, specDir: string) {

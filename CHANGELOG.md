@@ -49,6 +49,7 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 - The highlight colour picker for comments and the rich text editor.
 
 ### Fixed
+- One damaged approval, log folder or document version no longer hides the others.
 - Saving in the editor notices when an agent changed the document a moment before, and never brings back a spec that was archived or removed.
 - Text direction in Arabic.
 - The server answers every request before it exits when a client closes the connection (#234).
