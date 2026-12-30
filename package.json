@@ -23,6 +23,7 @@
     "build:dashboard": "vite build --config src/dashboard_frontend/vite.config.ts && npm run copy-static",
     "clean": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\"",
     "validate:i18n": "node scripts/validate-i18n.js",
+    "check:links": "node scripts/check-links.mjs",
     "sync:plugin-version": "node scripts/sync-plugin-version.js",
     "check:plugin-version": "node scripts/sync-plugin-version.js --check",
     "test": "vitest",
