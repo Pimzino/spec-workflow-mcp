@@ -19,7 +19,7 @@ Create the folder `~/.spec-workflow-mcp` yourself, as above. If Docker creates i
 
 Open http://localhost:5000. Then add the MCP server to your AI tool as described in the [installation](../README.md#1-add-the-server-to-your-ai-tool). Your projects appear when the AI tool starts.
 
-The agent may say that no dashboard is running, because it cannot see into the container. Reviews still arrive. Open the dashboard at the address above.
+Agents find the dashboard in the container by themselves and send you links to it. There are two exceptions: the port on your computer differs from the port in the container, or `DASHBOARD_HOST` is a single address of your network. The agent then says that no dashboard is running, but its reviews still arrive.
 
 | To | Run in `containers` |
 | --- | --- |
@@ -63,4 +63,9 @@ cd containers && docker compose up -d
 
 ## Test the image
 
-`./test-docker.sh` builds the image and checks the network and user settings. `./test-docker.sh --prebuilt` uses an existing build.
+This builds both images and lets a real MCP server on your computer work with the dashboard in the container. Run it in the root of the repository:
+
+```bash
+npm ci && npm run build
+node containers/test-docker.mjs
+```
