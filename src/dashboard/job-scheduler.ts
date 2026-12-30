@@ -27,7 +27,10 @@ const MAX_DAYS_OLD = 3650;
 
 /** Job templates before 3.0 wrote "?" for "any day", which other schedulers know. */
 function toCronExpression(schedule: string): string {
-  return schedule.trim().split(/\s+/).map((field, index) => field === '?' && [2, 4].includes(index) ? '*' : field).join(' ');
+  const fields = schedule.trim().split(/\s+/);
+  // With leading seconds the day fields are elsewhere, and the templates never wrote that form
+  if (fields.length !== 5) return schedule;
+  return fields.map((field, index) => field === '?' && [2, 4].includes(index) ? '*' : field).join(' ');
 }
 
 /** These jobs delete files, so bad input must never reach them. */
@@ -47,6 +50,7 @@ interface CleanupResult {
   processed: number;
   deleted?: number;
   archived?: number;
+  failed?: number;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -142,6 +146,7 @@ export class JobScheduler {
     let itemsProcessed = 0;
     let itemsDeleted = 0;
     let itemsArchived = 0;
+    let itemsFailed = 0;
     let error: string | undefined;
 
     try {
@@ -152,15 +157,17 @@ export class JobScheduler {
         // Nothing is known about a project whose folder is missing, such as one on a disk that is not connected
         if (!project || project.available === false) continue;
         try {
-          const { processed, deleted = 0, archived = 0 } = await this.cleanUp(job.type, project, startTime.getTime() - job.config.daysOld * DAY_MS);
+          const { processed, deleted = 0, archived = 0, failed = 0 } = await this.cleanUp(job.type, project, startTime.getTime() - job.config.daysOld * DAY_MS);
           itemsProcessed += processed;
           itemsDeleted += deleted;
           itemsArchived += archived;
+          itemsFailed += failed;
         } catch (e) {
           // The other projects still get their turn
           error = this.describeFailure(job, e);
         }
       }
+      if (itemsFailed > 0) error ??= `Specs that could not be cleaned up: ${itemsFailed}. The dashboard log has the details.`;
     } catch (e) {
       error = this.describeFailure(job, e);
     }
@@ -202,19 +209,19 @@ export class JobScheduler {
   private async archiveOldSpecs({ parser, projectPath, archiveService }: ProjectContext, cutoff: number): Promise<CleanupResult> {
     const names = (await parser.getAllSpecs()).map(spec => spec.name);
     const { unused } = await this.findUnused(projectPath, PathUtils.getSpecPath(projectPath, ''), names, cutoff);
-    const archived = await this.countSuccesses(unused, name => archiveService.archiveSpec(name));
-    return { processed: names.length, archived };
+    const { done, failed } = await this.forEachSpec(unused, name => archiveService.archiveSpec(name));
+    return { processed: names.length, archived: done, failed };
   }
 
   /** The only job that removes specs for good. */
   private async deleteOldArchivedSpecs({ parser, projectPath }: ProjectContext, cutoff: number): Promise<CleanupResult> {
     const names = (await parser.getAllArchivedSpecs()).map(spec => spec.name);
     const { unused, specsDir } = await this.findUnused(projectPath, PathUtils.getArchiveSpecsPath(projectPath), names, cutoff);
-    const deleted = await this.countSuccesses(unused, async name => {
+    const { done, failed } = await this.forEachSpec(unused, async name => {
       await fs.rm(join(specsDir, name), { recursive: true, force: true });
       await this.deleteApprovals(PathUtils.getArchiveApprovalPath(projectPath, name), PathUtils.getProjectBases(projectPath));
     });
-    return { processed: names.length, deleted };
+    return { processed: names.length, deleted: done, failed };
   }
 
   /** Decides about all specs before the first one is touched, because deleting cannot be undone. */
@@ -233,17 +240,18 @@ export class JobScheduler {
     return { unused, specsDir };
   }
 
-  private async countSuccesses(names: string[], action: (name: string) => Promise<unknown>): Promise<number> {
-    let count = 0;
+  /** One spec that fails does not stop the others. */
+  private async forEachSpec(names: string[], action: (name: string) => Promise<unknown>): Promise<{ done: number; failed: number }> {
+    let done = 0;
     for (const name of names) {
       try {
         await action(name);
-        count++;
+        done++;
       } catch (error) {
         console.error(`Failed to clean up ${name}:`, error);
       }
     }
-    return count;
+    return { done, failed: names.length - done };
   }
 
   private async deleteApprovals(dir: string, bases: string[]): Promise<void> {

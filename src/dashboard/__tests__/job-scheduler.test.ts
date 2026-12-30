@@ -38,7 +38,8 @@ async function writeApproval(id: string, name: string, fields: object) {
 
 beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  temp = await fs.mkdtemp(join(tmpdir(), 'specwf-jobs-'));
+  // The real path, because the code under test resolves links and Windows short names
+  temp = await fs.realpath(await fs.mkdtemp(join(tmpdir(), 'specwf-jobs-')));
   process.env[SPEC_WORKFLOW_HOME_ENV] = join(temp, 'home');
   workflow = join(temp, 'project', '.spec-workflow');
   const projectPath = join(temp, 'project');
@@ -207,7 +208,9 @@ describe('old active specs', () => {
       if (String(from).startsWith(workflow)) throw new Error('no');
       await rename(from, to);
     });
-    expect(await run('cleanup-specs')).toMatchObject({ itemsProcessed: 1, itemsArchived: 0, itemsDeleted: 0 });
+    expect(await run('cleanup-specs')).toMatchObject({
+      success: false, error: expect.stringContaining('could not be cleaned up: 1'), itemsProcessed: 1, itemsArchived: 0, itemsDeleted: 0
+    });
     expect(await fs.readdir(join(workflow, 'specs'))).toEqual(['old']);
   });
 });
@@ -217,7 +220,7 @@ describe('jobs saved by an older version', () => {
     automationJobs: [{ id: 'saved', name: 'Weekly', type: 'cleanup-specs', enabled: true, config: { daysOld: 30 }, schedule, createdAt: '' }]
   })));
 
-  it.each(['0 3 * * 0', '0 3 ? * SUN'])('run at the start with the schedule %s and archive', async schedule => {
+  it.each(['0 3 * * 0', '0 3 ? * SUN', '0 3 1 * ?'])('run at the start with the schedule %s and archive', async schedule => {
     await writeSpec('specs', 'old');
     await saveJob(schedule);
     daysLater(40);
@@ -236,7 +239,7 @@ describe('jobs saved by an older version', () => {
   });
 });
 
-it.each(['? 3 * * 0', '0 ? * * 0', '0 3 * ? 0', '0 3 ?? * 0', '? ? ? ? ?', '@weekly'])('a schedule such as %s is refused', async schedule => {
+it.each(['? 3 * * 0', '0 ? * * 0', '0 3 * ? 0', '0 3 ?? * 0', '? ? ? ? ?', '0 0 ? * * SUN', '0 0 2 ? * SUN', '@weekly'])('a schedule such as %s is refused', async schedule => {
   await expect(scheduler.addJob({ id: 'x', name: 'x', type: 'cleanup-specs', enabled: false, config: { daysOld: 30 }, schedule, createdAt: '' })).rejects.toThrow('Invalid cron schedule');
 });
 
