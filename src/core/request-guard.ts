@@ -38,12 +38,15 @@ export function isAllowedHost(host: string | undefined, extraHosts: readonly str
 export function isAllowedOrigin(
   origin: string | undefined,
   host: string | undefined,
-  allowedOrigins: readonly string[]
+  allowedOrigins: readonly string[],
+  extraHosts: readonly string[] = []
 ): boolean {
   if (origin === undefined) return true;
   if (allowedOrigins.includes(origin)) return true;
   try {
-    return new URL(origin).host === new URL(`http://${host}`).host;
+    const { host: originHost, hostname } = new URL(origin);
+    // Behind a reverse proxy, Host is often the internal address or lacks the public port
+    return originHost === new URL(`http://${host}`).host || extraHosts.includes(hostname);
   } catch {
     return false;
   }
@@ -64,7 +67,7 @@ export function createRequestGuard(allowedOrigins: readonly string[], allowedHos
         error: `Host not allowed. Add it to ${ALLOWED_HOSTS_ENV} if you reach the dashboard on this name.`
       });
     }
-    if (!isAllowedOrigin(origin, host, allowedOrigins)) {
+    if (!isAllowedOrigin(origin, host, allowedOrigins, allowedHosts)) {
       return reject(request, reply, { error: 'Origin not allowed' });
     }
   };

@@ -407,8 +407,7 @@ export class MultiProjectDashboardServer {
   }
 
   private getProjectBases(project: ProjectContext): string[] {
-    // .spec-workflow is listed separately because it may itself be a symlink to a shared folder
-    return [project.projectPath, project.workspacePath, PathUtils.getWorkflowRoot(project.projectPath)];
+    return PathUtils.getProjectBases(project.projectPath, project.workspacePath);
   }
 
   private registerApiRoutes() {
@@ -578,8 +577,7 @@ export class MultiProjectDashboardServer {
       const docPath = join(PathUtils.getSpecPath(project.projectPath, name), `${document}.md`);
 
       try {
-        const specDir = PathUtils.getSpecPath(project.projectPath, name);
-        await fs.mkdir(specDir, { recursive: true });
+        await PathUtils.ensureDirWithinBases(PathUtils.getSpecPath(project.projectPath, name), this.getProjectBases(project));
         await this.writeProjectFile(project, docPath, content);
         return { success: true, message: 'Document saved successfully' };
       } catch (error: any) {
@@ -988,7 +986,7 @@ export class MultiProjectDashboardServer {
       const docPath = join(steeringDir, `${name}.md`);
 
       try {
-        await fs.mkdir(steeringDir, { recursive: true });
+        await PathUtils.ensureDirWithinBases(steeringDir, this.getProjectBases(project));
         await this.writeProjectFile(project, docPath, content);
         return { success: true, message: 'Steering document saved successfully' };
       } catch (error: any) {
@@ -1412,7 +1410,7 @@ export class MultiProjectDashboardServer {
       if (!project) return;
 
       const tasksPath = join(project.projectPath, '.spec-workflow', 'specs', specName, 'tasks.md');
-      const tasksContent = await readFile(tasksPath, 'utf-8');
+      const { content: tasksContent } = await this.readProjectFile(project, tasksPath);
       const parseResult = parseTasksFromMarkdown(tasksContent);
 
       this.broadcastToProject(projectId, {

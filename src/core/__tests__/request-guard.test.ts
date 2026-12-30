@@ -27,6 +27,13 @@ describe('isAllowedOrigin', () => {
     expect(isAllowedOrigin('http://192.168.1.20:5000', '192.168.1.20:5000', allowed)).toBe(true);
   });
 
+  it('allows a configured name behind a proxy, whatever Host the proxy sends', () => {
+    for (const host of ['127.0.0.1:5000', 'dash.example', 'dash.example:443']) {
+      expect(isAllowedOrigin('https://dash.example', host, allowed, ['dash.example'])).toBe(true);
+      expect(isAllowedOrigin('https://evil.example', host, allowed, ['dash.example'])).toBe(false);
+    }
+  });
+
   it.each(['null', '', 'https://evil.example', 'http://localhost:3000', 'http://localhost:5000.evil.example'])(
     'rejects %s', origin => expect(isAllowedOrigin(origin, 'localhost:5000', allowed)).toBe(false)
   );
