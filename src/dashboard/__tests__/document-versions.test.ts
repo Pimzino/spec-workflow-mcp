@@ -171,7 +171,10 @@ describe('the version of a document', () => {
     const rename = fs.rename;
     vi.spyOn(fs, 'rename').mockImplementation(async (from, to) => {
       await rename(from, to);
-      if (String(to).endsWith('design.md')) await fs.writeFile(path(), '# Agent');
+      if (!String(to).endsWith('design.md')) return;
+      await fs.writeFile(path(), '# Agent');
+      // A fast computer writes both in the same millisecond. Clients that only know the time cannot tell them apart then.
+      await fs.utimes(path(), new Date(), new Date(Date.now() + 1000));
     });
     const saved = await put('specs/demo/design', { content: 'mine', version });
     vi.mocked(fs.rename).mockRestore();
