@@ -1,4 +1,4 @@
-import { isAbsolute, relative, resolve } from 'path';
+import { isAbsolute, relative, resolve, sep } from 'path';
 import { PathUtils } from '../core/path-utils.js';
 import { ToolContext } from '../types.js';
 
@@ -39,7 +39,7 @@ export function toProjectRelativePath(projectPath: string, filePath: string): st
   if (!isAbsolute(path)) return filePath;
 
   const relativePath = relative(projectPath, path);
-  if (relativePath.startsWith('..') || isAbsolute(relativePath)) {
+  if (relativePath.split(sep)[0] === '..' || isAbsolute(relativePath)) {
     throw new Error(`Security error: filePath must be inside the project folder ${toAgentPath(projectPath)}`);
   }
   return PathUtils.toUnixPath(relativePath);

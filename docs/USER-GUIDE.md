@@ -232,7 +232,6 @@ Change interface language:
 
 1. **Dashboard**: Settings → Language
 2. **VSCode Extension**: Extension Settings → Language
-3. **Config file**: `lang = "ja"` (or other language code)
 
 ## Best Practices
 

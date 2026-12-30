@@ -232,7 +232,6 @@ Changer la langue de l'interface :
 
 1. **Tableau de bord** : Paramètres → Langue
 2. **Extension VSCode** : Paramètres de l'extension → Langue
-3. **Fichier de configuration** : `lang = "fr"` (ou autre code de langue)
 
 ## Bonnes pratiques
 

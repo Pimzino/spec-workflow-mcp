@@ -261,7 +261,7 @@ SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-m
 
 ## 📚 Документация
 
-- [Руководство по конфигурации](docs/CONFIGURATION.ru.md) - Параметры командной строки, конфигурационные файлы
+- [Руководство по конфигурации](docs/CONFIGURATION.ru.md) - Параметры командной строки
 - [Руководство пользователя](docs/USER-GUIDE.ru.md) - Подробные примеры использования
 - [Процесс рабочего процесса](docs/WORKFLOW.ru.md) - Рабочий процесс разработки и лучшие практики
 - [Руководство по интерфейсам](docs/INTERFACES.ru.md) - Подробности о панели управления и расширении VSCode
@@ -281,7 +281,6 @@ your-project/
     steering/
     templates/
     user-templates/
-    config.example.toml
 ```
 
 ## 🛠️ Разработка

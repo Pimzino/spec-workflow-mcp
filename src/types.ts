@@ -1,6 +1,5 @@
 // Common types for the spec workflow MCP server
 import type { CallToolResult } from '@modelcontextprotocol/server';
-import { encode } from '@toon-format/toon';
 
 // Automation job types
 export interface AutomationJob {
@@ -189,7 +188,7 @@ export function toMCPResponse(response: ToolResponse): CallToolResult {
   return {
     content: [{
       type: "text",
-      text: encode(response)
+      text: JSON.stringify(response)
     }],
     isError: !response.success
   };

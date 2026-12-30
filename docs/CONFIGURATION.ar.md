@@ -133,157 +133,6 @@ To use a different port:
   spec-workflow-mcp --dashboard --port 8080
 ```
 
-## ملف التكوين (قديم)
-
-### الموقع الافتراضي
-
-يبحث الخادم عن التكوين في: `<project-dir>/.spec-workflow/config.toml`
-
-### تنسيق الملف
-
-يستخدم التكوين تنسيق TOML. إليك مثال كامل:
-
-```toml
-# دليل المشروع (افتراضيًا الدليل الحالي)
-projectDir = "/path/to/your/project"
-
-# منفذ لوحة التحكم (1024-65535)
-port = 3456
-
-# تشغيل وضع لوحة التحكم فقط
-dashboardOnly = false
-
-# لغة الواجهة
-# الخيارات: en, ja, zh, es, pt, de, fr, ru, it, ko, ar
-lang = "en"
-
-# إشعارات صوتية (إضافة VSCode فقط)
-[notifications]
-enabled = true
-volume = 0.5
-
-# الإعدادات المتقدمة
-[advanced]
-# محاولات إعادة الاتصال بـ WebSocket
-maxReconnectAttempts = 10
-
-# إعدادات مراقب الملفات
-[watcher]
-enabled = true
-debounceMs = 300
-```
-
-### خيارات التكوين
-
-#### الإعدادات الأساسية
-
-| الخيار | النوع | الافتراضي | الوصف |
-|--------|------|---------|-------------|
-| `projectDir` | string | الدليل الحالي | مسار دليل المشروع |
-| `port` | number | مؤقت | منفذ لوحة التحكم (1024-65535) |
-| `dashboardOnly` | boolean | false | تشغيل لوحة التحكم بدون خادم MCP |
-| `lang` | string | "en" | لغة الواجهة |
-
-> **ملاحظة**: تمت إزالة خيار `autoStartDashboard` في الإصدار 2.0.0. تستخدم لوحة التحكم الآن وضع متعدد المشاريع الموحد المتاح عبر علامة `--dashboard`.
-
-#### خيارات اللغة
-
-- `en` - الإنجليزية
-- `ja` - اليابانية (日本語)
-- `zh` - الصينية (中文)
-- `es` - الإسبانية (Español)
-- `pt` - البرتغالية (Português)
-- `de` - الألمانية (Deutsch)
-- `fr` - الفرنسية (Français)
-- `ru` - الروسية (Русский)
-- `it` - الإيطالية (Italiano)
-- `ko` - الكورية (한국어)
-- `ar` - العربية (العربية)
-
-### إنشاء تكوين مخصص
-
-1. انسخ التكوين المثالي:
-```bash
-cp .spec-workflow/config.example.toml .spec-workflow/config.toml
-```
-
-2. حرر التكوين:
-```toml
-# تكوين مشروعي
-projectDir = "/Users/myname/projects/myapp"
-port = 3000
-lang = "en"
-```
-
-3. استخدم التكوين:
-```bash
-# يستخدم .spec-workflow/config.toml تلقائيًا
-npx -y @pimzino/spec-workflow-mcp@latest
-
-# أو حدد صراحةً
-npx -y @pimzino/spec-workflow-mcp@latest --config .spec-workflow/config.toml
-```
-
-## أسبقية التكوين
-
-يتم تطبيق قيم التكوين بهذا الترتيب (من الأعلى إلى الأدنى أولوية):
-
-1. **وسائط سطر الأوامر** - لها الأولوية دائمًا
-2. **ملف تكوين مخصص** - محدد مع `--config`
-3. **ملف التكوين الافتراضي** - `.spec-workflow/config.toml`
-4. **الافتراضيات المدمجة** - قيم احتياطية
-
-### مثال على الأسبقية
-
-```toml
-# config.toml
-port = 3000
-```
-
-```bash
-# وسيط سطر الأوامر يتجاوز ملف التكوين
-npx -y @pimzino/spec-workflow-mcp@latest --config config.toml --port 4000
-# النتيجة: port = 4000 (CLI تفوز)
-```
-
-## تكوينات خاصة بالبيئة
-
-### تكوين التطوير
-
-```toml
-# dev-config.toml
-projectDir = "./src"
-port = 3000
-lang = "en"
-
-[advanced]
-debugMode = true
-verboseLogging = true
-```
-
-الاستخدام:
-```bash
-npx -y @pimzino/spec-workflow-mcp@latest --config dev-config.toml
-```
-
-### تكوين الإنتاج
-
-```toml
-# prod-config.toml
-projectDir = "/var/app"
-port = 8080
-lang = "en"
-
-[advanced]
-debugMode = false
-verboseLogging = false
-```
-
-الاستخدام:
-```bash
-npx -y @pimzino/spec-workflow-mcp@latest --config prod-config.toml
-```
-
 ## تكوين المنفذ
 
 ### نطاق المنفذ الصالح
@@ -317,39 +166,6 @@ npx -y @pimzino/spec-workflow-mcp@latest --config prod-config.toml
    - أنهِ العملية التي تستخدم المنفذ
    - احذف `--port` لاستخدام منفذ مؤقت
 
-## إعداد متعدد المشاريع
-
-### تكوينات منفصلة
-
-أنشئ تكوينات خاصة بالمشروع:
-
-```bash
-# المشروع أ
-project-a/
-  .spec-workflow/
-    config.toml  # port = 3000
-
-# المشروع ب
-project-b/
-  .spec-workflow/
-    config.toml  # port = 3001
-```
-
-### تكوين مشترك
-
-استخدم تكوينًا مشتركًا مع تجاوزات:
-
-```bash
-# تكوين أساسي مشترك
-~/configs/spec-workflow-base.toml
-
-# تجاوزات خاصة بالمشروع
-npx -y @pimzino/spec-workflow-mcp@latest \
-  --config ~/configs/spec-workflow-base.toml \
-  --port 3000 \
-  /path/to/project-a
-```
-
 ## تكوين إضافة VSCode
 
 إضافة VSCode لها إعداداتها الخاصة:
@@ -364,45 +180,17 @@ npx -y @pimzino/spec-workflow-mcp@latest \
 
 ## استكشاف أخطاء التكوين وإصلاحها
 
-### التكوين لا يتم تحميله
-
-1. **تحقق من موقع الملف:**
-   ```bash
-   ls -la .spec-workflow/config.toml
-   ```
-
-2. **تحقق من صحة بناء جملة TOML:**
-   ```bash
-   # ثبت أداة TOML CLI
-   npm install -g @iarna/toml
-
-   # تحقق من الصحة
-   toml .spec-workflow/config.toml
-   ```
-
-3. **تحقق من الأذونات:**
-   ```bash
-   # تأكد من أن الملف قابل للقراءة
-   chmod 644 .spec-workflow/config.toml
-   ```
-
 ### المشكلات الشائعة
 
 | المشكلة | الحل |
 |-------|----------|
 | المنفذ قيد الاستخدام بالفعل | استخدم منفذًا مختلفًا أو احذف للمنفذ المؤقت |
-| لم يتم العثور على ملف التكوين | تحقق من المسار واستخدم المسار المطلق إذا لزم الأمر |
-| بناء جملة TOML غير صالح | تحقق من الصحة باستخدام أداة TOML |
-| الإعدادات لا يتم تطبيقها | تحقق من أسبقية التكوين |
 
 ## أفضل الممارسات
 
-1. **استخدم التحكم في الإصدار** لملفات التكوين
-2. **وثق الإعدادات المخصصة** في ملف README الخاص بمشروعك
-3. **استخدم منافذ مؤقتة** في التطوير
-4. **احتفظ بالبيانات الحساسة** خارج ملفات التكوين
-5. **أنشئ تكوينات خاصة بالبيئة**
-6. **اختبر تغييرات التكوين** قبل النشر
+1. **وثق الإعدادات المخصصة** في ملف README الخاص بمشروعك
+2. **استخدم منافذ مؤقتة** في التطوير
+3. **اختبر تغييرات التكوين** قبل النشر
 
 ## التوثيق ذو الصلة
 

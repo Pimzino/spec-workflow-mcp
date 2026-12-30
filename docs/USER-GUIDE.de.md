@@ -232,7 +232,6 @@ Oberflächensprache ändern:
 
 1. **Dashboard**: Einstellungen → Sprache
 2. **VSCode Extension**: Extension-Einstellungen → Sprache
-3. **Konfigurationsdatei**: `lang = "de"` (oder anderer Sprachcode)
 
 ## Best Practices
 
