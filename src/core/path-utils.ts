@@ -285,6 +285,10 @@ export class PathUtils {
     return this.safeJoin(projectPath, '.spec-workflow', 'archive', 'specs');
   }
 
+  static getArchiveApprovalPath(projectPath: string, specName: string): string {
+    return this.safeJoin(projectPath, '.spec-workflow', 'archive', 'approvals', specName);
+  }
+
   static getSteeringPath(projectPath: string): string {
     return this.safeJoin(projectPath, '.spec-workflow', 'steering');
   }

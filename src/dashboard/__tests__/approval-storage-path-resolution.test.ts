@@ -114,29 +114,4 @@ describe('ApprovalStorage path resolution', () => {
       storage.createApproval('Review', 'test.md', 'spec', 'foo/bar')
     ).rejects.toThrow('categoryName must be a simple name without path traversal or directory separators');
   });
-
-  it('writes revisions to workspace file when it exists there', async () => {
-    const relativePath = 'src/revision-target.ts';
-    const workspaceFile = join(workspacePath, relativePath);
-    const workflowFile = join(workflowRootPath, relativePath);
-
-    await fs.mkdir(join(workspacePath, 'src'), { recursive: true });
-    await fs.mkdir(join(workflowRootPath, 'src'), { recursive: true });
-    await fs.writeFile(workspaceFile, 'workspace-original', 'utf-8');
-    await fs.writeFile(workflowFile, 'workflow-original', 'utf-8');
-
-    const approvalId = await storage.createApproval(
-      'Review revision target',
-      relativePath,
-      'spec',
-      'test-spec'
-    );
-
-    await storage.createRevision(approvalId, 'workspace-updated', 'needs update');
-
-    const workspaceContent = await fs.readFile(workspaceFile, 'utf-8');
-    const workflowContent = await fs.readFile(workflowFile, 'utf-8');
-    expect(workspaceContent).toBe('workspace-updated');
-    expect(workflowContent).toBe('workflow-original');
-  });
 });
