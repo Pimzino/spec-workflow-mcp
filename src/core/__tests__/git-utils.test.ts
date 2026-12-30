@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { execFileSync } from 'child_process';
+import { resolve } from 'path';
 import {
   resolveGitRoot,
   resolveGitWorkspaceRoot,
@@ -116,7 +117,7 @@ describe('resolveGitRoot', () => {
       const result = resolveGitRoot('/home/user/repo/src/core');
 
       // Should resolve to the main repo path, not return "../.." which would fail path traversal check
-      expect(result).toBe('/home/user/repo');
+      expect(result).toBe(resolve('/home/user/repo'));
     });
 
     it('should resolve deeply nested relative path', () => {
@@ -124,7 +125,7 @@ describe('resolveGitRoot', () => {
 
       const result = resolveGitRoot('/home/user/repo/src/lib/utils');
 
-      expect(result).toBe('/home/user/repo');
+      expect(result).toBe(resolve('/home/user/repo'));
     });
 
     it('should resolve single level relative path', () => {
@@ -132,7 +133,7 @@ describe('resolveGitRoot', () => {
 
       const result = resolveGitRoot('/home/user/repo/src');
 
-      expect(result).toBe('/home/user/repo');
+      expect(result).toBe(resolve('/home/user/repo'));
     });
   });
 

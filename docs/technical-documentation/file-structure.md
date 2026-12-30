@@ -20,9 +20,8 @@ project-root/
 │   ├── approvals/                     # Approval workflow data
 │   │   └── spec-name/                # Per-spec approvals
 │   │       └── approval-id.json      # Individual approval data
-│   ├── archive/                       # Completed/archived specs
-│   │   └── specs/                    # Archived specification docs
-│   └── config.toml (optional)        # Project-specific configuration
+│   └── archive/                       # Completed/archived specs
+│       └── specs/                    # Archived specification docs
 ├── [your existing project files]     # Your actual project
 ├── package.json                      # Your project dependencies
 └── README.md                         # Your project documentation

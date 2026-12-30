@@ -1,15 +1,7 @@
-import { Prompt, PromptMessage, PromptArgument } from '@modelcontextprotocol/sdk/types.js';
+import type { Prompt, PromptMessage } from '@modelcontextprotocol/server';
 import { ToolContext } from '../types.js';
-
-export interface PromptHandler {
-  (args: Record<string, any>, context: ToolContext): Promise<PromptMessage[]>;
-}
 
 export interface PromptDefinition {
   prompt: Prompt;
-  handler: PromptHandler;
-}
-
-export interface PromptResponse {
-  messages: PromptMessage[];
+  handler: (args: Record<string, string>, context: ToolContext) => Promise<PromptMessage[]>;
 }

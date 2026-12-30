@@ -261,7 +261,7 @@ SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-m
 
 ## 📚 문서
 
-- [구성 가이드](docs/CONFIGURATION.md) - 명령줄 옵션, 구성 파일
+- [구성 가이드](docs/CONFIGURATION.md) - 명령줄 옵션
 - [사용자 가이드](docs/USER-GUIDE.md) - 포괄적인 사용 예제
 - [워크플로우 프로세스](docs/WORKFLOW.md) - 개발 워크플로우 및 모범 사례
 - [인터페이스 가이드](docs/INTERFACES.md) - 대시보드 및 VSCode 확장 프로그램 상세 정보
@@ -281,7 +281,6 @@ your-project/
     steering/
     templates/
     user-templates/
-    config.example.toml
 ```
 
 ## 🛠️ 개발

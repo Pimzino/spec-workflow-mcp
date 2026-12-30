@@ -133,157 +133,6 @@ To use a different port:
   spec-workflow-mcp --dashboard --port 8080
 ```
 
-## 設定ファイル（非推奨）
-
-### デフォルトの場所
-
-サーバーは次の場所で設定を検索します：`<project-dir>/.spec-workflow/config.toml`
-
-### ファイル形式
-
-設定はTOML形式を使用します。完全な例を以下に示します：
-
-```toml
-# プロジェクトディレクトリ（デフォルトは現在のディレクトリ）
-projectDir = "/path/to/your/project"
-
-# ダッシュボードポート（1024-65535）
-port = 3456
-
-# ダッシュボード専用モードで実行
-dashboardOnly = false
-
-# インターフェース言語
-# オプション：en, ja, zh, es, pt, de, fr, ru, it, ko, ar
-lang = "en"
-
-# サウンド通知（VSCode拡張機能のみ）
-[notifications]
-enabled = true
-volume = 0.5
-
-# 詳細設定
-[advanced]
-# WebSocket再接続試行回数
-maxReconnectAttempts = 10
-
-# ファイルウォッチャー設定
-[watcher]
-enabled = true
-debounceMs = 300
-```
-
-### 設定オプション
-
-#### 基本設定
-
-| オプション | タイプ | デフォルト | 説明 |
-|--------|------|---------|-------------|
-| `projectDir` | string | 現在のディレクトリ | プロジェクトディレクトリパス |
-| `port` | number | エフェメラル | ダッシュボードポート（1024-65535） |
-| `dashboardOnly` | boolean | false | MCPサーバーなしでダッシュボードを実行 |
-| `lang` | string | "en" | インターフェース言語 |
-
-> **注意**：`autoStartDashboard`オプションはv2.0.0で削除されました。ダッシュボードは`--dashboard`フラグでアクセスできる統合マルチプロジェクトモードを使用するようになりました。
-
-#### 言語オプション
-
-- `en` - English
-- `ja` - Japanese（日本語）
-- `zh` - Chinese（中文）
-- `es` - Spanish（Español）
-- `pt` - Portuguese（Português）
-- `de` - German（Deutsch）
-- `fr` - French（Français）
-- `ru` - Russian（Русский）
-- `it` - Italian（Italiano）
-- `ko` - Korean（한국어）
-- `ar` - Arabic（العربية）
-
-### カスタム設定の作成
-
-1. 例の設定をコピーします：
-```bash
-cp .spec-workflow/config.example.toml .spec-workflow/config.toml
-```
-
-2. 設定を編集します：
-```toml
-# 私のプロジェクト設定
-projectDir = "/Users/myname/projects/myapp"
-port = 3000
-lang = "en"
-```
-
-3. 設定を使用します：
-```bash
-# 自動的に.spec-workflow/config.tomlを使用
-npx -y @pimzino/spec-workflow-mcp@latest
-
-# または明示的に指定
-npx -y @pimzino/spec-workflow-mcp@latest --config .spec-workflow/config.toml
-```
-
-## 設定の優先順位
-
-設定値は次の順序で適用されます（優先順位の高い順）：
-
-1. **コマンドライン引数** - 常に優先される
-2. **カスタム設定ファイル** - `--config`で指定
-3. **デフォルト設定ファイル** - `.spec-workflow/config.toml`
-4. **組み込みデフォルト** - フォールバック値
-
-### 優先順位の例
-
-```toml
-# config.toml
-port = 3000
-```
-
-```bash
-# コマンドライン引数が設定ファイルをオーバーライド
-npx -y @pimzino/spec-workflow-mcp@latest --config config.toml --port 4000
-# 結果：port = 4000（CLIが優先）
-```
-
-## 環境固有の設定
-
-### 開発設定
-
-```toml
-# dev-config.toml
-projectDir = "./src"
-port = 3000
-lang = "en"
-
-[advanced]
-debugMode = true
-verboseLogging = true
-```
-
-使用方法：
-```bash
-npx -y @pimzino/spec-workflow-mcp@latest --config dev-config.toml
-```
-
-### 本番設定
-
-```toml
-# prod-config.toml
-projectDir = "/var/app"
-port = 8080
-lang = "en"
-
-[advanced]
-debugMode = false
-verboseLogging = false
-```
-
-使用方法：
-```bash
-npx -y @pimzino/spec-workflow-mcp@latest --config prod-config.toml
-```
-
 ## ポート設定
 
 ### 有効なポート範囲
@@ -317,39 +166,6 @@ npx -y @pimzino/spec-workflow-mcp@latest --config prod-config.toml
    - ポートを使用しているプロセスを終了
    - `--port`を省略してエフェメラルポートを使用
 
-## マルチプロジェクトセットアップ
-
-### 個別の設定
-
-プロジェクト固有の設定を作成します：
-
-```bash
-# プロジェクトA
-project-a/
-  .spec-workflow/
-    config.toml  # port = 3000
-
-# プロジェクトB
-project-b/
-  .spec-workflow/
-    config.toml  # port = 3001
-```
-
-### 共有設定
-
-オーバーライドを含む共有設定を使用します：
-
-```bash
-# 共有ベース設定
-~/configs/spec-workflow-base.toml
-
-# プロジェクト固有のオーバーライド
-npx -y @pimzino/spec-workflow-mcp@latest \
-  --config ~/configs/spec-workflow-base.toml \
-  --port 3000 \
-  /path/to/project-a
-```
-
 ## VSCode拡張機能の設定
 
 VSCode拡張機能には独自の設定があります：
@@ -364,45 +180,17 @@ VSCode拡張機能には独自の設定があります：
 
 ## 設定のトラブルシューティング
 
-### 設定が読み込まれない
-
-1. **ファイルの場所を確認：**
-   ```bash
-   ls -la .spec-workflow/config.toml
-   ```
-
-2. **TOML構文を検証：**
-   ```bash
-   # TOML CLIツールをインストール
-   npm install -g @iarna/toml
-
-   # 検証
-   toml .spec-workflow/config.toml
-   ```
-
-3. **権限を確認：**
-   ```bash
-   # ファイルが読み取り可能であることを確認
-   chmod 644 .spec-workflow/config.toml
-   ```
-
 ### 一般的な問題
 
 | 問題 | 解決策 |
 |-------|----------|
 | ポートが既に使用中 | 別のポートを使用するか、エフェメラルポートを省略 |
-| 設定ファイルが見つからない | パスを確認し、必要に応じて絶対パスを使用 |
-| 無効なTOML構文 | TOMLリンターで検証 |
-| 設定が適用されない | 設定の優先順位を確認 |
 
 ## ベストプラクティス
 
-1. 設定ファイルに**バージョン管理を使用**
-2. プロジェクトREADMEに**カスタム設定を文書化**
-3. 開発では**エフェメラルポートを使用**
-4. 設定ファイルに**機密データを含めない**
-5. **環境固有**の設定を作成
-6. デプロイ前に**設定変更をテスト**
+1. プロジェクトREADMEに**カスタム設定を文書化**
+2. 開発では**エフェメラルポートを使用**
+3. デプロイ前に**設定変更をテスト**
 
 ## 関連ドキュメント
 

@@ -1,6 +1,7 @@
-import { Prompt, PromptMessage } from '@modelcontextprotocol/sdk/types.js';
+import type { Prompt, PromptMessage } from '@modelcontextprotocol/server';
 import { PromptDefinition } from './types.js';
 import { ToolContext } from '../types.js';
+import { describeProject, resolveProject } from '../tools/project.js';
 
 const prompt: Prompt = {
   name: 'implement-task',
@@ -20,12 +21,9 @@ const prompt: Prompt = {
   ]
 };
 
-async function handler(args: Record<string, any>, context: ToolContext): Promise<PromptMessage[]> {
+async function handler(args: Record<string, string>, context: ToolContext): Promise<PromptMessage[]> {
   const { specName, taskId } = args;
-  
-  if (!specName) {
-    throw new Error('specName is a required argument');
-  }
+  const logsPath = `${resolveProject(context).agentWorkflowRoot}/specs/${specName}/Implementation Logs/`;
 
   const messages: PromptMessage[] = [
     {
@@ -35,10 +33,9 @@ async function handler(args: Record<string, any>, context: ToolContext): Promise
         text: `Implement ${taskId ? `task ${taskId}` : 'the next pending task'} for the "${specName}" feature.
 
 **Context:**
-- Project: ${context.projectPath}
+${describeProject(context)}
 - Feature: ${specName}
 ${taskId ? `- Task ID: ${taskId}` : ''}
-${context.dashboardUrl ? `- Dashboard: ${context.dashboardUrl}` : ''}
 
 **Implementation Workflow:**
 
@@ -63,18 +60,18 @@ ${context.dashboardUrl ? `- Dashboard: ${context.dashboardUrl}` : ''}
 
 4. **Discover Existing Implementations (CRITICAL):**
    - BEFORE writing any code, search implementation logs to understand existing artifacts
-   - Implementation logs are stored as markdown files in: .spec-workflow/specs/${specName}/Implementation Logs/
+   - Implementation logs are markdown files in .spec-workflow/specs/${specName}/Implementation Logs/. The folder appears when the first task is logged
 
    **Option 1: Use grep/ripgrep for fast searches**
    \`\`\`bash
    # Search for API endpoints
-   grep -r "GET\|POST\|PUT\|DELETE" ".spec-workflow/specs/${specName}/Implementation Logs/"
+   grep -rE "GET|POST|PUT|DELETE" "${logsPath}"
 
    # Search for specific components
-   grep -r "ComponentName" ".spec-workflow/specs/${specName}/Implementation Logs/"
+   grep -r "ComponentName" "${logsPath}"
 
    # Search for integration patterns
-   grep -r "integration\|dataFlow" ".spec-workflow/specs/${specName}/Implementation Logs/"
+   grep -rE "integration|dataFlow" "${logsPath}"
    \`\`\`
 
    **Option 2: Read markdown files directly**
@@ -165,7 +162,7 @@ ${context.dashboardUrl ? `- Dashboard: ${context.dashboardUrl}` : ''}
 - All logged implementations appear in the "Logs" tab of the dashboard
 - Filter by spec, task ID, or search by summary
 - View detailed statistics including files changed and lines modified
-- Or search directly using grep on markdown files in .spec-workflow/specs/{specName}/Implementation Logs/
+- Or search the markdown files directly, as in step 4
 
 Please proceed with implementing ${taskId ? `task ${taskId}` : 'the next task'} following this workflow.`
       }

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Support for MCP 2026-07-28. Clients on 2024-11-05 to 2025-11-25 keep working.
+
 ### Security
 - Hardened request and file path validation in the dashboard. Update when the next release is out.
 - Upgraded every package with a known vulnerability. `npm audit` now reports none.
@@ -17,9 +20,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Node.js 26 LTS or newer is now required.** Docker images use it too.
 - Much smaller install: about 300 packages and 68 MB, down from about 650 packages and 350 MB. Dashboard libraries are bundled, so they are no longer installed twice.
 - Folders inside `.spec-workflow`, such as `specs` or `approvals`, may no longer be links to a place outside the project. They are skipped with a message. To share specs, link the whole `.spec-workflow` folder or set `SPEC_WORKFLOW_SHARED_ROOT`.
+- Tool answers are compact JSON. Tool arguments are checked, and the agent is told what is wrong.
+- MCP servers start faster.
 - Cleanup jobs with an invalid age, type or schedule are rejected and never run.
 
+### Removed
+- The `config.toml` file and `--config` option from the docs. The server never read them.
+
 ### Fixed
+- The server answers every request before it exits when a client closes the connection (#234).
+- A missing project path is explained in the tool answer instead of "Connection closed" (#237).
+- Agents get full paths, so specs written from a git worktree appear in the dashboard (#228, thanks @Xingxing-Wang).
+- Dashboard links in tool answers stay correct when the dashboard starts later.
 - Projects under `/var`, such as `/var/www` or `/var/home` on Fedora Atomic, are no longer refused.
 
 ## [2.2.7] - 2026-05-04

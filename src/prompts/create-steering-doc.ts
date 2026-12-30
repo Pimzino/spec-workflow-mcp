@@ -1,6 +1,7 @@
-import { Prompt, PromptMessage } from '@modelcontextprotocol/sdk/types.js';
+import { ProtocolError, ProtocolErrorCode, type Prompt, type PromptMessage } from '@modelcontextprotocol/server';
 import { PromptDefinition } from './types.js';
 import { ToolContext } from '../types.js';
+import { describeProject } from '../tools/project.js';
 
 const prompt: Prompt = {
   name: 'create-steering-doc',
@@ -20,16 +21,12 @@ const prompt: Prompt = {
   ]
 };
 
-async function handler(args: Record<string, any>, context: ToolContext): Promise<PromptMessage[]> {
+async function handler(args: Record<string, string>, context: ToolContext): Promise<PromptMessage[]> {
   const { docType, scope } = args;
   
-  if (!docType) {
-    throw new Error('docType is a required argument');
-  }
-
   const validDocTypes = ['product', 'tech', 'structure'];
   if (!validDocTypes.includes(docType)) {
-    throw new Error(`docType must be one of: ${validDocTypes.join(', ')}`);
+    throw new ProtocolError(ProtocolErrorCode.InvalidParams, `docType must be one of: ${validDocTypes.join(', ')}`);
   }
 
   const messages: PromptMessage[] = [
@@ -40,21 +37,16 @@ async function handler(args: Record<string, any>, context: ToolContext): Promise
         text: `Create a ${docType} steering document for the project.
 
 **Context:**
-- Project: ${context.projectPath}
+${describeProject(context)}
 - Steering document type: ${docType}
 ${scope ? `- Scope: ${scope}` : ''}
-${context.dashboardUrl ? `- Dashboard: ${context.dashboardUrl}` : ''}
 
 **Instructions:**
-1. First, read the template at: .spec-workflow/templates/${docType}-template.md
+1. First, read the template: .spec-workflow/user-templates/${docType}-template.md if it exists, otherwise .spec-workflow/templates/${docType}-template.md
 2. Check if steering docs exist at: .spec-workflow/steering/
 3. Create comprehensive content following the template structure
 4. Create the document at: .spec-workflow/steering/${docType}.md
 5. After creating, use approvals tool with action:'request' to get user approval
-
-**File Paths:**
-- Template location: .spec-workflow/templates/${docType}-template.md
-- Document destination: .spec-workflow/steering/${docType}.md
 
 **Steering Document Types:**
 - **product**: Defines project vision, goals, and user outcomes

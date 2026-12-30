@@ -261,7 +261,7 @@ SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-m
 
 ## 📚 التوثيق
 
-- [دليل التكوين](docs/CONFIGURATION.md) - خيارات سطر الأوامر، ملفات التكوين
+- [دليل التكوين](docs/CONFIGURATION.md) - خيارات سطر الأوامر
 - [دليل المستخدم](docs/USER-GUIDE.md) - أمثلة استخدام شاملة
 - [عملية سير العمل](docs/WORKFLOW.md) - سير عمل التطوير وأفضل الممارسات
 - [دليل الواجهات](docs/INTERFACES.md) - تفاصيل لوحة التحكم وإضافة VSCode
@@ -281,7 +281,6 @@ your-project/
     steering/
     templates/
     user-templates/
-    config.example.toml
 ```
 
 ## 🛠️ التطوير

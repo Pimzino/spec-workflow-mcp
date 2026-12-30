@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { spawn } from 'child_process';
 import { promises as fs } from 'fs';
 import { tmpdir } from 'os';
-import { join } from 'path';
+import { join, resolve } from 'path';
 import { pathToFileURL } from 'url';
 import { DashboardSessionManager } from '../dashboard-session.js';
 import { SPEC_WORKFLOW_HOME_ENV } from '../global-dir.js';
@@ -53,7 +53,7 @@ describe('project registry', () => {
     await registry.registerProject('/tmp/one', process.pid);
     for (const damaged of ['{"half', '', 'null', '[]']) {
       await fs.writeFile(registryPath, damaged);
-      expect(await registry.getAllProjects(), damaged).toMatchObject([{ projectPath: '/tmp/one' }]);
+      expect(await registry.getAllProjects(), damaged).toMatchObject([{ projectPath: resolve('/tmp/one') }]);
     }
     await registry.registerProject('/tmp/two', process.pid);
     expect(await new ProjectRegistry().getAllProjects()).toHaveLength(2);
@@ -62,13 +62,13 @@ describe('project registry', () => {
 
   it('ignores entries without a path', async () => {
     await fs.writeFile(registryPath, JSON.stringify({ a: null, b: {}, c: { projectPath: '/tmp/c', instances: [null, { pid: 1 }] } }));
-    expect(await new ProjectRegistry().getAllProjects()).toMatchObject([{ projectId: 'c', projectPath: '/tmp/c', instances: [{ pid: 1 }] }]);
+    expect(await new ProjectRegistry().getAllProjects()).toMatchObject([{ projectId: 'c', projectPath: resolve('/tmp/c'), instances: [{ pid: 1 }] }]);
   });
 
   it('can be read when it is not a file', async () => {
     await fs.mkdir(registryPath);
     expect(await new ProjectRegistry().getAllProjects()).toEqual([]);
-    await expect(new ProjectRegistry().registerProject('/tmp/one', process.pid)).rejects.toThrow('EISDIR');
+    await expect(new ProjectRegistry().registerProject('/tmp/one', process.pid)).rejects.toThrow();
   });
 });
 

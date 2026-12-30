@@ -1,5 +1,6 @@
-import { Tool } from '@modelcontextprotocol/sdk/types.js';
+import type { Tool } from '@modelcontextprotocol/server';
 import { ToolContext, ToolResponse } from '../types.js';
+import { resolveProject, START_DASHBOARD } from './project.js';
 
 export const specWorkflowGuideTool: Tool = {
   name: 'spec-workflow-guide',
@@ -9,8 +10,8 @@ export const specWorkflowGuideTool: Tool = {
 Call this tool FIRST when users request spec creation, feature development, or mention specifications. This provides the complete workflow sequence (Requirements → Design → Tasks → Implementation) that must be followed. Always load before any other spec tools to ensure proper workflow understanding. Its important that you follow this workflow exactly to avoid errors.`,
   inputSchema: {
     type: 'object',
-    properties: {},
-    additionalProperties: false
+    // Extra properties stay allowed: some clients send a placeholder argument to tools without parameters
+    properties: {}
   },
   annotations: {
     title: 'Spec Workflow Guide',
@@ -19,30 +20,29 @@ Call this tool FIRST when users request spec creation, feature development, or m
 };
 
 export async function specWorkflowGuideHandler(args: any, context: ToolContext): Promise<ToolResponse> {
-  // Dashboard URL is populated from registry in server.ts
+  const { agentWorkflowRoot } = resolveProject(context);
   const dashboardMessage = context.dashboardUrl ?
     `Monitor progress on dashboard: ${context.dashboardUrl}` :
-    'Please start the dashboard with: spec-workflow-mcp --dashboard';
+    `Ask the user to start the dashboard with: ${START_DASHBOARD}`;
 
   return {
     success: true,
     message: 'Complete spec workflow guide loaded - follow this workflow exactly',
     data: {
-      guide: getSpecWorkflowGuide(),
+      guide: getSpecWorkflowGuide(agentWorkflowRoot),
       dashboardUrl: context.dashboardUrl,
       dashboardAvailable: !!context.dashboardUrl
     },
     nextSteps: [
       'Follow sequence: Requirements → Design → Tasks → Implementation',
-      'Load templates with get-template-context first',
+      `Read each template in ${agentWorkflowRoot}/templates before you create a document`,
       'Request approval after each document',
-      'Use MCP tools only',
       dashboardMessage
     ]
   };
 }
 
-function getSpecWorkflowGuide(): string {
+function getSpecWorkflowGuide(workflowRoot: string): string {
   const currentYear = new Date().getFullYear();
   return `# Spec Development Workflow
 
@@ -50,6 +50,12 @@ function getSpecWorkflowGuide(): string {
 
 You guide users through spec-driven development using MCP tools. Transform rough ideas into detailed specifications through Requirements → Design → Tasks → Implementation phases. Use web search when available for current best practices (current year: ${currentYear}). Its important that you follow this workflow exactly to avoid errors.
 Feature names use kebab-case (e.g., user-authentication). Create ONE spec at a time.
+
+## Workflow Folder
+
+\`${workflowRoot}\`
+
+Every \`.spec-workflow/\` path in this guide is inside this folder. Use the full path when you read or write these files, because your working directory can be a different folder, for example a git worktree. Source code stays in your working directory.
 
 ## Workflow Diagram
 \`\`\`mermaid
@@ -134,7 +140,8 @@ flowchart TD
 2. Check for custom template at \`.spec-workflow/user-templates/requirements-template.md\`
 3. If no custom template, read from \`.spec-workflow/templates/requirements-template.md\`
 4. Research market/user expectations (if web search available, current year: ${currentYear})
-5. Generate requirements as user stories with EARS criteria6. Create \`requirements.md\` at \`.spec-workflow/specs/{spec-name}/requirements.md\`
+5. Generate requirements as user stories with EARS criteria
+6. Create \`requirements.md\` at \`.spec-workflow/specs/{spec-name}/requirements.md\`
 7. Request approval using approvals tool with action:'request' (filePath only, never content)
 8. Poll status using approvals with action:'status' until approved/needs-revision (NEVER accept verbal approval)
 9. If needs-revision: update document using comments, create NEW approval, do NOT proceed
@@ -157,7 +164,8 @@ flowchart TD
 2. If no custom template, read from \`.spec-workflow/templates/design-template.md\`
 3. Analyze codebase for patterns to reuse
 4. Research technology choices (if web search available, current year: ${currentYear})
-5. Generate design with all template sections6. Create \`design.md\` at \`.spec-workflow/specs/{spec-name}/design.md\`
+5. Generate design with all template sections
+6. Create \`design.md\` at \`.spec-workflow/specs/{spec-name}/design.md\`
 7. Request approval using approvals tool with action:'request'
 8. Poll status using approvals with action:'status' until approved/needs-revision
 9. If needs-revision: update document using comments, create NEW approval, do NOT proceed
@@ -225,10 +233,8 @@ flowchart TD
    - **CRITICAL: BEFORE implementing, search existing implementation logs**:
      - Implementation logs are in: \`.spec-workflow/specs/{spec-name}/Implementation Logs/\`
      - **Option 1: Use grep for fast searches**:
-       - \`grep -r "api\|endpoint" .spec-workflow/specs/{spec-name}/Implementation Logs/\` - Find API endpoints
-       - \`grep -r "component" .spec-workflow/specs/{spec-name}/Implementation Logs/\` - Find UI components
-       - \`grep -r "function" .spec-workflow/specs/{spec-name}/Implementation Logs/\` - Find utility functions
-       - \`grep -r "integration" .spec-workflow/specs/{spec-name}/Implementation Logs/\` - Find integration patterns
+       - \`grep -riE "api|endpoint" "${workflowRoot}/specs/{spec-name}/Implementation Logs/"\` - Find API endpoints
+       - Search the same folder for "component", "function" and "integration"
      - **Option 2: Read markdown files directly** - Use Read tool to examine specific log files
      - Best practice: Search 2-3 different terms to discover comprehensively
      - This prevents: duplicate endpoints, reimplemented components, broken integrations
@@ -257,7 +263,7 @@ flowchart TD
 ## Workflow Rules
 
 - Create documents directly at specified file paths
-- Read templates from \`.spec-workflow/templates/\` directory
+- Check for custom templates in \`.spec-workflow/user-templates/\` first, then use \`.spec-workflow/templates/\`
 - Follow exact template structures
 - Get explicit user approval between phases (using approvals tool with action:'request')
 - Complete phases in sequence (no skipping)

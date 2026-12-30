@@ -1,6 +1,7 @@
-import { Prompt, PromptMessage } from '@modelcontextprotocol/sdk/types.js';
+import type { Prompt, PromptMessage } from '@modelcontextprotocol/server';
 import { PromptDefinition } from './types.js';
 import { ToolContext } from '../types.js';
+import { describeProject } from '../tools/project.js';
 
 const prompt: Prompt = {
   name: 'spec-status',
@@ -20,7 +21,7 @@ const prompt: Prompt = {
   ]
 };
 
-async function handler(args: Record<string, any>, context: ToolContext): Promise<PromptMessage[]> {
+async function handler(args: Record<string, string>, context: ToolContext): Promise<PromptMessage[]> {
   const { specName, detailed } = args;
 
   const scope = specName ? `the "${specName}" feature` : 'all specifications in the project';
@@ -34,16 +35,15 @@ async function handler(args: Record<string, any>, context: ToolContext): Promise
         text: `Get ${detailLevel} status overview for ${scope}.
 
 **Context:**
-- Project: ${context.projectPath}
+${describeProject(context)}
 ${specName ? `- Feature: ${specName}` : '- Scope: All specifications'}
 - Detail level: ${detailLevel}
-${context.dashboardUrl ? `- Dashboard: ${context.dashboardUrl}` : ''}
 
 **Instructions:**
 ${specName ? 
   `1. Use the spec-status tool with specName "${specName}" to get status information
 2. If you need detailed task information, read the tasks.md file directly at .spec-workflow/specs/${specName}/tasks.md
-3. Check for any pending approvals using approvals tool with action:'status'` :
+3. If you have an approval ID, check it using approvals tool with action:'status'` :
   `1. List directory .spec-workflow/specs/ to see all specifications
 2. Use the spec-status tool to get status for each specification
 3. Provide a consolidated overview of project progress`}

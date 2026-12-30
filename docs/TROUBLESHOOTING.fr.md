@@ -306,31 +306,6 @@ netstat -an | findstr :3000  # Windows
 
 ## Problèmes de Configuration
 
-### Fichier de Config ne se Charge Pas
-
-**Erreur** : Les paramètres dans config.toml ne sont pas appliqués
-
-**Solutions** :
-1. Vérifier la syntaxe TOML :
-   ```bash
-   # Installer le validateur TOML
-   npm install -g @iarna/toml
-   toml .spec-workflow/config.toml
-   ```
-2. Vérifier l'emplacement du fichier :
-   - Par défaut : `.spec-workflow/config.toml`
-   - Personnalisé : Utiliser le flag `--config`
-3. Assurer qu'il n'y a pas d'erreurs de syntaxe :
-   ```toml
-   # Correct
-   port = 3000
-   lang = "en"
-
-   # Incorrect
-   port: 3000  # Devrait utiliser = et non :
-   lang = en   # Devrait avoir des guillemets
-   ```
-
 ### Arguments de Ligne de Commande ne Fonctionnent Pas
 
 **Erreur** : Les flags comme `--port` sont ignorés
@@ -362,17 +337,11 @@ netstat -an | findstr :3000  # Windows
    top  # macOS/Linux
    taskmgr  # Windows
    ```
-2. Réduire les watchers de fichiers dans les grands projets :
-   ```toml
-   # config.toml
-   [watcher]
-   enabled = false
-   ```
-3. Vider les anciens enregistrements d'approbation :
+2. Vider les anciens enregistrements d'approbation :
    ```bash
    rm -rf .spec-workflow/approval/completed/*
    ```
-4. Utiliser des noms de spec spécifiques au lieu de tout lister
+3. Utiliser des noms de spec spécifiques au lieu de tout lister
 
 ### Utilisation Élevée de Mémoire
 
@@ -481,7 +450,6 @@ Lors du signalement de problèmes, inclure :
 
 3. **Configuration** :
    - Configuration du client MCP
-   - Contenu de config.toml
    - Ligne de commande utilisée
 
 4. **Étapes pour Reproduire** :

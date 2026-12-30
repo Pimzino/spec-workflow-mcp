@@ -1,5 +1,5 @@
 // Common types for the spec workflow MCP server
-import { encode } from '@toon-format/toon';
+import type { CallToolResult } from '@modelcontextprotocol/server';
 
 // Automation job types
 export interface AutomationJob {
@@ -56,9 +56,9 @@ export interface JobExecutionLog {
 }
 
 export interface ToolContext {
-  projectPath: string;
-  dashboardUrl?: string; // Optional for backwards compatibility
-  lang?: string; // Language code for i18n (e.g., 'en', 'ja')
+  projectPath: string; // Folder that holds .spec-workflow. The main repository when the server runs in a git worktree
+  workspacePath?: string; // Folder the server was started for. Differs from projectPath in a git worktree
+  dashboardUrl?: string;
 }
 
 export interface SpecData {
@@ -185,23 +185,13 @@ export interface ToolResponse {
   };
 }
 
-// MCP-compliant response format (matches CallToolResult from MCP SDK)
-export interface MCPToolResponse {
-  content: Array<{
-    type: "text";
-    text: string;
-  }>;
-  isError?: boolean;
-  _meta?: Record<string, any>;
-}
-
 // Helper function to convert ToolResponse to MCP format
-export function toMCPResponse(response: ToolResponse, isError: boolean = false): MCPToolResponse {
+export function toMCPResponse(response: ToolResponse): CallToolResult {
   return {
     content: [{
       type: "text",
-      text: encode(response)
+      text: JSON.stringify(response)
     }],
-    isError
+    isError: !response.success
   };
 }

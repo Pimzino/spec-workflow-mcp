@@ -261,7 +261,7 @@ SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-m
 
 ## 📚 文档
 
-- [配置指南](docs/CONFIGURATION.zh.md) - 命令行选项、配置文件
+- [配置指南](docs/CONFIGURATION.zh.md) - 命令行选项
 - [用户指南](docs/USER-GUIDE.zh.md) - 全面的使用示例
 - [工作流程](docs/WORKFLOW.zh.md) - 开发工作流程和最佳实践
 - [界面指南](docs/INTERFACES.zh.md) - 仪表板和 VSCode 扩展详情
@@ -281,7 +281,6 @@ your-project/
     steering/
     templates/
     user-templates/
-    config.example.toml
 ```
 
 ## 🛠️ 开发
