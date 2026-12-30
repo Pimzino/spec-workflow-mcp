@@ -4,8 +4,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: true,
-    include: ['src/**/*.{test,spec}.{js,ts}'],
-    exclude: ['src/dashboard_frontend/**/*', 'node_modules/**/*'],
+    include: ['src/**/*.{test,spec}.{js,ts,tsx}'],
+    exclude: ['node_modules/**/*'],
     coverage: {
       reporter: ['text', 'json', 'html'],
       exclude: [
