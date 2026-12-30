@@ -33,7 +33,7 @@ async function writeSpec(folder: string, name: string) {
 async function writeApproval(id: string, name: string, fields: object) {
   const dir = join(workflow, 'approvals', name);
   await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(join(dir, `${id}.json`), JSON.stringify({ id, filePath: `.spec-workflow/specs/${name}/design.md`, categoryName: name, ...fields }));
+  await fs.writeFile(join(dir, `${id}.json`), JSON.stringify({ id, title: id, filePath: `.spec-workflow/specs/${name}/design.md`, categoryName: name, ...fields }));
 }
 
 beforeEach(async () => {
@@ -86,7 +86,7 @@ describe.each([
     await fs.writeFile(target, typeof content === 'string' ? content : JSON.stringify(content));
   };
   const approval = (name: string, status: string, fields: object = {}) => ({
-    id: 'a', filePath: `.spec-workflow/specs/${name}/design.md`, categoryName: name, status, createdAt: daysAgo(90).toISOString(), ...fields
+    id: 'a', title: 'a', filePath: `.spec-workflow/specs/${name}/design.md`, categoryName: name, status, createdAt: daysAgo(90).toISOString(), ...fields
   });
 
   beforeEach(async () => {

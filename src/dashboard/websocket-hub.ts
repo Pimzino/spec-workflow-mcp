@@ -92,7 +92,7 @@ export class WebSocketHub {
   logsChanged(projectId: string, specName: string): void {
     void this.report('implementation-log-update', projectId, async ({ projectPath }) => ({
       specName,
-      entries: await new ImplementationLogManager(PathUtils.getSpecPath(projectPath, specName)).getAllLogs()
+      entries: await new ImplementationLogManager(PathUtils.getSpecPath(projectPath, specName), { skipUnreadable: true }).getAllLogs()
     }));
   }
 

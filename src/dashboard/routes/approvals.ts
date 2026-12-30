@@ -24,7 +24,11 @@ const decisionBody = {
       items: {
         type: 'object',
         required: ['type', 'comment'],
-        properties: { type: { enum: ['selection', 'general'] }, comment: { type: 'string' }, selectedText: { type: 'string' } }
+        properties: {
+          type: { enum: ['selection', 'general'] },
+          ...Object.fromEntries(['id', 'comment', 'selectedText', 'timestamp'].map(key => [key, { type: 'string' }])),
+          ...Object.fromEntries(['startOffset', 'endOffset', 'lineNumber'].map(key => [key, { type: 'number' }]))
+        }
       }
     }
   }
