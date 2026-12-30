@@ -1,364 +1,215 @@
-# User Guide
+# User guide
 
-A comprehensive guide to using Spec Workflow MCP for AI-assisted software development.
+This guide starts after the [installation](../README.md#install): the server is in your AI tool and the dashboard is running.
 
-## Getting Started
+- [Write your first spec](#write-your-first-spec)
+- [Review a document](#review-a-document)
+- [Work through the tasks](#work-through-the-tasks)
+- [Change a spec later](#change-a-spec-later)
+- [Steering documents](#steering-documents)
+- [Several projects](#several-projects)
+- [Archive and clean up](#archive-and-clean-up)
+- [Custom templates](#custom-templates)
+- [Images and diagrams](#images-and-diagrams)
+- [Git worktrees](#git-worktrees)
+- [Use VS Code instead of the dashboard](#use-vs-code-instead-of-the-dashboard)
 
-### What is Spec Workflow MCP?
+## Write your first spec
 
-Spec Workflow MCP is a Model Context Protocol server that provides structured, spec-driven development tools to AI assistants. It helps you:
+Ask your agent in your own words. You do not need to know the names of the tools.
 
-- Create detailed specifications before coding
-- Track implementation progress
-- Manage approvals and revisions
-- Maintain project documentation
-
-### Basic Workflow
-
-1. **Create a spec** - Define what you want to build
-2. **Review and approve** - Ensure specifications meet requirements
-3. **Implement tasks** - Execute the implementation plan
-4. **Track progress** - Monitor completion status
-
-## Creating Specifications
-
-### Simple Spec Creation
-
-Ask your AI assistant to create a spec:
-
-```
-"Create a spec for user authentication"
+```text
+Create a spec for password reset by email
 ```
 
-The AI will automatically:
-1. Create a requirements document
-2. Design the technical approach
-3. Break down implementation into tasks
+The more you say, the less you correct later. Name the limits and the parts you care about:
 
-### Detailed Spec Creation
-
-Provide more context for better specifications:
-
-```
-"Create a spec called payment-gateway with the following features:
-- Credit card processing
-- PayPal integration
-- Subscription management
-- Webhook handling for payment events"
+```text
+Create a spec called payment-gateway:
+- Card payments with Stripe
+- Refunds from the admin page
+- Webhooks for failed payments
+- No card data in our database
 ```
 
-### From Existing Documents
+You can also point to a document you already have:
 
-Use your existing PRD or design documents:
-
-```
-"Build a spec from @product-requirements.md"
+```text
+Create a spec from docs/product-brief.md
 ```
 
-## Managing Specifications
+The agent then writes three documents, and asks for your approval after each one:
 
-### Listing All Specs
+| Document | Answers | Contains |
+| --- | --- | --- |
+| `requirements.md` | What do we build, and for whom? | User stories with testable acceptance criteria |
+| `design.md` | How do we build it? | Architecture, components, data, error handling, tests |
+| `tasks.md` | In which steps? | Small tasks, each with its files and the requirements it covers |
 
-```
-"List all my specs"
-```
+One spec should cover one feature. If the task list gets very long, ask the agent to split the spec.
 
-Returns:
-- Spec names
-- Current status
-- Progress percentage
-- Document states
+## Review a document
 
-### Checking Spec Status
+When a document is ready, the agent sends you a link to it. You also find it in the dashboard under **Reviews**.
 
-```
-"Show me the status of the user-auth spec"
-```
+<!-- UI: "Reviews" in the sidebar, number of pending reviews next to it. -->
+<!-- UI: screenshot slot. View: "Reviews" list with three pending reviews of different types. Save as docs/images/reviews.png. -->
 
-Provides:
-- Requirements approval status
-- Design approval status
-- Task completion progress
-- Detailed task breakdown
+1. Open the review and read the document.
+2. Select text to comment on it, or add a general comment.
+3. Choose one of three answers:
 
-### Viewing Spec Documents
+| Answer | Use it when | What happens |
+| --- | --- | --- |
+| **Approve** | The document is right | The agent goes on to the next document. Comments are not sent |
+| **Request changes** | Something must change | The agent gets your comments, revises the document and asks for a new review |
+| **Reject** | This is the wrong direction | You give a reason. The agent stops and does not go on |
 
-Use the dashboard or VSCode extension to:
-- Read requirements documents
-- Review design documents
-- Browse task lists
-- Track implementation progress
+<!-- UI: names and order of the three decision buttons, and that a comment is added by selecting text. -->
 
-## Working with Tasks
+Then tell the agent that you have decided, for example "I reviewed it, continue". Some agents check the answer by themselves, many wait for your next message.
 
-### Task Structure
+**Writing "approved" in the chat is not enough.** The agent reads the answer from the dashboard, so that nothing is approved by accident.
 
-Tasks are organized hierarchically:
-- **1.0** - Major sections
-  - **1.1** - Subtasks
-  - **1.2** - Subtasks
-    - **1.2.1** - Detailed steps
+After a revision, **Changes** shows what is different from the version you saw before.
+<!-- UI: view "Changes" in a review. -->
 
-### Implementing Tasks
+Each document has a status:
 
-#### Method 1: Direct Implementation
-```
-"Implement task 1.2 from the user-auth spec"
-```
+| Status | Meaning |
+| --- | --- |
+| Not started | The document does not exist yet |
+| Draft | It exists, but nobody asked for a review, or it changed after your answer |
+| Pending review | It waits for you |
+| Changes requested | You asked for changes or rejected it |
+| Approved | You approved exactly this text. Ticking off tasks does not change that |
 
-#### Method 2: Copy from Dashboard
-1. Open the dashboard
-2. Navigate to your spec
-3. Click "Tasks" tab
-4. Click "Copy Prompt" button next to any task
-5. Paste into your AI conversation
+<!-- UI: names of the five document statuses. -->
 
-#### Method 3: Batch Implementation
-```
-"Implement all database setup tasks from user-auth spec"
+## Work through the tasks
+
+Ask for one task, a few tasks, or all of them:
+
+```text
+Implement task 1.2 of the payment-gateway spec
 ```
 
-### Task Status
-
-Tasks have three states:
-- ⏳ **Pending** - Not started
-- 🔄 **In Progress** - Currently being worked on
-- ✅ **Completed** - Finished
-
-## Approval Workflow
-
-### Requesting Approval
-
-When documents are ready for review:
-
-1. The AI automatically requests approval
-2. Dashboard shows notification
-3. Review the document
-4. Provide feedback or approve
-
-### Approval Actions
-
-- **Approve** - Accept the document as-is
-- **Request Changes** - Provide feedback for revision
-- **Reject** - Start over with new requirements
-
-### Revision Process
-
-1. Provide specific feedback
-2. AI revises the document
-3. Review updated version
-4. Approve or request further changes
-
-## Bug Workflow
-
-### Reporting Bugs
-
-```
-"Create a bug report for login failure when using SSO"
+```text
+Implement the next task of payment-gateway. Write the tests first.
 ```
 
-Creates:
-- Bug description
-- Steps to reproduce
-- Expected vs actual behavior
-- Priority and severity
-
-### Bug Resolution
-
-```
-"Create a fix for bug #123 in user-auth spec"
+```text
+Implement all tasks of payment-gateway, one after the other. Stop if a test fails.
 ```
 
-Generates:
-- Root cause analysis
-- Fix implementation plan
-- Testing requirements
-- Deployment steps
+For a long task list, start a new conversation from time to time. Everything the agent needs is in the spec, so it can continue with "Continue with the payment-gateway spec".
 
-## Template System
+In the dashboard, **Copy Prompt** next to a task copies a complete prompt for it.
+<!-- UI: "Copy Prompt" button on the tasks of one spec. That page still has the old design. -->
 
-### Using Templates
+The agent marks each task in `tasks.md`. You can change a status in the dashboard too.
+<!-- UI: changing a task status on the tasks page of one spec. -->
 
-Spec Workflow includes templates for:
-- Requirements documents
-- Design documents
-- Task lists
-- Bug reports
-- Steering documents
+| Marker | Status |
+| --- | --- |
+| `- [ ]` | To do |
+| `- [-]` | In progress |
+| `- [x]` | Done |
+| `- [~]` | Blocked. The reason can be on the line below: `- _Blocked: Waiting for API keys_` |
 
-### Custom Templates
+If you edit `tasks.md` yourself, keep the number after the marker, such as `- [ ] 1.2 Add the refund button`. A task without a number does not appear in the dashboard.
 
-Create your own templates in `.spec-workflow/templates/`:
+After each task, the agent writes an implementation log: a summary, the changed files, and the endpoints, components and functions it added. Later tasks search these logs, so the agent finds existing code before it writes new code. You find them under **Implementation logs**.
+<!-- UI: "Implementation logs" in the sidebar. -->
+
+## Change a spec later
+
+Say what changed and ask for the tasks to be updated:
+
+```text
+We use PostgreSQL instead of MongoDB now. Update the design of payment-gateway and ask for a review. Then refresh the tasks. Keep the finished ones.
+```
+
+For a new feature that builds on a finished one, create a new spec and name the old one.
+
+A spec is worth it for work that needs a decision or takes many steps. For a small bug, just ask the agent to fix it.
+
+## Steering documents
+
+Steering documents describe your whole project. The agent reads them before it writes a spec, so you do not have to repeat yourself. They are optional.
+
+```text
+Create steering documents for this project
+```
+
+You review them like any other document. They are stored in `.spec-workflow/steering`:
+
+- `product.md`: goals, users and what matters to them
+- `tech.md`: languages, frameworks and technical decisions
+- `structure.md`: folders, names and code conventions
+
+Ask the agent to update them when the project changes.
+
+## Several projects
+
+One dashboard shows all projects. A project appears when your AI tool starts the server for it. It stays in the list after the agent has closed, until you remove it, and the dashboard shows whether an agent is connected.
+<!-- UI: project switcher and "Projects" page, "connected" state of a project, and how to remove one. Not built yet when this was written. -->
+
+Each project needs its own path in the configuration. [Setup per AI tool](CLIENTS.md) shows how to avoid changing it by hand.
+
+## Archive and clean up
+
+Archive a finished spec to keep the list short. Its documents, logs and approvals move to `.spec-workflow/archive`, and you can restore it at any time.
+<!-- UI: "Archive" on the Specs page, "Archived" tab with "Restore". -->
+
+Under **Automation** you can set up jobs that delete old approvals, specs or archived specs on a schedule.
+<!-- UI: "Automation" in the sidebar. That page still has the old design. -->
+
+**These jobs delete files for good, in all projects of the dashboard.** An enabled job also runs each time the dashboard starts. A job keeps pending approvals and specs that wait for a review.
+
+## Custom templates
+
+The agent writes each document from a template. To change one, copy it from `.spec-workflow/templates` to `.spec-workflow/user-templates` and edit the copy:
+
+```bash
+cp .spec-workflow/templates/requirements-template.md .spec-workflow/user-templates/
+```
+
+Keep the file name. The agent uses your copy when it exists. Do not edit the files in `templates`: the server writes them again at every start.
+
+The six templates are `requirements`, `design`, `tasks`, `product`, `tech` and `structure`, each with `-template.md` at the end. In a tasks template, keep the format of the task lines.
+
+## Images and diagrams
+
+Put images into the folder of the spec and link them with a relative path:
+
+```text
+.spec-workflow/specs/payment-gateway/
+├── design.md
+└── assets/
+    └── architecture.svg
+```
 
 ```markdown
-# Custom Feature Template
-
-## Overview
-[Feature description]
-
-## User Stories
-[User stories]
-
-## Technical Requirements
-[Technical details]
+![Architecture](assets/architecture.svg)
 ```
 
-## Advanced Features
+The dashboard shows SVG, PNG, JPEG, GIF and WebP files. Images from other websites are shown as a link.
 
-### Steering Documents
+Mermaid diagrams work too. Put them in a code block with the language `mermaid`.
 
-Create high-level project guidance:
+## Git worktrees
 
-```
-"Create steering documents for my e-commerce project"
-```
+All worktrees of a repository share the specs of the main checkout. A spec that an agent writes in one worktree is visible in all of them. In the dashboard, each worktree is a project of its own, named `repository · worktree`.
 
-Generates:
-- **Product steering** - Vision and goals
-- **Technical steering** - Architecture decisions
-- **Structure steering** - Project organization
+To give a worktree its own specs, add `--no-shared-worktree-specs` to its configuration:
 
-### Archive System
-
-Manage completed specs:
-- Move finished specs to archive
-- Keep active workspace clean
-- Access archived specs anytime
-- Restore specs when needed
-
-### Multi-Language Support
-
-Change interface language:
-
-1. **Dashboard**: Settings → Language
-2. **VSCode Extension**: Extension Settings → Language
-
-## Best Practices
-
-### 1. Start with Steering Documents
-
-Before creating specs:
-```
-"Create steering documents to guide the project"
+```json
+"args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/worktree", "--no-shared-worktree-specs"]
 ```
 
-### 2. Be Specific in Requirements
+If you start the server in a subfolder of a repository, the specs are stored in the root of the repository.
 
-Good:
-```
-"Create a spec for user authentication with:
-- Email/password login
-- OAuth2 (Google, GitHub)
-- 2FA support
-- Password reset flow"
-```
+## Use VS Code instead of the dashboard
 
-Not ideal:
-```
-"Create a login spec"
-```
-
-### 3. Review Before Implementation
-
-Always review and approve:
-1. Requirements document
-2. Design document
-3. Task breakdown
-
-### 4. Implement Incrementally
-
-- Complete tasks in order
-- Test after each major section
-- Update task status regularly
-
-### 5. Use the Dashboard
-
-The dashboard provides:
-- Visual progress tracking
-- Easy document navigation
-- Quick approval actions
-- Real-time updates
-
-## Common Workflows
-
-### Feature Development
-
-1. Create spec: `"Create spec for shopping-cart feature"`
-2. Review requirements in dashboard
-3. Approve or request changes
-4. Review design document
-5. Approve design
-6. Implement tasks sequentially
-7. Track progress in dashboard
-
-### Bug Fixing
-
-1. Report bug: `"Create bug report for checkout error"`
-2. Analyze: `"Analyze root cause of bug #45"`
-3. Plan fix: `"Create fix plan for bug #45"`
-4. Implement: `"Implement the fix"`
-5. Verify: `"Create test plan for bug #45 fix"`
-
-### Refactoring
-
-1. Create spec: `"Create spec for database optimization"`
-2. Document current state
-3. Design improvements
-4. Plan migration steps
-5. Implement incrementally
-6. Verify each step
-
-## Tips and Tricks
-
-### Efficient Task Management
-
-- Use task grouping for related items
-- Copy prompts from dashboard for accuracy
-- Mark tasks complete immediately after finishing
-
-### Document Management
-
-- Keep requirements concise but complete
-- Include acceptance criteria
-- Add technical constraints in design
-- Reference external documents when needed
-
-### Collaboration
-
-- Use approval comments for feedback
-- Share dashboard URL with team
-- Export documents for external review
-- Track changes through revision history
-
-## Integration with AI Assistants
-
-### Contextual Awareness
-
-The AI assistant automatically:
-- Knows your project structure
-- Understands spec relationships
-- Tracks implementation progress
-- Maintains consistency
-
-### Natural Language Commands
-
-Speak naturally:
-- "What specs do I have?"
-- "Show me what's left to do"
-- "Start working on the next task"
-- "Update the design for better performance"
-
-### Continuous Workflow
-
-The AI maintains context between sessions:
-- Resume where you left off
-- Reference previous decisions
-- Build on existing work
-- Maintain project coherence
-
-## Related Documentation
-
-- [Workflow Process](WORKFLOW.md) - Detailed workflow guide
-- [Prompting Guide](PROMPTING-GUIDE.md) - Example prompts
-- [Interfaces Guide](INTERFACES.md) - Dashboard and extension details
-- [Tools Reference](TOOLS-REFERENCE.md) - Complete tool documentation
+The [Spec Workflow extension](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) shows the specs, tasks and reviews of the open workspace in the sidebar. You can review there without running the dashboard. The MCP server is still needed for the agent.
