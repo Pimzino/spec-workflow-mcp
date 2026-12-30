@@ -44,7 +44,11 @@ export class WorkspaceInitializer {
     
     for (const dir of directories) {
       const dirPath = join(workflowRoot, dir);
-      await PathUtils.ensureDirWithinBases(dirPath, PathUtils.getProjectBases(this.projectPath));
+      try {
+        await PathUtils.ensureDirWithinBases(dirPath, PathUtils.getProjectBases(this.projectPath));
+      } catch (error) {
+        console.error(PathUtils.describeRefusedFolder(dirPath, error));
+      }
     }
   }
   
@@ -157,8 +161,12 @@ Templates can include placeholders that will be replaced when documents are crea
       // Only create if it doesn't exist to avoid overwriting user's README
       await fs.access(readmePath);
     } catch {
-      // File doesn't exist, create it. The wx flag refuses a dangling symlink.
-      await fs.writeFile(readmePath, readmeContent, { encoding: 'utf-8', flag: 'wx' });
+      try {
+        const realPath = await PathUtils.resolveWritePathWithinBases(readmePath, PathUtils.getProjectBases(this.projectPath));
+        await fs.writeFile(realPath, readmeContent, 'utf-8');
+      } catch (error) {
+        console.error(`Failed to create ${readmePath}: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
   }
 

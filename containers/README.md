@@ -531,7 +531,7 @@ The Docker image implements enterprise-grade security controls:
 | **User Authentication** | ❌ Not built-in | Use reverse proxy with Basic Auth or OAuth2 |
 
 **Best Practices:**
-- Keep the base image updated: `docker pull node:24-alpine`
+- Keep the base image updated: `docker pull node:26-alpine`
 - Use read-only volume mounts where possible (`:rw` required for `.spec-workflow`)
 - For network access, always use a reverse proxy with TLS and authentication
 - Review audit logs regularly for security monitoring
