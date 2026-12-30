@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { promises as fs } from 'fs';
-import { join } from 'path';
+import { join, resolve } from 'path';
 import { tmpdir } from 'os';
 import { ProjectRegistry, generateProjectId } from '../project-registry.js';
 import { SPEC_WORKFLOW_HOME_ENV } from '../global-dir.js';
@@ -26,8 +26,8 @@ describe('ProjectRegistry worktree identity', () => {
 
   it('stores workspace identity and workflow root separately', async () => {
     const registry = new ProjectRegistry();
-    const workspacePath = '/tmp/worktrees/feature-auth';
-    const workflowRootPath = '/tmp/my-repo';
+    const workspacePath = resolve('/tmp/worktrees/feature-auth');
+    const workflowRootPath = resolve('/tmp/my-repo');
 
     const projectId = await registry.registerProject(workspacePath, process.pid, { workflowRootPath });
     const entry = await registry.getProjectById(projectId);
@@ -40,7 +40,7 @@ describe('ProjectRegistry worktree identity', () => {
 
   it('generates different project IDs for different worktrees of same repo', async () => {
     const registry = new ProjectRegistry();
-    const workflowRootPath = '/tmp/my-repo';
+    const workflowRootPath = resolve('/tmp/my-repo');
 
     const projectIdA = await registry.registerProject('/tmp/worktrees/feature-a', process.pid, { workflowRootPath });
     const projectIdB = await registry.registerProject('/tmp/worktrees/feature-b', process.pid, { workflowRootPath });
@@ -49,7 +49,7 @@ describe('ProjectRegistry worktree identity', () => {
   });
 
   it('normalizes legacy entries without workflowRootPath', async () => {
-    const workspacePath = '/tmp/my-repo';
+    const workspacePath = resolve('/tmp/my-repo');
     const projectId = generateProjectId(workspacePath);
     const registryPath = join(tempDir, 'activeProjects.json');
 
