@@ -54,7 +54,7 @@ export async function validateAndCheckPort(port: number, host: string, skipDashb
   // Only check general port availability if it's not our dashboard
   const available = await isSpecificPortAvailable(port, host);
   if (!available) {
-    throw new Error(`Port ${port} is already in use on ${host}. Please choose a different port or omit --port to use an ephemeral port.`);
+    throw new Error(`Port ${port} is already in use on ${host}. Choose another one with --port, for example --port ${port === 65535 ? port - 1 : port + 1}.`);
   }
 }
 
