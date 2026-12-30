@@ -10,6 +10,7 @@ Agree on a change in an issue before you write code. [CONTRIBUTING.md](../CONTRI
 - [Add a dashboard route](#add-a-dashboard-route)
 - [Add or change a translation](#add-or-change-a-translation)
 - [Write documentation](#write-documentation)
+- [Record the pictures and GIFs](#record-the-pictures-and-gifs)
 
 ## Set up
 
@@ -58,11 +59,15 @@ To try your version in an AI tool, run `npm run build` and use `node` as `comman
 | --- | --- |
 | `npx vitest run` | Unit and server tests. Add a path to run one file |
 | `npx tsc --noEmit` | Type check of the server |
+| `npm run typecheck` | Type check of the dashboard UI, the browser tests and the recording script |
+| `npm run test:e2e` | Tests the built dashboard in Chromium. Needs `npm run build` first |
 | `npm run validate:i18n` | Compares all translations with the English text |
 | `npm run check:links` | Checks the links in all Markdown files |
 | `npm run test:release` | Checks the contents of the npm package. Needs `npm run build` first |
 
-CI runs these on every pull request, see `.github/workflows/ci.yml`. The tests run on Linux, Windows and macOS.
+The browser tests start their own dashboards with their own projects. Install the browser once with `npx playwright install chromium`, or set `CHROME_PATH` to a Chrome that you have.
+
+CI runs these on every pull request, see `.github/workflows/ci.yml`. The unit tests run on Linux, Windows and macOS. CI also [tests the Docker image](../containers/README.md#test-the-image).
 
 For the extension:
 
@@ -110,23 +115,27 @@ VS Code ──> extension ────────┘
 | `watcher.ts`, `watch-files.ts` | Notice changed files |
 | `approval-storage.ts` | Reviews, answers and document versions |
 | `job-scheduler.ts` | Cleanup jobs |
+| `activity.ts`, `tasks.ts` | Data for the pages Activity and Tasks |
 
 Read and write project files with `project-files.ts`. It refuses paths outside the project.
 
 ### Dashboard UI
 
-A React app, built with Vite and Tailwind.
-<!-- UI: folder list below, taken from feat/dashboard-redesign while modules/ was still being replaced. -->
+A React app, built with Vite and Tailwind. It loads nothing from other websites.
 
 | Folder in `src/dashboard_frontend/src` | Contents |
 | --- | --- |
-| `app/` | Frame of the app: routes, sidebar, project switcher, shortcuts |
+| `app/` | Frame of the app: routes, sidebar, search, shortcuts, theme |
 | `api/` | Requests to the server, live updates, selected project |
 | `pages/` | One folder per page |
-| `ui/`, `table/` | Buttons, dialogs, tables and other shared parts |
-| `markdown/`, `diff/` | Showing documents and their changes |
+| `ui/` | Buttons, fields, dialogs, menus |
+| `table/` | Sorting, filters and columns of all tables |
+| `markdown/` | Showing documents and marking text for comments |
+| `editor/` | Markdown editor |
+| `diff/` | Comparison of two versions |
 | `notifications/` | Messages and sounds |
 | `styles/` | Colours, fonts and base styles |
+| `lib/` | Small shared functions |
 | `locales/` | Translations |
 
 `npm run build` puts the finished UI into `dist/dashboard/public`, where the dashboard server serves it.
@@ -208,3 +217,18 @@ The guides are in English only. The README exists in all 11 languages.
 - Use short sentences and plain words.
 
 `src/__tests__/docs.test.ts` compares the options, environment variables, tools and prompts in the docs with the code.
+
+## Record the pictures and GIFs
+
+The files in `docs/images` show the real dashboard with demo projects. Record them again when the design changes:
+
+```bash
+npm run build
+npm run record:media
+```
+
+This takes several minutes. To record only some of them, add their names: `npm run record:media review overview`. The names are in `scripts/readme-media/record.ts`, the demo projects in `demo.ts` next to it.
+
+You need the browser from the [browser tests](#test) and [ffmpeg](https://ffmpeg.org). If `ffmpeg` is not in your `PATH`, set `FFMPEG_PATH` to the program.
+
+The README links to the pictures on the `main` branch, because npmjs.com shows the README too. New pictures therefore appear there after the merge.
