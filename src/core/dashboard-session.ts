@@ -1,12 +1,28 @@
 import { join } from 'path';
 import { promises as fs } from 'fs';
-import { getGlobalDir, getPermissionErrorHelp } from './global-dir.js';
+import { writeFileAtomic } from './atomic-file.js';
+import { ensureGlobalDir, getGlobalDir } from './global-dir.js';
+import { isRecord } from './json-file.js';
+import { identifyProcess, isHere, isProcessGone, isRunning, isSameProcess, type ProcessIdentity } from './process-identity.js';
 
-export interface DashboardSessionEntry {
+export const DASHBOARD_TEST_MESSAGE = 'MCP Workflow Dashboard Online!';
+
+/** Says where the dashboard runs, because the global folder is often shared with a container. */
+export interface DashboardSessionEntry extends ProcessIdentity {
   url: string;
   port: number;
-  pid: number;
   startedAt: string;
+}
+
+/** Whether a dashboard answers at an address. */
+export async function isDashboardAt(url: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${url}/api/test`, { signal: AbortSignal.timeout(1000) });
+    const { message } = await response.json() as { message?: unknown };
+    return response.ok && message === DASHBOARD_TEST_MESSAGE;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -15,77 +31,17 @@ export interface DashboardSessionEntry {
  * (or SPEC_WORKFLOW_HOME if set)
  */
 export class DashboardSessionManager {
-  private sessionDir: string;
-  private sessionPath: string;
+  private readonly sessionPath = join(getGlobalDir(), 'activeSession.json');
 
-  constructor() {
-    this.sessionDir = getGlobalDir();
-    this.sessionPath = join(this.sessionDir, 'activeSession.json');
-  }
-
-  /**
-   * Ensure the session directory exists
-   */
-  private async ensureSessionDir(): Promise<void> {
-    try {
-      await fs.mkdir(this.sessionDir, { recursive: true });
-    } catch (error: any) {
-      // Directory might already exist, ignore EEXIST errors
-      if (error.code === 'EEXIST') {
-        return;
-      }
-      // For permission errors, provide helpful guidance
-      if (error.code === 'EACCES' || error.code === 'EPERM') {
-        console.error(getPermissionErrorHelp('create directory', this.sessionDir));
-        throw error;
-      }
-      // Re-throw other errors
-      throw error;
-    }
-  }
-
-  /**
-   * Read the session file
-   */
+  /** A missing, damaged or unreadable file means that no dashboard is known. */
   private async readSession(): Promise<DashboardSessionEntry | null> {
-    await this.ensureSessionDir();
-
     try {
-      const content = await fs.readFile(this.sessionPath, 'utf-8');
-      return JSON.parse(content) as DashboardSessionEntry;
-    } catch (error: any) {
-      if (error.code === 'ENOENT') {
-        // File doesn't exist yet
-        return null;
-      }
-      throw error;
-    }
-  }
-
-  /**
-   * Write the session file atomically
-   */
-  private async writeSession(session: DashboardSessionEntry): Promise<void> {
-    await this.ensureSessionDir();
-
-    const content = JSON.stringify(session, null, 2);
-
-    // Write to temporary file first, then rename for atomic operation
-    const tempPath = `${this.sessionPath}.tmp`;
-    await fs.writeFile(tempPath, content, 'utf-8');
-    await fs.rename(tempPath, this.sessionPath);
-  }
-
-  /**
-   * Check if a process is still running
-   */
-  private isProcessAlive(pid: number): boolean {
-    try {
-      // Sending signal 0 checks if process exists without actually sending a signal
-      process.kill(pid, 0);
-      return true;
-    } catch (error) {
-      return false;
+      const session: unknown = JSON.parse(await fs.readFile(this.sessionPath, 'utf-8'));
+      return isRecord(session) && typeof session.url === 'string' && Number.isInteger(session.pid)
+        ? session as unknown as DashboardSessionEntry
+        : null;
+    } catch {
+      return null;
     }
   }
 
@@ -96,55 +52,32 @@ export class DashboardSessionManager {
     const session: DashboardSessionEntry = {
       url,
       port,
-      pid,
+      ...identifyProcess(pid),
       startedAt: new Date().toISOString()
     };
 
-    await this.writeSession(session);
+    await ensureGlobalDir();
+    await writeFileAtomic(this.sessionPath, JSON.stringify(session, null, 2));
   }
 
-  /**
-   * Unregister the dashboard session
-   */
+  /** Forgets this dashboard. One that was started elsewhere in the meantime stays. */
   async unregisterDashboard(): Promise<void> {
-    try {
-      await fs.unlink(this.sessionPath);
-    } catch (error: any) {
-      if (error.code !== 'ENOENT') {
-        throw error;
-      }
-    }
+    const session = await this.readSession();
+    if (session && isSameProcess(session, identifyProcess())) await fs.rm(this.sessionPath, { force: true });
   }
 
-  /**
-   * Get the current dashboard session if it's valid
-   */
+  /** The running dashboard, or null when none can be reached. Removes only a session that is certainly over. */
   async getDashboardSession(): Promise<DashboardSessionEntry | null> {
     const session = await this.readSession();
+    if (!session) return null;
 
-    if (!session) {
+    if (isProcessGone(session)) {
+      const current = await this.readSession();
+      if (current && isSameProcess(current, session)) await fs.rm(this.sessionPath, { force: true }).catch(() => {});
       return null;
     }
-
-    // Check if the dashboard process is still alive
-    if (!this.isProcessAlive(session.pid)) {
-      // Process is dead, clean up
-      try {
-        await this.unregisterDashboard();
-      } catch (error) {
-        // Ignore cleanup errors
-      }
-      return null;
-    }
-
-    return session;
-  }
-
-  /**
-   * Check if a dashboard is currently running
-   */
-  async isDashboardRunning(): Promise<boolean> {
-    const session = await this.getDashboardSession();
-    return session !== null;
+    // Dashboards before 3.0 did not write where they run. A process with their id is a good sign.
+    if (isHere(session) || (session.host === undefined && isRunning(session.pid))) return session;
+    return await isDashboardAt(session.url) ? session : null;
   }
 }

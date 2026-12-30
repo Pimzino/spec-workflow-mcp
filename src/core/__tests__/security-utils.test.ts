@@ -14,6 +14,7 @@ import {
   getCorsConfig,
   createSecurityHeadersMiddleware
 } from '../security-utils.js';
+import { SPEC_WORKFLOW_HOME_ENV } from '../global-dir.js';
 import { SecurityConfig } from '../../types.js';
 
 describe('security-utils', () => {
@@ -149,6 +150,15 @@ describe('security-utils', () => {
       const config = getSecurityConfig(fullConfig);
       expect(config).toEqual(fullConfig);
     });
+  });
+
+  it('RateLimiter stops its timer', () => {
+    vi.useFakeTimers();
+    const limiter = new RateLimiter(DEFAULT_SECURITY_CONFIG);
+    expect(vi.getTimerCount()).toBe(1);
+    limiter.stop();
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
   });
 
   describe('RateLimiter', () => {
@@ -515,30 +525,45 @@ describe('security-utils', () => {
       expect(JSON.parse(lines[2]).result).toBe('denied');
     });
 
-    it('should use workspace root path when auditLogPath not specified', async () => {
-      const workspaceRoot = testDir;
-      const logger = new AuditLogger({
-        ...DEFAULT_SECURITY_CONFIG,
-        auditLogEnabled: true
-        // No auditLogPath specified
-      }, workspaceRoot);
+    const entry = (action: string) => ({ timestamp: new Date().toISOString(), actor: '127.0.0.1', action, resource: '/', result: 'success' as const });
 
+    it('should write to the global folder when auditLogPath is not specified', async () => {
+      vi.stubEnv(SPEC_WORKFLOW_HOME_ENV, join(testDir, 'home'));
+      const logger = new AuditLogger({ ...DEFAULT_SECURITY_CONFIG, auditLogEnabled: true });
+      vi.unstubAllEnvs();
       await logger.initialize();
+      await logger.log(entry('GET /test'));
+      expect(JSON.parse(await fs.readFile(join(testDir, 'home', 'audit.log'), 'utf-8')).action).toBe('GET /test');
+    });
 
-      await logger.log({
-        timestamp: new Date().toISOString(),
-        actor: '127.0.0.1',
-        action: 'GET /test',
-        resource: '/test',
-        result: 'success'
-      });
+    it('should start a new file every day and delete files older than the retention', async () => {
+      const day = (daysAgo: number) => new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
+      const name = (daysAgo: number) => `audit-${day(daysAgo).toISOString().slice(0, 10)}.log`;
+      await fs.writeFile(join(testDir, 'audit.log'), 'yesterday\n');
+      await fs.utimes(join(testDir, 'audit.log'), day(1), day(1));
+      for (const file of [name(6), name(8), 'audit-notes.log', 'other.log']) await fs.writeFile(join(testDir, file), 'x');
 
-      // Should have created log at workspaceRoot/.spec-workflow/audit.log
-      const expectedLogPath = join(workspaceRoot, '.spec-workflow', 'audit.log');
-      const logContent = await fs.readFile(expectedLogPath, 'utf-8');
-      const entry = JSON.parse(logContent.trim());
+      const logger = new AuditLogger({ ...DEFAULT_SECURITY_CONFIG, auditLogEnabled: true, auditLogRetentionDays: 7, auditLogPath: join(testDir, 'audit.log') });
+      await logger.initialize();
+      await logger.log(entry('GET /today'));
+      expect((await fs.readdir(testDir)).sort()).toEqual([name(1), name(6), 'audit-notes.log', 'audit.log', 'other.log'].sort());
+      expect(await fs.readFile(join(testDir, name(1)), 'utf-8')).toBe('yesterday\n');
 
-      expect(entry.action).toBe('GET /test');
+      vi.useFakeTimers({ now: day(-1), toFake: ['Date'] });
+      await logger.log(entry('GET /tomorrow'));
+      vi.useRealTimers();
+      expect(await fs.readFile(join(testDir, name(0)), 'utf-8')).toContain('GET /today');
+      expect(await fs.readFile(join(testDir, 'audit.log'), 'utf-8')).toContain('GET /tomorrow');
+    });
+
+    it('should keep the order of entries and write them all on flush', async () => {
+      const logPath = join(testDir, 'audit.log');
+      const logger = new AuditLogger({ ...DEFAULT_SECURITY_CONFIG, auditLogEnabled: true, auditLogPath: logPath });
+      await logger.initialize();
+      for (let index = 0; index < 50; index++) void logger.log(entry(`GET /${index}`));
+      await logger.flush();
+      const actions = (await fs.readFile(logPath, 'utf-8')).trim().split('\n').map(line => JSON.parse(line).action);
+      expect(actions).toEqual(Array.from({ length: 50 }, (_, index) => `GET /${index}`));
     });
 
     it('should include optional details in log entries', async () => {

@@ -31,6 +31,9 @@ RUN npm ci --omit=dev
 # Copy built application
 COPY --from=builder /app/dist ./dist
 
+# The dashboard shows it
+COPY CHANGELOG.md ./
+
 RUN mkdir -p /workspace /workspace/.spec-workflow-mcp
 
 # Change ownership of the app directory to the node user (uid=1000)
@@ -59,4 +62,4 @@ ENTRYPOINT ["dumb-init", "--"]
 
 # Run as non-root user with secure defaults
 # Use shell form for CMD to enable environment variable expansion
-CMD node /app/dist/index.js ${SPEC_WORKFLOW_PATH:-/workspace} --dashboard --port ${DASHBOARD_PORT:-5000}
+CMD node /app/dist/index.js --dashboard --port ${DASHBOARD_PORT:-5000}

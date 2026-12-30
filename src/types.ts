@@ -79,13 +79,15 @@ export interface SpecData {
   };
 }
 
+/** Where a document is in the review. It goes back to draft when it changes after a decision. */
+export type ReviewStatus = 'missing' | 'draft' | 'in-review' | 'changes-requested' | 'approved';
+
 export interface PhaseStatus {
   exists: boolean;
+  status?: ReviewStatus; // Not set for the implementation phase
   approved?: boolean; // Optional for backwards compatibility  
   lastModified?: string;
-  content?: string;
 }
-
 
 export interface SteeringStatus {
   exists: boolean;

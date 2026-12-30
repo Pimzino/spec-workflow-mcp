@@ -1,0 +1,134 @@
+import { promises as fs } from 'fs';
+import { join, posix } from 'path';
+import { isRecord } from './json-file.js';
+import { PathUtils } from './path-utils.js';
+import { ReviewStatus } from '../types.js';
+
+/** The part of an approval that decides the status of a document. ApprovalStorage owns the full format. */
+export interface ApprovalRecord {
+  id: string;
+  filePath: string;
+  categoryName?: string;
+  status: 'pending' | 'approved' | 'rejected' | 'needs-revision';
+  createdAt: string;
+  respondedAt?: string;
+}
+
+export interface FileSnapshotMetadata {
+  filePath: string;
+  currentVersion: number;
+  snapshots: {
+    version: number;
+    filename: string;
+    timestamp: string;
+    trigger: string;
+    approvalId: string;
+    approvalTitle: string;
+    revoked?: boolean; // The approval was undone or followed by a rejection
+  }[];
+}
+
+export function isApprovalRecord(value: unknown): value is ApprovalRecord {
+  return isRecord(value) && ['id', 'filePath', 'status', 'createdAt'].every(key => typeof value[key] === 'string');
+}
+
+/** Whether a path names a file of this spec, with either kind of slash. */
+export function refersToSpec(filePath: string, specName: string): boolean {
+  return `/${posix.normalize(filePath.replace(/\\/g, '/'))}`.includes(`/specs/${specName}/`);
+}
+
+/** Approval files may be half-written or edited by hand. Such files are skipped. */
+export async function readApprovals(dir: string, bases: string[]): Promise<ApprovalRecord[]> {
+  const files = await fs.readdir(dir).catch(() => []);
+  const approvals: ApprovalRecord[] = [];
+  for (const file of files.filter(name => name.endsWith('.json'))) {
+    try {
+      const realPath = await PathUtils.resolveRealPathWithinBases(join(dir, file), bases);
+      const approval: unknown = JSON.parse(await fs.readFile(realPath, 'utf-8'));
+      if (isApprovalRecord(approval)) approvals.push(approval);
+    } catch {
+      // Skip it
+    }
+  }
+  return approvals;
+}
+
+/** Metadata lives in the repository, so it can come from anybody. Its values end up in file names. */
+export async function readSnapshotMetadata(metadataPath: string, bases: string[]): Promise<FileSnapshotMetadata> {
+  const realPath = await PathUtils.resolveRealPathWithinBases(metadataPath, bases);
+  const metadata = JSON.parse(await fs.readFile(realPath, 'utf-8')) as FileSnapshotMetadata;
+  const valid =
+    Number.isSafeInteger(metadata?.currentVersion) &&
+    metadata.currentVersion >= 0 &&
+    Array.isArray(metadata.snapshots) &&
+    metadata.snapshots.every(snapshot => /^snapshot-\d+\.json$/.test(snapshot?.filename));
+  if (!valid) throw new Error(`Invalid snapshot metadata: ${metadataPath}`);
+  return metadata;
+}
+
+export interface ReviewedDocument {
+  fileName: string; // Such as design.md
+  content: string;
+  modifiedAt: Date;
+}
+
+/**
+ * Agents delete an approval once it is approved, so its snapshot is often the only trace of the decision.
+ * A decision counts only for the content it was made on.
+ */
+export async function getReviewStatus(
+  document: ReviewedDocument,
+  specName: string,
+  approvals: ApprovalRecord[],
+  approvalsDir: string,
+  bases: string[]
+): Promise<ReviewStatus> {
+  const documentPath = `specs/${specName}/${document.fileName}`;
+  const isAbout = (filePath: unknown) => typeof filePath === 'string' && filePath.replace(/\\/g, '/').endsWith(documentPath);
+
+  const latest = approvals
+    .filter(approval => isAbout(approval.filePath))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  if (latest?.status === 'pending') return 'in-review';
+
+  const recorded = latest && {
+    status: latest.status === 'approved' ? 'approved' as const : 'changes-requested' as const,
+    decidedAt: latest.respondedAt ?? ''
+  };
+
+  const snapshotsDir = join(approvalsDir, '.snapshots', document.fileName);
+  const metadata = await readSnapshotMetadata(join(snapshotsDir, 'metadata.json'), bases).catch(() => null);
+  const snapshot = isAbout(metadata?.filePath)
+    ? metadata?.snapshots.filter(entry => !entry.revoked && (entry.trigger === 'approved' || entry.trigger === 'revision_requested')).at(-1)
+    : undefined;
+  if (snapshot) {
+    const status = snapshot.trigger === 'approved' ? 'approved' : 'changes-requested';
+    const isNewest = !recorded || snapshot.timestamp > recorded.decidedAt ||
+      (snapshot.approvalId === latest.id && status === recorded.status);
+    if (isNewest) {
+      const reviewed = await readSnapshotContent(join(snapshotsDir, snapshot.filename), bases);
+      return reviewed !== null && comparable(reviewed) === comparable(document.content) ? status : 'draft';
+    }
+  }
+
+  return recorded && document.modifiedAt.toISOString() <= recorded.decidedAt ? recorded.status : 'draft';
+}
+
+async function readSnapshotContent(path: string, bases: string[]): Promise<string | null> {
+  try {
+    const realPath = await PathUtils.resolveRealPathWithinBases(path, bases);
+    const snapshot: unknown = JSON.parse(await fs.readFile(realPath, 'utf-8'));
+    return isRecord(snapshot) && typeof snapshot.content === 'string' ? snapshot.content : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Working on approved tasks ticks their boxes. That, and other line endings, are not a new version. */
+function comparable(content: string): string {
+  return content
+    .replace(/\r\n/g, '\n')
+    .replace(/^(\s*[-*]\s+)\[[ x~-]\]/gm, '$1[ ]')
+    .replace(/^\s*[-*]\s+_Blocked:.*_\s*\n/gm, '')
+    .trimEnd();
+}

@@ -284,21 +284,22 @@ describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
   });
 
   // Windows has no signals: kill() ends the process at once, so it cannot clean up
-  it.skipIf(process.platform === 'win32')('exits on SIGTERM and removes itself from the registry', async () => {
+  it.skipIf(process.platform === 'win32').each(['SIGTERM', 'SIGHUP'] as const)('exits on %s and leaves the project in the registry without an agent', async signal => {
     const { project, home, start } = createWorkspace();
     const server = start();
     await server.request(0, 'initialize', initialize('2025-06-18')[0].params);
     const registry = join(home, 'activeProjects.json');
-    expect(readFileSync(registry, 'utf-8')).toContain(project);
+    const entries = () => Object.values(JSON.parse(readFileSync(registry, 'utf-8'))) as { projectPath: string; instances: unknown[] }[];
+    expect(entries()).toMatchObject([{ projectPath: project, instances: [{ pid: server.child.pid }] }]);
     const exited = new Promise(done => server.child.on('exit', done));
-    server.child.kill('SIGTERM');
+    server.child.kill(signal);
     expect(await exited).toBe(0);
-    expect(readFileSync(registry, 'utf-8')).not.toContain(project);
+    expect(entries()).toMatchObject([{ projectPath: project, instances: [] }]);
   });
 
   describe('errors', () => {
     it('uses protocol errors for unknown names and tool errors the model can read for bad arguments', async () => {
-      const { start } = createWorkspace();
+      const { project, start } = createWorkspace();
       const server = start();
       await server.request(0, 'initialize', initialize('2025-06-18')[0].params);
 
@@ -314,6 +315,16 @@ describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
       expect(text(missing)).toContain("must have required property 'specName'");
       const wrongType = await server.request(6, 'tools/call', { name: 'spec-status', arguments: { specName: 5 } });
       expect(text(wrongType)).toContain('arguments/specName must be string');
+
+      // Some clients send null for an argument that is not given
+      const unset = await server.request(8, 'tools/call', { name: 'spec-status', arguments: { specName: 'demo', projectPath: null } });
+      expect(unset.result.isError).toBe(false);
+      const required = await server.request(9, 'tools/call', { name: 'spec-status', arguments: { specName: null } });
+      expect(text(required)).toContain('arguments/specName must be string');
+
+      const folder = await server.request(10, 'tools/call', { name: 'approvals', arguments: { ...requestApproval.arguments, filePath: project } });
+      expect(folder.result.isError).toBe(true);
+      expect(text(folder)).toContain('filePath must name a file');
 
       // Some clients add a placeholder argument to tools without parameters
       const placeholder = await server.request(7, 'tools/call', { name: 'steering-guide', arguments: { random_string: 'x' } });

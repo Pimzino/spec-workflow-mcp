@@ -3,10 +3,13 @@
  * Implements security best practices for MCP servers
  */
 
+import type { FastifyCorsOptions } from '@fastify/cors';
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { writeFile, appendFile, mkdir, readFile } from 'fs/promises';
-import { join } from 'path';
+import { appendFile, mkdir, readdir, rename, rm, stat } from 'fs/promises';
+import { basename, dirname, extname, join } from 'path';
 import { SecurityConfig } from '../types.js';
+import { hasCode } from './errors.js';
+import { getGlobalDir } from './global-dir.js';
 
 // Default port for the dashboard
 export const DEFAULT_DASHBOARD_PORT = 5000;
@@ -79,12 +82,17 @@ export function getSecurityConfig(userConfig?: Partial<SecurityConfig>, port?: n
 export class RateLimiter {
   private requests: Map<string, number[]> = new Map();
   private config: SecurityConfig;
+  private cleanupTimer: NodeJS.Timeout;
 
   constructor(config: SecurityConfig) {
     this.config = config;
 
     // Clean up old entries every minute
-    setInterval(() => this.cleanup(), 60000);
+    this.cleanupTimer = setInterval(() => this.cleanup(), 60000).unref();
+  }
+
+  public stop(): void {
+    clearInterval(this.cleanupTimer);
   }
 
   /**
@@ -169,28 +177,21 @@ export interface AuditLogEntry {
   action: string; // HTTP method and path
   resource: string; // Resource being accessed
   result: 'success' | 'failure' | 'denied';
-  details?: Record<string, any>;
+  details?: Record<string, unknown>;
 }
 
 /**
- * Audit logger for security events
+ * Audit logger for security events. audit.log holds the current day. Earlier days are kept next to it
+ * as audit-2026-01-31.log until they are older than auditLogRetentionDays.
  */
 export class AuditLogger {
-  private config: SecurityConfig;
-  private logPath: string;
+  private readonly logPath: string;
+  private pending = '';
+  private writing: Promise<void> = Promise.resolve();
+  private day?: string;
 
-  constructor(config: SecurityConfig, workspaceRoot?: string) {
-    this.config = config;
-
-    // Determine audit log path
-    if (config.auditLogPath) {
-      this.logPath = config.auditLogPath;
-    } else if (workspaceRoot) {
-      this.logPath = join(workspaceRoot, '.spec-workflow', 'audit.log');
-    } else {
-      // Fallback to temp directory
-      this.logPath = join(process.cwd(), 'audit.log');
-    }
+  constructor(private readonly config: SecurityConfig) {
+    this.logPath = config.auditLogPath ?? join(getGlobalDir(), 'audit.log');
   }
 
   /**
@@ -202,26 +203,55 @@ export class AuditLogger {
     }
 
     try {
-      const logDir = join(this.logPath, '..');
-      await mkdir(logDir, { recursive: true });
+      await mkdir(dirname(this.logPath), { recursive: true });
+      await this.rotate();
     } catch (error) {
       console.error('Failed to initialize audit log:', error);
     }
   }
 
-  /**
-   * Log an audit event
-   */
-  async log(entry: AuditLogEntry): Promise<void> {
-    if (!this.config.auditLogEnabled) {
-      return;
-    }
+  /** Resolves when the entry is on disk. Requests do not wait for it. */
+  log(entry: AuditLogEntry): Promise<void> {
+    if (!this.config.auditLogEnabled) return Promise.resolve();
+    this.pending += JSON.stringify(entry) + '\n';
+    this.writing = this.writing.then(() => this.writePending());
+    return this.writing;
+  }
 
+  /** Resolves when everything that was logged so far is on disk. */
+  flush(): Promise<void> {
+    return this.writing;
+  }
+
+  private async writePending(): Promise<void> {
+    const lines = this.pending;
+    if (!lines) return;
+    this.pending = '';
     try {
-      const logLine = JSON.stringify(entry) + '\n';
-      await appendFile(this.logPath, logLine, 'utf-8');
+      if (this.day !== today()) await this.rotate();
+      await appendFile(this.logPath, lines, 'utf-8');
     } catch (error) {
       console.error('Failed to write audit log:', error);
+    }
+  }
+
+  /** Puts the entries of an earlier day aside and deletes files that are too old. */
+  private async rotate(): Promise<void> {
+    this.day = today();
+    const extension = extname(this.logPath);
+    const prefix = `${basename(this.logPath, extension)}-`;
+    const dir = dirname(this.logPath);
+
+    const lastWritten = await stat(this.logPath).then(stats => toDay(stats.mtime), error => {
+      if (hasCode(error, 'ENOENT')) return this.day;
+      throw error;
+    });
+    if (lastWritten !== this.day) await rename(this.logPath, join(dir, `${prefix}${lastWritten}${extension}`));
+
+    const oldest = toDay(new Date(Date.now() - this.config.auditLogRetentionDays * 24 * 60 * 60 * 1000));
+    for (const file of await readdir(dir)) {
+      const day = file.startsWith(prefix) && file.endsWith(extension) ? file.slice(prefix.length, file.length - extension.length) : '';
+      if (/^\d{4}-\d\d-\d\d$/.test(day) && day < oldest) await rm(join(dir, file), { force: true });
     }
   }
 
@@ -248,13 +278,21 @@ export class AuditLogger {
             }
           };
 
-          // Fire and forget - don't await to avoid blocking
-          this.log(entry).catch(() => {});
+          // Nobody waits for the disk
+          void this.log(entry);
         },
         () => {} // Ignore errors from reply.then
       );
     };
   }
+}
+
+function toDay(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function today(): string {
+  return toDay(new Date());
 }
 
 /**
@@ -291,13 +329,13 @@ export function createSecurityHeadersMiddleware(port?: number) {
 /**
  * CORS configuration
  */
-export function getCorsConfig(config: SecurityConfig) {
+export function getCorsConfig(config: SecurityConfig): FastifyCorsOptions | false {
   if (!config.corsEnabled) {
     return false; // Disable CORS
   }
 
   return {
-    origin: (origin: string, callback: (error: Error | null, allow?: boolean) => void) => {
+    origin: (origin, callback) => {
       // Allow requests with no origin (e.g., curl, Postman)
       if (!origin) {
         callback(null, true);

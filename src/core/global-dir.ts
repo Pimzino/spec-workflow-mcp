@@ -1,5 +1,7 @@
+import { mkdir } from 'fs/promises';
 import { homedir } from 'os';
 import { join, isAbsolute } from 'path';
+import { hasCode } from './errors.js';
 
 /**
  * Environment variable name for overriding the global directory location.
@@ -34,6 +36,7 @@ const DEFAULT_DIR_NAME = '.spec-workflow-mcp';
  * - settings.json - Global settings
  * - job-execution-history.json - Job execution history
  * - migration.log - Implementation log migration tracking
+ * - audit.log - Dashboard requests
  * 
  * @returns The absolute path to the global directory
  */
@@ -48,6 +51,17 @@ export function getGlobalDir(): string {
   
   // Default to ~/.spec-workflow-mcp
   return join(homedir(), DEFAULT_DIR_NAME);
+}
+
+/** Creates the global directory and explains what to do when that is not allowed. */
+export async function ensureGlobalDir(): Promise<void> {
+  const dir = getGlobalDir();
+  try {
+    await mkdir(dir, { recursive: true });
+  } catch (error) {
+    if (hasCode(error, 'EACCES', 'EPERM')) console.error(getPermissionErrorHelp('create directory', dir));
+    throw error;
+  }
 }
 
 /**
