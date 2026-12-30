@@ -59,10 +59,10 @@
     "@fastify/websocket": "^11.3.8",
     "@modelcontextprotocol/server": "^2.6.0",
     "chokidar": "^6.0.1",
-    "diff": "^5.2.0",
+    "diff": "^9.0.0",
     "fastify": "^5.12.10",
     "node-cron": "^4.6.0",
-    "open": "^8.4.2",
+    "open": "^11.0.4",
     "ws": "^8.23.4"
   },
   "devDependencies": {
@@ -73,7 +73,6 @@
     "@modelcontextprotocol/client": "^2.6.0",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/diff": "^5.2.3",
     "@types/hast": "^3.0.5",
     "@types/node": "^22.18.1",
     "@types/react": "^19.3.4",
