@@ -299,7 +299,7 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  white-space: nowrap;
+  min-width: 0;
 }
 
 .dot {

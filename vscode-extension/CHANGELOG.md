@@ -42,7 +42,7 @@ Version 1.1.8 was never published. This version includes its changes.
 
 ### Security
 - Stricter content policy for the view, and checks on everything it sends to the extension.
-- Text from documents and comments is never run or turned into links.
+- Texts from documents, reviews and comments are shown as plain text.
 - No known vulnerabilities in the packages used to build it. There were 25.
 
 ## [1.1.8] - 2026-05-04
