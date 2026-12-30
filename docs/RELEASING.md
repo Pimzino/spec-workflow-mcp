@@ -48,7 +48,7 @@ Use **Re-run failed jobs**, not **Re-run all jobs**. The second one builds a new
 
 ## One-time setup
 
-Only the owner can do these steps. Do them in this order.
+Steps 1 and 2 were done on 30 December 2026 and are listed so they can be checked or repeated. Only the owner can do steps 3 to 6.
 
 ### 1. GitHub environments
 
