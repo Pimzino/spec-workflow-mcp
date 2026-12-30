@@ -321,6 +321,13 @@ describe('PathUtils Windows backslash handling', () => {
       .toBe('/projects/myproject/src');
   });
 
+  it('should match a Windows host path in another letter case', () => {
+    process.env.SPEC_WORKFLOW_HOST_PATH_PREFIX = 'C:\\Users\\dev';
+    process.env.SPEC_WORKFLOW_CONTAINER_PATH_PREFIX = '/projects';
+    PathUtils.resetPathConfig();
+    expect(PathUtils.translatePath('c:/users/dev/MyProject')).toBe('/projects/MyProject');
+  });
+
   it('should normalize double slashes', () => {
     process.env.SPEC_WORKFLOW_HOST_PATH_PREFIX = '/Users/dev';
     process.env.SPEC_WORKFLOW_CONTAINER_PATH_PREFIX = '/projects';

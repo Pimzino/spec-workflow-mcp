@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { execSync } from 'child_process';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'fs';
+import { tmpdir } from 'os';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { join, resolve } from 'path';
 import { toMCPResponse } from '../../types.js';
-import { toProjectRelativePath } from '../project.js';
+import { resolveProject, toProjectRelativePath } from '../project.js';
 
 describe('toProjectRelativePath', () => {
   const project = resolve('/work/project');
@@ -15,6 +18,56 @@ describe('toProjectRelativePath', () => {
     for (const path of [resolve('/work'), resolve('/work/other.md'), resolve('/work/project-2/a.md')]) {
       expect(() => toProjectRelativePath(project, path)).toThrow('Security error');
     }
+  });
+});
+
+describe('different spellings of one folder', () => {
+  let root: string;
+  let project: string;
+  let worktree: string;
+
+  beforeEach(() => {
+    root = realpathSync.native(mkdtempSync(join(tmpdir(), 'specwf-project-')));
+    project = join(root, 'main');
+    worktree = join(root, 'worktree');
+    mkdirSync(project);
+    mkdirSync(worktree);
+  });
+
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  function expectSameFolders(respell: (path: string) => string) {
+    const context = { projectPath: project, workspacePath: worktree };
+    expect(respell(worktree)).not.toBe(worktree);
+    expect(resolveProject(context, respell(worktree)).path).toBe(project);
+    expect(toProjectRelativePath(project, join(respell(project), 'new', 'a.md'))).toBe('new/a.md');
+    expect(() => toProjectRelativePath(project, join(respell(worktree), 'a.md'))).toThrow('Security error');
+  }
+
+  it('accepts a path through a link', () => {
+    const link = join(root, 'link');
+    symlinkSync(root, link, 'junction');
+    expectSameFolders(path => path.replace(root, link));
+  });
+
+  it('keeps a linked workflow folder inside the project', () => {
+    symlinkSync(worktree, join(project, '.spec-workflow'), 'junction');
+    expect(toProjectRelativePath(project, join(project, '.spec-workflow', 'a.md'))).toBe('.spec-workflow/a.md');
+  });
+
+  // Drive letters and 8.3 names only exist on Windows
+  describe.runIf(process.platform === 'win32')('on Windows', () => {
+    it('accepts forward slashes', () => expectSameFolders(path => path.replaceAll('\\', '/')));
+
+    it('accepts another case of the drive letter', () =>
+      expectSameFolders(path => path[0].toLowerCase() + path.slice(1)));
+
+    it('accepts short names such as RUNNER~1', context => {
+      const short = execSync(`for %I in ("${root}") do @echo %~sI`, { encoding: 'utf-8' }).trim();
+      if (!short.includes('~') && !process.env.CI) context.skip('This drive has short names turned off');
+      expect(short).toContain('~');
+      expectSameFolders(path => path.replace(root, short));
+    });
   });
 });
 
