@@ -11,7 +11,9 @@ export function Inbox() {
   const { t } = useTranslation();
   const { inbox, markAllRead } = useNotifications();
   const time = useTime();
-  const unread = inbox.filter((item) => !item.read).length;
+  const unread = inbox.filter((item) => !item.read);
+  // Waiting reviews already have their yellow count. The dot is for everything else.
+  const news = unread.filter((item) => item.text !== 'review').length;
 
   return (
     <Popover
@@ -19,9 +21,9 @@ export function Inbox() {
       placement="bottom-start"
       className="w-80 p-1.5"
       trigger={(props) => (
-        <IconButton {...props} label={unread ? t('notify.titleUnread', { count: unread }) : t('notify.title')}>
+        <IconButton {...props} label={news ? t('notify.titleUnread', { count: news }) : t('notify.title')}>
           <BellIcon />
-          {unread > 0 && <span className="absolute end-2 top-2 size-2 rounded-full bg-ink ring-2 ring-canvas" />}
+          {news > 0 && <span className="absolute end-2 top-2 size-2 rounded-full bg-ink ring-2 ring-canvas" />}
         </IconButton>
       )}
     >
@@ -29,7 +31,7 @@ export function Inbox() {
         <>
           <div className="flex items-center justify-between px-2.5 py-1.5">
             <h2 className="font-medium">{t('notify.title')}</h2>
-            {unread > 0 && (
+            {unread.length > 0 && (
               <button type="button" onClick={markAllRead} className="text-[0.8125rem] text-ink-3 hover:text-ink">
                 {t('notify.markRead')}
               </button>

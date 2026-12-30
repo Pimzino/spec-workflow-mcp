@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { QuestionMarkCircleIcon } from '@heroicons/react/24/outline';
 import { useApi } from '../../api/ApiProvider';
-import { approvalDoc } from '../../api/phases';
+import { approvalDoc, waitingReviews } from '../../api/phases';
 import { Page } from '../../app/Page';
 import { useShortcutHelp } from '../../app/Shortcuts';
 import { cn } from '../../lib/cn';
@@ -69,7 +69,8 @@ export default function ReviewPage({ id }: { id: string }) {
     docRef.current?.querySelector(`[data-c="${CSS.escape(next.comment.id)}"]`)?.scrollIntoView({ block: 'center' });
   };
   const openReview = (by: number) => {
-    const next = approvals[approvals.findIndex((a) => a.id === id) + by];
+    const waiting = waitingReviews(approvals);
+    const next = waiting[waiting.findIndex((a) => a.id === id) + by];
     if (next) navigate(`/reviews/${encodeURIComponent(next.id)}`);
   };
   const views: View[] = snapshots.length ? ['document', 'markdown', 'side', 'changes'] : ['document', 'markdown', 'side'];

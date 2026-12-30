@@ -15,6 +15,8 @@
   --color-paper: var(--paper);
   --color-raised: var(--raised);
   --color-hover: var(--hover);
+  --color-well: var(--well);
+  --color-ring: var(--ring);
   --color-control: var(--control);
   --color-control-hover: var(--control-hover);
   --color-ink: var(--ink);

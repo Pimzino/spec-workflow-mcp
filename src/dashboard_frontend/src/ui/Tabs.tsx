@@ -71,15 +71,15 @@ interface SegmentedProps<T extends string> {
 export function SegmentedControl<T extends string>({ items, value, onChange, label, className }: SegmentedProps<T>) {
   const name = useId();
   return (
-    <fieldset className={cn('inline-flex shrink-0 rounded-control bg-hover p-0.5', className)}>
+    <fieldset className={cn('inline-flex shrink-0 rounded-control bg-well p-0.5', className)}>
       <legend className="sr-only">{label}</legend>
       {items.map((item) => (
         <label
           key={item.id}
           className={cn(
             'touch relative flex h-7 flex-1 items-center justify-center gap-1.5 rounded-[6px] px-2.5 text-[0.8125rem] font-medium whitespace-nowrap text-ink-3 transition-colors duration-150 hover:text-ink',
-            'has-focus-visible:shadow-[0_0_0_3px_var(--mark)] has-focus-visible:outline-2 has-focus-visible:outline-ink [&>svg]:size-4',
-            item.id === value && 'bg-paper text-ink shadow-[0_1px_2px_rgb(0_0_0/0.12)] dark:bg-edge/60',
+            'has-focus-visible:outline-2 has-focus-visible:outline-ring [&>svg]:size-4',
+            item.id === value && 'bg-raised text-ink shadow-[0_1px_2px_rgb(0_0_0/0.12)]',
             item.disabled && 'pointer-events-none opacity-45',
           )}
         >

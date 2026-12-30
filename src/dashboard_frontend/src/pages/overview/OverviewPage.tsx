@@ -1,56 +1,22 @@
-import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useApi } from '../../api/ApiProvider';
-import { DOCS, specSteps } from '../../api/phases';
-import type { Approval, SpecSummary } from '../../api/types';
+import { waitingReviews } from '../../api/phases';
+import type { SpecSummary } from '../../api/types';
 import { Page, PageHeader } from '../../app/Page';
 import { ButtonLink } from '../../ui/Button';
-import { List, ListRow, rowLink } from '../../ui/List';
-import { PhaseTrack } from '../../ui/PhaseTrack';
+import { List } from '../../ui/List';
 import { EmptyState, ErrorState, SkeletonRows } from '../../ui/states';
 import { ReviewRow } from '../reviews/ReviewRow';
+import { SpecColumns, SpecRow } from '../specs/SpecRow';
 import { Activity } from './Activity';
 
-function Section({ title, head, children }: { title: string; head?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="mb-10">
-      <div className="mb-2 flex items-baseline gap-6 px-4">
-        <h2 className="font-medium sm:w-52">{title}</h2>
-        {head}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function SpecRow({ spec, approvals }: { spec: SpecSummary; approvals: Approval[] }) {
-  return (
-    <ListRow className="flex-col items-stretch gap-3 py-3.5 sm:flex-row sm:items-center sm:gap-6">
-      <div className="min-w-0 sm:w-52">
-        <Link
-          to={`/specs/${encodeURIComponent(spec.name)}`}
-          className={rowLink}
-        >
-          {spec.displayName}
-        </Link>
-        <div className="truncate font-mono text-xs text-ink-3">{spec.name}</div>
-      </div>
-      <PhaseTrack steps={specSteps(spec, approvals)} className="flex-1" namesAbove />
-    </ListRow>
-  );
-}
-
-const PHASES = [...DOCS, 'build'];
 const isFinished = ({ taskProgress: p }: SpecSummary) => Boolean(p?.total && p.completed >= p.total);
 
 export function OverviewPage() {
   const { t } = useTranslation();
   const { approvals, specs, loaded, error, reloadAll } = useApi();
-  // Oldest first: that one has kept the agent waiting the longest.
-  const pending = approvals
-    .filter((a) => a.status === 'pending')
-    .sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
+  const pending = waitingReviews(approvals);
   const active = specs
     .filter((s) => !isFinished(s))
     .sort((a, b) => (b.lastModified ?? '').localeCompare(a.lastModified ?? ''));
@@ -83,51 +49,40 @@ export function OverviewPage() {
             ))}
           </List>
           {pending.length > 6 && (
-            <Link to="/reviews" className="mt-3 inline-block px-4 text-[0.8125rem] text-ink-3 hover:text-ink">
+            <Link to="/reviews" className="mt-3 inline-block text-[0.8125rem] text-ink-3 hover:text-ink">
               {t('overview.showAll', { count: pending.length })}
             </Link>
           )}
         </section>
       )}
 
-      <Section
-        title={t('overview.activeSpecs')}
-        head={
-          active.length > 0 && (
-            <div aria-hidden className="hidden flex-1 grid-cols-4 text-[0.8125rem] text-ink-3 sm:grid">
-              {PHASES.map((phase) => (
-                <span key={phase}>{t(`phase.${phase}`)}</span>
-              ))}
-            </div>
-          )
-        }
-      >
+      <section className="mb-10">
         {active.length > 0 ? (
-          <List>
-            {active.slice(0, 6).map((spec) => (
-              <SpecRow key={spec.name} spec={spec} approvals={approvals} />
-            ))}
-          </List>
+          <>
+            <SpecColumns title={<h2 className="font-medium">{t('overview.activeSpecs')}</h2>} />
+            <List>
+              {active.slice(0, 6).map((spec) => (
+                <SpecRow key={spec.name} spec={spec} approvals={approvals} />
+              ))}
+            </List>
+          </>
         ) : (
-          <EmptyState
-            title={finished ? t('overview.allDone') : t('overview.noSpecs')}
-            command={t('overview.specPrompt')}
-          >
+          <EmptyState title={finished ? t('overview.allDone') : t('overview.noSpecs')} command={t('overview.specPrompt')}>
             {t('overview.specPromptHint')}
           </EmptyState>
         )}
-      </Section>
-
-      {specs.length > 0 && (
-        <Link to="/specs" className="-mt-7 mb-10 block w-fit px-4 text-[0.8125rem] text-ink-3 hover:text-ink">
-          {t('overview.showAll', { count: specs.length })}
-        </Link>
-      )}
+        {specs.length > 0 && (
+          <Link to="/specs" className="mt-3 inline-block text-[0.8125rem] text-ink-3 hover:text-ink">
+            {t('overview.showAll', { count: specs.length })}
+          </Link>
+        )}
+      </section>
 
       {(specs.length > 0 || approvals.length > 0) && (
-        <Section title={t('overview.activity')}>
+        <section>
+          <h2 className="mb-2 font-medium">{t('overview.activity')}</h2>
           <Activity />
-        </Section>
+        </section>
       )}
     </Page>
   );

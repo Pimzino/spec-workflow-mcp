@@ -6,6 +6,7 @@ import { useApi } from '../../api/ApiProvider';
 import { useWsEvent } from '../../api/WebSocketProvider';
 import { DOCS } from '../../api/phases';
 import { useTime } from '../../lib/time';
+import { List } from '../../ui/List';
 import type { ImplementationLogEntry } from '../../types';
 
 interface Event {
@@ -78,10 +79,10 @@ export function Activity() {
   }, [specs, approvals, logs, t]);
 
   return (
-    <ul>
+    <List>
       {events.map(({ key, at, icon: Icon, title, detail, href }) => (
         <li key={key}>
-          <Link to={href} className="flex items-baseline gap-3 rounded-control px-4 py-2 hover:bg-hover">
+          <Link to={href} className="flex items-baseline gap-3 px-4 py-2.5 transition-colors duration-150 hover:bg-hover focus-visible:-outline-offset-2">
             <Icon className="size-4 shrink-0 translate-y-[3px] text-ink-3" aria-hidden />
             <span className="min-w-0 flex-1 sm:truncate">
               {title} <span className="text-ink-3">{detail}</span>
@@ -92,6 +93,6 @@ export function Activity() {
           </Link>
         </li>
       ))}
-    </ul>
+    </List>
   );
 }

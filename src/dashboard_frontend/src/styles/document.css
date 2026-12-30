@@ -264,10 +264,9 @@
 
   .doc [data-cursor],
   .source [data-cursor] {
-    outline: 2px solid var(--ink);
+    outline: 2px solid var(--ring);
     outline-offset: 4px;
     border-radius: 2px;
-    box-shadow: 0 0 0 4px var(--mark);
   }
 
   /* Ligatures would turn `-->` into an arrow. A reviewer has to see what is really there. */

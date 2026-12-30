@@ -22,6 +22,13 @@ function docStatus(spec: SpecSummary, doc: DocName, approvals: Approval[]): Stat
   return waiting ? 'in-review' : 'written';
 }
 
+/** The one at the top has kept its agent waiting the longest. */
+export function waitingReviews(approvals: Approval[]): Approval[] {
+  return approvals
+    .filter((a) => a.status === 'pending')
+    .sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
+}
+
 export function specSteps(spec: SpecSummary, approvals: Approval[]): PhaseStep[] {
   const progress = spec.taskProgress;
   const build: Status =

@@ -63,10 +63,11 @@ export function DecisionBar({ commentCount, sending, decide, onAddGeneral, onSho
             <Button variant="danger-quiet" disabled={Boolean(sending)} onClick={() => ask('reject')}>
               {t('review.reject')}
             </Button>
-            <Button variant="secondary" disabled={Boolean(sending)} onClick={requestChanges}>
+            <Button variant={commentCount ? 'primary' : 'secondary'} disabled={Boolean(sending)} onClick={requestChanges}>
               {t('review.requestChanges')}
+              {commentCount > 0 && <span className="rounded-full bg-on-ink/20 px-1.5 text-xs">{commentCount}</span>}
             </Button>
-            <Button variant="primary" loading={sending === 'approve'} disabled={Boolean(sending)} onClick={approve}>
+            <Button variant={commentCount ? 'secondary' : 'primary'} loading={sending === 'approve'} disabled={Boolean(sending)} onClick={approve}>
               {t('review.approve')}
             </Button>
           </div>

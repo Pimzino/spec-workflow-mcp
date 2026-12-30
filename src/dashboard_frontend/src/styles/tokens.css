@@ -20,6 +20,10 @@
   --line: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.06));
   --edge: light-dark(#8a8a8a, #7d7d7d);
 
+  /* The well behind a segmented control. The chosen part rises to the raised tone. */
+  --well: light-dark(#e9e9e9, #141414);
+  --ring: light-dark(#171717, #ffe62e);
+
   --mark: #ffe62e;
   --on-mark: #141414;
   --mark-text: light-dark(#fff3a0, #4d4400);

@@ -67,7 +67,7 @@ export function Menu({ trigger, items, label, placement }: Props) {
                 item.onSelect();
               }}
               className={cn(
-                'touch flex w-full items-center gap-2.5 rounded-control px-2.5 py-1.5 text-start hover:bg-hover focus:bg-hover focus:shadow-none focus:outline-none disabled:opacity-45',
+                'touch flex w-full items-center gap-2.5 rounded-control px-2.5 py-1.5 text-start hover:bg-hover focus:bg-hover focus:outline-none disabled:opacity-45',
                 item.danger && 'text-bad',
               )}
             >

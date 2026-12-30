@@ -7,7 +7,7 @@ export function List({ className, ...rest }: ComponentProps<'ul'>) {
 }
 
 export const rowLink =
-  'row-link font-medium after:absolute after:inset-0 focus-visible:shadow-none focus-visible:outline-none focus-visible:after:rounded-panel focus-visible:after:shadow-[inset_0_0_0_2px_var(--ink),inset_0_0_0_4px_var(--mark)]';
+  'row-link font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-panel focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring';
 
 /** The whole row is clickable through one stretched link (`rowLink`), so there is a single tab stop. */
 export function ListRow({ className, ...rest }: ComponentProps<'li'>) {

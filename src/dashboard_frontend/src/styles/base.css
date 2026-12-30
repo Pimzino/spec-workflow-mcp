@@ -25,17 +25,15 @@
     cursor: pointer;
   }
 
-  /* Yellow alone disappears on white, so the ring carries an ink edge. */
+  /* One 2px ring. Yellow disappears on white, so light mode uses ink. */
   :focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 3px;
-    box-shadow: 0 0 0 3px var(--mark);
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 
   :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):focus-visible {
-    outline: none;
-    border-color: var(--ink);
-    box-shadow: 0 0 0 1px var(--ink), 0 0 0 4px var(--mark);
+    border-color: transparent;
+    outline-offset: -1px;
   }
 
   ::selection {

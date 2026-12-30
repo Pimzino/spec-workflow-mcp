@@ -81,7 +81,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </Drawer>
           </>
         )}
-        <main id="main" tabIndex={-1} className="min-w-0 outline-none focus-visible:shadow-none focus-visible:outline-none">
+        <main id="main" tabIndex={-1} className="min-w-0 outline-none focus-visible:outline-none">
           <ConnectionNotice />
           <MissingProjectNotice />
           {children}

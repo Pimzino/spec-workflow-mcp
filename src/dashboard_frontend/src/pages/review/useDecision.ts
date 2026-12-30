@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useApi } from '../../api/ApiProvider';
+import { waitingReviews } from '../../api/phases';
 import type { Approval, ReviewComment } from '../../api/types';
 import { useNotifications } from '../../notifications/NotificationProvider';
 import { feedbackSummary, saveComments } from './comments';
@@ -58,7 +59,7 @@ export function useDecision(approval: Approval | undefined, comments: ReviewComm
       message: t(`review.sent.${decision}`, { title }),
       action: { label: t('ui.undo'), run: () => void undo(id, comments) },
     });
-    const next = approvals.find((a) => a.status === 'pending' && a.id !== id);
+    const next = waitingReviews(approvals).find((a) => a.id !== id);
     navigate(next ? `/reviews/${encodeURIComponent(next.id)}` : '/reviews', { replace: true });
     void reloadAll();
     return true;

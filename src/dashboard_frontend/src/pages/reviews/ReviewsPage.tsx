@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApi } from '../../api/ApiProvider';
+import { waitingReviews } from '../../api/phases';
 import { Page, PageHeader } from '../../app/Page';
 import { useStoredState } from '../../lib/useStoredState';
 import { Checkbox, Select } from '../../ui/Field';
@@ -13,15 +14,15 @@ export default function ReviewsPage() {
   const { t } = useTranslation();
   const { approvals, specs, loaded, error, reloadAll } = useApi();
   const [filter, setFilter] = useStoredState('swm:reviews:filter', 'all');
-  const [sort, setSort] = useStoredState<'newest' | 'oldest'>('swm:reviews:sort', 'newest');
+  const [sort, setSort] = useStoredState<'newest' | 'oldest'>('swm:reviews:sort', 'oldest');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
 
-  const pending = useMemo(() => approvals.filter((a) => a.status === 'pending'), [approvals]);
+  const pending = useMemo(() => waitingReviews(approvals), [approvals]);
   const groups = [...new Set(pending.flatMap((a) => a.categoryName ?? []))].sort();
   const active = groups.includes(filter) ? filter : 'all';
   const shown = pending
-    .filter((a) => active === 'all' || a.categoryName === active)
-    .sort((a, b) => (sort === 'newest' ? -1 : 1) * (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
+    .filter((a) => active === 'all' || a.categoryName === active);
+  if (sort === 'newest') shown.reverse();
   // Only what is still on screen counts. A review that was decided elsewhere drops out by itself.
   const selected = shown.filter((a) => picked.has(a.id)).map((a) => a.id);
 
@@ -49,8 +50,8 @@ export default function ReviewsPage() {
                 ))}
               </Select>
               <Select aria-label={t('ui.sort')} value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
-                <option value="newest">{t('reviews.newest')}</option>
                 <option value="oldest">{t('reviews.oldest')}</option>
+                <option value="newest">{t('reviews.newest')}</option>
               </Select>
             </>
           )
