@@ -37,3 +37,9 @@ export function locate(comment: ReviewComment, content: string): { start: number
   const start = lines.slice(0, comment.lineNumber - 1).reduce((sum, line) => sum + line.length + 1, 0);
   return { start, end: start + lines[comment.lineNumber - 1]!.length };
 }
+
+/** Brings the position of a comment in line with the text. It stays as it was when its text is gone. */
+export function moveTo(comment: ReviewComment, content: string): ReviewComment {
+  const place = find(comment, content);
+  return place ? { ...comment, startOffset: place.start, endOffset: place.end, lineNumber: content.slice(0, place.start).split('\n').length } : comment;
+}

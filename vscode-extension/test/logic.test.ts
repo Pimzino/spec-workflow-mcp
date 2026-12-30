@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { locate, readComments } from '../src/host/comments';
+import { locate, moveTo, readComments } from '../src/host/comments';
 import { chooseLanguage, createTexts, LANGUAGES } from '../src/host/i18n';
 import { type Edit, possibleLines } from '../src/host/drafts';
 import { findNews } from '../src/host/news';
@@ -29,19 +29,19 @@ describe('messages from the page', () => {
 });
 
 describe('texts from files', () => {
-  const links = /\[[^\]]+\]\([^)]+\)/;
-  it.each(['[a](command:x)', '[a](https://example.com "tip")', 'x [a](file:///etc) [b](command:y?%5B1%5D)', '[[a]](command:x)'])('stays plain text in messages: %s', (text) => {
-    expect(plainText(text)).not.toMatch(links);
+  const formatted = /\[[^\]]+\]\([^)]+\)/;
+  it.each(['[a](b)', '[a](https://example.com "tip")', 'x [a](b) [c](d?e=%5B1%5D)', '[[a]](b)'])('are shown as they were written: %s', (text) => {
+    expect(plainText(text)).not.toMatch(formatted);
     expect(plainText(text).replaceAll('\u200B', '')).toBe(text);
   });
   it('leaves other texts alone', () => expect(plainText('Cart (v2): [draft] a(b)')).toBe('Cart (v2): [draft] a(b)'));
 
-  it('has only one way to show a message, and trusts no text', () => {
+  it('has only one way to show a message', () => {
     const root = join(import.meta.dirname, '../src');
     for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((name) => /\.tsx?$/.test(name))) {
       const code = readFileSync(join(root, file), 'utf8');
-      if (!file.endsWith('messages.ts')) expect(code, file).not.toMatch(/window\.show(?:\w+Message|InputBox)/);
-      expect(code, file).not.toMatch(/isTrusted|supportHtml|appendMarkdown|dangerouslySetInnerHTML|innerHTML/);
+      if (!file.endsWith('messages.ts')) expect(code, file).not.toMatch(/\b(?:show(?:\w+Message|InputBox)|withProgress|createInputBox)\b/);
+      expect(code, file).not.toMatch(/isTrusted|supportHtml|MarkdownString|appendMarkdown|dangerouslySetInnerHTML|innerHTML/);
     }
   });
 });
@@ -77,6 +77,11 @@ describe('comments', () => {
   it('ignores what is no comment', () => expect(readComments([null, 1, {}, { comment: 5 }])).toEqual([]));
   it('finds the exact place', () => expect(locate(comment({ selectedText: 'two', startOffset: 8, endOffset: 11 }), content)).toEqual({ start: 8, end: 11 }));
   it('searches for the text when the file changed', () => expect(locate(comment({ selectedText: 'three', startOffset: 0, endOffset: 5 }), content)).toEqual({ start: 12, end: 17 }));
+  it('moves with its text, and stays when the text is gone', () => {
+    const old = comment({ selectedText: 'second', startOffset: 0, endOffset: 6, lineNumber: 1 });
+    expect(moveTo(old, 'new\n\nthe second')).toMatchObject({ startOffset: 9, endOffset: 15, lineNumber: 3 });
+    expect(moveTo(old, 'nothing')).toEqual(old);
+  });
   it('falls back to the line', () => expect(locate(comment({ selectedText: 'gone', lineNumber: 2 }), content)).toEqual({ start: 4, end: 11 }));
   it('has no place for a general comment or a line that is gone', () => {
     expect(locate(comment({ type: 'general' }), content)).toBeNull();
