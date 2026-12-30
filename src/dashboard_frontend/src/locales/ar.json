@@ -24,7 +24,9 @@
     "select": "اختر مشروعًا",
     "current": "المشروع: {{name}}",
     "search": "البحث في المشاريع",
-    "noResults": "لا يوجد مشروع مطابق."
+    "noResults": "لا يوجد مشروع مطابق.",
+    "gone": "لم يعد {{name}} متصلًا. ما زلت ترى آخر حالة له.",
+    "unavailable": "{{name}} غير متصل الآن، لذا يظهر {{current}}."
   },
   "noProjects": {
     "title": "لا يوجد مشروع متصل بعد",
@@ -223,7 +225,8 @@
     "review": "طُلبت مراجعة: {{title}}",
     "taskStarted": "{{spec}}: بدأت {{task}}",
     "taskDone": "{{spec}}: اكتملت {{completed}} من {{total}} من المهام",
-    "specDone": "{{spec}}: اكتملت جميع المهام ({{total}})"
+    "specDone": "{{spec}}: اكتملت جميع المهام ({{total}})",
+    "rateLimit": "طلبات كثيرة جدًا. إعادة المحاولة بعد {{seconds}} ث."
   },
   "prefs": {
     "theme": "السمة",

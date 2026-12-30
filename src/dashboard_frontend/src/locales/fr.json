@@ -24,7 +24,9 @@
     "select": "Choisir un projet",
     "current": "Projet : {{name}}",
     "search": "Rechercher des projets",
-    "noResults": "Aucun projet ne correspond."
+    "noResults": "Aucun projet ne correspond.",
+    "gone": "{{name}} n’est plus connecté. Vous voyez encore son dernier état.",
+    "unavailable": "{{name}} n’est pas connecté pour l’instant, vous voyez donc {{current}}."
   },
   "noProjects": {
     "title": "Aucun projet connecté pour l’instant",
@@ -214,7 +216,8 @@
     "review": "Relecture demandée : {{title}}",
     "taskStarted": "{{spec}} : {{task}} commencée",
     "taskDone": "{{spec}} : {{completed}} tâches terminées sur {{total}}",
-    "specDone": "{{spec}} : les {{total}} tâches sont terminées"
+    "specDone": "{{spec}} : les {{total}} tâches sont terminées",
+    "rateLimit": "Trop de requêtes. Nouvel essai dans {{seconds}} s."
   },
   "prefs": {
     "theme": "Thème",

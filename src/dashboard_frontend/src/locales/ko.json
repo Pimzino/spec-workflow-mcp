@@ -24,7 +24,9 @@
     "select": "프로젝트 선택",
     "current": "프로젝트: {{name}}",
     "search": "프로젝트 검색",
-    "noResults": "일치하는 프로젝트가 없습니다."
+    "noResults": "일치하는 프로젝트가 없습니다.",
+    "gone": "{{name}} 연결이 끊어졌습니다. 마지막 상태를 표시하고 있습니다.",
+    "unavailable": "{{name}}이(가) 지금 연결되어 있지 않아 {{current}}을(를) 표시합니다."
   },
   "noProjects": {
     "title": "아직 연결된 프로젝트가 없습니다",
@@ -208,7 +210,8 @@
     "review": "리뷰 요청됨: {{title}}",
     "taskStarted": "{{spec}}: {{task}} 시작됨",
     "taskDone": "{{spec}}: 작업 {{total}}개 중 {{completed}}개 완료",
-    "specDone": "{{spec}}: 작업 {{total}}개 모두 완료"
+    "specDone": "{{spec}}: 작업 {{total}}개 모두 완료",
+    "rateLimit": "요청이 너무 많습니다. {{seconds}}초 후에 다시 시도합니다."
   },
   "prefs": {
     "theme": "테마",

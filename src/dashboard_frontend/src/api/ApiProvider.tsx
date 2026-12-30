@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createClient, type Client } from './client';
 import type { Approval, ProjectInfo, SpecSummary, SteeringStatus } from './types';
-import { useWs, useWsEvent } from './WebSocketProvider';
+import { useWsEvent } from './WebSocketProvider';
 
 interface Data {
   specs: SpecSummary[];
@@ -19,6 +19,7 @@ interface ApiValue extends Data, Client {
   reloadAll: () => Promise<void>;
 }
 
+const SOCKET_GRACE_MS = 1_500;
 const EMPTY: Data = { specs: [], archivedSpecs: [], approvals: [] };
 const ApiContext = createContext<ApiValue | undefined>(undefined);
 
@@ -32,7 +33,6 @@ function merge(prev: Data, next: Partial<Data>): Data {
 
 /** Mount with key={projectId}: a new project starts from empty state. */
 export function ApiProvider({ projectId, children }: { projectId: string; children: ReactNode }) {
-  const { connected } = useWs();
   const client = useMemo(() => createClient(projectId), [projectId]);
   const [data, setData] = useState<Data>(EMPTY);
   const [loaded, setLoaded] = useState(false);
@@ -54,12 +54,26 @@ export function ApiProvider({ projectId, children }: { projectId: string; childr
     }
   }, [client]);
 
-  // Also runs after a reconnect: updates sent while the socket was down are lost otherwise.
-  useEffect(() => {
-    void reloadAll();
-  }, [reloadAll, connected]);
-
   const update = useCallback((next: Partial<Data>) => setData((prev) => merge(prev, next)), []);
+
+  // The socket sends the full state on every connect, also after a reconnect. Ask over HTTP only when it stays silent.
+  useWsEvent<Pick<Data, 'specs' | 'archivedSpecs' | 'approvals'>>('initial', (state) => {
+    update(state);
+    setError(undefined);
+    setLoaded(true);
+  });
+  useEffect(() => {
+    if (loaded) return;
+    const timer = setTimeout(() => void reloadAll(), SOCKET_GRACE_MS);
+    return () => clearTimeout(timer);
+  }, [loaded, reloadAll]);
+  useEffect(() => {
+    client.getInfo().then(
+      (info) => update({ info, steeringDocuments: info.steering }),
+      () => undefined, // only the version and the steering list depend on it, and both are optional
+    );
+  }, [client, update]);
+
   useWsEvent<Pick<Data, 'specs' | 'archivedSpecs'>>('spec-update', update);
   useWsEvent<Approval[]>('approval-update', (approvals) => update({ approvals }));
   useWsEvent<SteeringStatus>('steering-update', (steeringDocuments) => update({ steeringDocuments }));

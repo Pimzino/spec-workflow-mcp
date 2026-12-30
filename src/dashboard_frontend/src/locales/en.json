@@ -24,7 +24,9 @@
     "select": "Choose a project",
     "current": "Project: {{name}}",
     "search": "Search projects",
-    "noResults": "No project matches."
+    "noResults": "No project matches.",
+    "gone": "{{name}} is not connected anymore. You still see its last state.",
+    "unavailable": "{{name}} is not connected right now, so you see {{current}}."
   },
   "noProjects": {
     "title": "No project is connected yet",
@@ -211,7 +213,8 @@
     "review": "Review requested: {{title}}",
     "taskStarted": "{{spec}}: started {{task}}",
     "taskDone": "{{spec}}: {{completed}} of {{total}} tasks done",
-    "specDone": "{{spec}}: all {{total}} tasks are done"
+    "specDone": "{{spec}}: all {{total}} tasks are done",
+    "rateLimit": "Too many requests. Trying again in {{seconds}} s."
   },
   "prefs": {
     "theme": "Theme",

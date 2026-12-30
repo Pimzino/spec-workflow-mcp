@@ -11,13 +11,29 @@ import type {
   TaskStatus,
 } from './types';
 
+/** Fired on window with the number of seconds to wait. */
+export const RATE_LIMIT_EVENT = 'swm:rate-limit';
+
 async function readError(res: Response): Promise<string> {
   const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
   return body?.error ?? body?.message ?? `HTTP ${res.status}`;
 }
 
+const MAX_WAITS = 3;
+
+/** Fetch that respects the request limit: it waits as long as the server asks, says so, and then tries again. */
+export async function request(url: string, init?: RequestInit): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, init);
+    if (res.status !== 429 || attempt === MAX_WAITS) return res;
+    const seconds = Math.min(60, Number(res.headers.get('Retry-After')) || 5);
+    dispatchEvent(new CustomEvent(RATE_LIMIT_EVENT, { detail: seconds }));
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+  }
+}
+
 export async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url);
+  const res = await request(url);
   if (!res.ok) throw new Error(await readError(res));
   return (await res.json()) as T;
 }
@@ -25,7 +41,7 @@ export async function getJson<T>(url: string): Promise<T> {
 /** Never throws, so a lost connection and a refused request reach the caller the same way. */
 export async function send<T>(method: 'POST' | 'PUT' | 'DELETE', url: string, body?: unknown): Promise<Result<T>> {
   try {
-    const res = await fetch(url, {
+    const res = await request(url, {
       method,
       ...(body !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
     });

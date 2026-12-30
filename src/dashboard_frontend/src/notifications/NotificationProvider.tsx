@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApi } from '../api/ApiProvider';
+import { RATE_LIMIT_EVENT } from '../api/client';
 import type { TaskStatusEvent } from '../api/types';
 import { useWsEvent } from '../api/WebSocketProvider';
 import { useStoredState } from '../lib/useStoredState';
@@ -43,6 +44,17 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }, []);
+
+  useEffect(() => {
+    const onLimit = (event: Event) =>
+      setToasts((prev) =>
+        prev.some((item) => item.key === 'rate-limit')
+          ? prev
+          : [...prev.slice(-2), { id: ++nextToastId, key: 'rate-limit', tone: 'info', message: t('notify.rateLimit', { seconds: (event as CustomEvent<number>).detail }) }],
+      );
+    addEventListener(RATE_LIMIT_EVENT, onLimit);
+    return () => removeEventListener(RATE_LIMIT_EVENT, onLimit);
+  }, [t]);
 
   /** Files events in the inbox. Events that happen while the page is open also show a toast. */
   const receive = useCallback(

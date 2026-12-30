@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { readStored, writeStored } from '../lib/useStoredState';
 import { getJson } from './client';
 
 export interface Project {
@@ -13,9 +14,12 @@ interface ProjectValue {
   currentProject: Project | null;
   setCurrentProject: (projectId: string) => void;
   loading: boolean;
+  /** A chosen project that is gone. `current` tells whether its last state is still on screen. */
+  missing: { name: string; current: boolean } | null;
 }
 
 const STORAGE_KEY = 'spec-workflow-current-project';
+const NAME_KEY = 'swm:project';
 const POLL_MS = 5_000;
 const ProjectContext = createContext<ProjectValue | undefined>(undefined);
 
@@ -23,6 +27,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [wanted, setWanted] = useState(() => localStorage.getItem(STORAGE_KEY));
+  const [shown, setShown] = useState<Project | null>(null);
 
   useEffect(() => {
     const load = () =>
@@ -40,12 +45,25 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     setWanted(projectId);
   }, []);
 
-  // A project that disappears for a moment must not lose the user's choice, so `wanted` is kept as is.
-  const currentProject = projects.find((p) => p.projectId === wanted) ?? projects[0] ?? null;
-  const value = useMemo(
-    () => ({ projects, currentProject, setCurrentProject, loading }),
-    [projects, currentProject, setCurrentProject, loading],
-  );
+  // Never switch behind the user's back. A project that disappears stays on screen, and comes back by itself.
+  const found = projects.find((p) => p.projectId === wanted);
+  const kept = shown?.projectId === wanted ? shown : null;
+  const currentProject = found ?? kept ?? projects[0] ?? null;
+  if (found && found !== shown) setShown(found);
+  useEffect(() => {
+    if (found) writeStored(NAME_KEY, { id: found.projectId, name: found.projectName });
+  }, [found]);
+  // The first visit has no choice yet. Remember what is shown, so it is protected in the same way.
+  useEffect(() => {
+    if (!wanted && projects[0]) setCurrentProject(projects[0].projectId);
+  }, [wanted, projects, setCurrentProject]);
+
+  const value = useMemo(() => {
+    const last = readStored<{ id: string; name: string } | null>(NAME_KEY, null);
+    const name = kept?.projectName ?? (last && last.id === wanted ? last.name : null);
+    const missing = !loading && wanted && !found && name ? { name, current: Boolean(kept) } : null;
+    return { projects, currentProject, setCurrentProject, loading, missing };
+  }, [projects, currentProject, setCurrentProject, loading, wanted, found, kept]);
   return <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>;
 }
 

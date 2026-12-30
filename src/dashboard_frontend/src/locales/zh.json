@@ -24,7 +24,9 @@
     "select": "选择项目",
     "current": "项目：{{name}}",
     "search": "搜索项目",
-    "noResults": "没有匹配的项目。"
+    "noResults": "没有匹配的项目。",
+    "gone": "{{name}} 已断开连接。你看到的是它最后的状态。",
+    "unavailable": "{{name}} 当前未连接，因此显示的是 {{current}}。"
   },
   "noProjects": {
     "title": "还没有连接任何项目",
@@ -208,7 +210,8 @@
     "review": "请求审阅：{{title}}",
     "taskStarted": "{{spec}}：已开始 {{task}}",
     "taskDone": "{{spec}}：已完成 {{completed}}/{{total}} 个任务",
-    "specDone": "{{spec}}：全部 {{total}} 个任务已完成"
+    "specDone": "{{spec}}：全部 {{total}} 个任务已完成",
+    "rateLimit": "请求过多。{{seconds}} 秒后重试。"
   },
   "prefs": {
     "theme": "主题",

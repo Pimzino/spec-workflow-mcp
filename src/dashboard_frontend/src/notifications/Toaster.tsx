@@ -8,6 +8,8 @@ import { IconButton } from '../ui/IconButton';
 
 export interface ToastData {
   id: number;
+  /** Set to show a message only once at a time. */
+  key?: string;
   message: string;
   detail?: string;
   tone: 'info' | 'success' | 'error' | 'attention';

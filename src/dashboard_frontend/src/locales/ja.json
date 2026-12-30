@@ -24,7 +24,9 @@
     "select": "プロジェクトを選択",
     "current": "プロジェクト: {{name}}",
     "search": "プロジェクトを検索",
-    "noResults": "一致するプロジェクトはありません。"
+    "noResults": "一致するプロジェクトはありません。",
+    "gone": "{{name}} の接続が切れました。最後の状態を表示しています。",
+    "unavailable": "{{name}} は現在接続されていないため、{{current}} を表示しています。"
   },
   "noProjects": {
     "title": "接続中のプロジェクトはまだありません",
@@ -208,7 +210,8 @@
     "review": "レビュー依頼: {{title}}",
     "taskStarted": "{{spec}}: {{task}} を開始",
     "taskDone": "{{spec}}: {{total}} 件中 {{completed}} 件のタスクが完了",
-    "specDone": "{{spec}}: 全 {{total}} 件のタスクが完了しました"
+    "specDone": "{{spec}}: 全 {{total}} 件のタスクが完了しました",
+    "rateLimit": "リクエストが多すぎます。{{seconds}} 秒後に再試行します。"
   },
   "prefs": {
     "theme": "テーマ",

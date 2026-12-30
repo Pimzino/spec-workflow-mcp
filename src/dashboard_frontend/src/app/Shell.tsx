@@ -32,6 +32,19 @@ function ConnectionNotice() {
   );
 }
 
+function MissingProjectNotice() {
+  const { t } = useTranslation();
+  const { missing, currentProject } = useProjects();
+  if (!missing) return null;
+  return (
+    <p role="status" className="bg-hover px-4 py-2 text-[0.8125rem] sm:px-8">
+      {missing.current
+        ? t('projects.gone', { name: missing.name })
+        : t('projects.unavailable', { name: missing.name, current: currentProject?.projectName })}
+    </p>
+  );
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
@@ -70,6 +83,7 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
         <main id="main" tabIndex={-1} className="min-w-0 outline-none focus-visible:shadow-none focus-visible:outline-none">
           <ConnectionNotice />
+          <MissingProjectNotice />
           {children}
         </main>
       </div>
