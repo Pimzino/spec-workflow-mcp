@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { anchor, feedbackSummary, toMarks, toNotes } from '../pages/review/comments';
+import { feedbackSummary } from '../lib/feedback';
+import { anchor, toMarks, toNotes } from '../pages/review/comments';
 import { alignText, toSpans } from '../markdown/sourceMap';
 import { plainQuote, trimRange } from '../markdown/selection';
 import type { ReviewComment } from '../api/types';

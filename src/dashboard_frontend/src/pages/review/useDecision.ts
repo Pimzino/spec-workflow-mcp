@@ -6,7 +6,8 @@ import { useProjects } from '../../api/ProjectProvider';
 import { waitingReviews } from '../../api/phases';
 import type { Approval, ReviewComment } from '../../api/types';
 import { useNotifications } from '../../notifications/NotificationProvider';
-import { feedbackSummary, saveComments } from './comments';
+import { feedbackSummary } from '../../lib/feedback';
+import { saveComments } from './comments';
 
 export type Decision = 'approve' | 'needs-revision' | 'reject';
 

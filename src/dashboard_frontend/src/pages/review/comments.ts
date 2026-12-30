@@ -35,18 +35,6 @@ export function toMarks(notes: Note[], draft: SourceRange | null): SourceMark[] 
   return draft ? [...marks, { ...draft, id: 'draft' }] : marks;
 }
 
-/** The text the agent reads. The wording is part of the contract with the MCP tools, so it is not translated. */
-export function feedbackSummary(comments: ReviewComment[]): string {
-  const general = comments.filter((c) => c.type === 'general');
-  const inText = comments.filter((c) => c.type === 'selection');
-  const short = (text = '') => (text.length > 50 ? `${text.slice(0, 50)}...` : text);
-  return [
-    `Feedback Summary (${comments.length} comments):\n`,
-    ...(general.length ? ['General Comments:', ...general.map((c, i) => `${i + 1}. ${c.comment}`), ''] : []),
-    ...(inText.length ? ['Specific Text Comments:', ...inText.map((c, i) => `${i + 1}. "${short(c.selectedText)}": ${c.comment}`)] : []),
-  ].join('\n');
-}
-
 export function saveComments(reviewId: string, comments: ReviewComment[]) {
   if (comments.length) writeStored(storageKey(reviewId), comments);
   else localStorage.removeItem(storageKey(reviewId));
