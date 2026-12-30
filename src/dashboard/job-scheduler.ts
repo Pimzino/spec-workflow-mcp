@@ -3,6 +3,7 @@ import { SettingsManager } from './settings-manager.js';
 import { ExecutionHistoryManager } from './execution-history-manager.js';
 import { ProjectManager } from './project-manager.js';
 import { AutomationJob } from '../types.js';
+import { PathUtils } from '../core/path-utils.js';
 import { promises as fs } from 'fs';
 import { join } from 'path';
 
@@ -16,6 +17,22 @@ export interface JobExecutionResult {
   itemsProcessed: number;
   itemsDeleted: number;
   error?: string;
+}
+
+const JOB_TYPES: readonly AutomationJob['type'][] = ['cleanup-approvals', 'cleanup-specs', 'cleanup-archived-specs'];
+const MAX_DAYS_OLD = 3650;
+
+/** These jobs delete files, so bad input must never reach them. */
+export function validateJob(job: Pick<AutomationJob, 'id' | 'name' | 'type' | 'enabled' | 'config' | 'schedule'>): void {
+  if (typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(job.id)) throw new Error('Invalid job id');
+  if (typeof job.name !== 'string' || !job.name.trim() || job.name.length > 200) throw new Error('Invalid job name');
+  if (!JOB_TYPES.includes(job.type)) throw new Error('Invalid job type');
+  if (typeof job.enabled !== 'boolean') throw new Error('enabled must be true or false');
+  const daysOld = job.config?.daysOld;
+  if (!Number.isInteger(daysOld) || daysOld < 1 || daysOld > MAX_DAYS_OLD) {
+    throw new Error(`daysOld must be a whole number between 1 and ${MAX_DAYS_OLD}`);
+  }
+  if (typeof job.schedule !== 'string' || !cron.validate(job.schedule)) throw new Error('Invalid cron schedule');
 }
 
 export class JobScheduler {
@@ -159,6 +176,8 @@ export class JobScheduler {
     let error: string | undefined;
 
     try {
+      // Settings may have been saved by an older version or edited by hand
+      validateJob(job);
       const projects = this.projectManager.getProjectsList();
 
       for (const project of projects) {
@@ -246,6 +265,8 @@ export class JobScheduler {
     daysOld: number
   ): Promise<{ processed: number; deleted: number }> {
     const specs = await parser.getAllSpecs();
+    if (specs.length === 0) return { processed: 0, deleted: 0 };
+    const specsDir = await PathUtils.resolveRealPathWithinBases(PathUtils.getSpecPath(projectPath, ''), PathUtils.getProjectBases(projectPath));
     const now = new Date();
     const cutoffTime = now.getTime() - daysOld * 24 * 60 * 60 * 1000;
 
@@ -256,8 +277,7 @@ export class JobScheduler {
       if (createdTime < cutoffTime) {
         try {
           // Delete spec directory
-          const specPath = join(projectPath, '.spec-workflow', 'specs', spec.name);
-          await fs.rm(specPath, { recursive: true, force: true });
+          await fs.rm(join(specsDir, spec.name), { recursive: true, force: true });
           deleted++;
         } catch (e) {
           console.error(`Failed to delete spec ${spec.name}:`, e);
@@ -277,6 +297,8 @@ export class JobScheduler {
     daysOld: number
   ): Promise<{ processed: number; deleted: number }> {
     const archivedSpecs = await parser.getAllArchivedSpecs();
+    if (archivedSpecs.length === 0) return { processed: 0, deleted: 0 };
+    const archiveDir = await PathUtils.resolveRealPathWithinBases(PathUtils.getArchiveSpecsPath(projectPath), PathUtils.getProjectBases(projectPath));
     const now = new Date();
     const cutoffTime = now.getTime() - daysOld * 24 * 60 * 60 * 1000;
 
@@ -287,8 +309,7 @@ export class JobScheduler {
       if (createdTime < cutoffTime) {
         try {
           // Delete archived spec directory
-          const archivedPath = join(projectPath, '.spec-workflow', 'archive', 'specs', spec.name);
-          await fs.rm(archivedPath, { recursive: true, force: true });
+          await fs.rm(join(archiveDir, spec.name), { recursive: true, force: true });
           deleted++;
         } catch (e) {
           console.error(`Failed to delete archived spec ${spec.name}:`, e);
@@ -314,9 +335,19 @@ export class JobScheduler {
   /**
    * Update a job configuration and reschedule if needed
    */
-  async updateJob(jobId: string, updates: any): Promise<void> {
+  async updateJob(jobId: string, updates: Partial<AutomationJob>): Promise<void> {
+    const current = await this.settingsManager.getJob(jobId);
+    if (!current) {
+      throw new Error(`Job with ID ${jobId} not found`);
+    }
+    const { name = current.name, enabled = current.enabled, config = current.config, schedule = current.schedule } = updates ?? {};
+    const changes = { name, enabled, config: { daysOld: config?.daysOld }, schedule };
+    // A job saved with bad values never runs, but it must still be possible to switch it off
+    const onlyDisables = updates?.enabled === false && Object.keys(updates).length === 1;
+    if (!onlyDisables) validateJob({ ...current, ...changes });
+
     // Update in settings
-    await this.settingsManager.updateJob(jobId, updates);
+    await this.settingsManager.updateJob(jobId, changes);
 
     // Reschedule if enabled status or schedule changed
     const job = await this.settingsManager.getJob(jobId);
@@ -353,6 +384,7 @@ export class JobScheduler {
    * Add a new job
    */
   async addJob(job: AutomationJob): Promise<void> {
+    validateJob(job);
     await this.settingsManager.addJob(job);
 
     // Schedule if enabled

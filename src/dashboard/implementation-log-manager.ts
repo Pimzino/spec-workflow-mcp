@@ -1,5 +1,6 @@
 import { promises as fs } from 'fs';
-import { join } from 'path';
+import { join, resolve } from 'path';
+import { PathUtils } from '../core/path-utils.js';
 import { ImplementationLog, ImplementationLogEntry } from '../types.js';
 import { randomUUID } from 'crypto';
 
@@ -11,21 +12,20 @@ import { randomUUID } from 'crypto';
 export class ImplementationLogManager {
   private specPath: string;
   private logsDir: string;
+  private bases: string[];
 
   constructor(specPath: string) {
     this.specPath = specPath;
     this.logsDir = join(specPath, 'Implementation Logs');
+    // specPath is <project>/.spec-workflow/specs/<name>
+    this.bases = PathUtils.getProjectBases(resolve(specPath, '..', '..', '..'));
   }
 
   /**
    * Ensure the Implementation Logs directory exists
    */
   private async ensureLogsDir(): Promise<void> {
-    try {
-      await fs.mkdir(this.logsDir, { recursive: true });
-    } catch (error) {
-      // Directory might already exist, ignore
-    }
+    await PathUtils.ensureDirWithinBases(this.logsDir, this.bases);
   }
 
   /**
@@ -272,7 +272,7 @@ export class ImplementationLogManager {
 
       for (const file of mdFiles) {
         try {
-          const filePath = join(this.logsDir, file);
+          const filePath = await PathUtils.resolveRealPathWithinBases(join(this.logsDir, file), this.bases);
           const content = await fs.readFile(filePath, 'utf-8');
           const entry = this.parseMarkdownContent(content);
           if (entry) {
@@ -306,7 +306,7 @@ export class ImplementationLogManager {
    * Generate markdown filename for a log entry
    */
   private generateFileName(taskId: string, id: string): string {
-    const sanitizedTaskId = taskId.replace(/[/.]/g, '-');
+    const sanitizedTaskId = taskId.replace(/[^A-Za-z0-9-]/g, '-');
     const timestamp = new Date().toISOString().replace(/[:.Z]/g, '').slice(0, 15); // YYYYMMDDHHmmss
     const idPrefix = id.substring(0, 8);
     return `task-${sanitizedTaskId}_${timestamp}_${idPrefix}.md`;

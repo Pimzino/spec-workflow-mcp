@@ -1,5 +1,5 @@
-import { join, normalize, sep, resolve, posix } from 'path';
-import { access, stat, mkdir } from 'fs/promises';
+import { basename, dirname, join, normalize, sep, resolve, posix } from 'path';
+import { access, lstat, stat, mkdir, realpath } from 'fs/promises';
 import { constants } from 'fs';
 
 export class PathUtils {
@@ -178,6 +178,47 @@ export class PathUtils {
   }
 
   /**
+   * Like validatePathWithinBases, but follows symlinks first. The path must exist.
+   * Returns the real path, so callers read exactly what was checked.
+   */
+  static async resolveRealPathWithinBases(targetPath: string, basePaths: string[]): Promise<string> {
+    const realTarget = await realpath(targetPath);
+    const realBases = await Promise.all(basePaths.map(base => realpath(base).catch(() => null)));
+    this.validatePathWithinBases(realTarget, realBases.filter((base): base is string => base !== null));
+    return realTarget;
+  }
+
+  /**
+   * Create a directory, but only if the part that already exists is inside the bases.
+   * Checking after mkdir would be too late: it follows symlinks.
+   */
+  static async ensureDirWithinBases(dirPath: string, basePaths: string[]): Promise<string> {
+    let existing = resolve(dirPath);
+    while (!(await lstat(existing).then(() => true, () => false)) && dirname(existing) !== existing) {
+      existing = dirname(existing);
+    }
+    await this.resolveRealPathWithinBases(existing, basePaths);
+    await mkdir(dirPath, { recursive: true });
+    return this.resolveRealPathWithinBases(dirPath, basePaths);
+  }
+
+  /** Explains a refused folder to the user, who may have linked it on purpose. */
+  static describeRefusedFolder(folder: string, error: unknown): string {
+    return `Skipping ${folder}: ${error instanceof Error ? error.message : String(error)}. ` +
+      'If you linked this folder to share it, link the whole .spec-workflow folder instead, or set SPEC_WORKFLOW_SHARED_ROOT.';
+  }
+
+  /**
+   * Resolve a path for writing. A new file is checked by its parent directory.
+   */
+  static async resolveWritePathWithinBases(targetPath: string, basePaths: string[]): Promise<string> {
+    const exists = await lstat(targetPath).then(() => true, () => false);
+    if (exists) return this.resolveRealPathWithinBases(targetPath, basePaths);
+    const parent = await this.resolveRealPathWithinBases(dirname(targetPath), basePaths);
+    return join(parent, basename(targetPath));
+  }
+
+  /**
    * Validate a single path segment that must not contain traversal or separators.
    */
   static validateSimplePathSegment(pathSegment: string, label: string = 'path segment'): void {
@@ -219,13 +260,21 @@ export class PathUtils {
     const resolvedJoined = resolve(joined);
     
     // Ensure the joined path is within the base path
-    if (!resolvedJoined.startsWith(resolvedBase)) {
+    if (resolvedJoined !== resolvedBase && !resolvedJoined.startsWith(resolvedBase.endsWith(sep) ? resolvedBase : resolvedBase + sep)) {
       throw new Error('Path traversal detected in join operation');
     }
     
     return joined;
   }
   
+  /**
+   * Directories that project files may live in. .spec-workflow is listed separately
+   * because it may itself be a symlink to a shared folder.
+   */
+  static getProjectBases(projectPath: string, ...others: string[]): string[] {
+    return [projectPath, this.getWorkflowRoot(projectPath), ...others];
+  }
+
   static getWorkflowRoot(projectPath: string): string {
     return this.safeJoin(projectPath, '.spec-workflow');
   }
@@ -316,12 +365,15 @@ export async function validateProjectPath(projectPath: string): Promise<string> 
     const absolutePath = resolve(projectPath);
     
     // Security check: Ensure the path doesn't escape to system directories
-    const systemPaths = ['/etc', '/usr', '/bin', '/sbin', '/var', '/sys', '/proc'];
+    // /var itself is not listed: it holds real projects (/var/www) and home directories (/var/home on Fedora Atomic)
+    const systemPaths = ['/etc', '/usr', '/bin', '/sbin', '/sys', '/proc', '/var/log', '/var/run', '/var/spool', '/var/cache'];
     const windowsSystemPaths = ['C:\\Windows', 'C:\\Program Files', 'C:\\Program Files (x86)'];
     const allSystemPaths = process.platform === 'win32' ? windowsSystemPaths : systemPaths;
     
     for (const sysPath of allSystemPaths) {
-      if (absolutePath.toLowerCase().startsWith(sysPath.toLowerCase())) {
+      const candidate = absolutePath.toLowerCase();
+      const systemPath = sysPath.toLowerCase();
+      if (candidate === systemPath || candidate.startsWith(systemPath + sep)) {
         throw new Error(`Access to system directory not allowed: ${absolutePath}`);
       }
     }

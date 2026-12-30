@@ -22,7 +22,7 @@ export function MermaidRenderer({ code }: MermaidRendererProps) {
           startOnLoad: false,
           theme: mermaidTheme,
           themeVariables: mermaidThemeVariables,
-          securityLevel: 'loose',
+          securityLevel: 'strict',
         });
 
         const uniqueId = `mermaid-${Math.random().toString(36).substr(2, 9)}`;

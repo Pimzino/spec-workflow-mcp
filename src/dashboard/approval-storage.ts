@@ -106,6 +106,7 @@ export class ApprovalStorage extends EventEmitter {
   public originalProjectPath: string; // Original workflow root path for display/registry
   public fileResolutionPath: string; // Base path for resolving approval filePath artifacts
   private approvalsDir: string;
+  private bases: string[]; // Every read and write must stay inside these, workspace first
   private watcher?: chokidar.FSWatcher;
   private pendingEmit: NodeJS.Timeout | null = null;
   private readonly DEBOUNCE_MS = 500;
@@ -139,11 +140,18 @@ export class ApprovalStorage extends EventEmitter {
     // Falls back to workflow root path when files only exist in shared .spec-workflow root.
     this.fileResolutionPath = resolve(options.fileResolutionPath ?? translatedPath);
     this.approvalsDir = PathUtils.getApprovalsPath(resolvedPath);
+    this.bases = [this.fileResolutionPath, ...PathUtils.getProjectBases(resolvedPath)];
   }
 
   async start(): Promise<void> {
     // Create the approvals directory (empty) so watcher can establish properly
-    await fs.mkdir(this.approvalsDir, { recursive: true });
+    try {
+      await PathUtils.ensureDirWithinBases(this.approvalsDir, this.bases);
+    } catch (error) {
+      // The rest of the project still works without approvals
+      console.error(PathUtils.describeRefusedFolder(this.approvalsDir, error));
+      return;
+    }
 
     // Set up file watcher for approval directory and all subdirectories
     // This will catch new directories and files created dynamically
@@ -230,8 +238,7 @@ export class ApprovalStorage extends EventEmitter {
     const candidates = this.getFilePathCandidates(filePath);
     for (const candidate of candidates) {
       try {
-        await fs.access(candidate);
-        return candidate;
+        return await PathUtils.resolveRealPathWithinBases(candidate, this.bases);
       } catch {
         // Try next candidate
       }
@@ -253,7 +260,7 @@ export class ApprovalStorage extends EventEmitter {
       return existingPath;
     }
 
-    return PathUtils.safeJoin(this.fileResolutionPath, filePath);
+    return PathUtils.resolveWritePathWithinBases(PathUtils.safeJoin(this.fileResolutionPath, filePath), this.bases);
   }
 
   async createApproval(
@@ -289,7 +296,7 @@ export class ApprovalStorage extends EventEmitter {
 
     // Create category directory if it doesn't exist
     const categoryDir = PathUtils.safeJoin(this.approvalsDir, categoryName);
-    await fs.mkdir(categoryDir, { recursive: true });
+    await PathUtils.ensureDirWithinBases(categoryDir, this.bases);
 
     const approvalFilePath = join(categoryDir, `${id}.json`);
     await fs.writeFile(approvalFilePath, JSON.stringify(approval, null, 2), 'utf-8');
@@ -334,7 +341,7 @@ export class ApprovalStorage extends EventEmitter {
           }
           const approvalPath = join(categoryPath, `${id}.json`);
           try {
-            await fs.access(approvalPath);
+            await PathUtils.resolveRealPathWithinBases(approvalPath, this.bases);
             return approvalPath;
           } catch {
             // File doesn't exist in this location, continue searching
@@ -502,7 +509,8 @@ export class ApprovalStorage extends EventEmitter {
               for (const file of approvalFiles) {
                 if (file.endsWith('.json')) {
                   try {
-                    const content = await fs.readFile(join(categoryPath, file), 'utf-8');
+                    const realPath = await PathUtils.resolveRealPathWithinBases(join(categoryPath, file), this.bases);
+                    const content = await fs.readFile(realPath, 'utf-8');
                     const approval = JSON.parse(content) as ApprovalRequest;
                     approvals.push(approval);
                   } catch (error) {
@@ -598,16 +606,17 @@ export class ApprovalStorage extends EventEmitter {
     const categoryName = approval.categoryName || 'default';
     PathUtils.validateSimplePathSegment(categoryName, 'categoryName');
     const categoryDir = PathUtils.safeJoin(this.approvalsDir, categoryName);
-    const snapshotsDir = join(categoryDir, '.snapshots', basename(approval.filePath));
-    await fs.mkdir(snapshotsDir, { recursive: true });
+    const snapshotsDir = await PathUtils.ensureDirWithinBases(
+      join(categoryDir, '.snapshots', basename(approval.filePath)),
+      this.bases
+    );
 
     // Load or create metadata
     const metadataPath = join(snapshotsDir, 'metadata.json');
     let metadata: FileSnapshotMetadata;
 
     try {
-      const metadataContent = await fs.readFile(metadataPath, 'utf-8');
-      metadata = JSON.parse(metadataContent);
+      metadata = await this.readSnapshotMetadata(metadataPath);
     } catch {
       metadata = {
         filePath: approval.filePath,
@@ -650,6 +659,7 @@ export class ApprovalStorage extends EventEmitter {
 
     // Write snapshot to disk
     const snapshotPath = join(snapshotsDir, `${snapshotId}.json`);
+    await PathUtils.resolveWritePathWithinBases(snapshotPath, this.bases);
     await fs.writeFile(snapshotPath, JSON.stringify(snapshot, null, 2), 'utf-8');
 
     // Update metadata
@@ -663,7 +673,21 @@ export class ApprovalStorage extends EventEmitter {
       approvalTitle: approval.title
     });
 
+    await PathUtils.resolveWritePathWithinBases(metadataPath, this.bases);
     await fs.writeFile(metadataPath, JSON.stringify(metadata, null, 2), 'utf-8');
+  }
+
+  /** Metadata lives in the repository, so it can come from anybody. Its values end up in file names. */
+  private async readSnapshotMetadata(metadataPath: string): Promise<FileSnapshotMetadata> {
+    const realPath = await PathUtils.resolveRealPathWithinBases(metadataPath, this.bases);
+    const metadata = JSON.parse(await fs.readFile(realPath, 'utf-8')) as FileSnapshotMetadata;
+    const valid =
+      Number.isSafeInteger(metadata.currentVersion) &&
+      metadata.currentVersion >= 0 &&
+      Array.isArray(metadata.snapshots) &&
+      metadata.snapshots.every(snapshot => /^snapshot-\d+\.json$/.test(snapshot?.filename));
+    if (!valid) throw new Error(`Invalid snapshot metadata: ${metadataPath}`);
+    return metadata;
   }
 
   async getSnapshots(approvalId: string): Promise<DocumentSnapshot[]> {
@@ -678,12 +702,11 @@ export class ApprovalStorage extends EventEmitter {
     const metadataPath = join(snapshotsDir, 'metadata.json');
 
     try {
-      const metadataContent = await fs.readFile(metadataPath, 'utf-8');
-      const metadata: FileSnapshotMetadata = JSON.parse(metadataContent);
+      const metadata = await this.readSnapshotMetadata(metadataPath);
       const snapshots: DocumentSnapshot[] = [];
 
       for (const snapMeta of metadata.snapshots) {
-        const snapPath = join(snapshotsDir, snapMeta.filename);
+        const snapPath = await PathUtils.resolveRealPathWithinBases(join(snapshotsDir, snapMeta.filename), this.bases);
         const snapshotContent = await fs.readFile(snapPath, 'utf-8');
         const snapshot: DocumentSnapshot = JSON.parse(snapshotContent);
         snapshots.push(snapshot);
@@ -698,6 +721,26 @@ export class ApprovalStorage extends EventEmitter {
   async getSnapshot(approvalId: string, version: number): Promise<DocumentSnapshot | null> {
     const snapshots = await this.getSnapshots(approvalId);
     return snapshots.find(s => s.version === version) || null;
+  }
+
+  /**
+   * Read the file under review. Older approvals may hold an absolute path or a path relative
+   * to .spec-workflow. Both still work, but only for files inside the project.
+   */
+  async readApprovalFile(filePath: string): Promise<{ content: string; filePath: string } | null> {
+    const candidates = isAbsolute(filePath)
+      ? [filePath]
+      : this.bases.map(base => resolve(base, filePath));
+
+    for (const candidate of new Set(candidates)) {
+      try {
+        const realPath = await PathUtils.resolveRealPathWithinBases(candidate, this.bases);
+        return { content: await fs.readFile(realPath, 'utf-8'), filePath: candidate };
+      } catch {
+        // Try next candidate
+      }
+    }
+    return null;
   }
 
   async getCurrentFileContent(approvalId: string): Promise<string | null> {

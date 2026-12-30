@@ -25,10 +25,13 @@ async function createConfig() {
         '/api': {
           target: `http://localhost:${dashboardPort}`,
           changeOrigin: true,
+          headers: { origin: `http://localhost:${dashboardPort}` },
         },
         '/ws': {
           target: `ws://localhost:${dashboardPort}`,
           ws: true,
+          changeOrigin: true,
+          headers: { origin: `http://localhost:${dashboardPort}` },
         },
       },
     },

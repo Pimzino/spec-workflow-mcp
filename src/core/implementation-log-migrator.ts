@@ -1,5 +1,6 @@
 import { promises as fs } from 'fs';
-import { join } from 'path';
+import { join, resolve } from 'path';
+import { PathUtils } from './path-utils.js';
 import { ImplementationLog, ImplementationLogEntry } from '../types.js';
 import { appendFileSync, existsSync } from 'fs';
 
@@ -27,7 +28,7 @@ export class ImplementationLogMigrator {
    * Sanitize taskId for use in filenames (e.g., "1.2" → "1-2")
    */
   private sanitizeTaskId(taskId: string): string {
-    return taskId.replace(/[/.]/g, '-');
+    return taskId.replace(/[^A-Za-z0-9-]/g, '-');
   }
 
   /**
@@ -38,7 +39,7 @@ export class ImplementationLogMigrator {
     const dateObj = new Date(entry.timestamp);
     const timestamp = dateObj.toISOString().replace(/[:.]/g, '').split('T')[0] +
                       dateObj.toISOString().split('T')[1].replace(/[:.Z]/g, '').substring(0, 6);
-    const idPrefix = entry.id.substring(0, 8);
+    const idPrefix = entry.id.substring(0, 8).replace(/[^A-Za-z0-9-]/g, '-');
     return `task-${sanitizedTaskId}_${timestamp}_${idPrefix}.md`;
   }
 
@@ -163,17 +164,19 @@ export class ImplementationLogMigrator {
   private async migrateJsonFile(jsonPath: string, outputDir: string): Promise<{ success: boolean; count: number; error?: string }> {
     try {
       // Read the JSON file
-      const content = await fs.readFile(jsonPath, 'utf-8');
+      // jsonPath is <project>/.spec-workflow/specs/<name>/implementation-log.json
+      const bases = PathUtils.getProjectBases(resolve(jsonPath, '..', '..', '..', '..'));
+      const content = await fs.readFile(await PathUtils.resolveRealPathWithinBases(jsonPath, bases), 'utf-8');
       const log: ImplementationLog = JSON.parse(content);
 
       // Ensure output directory exists
-      await fs.mkdir(outputDir, { recursive: true });
+      const realOutputDir = await PathUtils.ensureDirWithinBases(outputDir, bases);
 
       // Convert each entry to a markdown file
       let count = 0;
       for (const entry of log.entries) {
         const fileName = this.generateFileName(entry);
-        const filePath = join(outputDir, fileName);
+        const filePath = await PathUtils.resolveWritePathWithinBases(join(realOutputDir, fileName), bases);
         const markdown = this.entryToMarkdown(entry);
 
         await fs.writeFile(filePath, markdown, 'utf-8');

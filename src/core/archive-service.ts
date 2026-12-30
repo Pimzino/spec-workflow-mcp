@@ -33,10 +33,12 @@ export class SpecArchiveService {
 
     try {
       // Ensure archive directory structure exists
-      await fs.mkdir(PathUtils.getArchiveSpecsPath(this.projectPath), { recursive: true });
-      
+      const bases = PathUtils.getProjectBases(this.projectPath);
+      const source = await PathUtils.resolveRealPathWithinBases(activeSpecPath, bases);
+      const archiveDir = await PathUtils.ensureDirWithinBases(PathUtils.getArchiveSpecsPath(this.projectPath), bases);
+
       // Move the entire spec directory to archive
-      await fs.rename(activeSpecPath, archiveSpecPath);
+      await fs.rename(source, join(archiveDir, specName));
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       throw new Error(`Failed to archive spec '${specName}': ${errorMessage}`);
@@ -66,10 +68,12 @@ export class SpecArchiveService {
 
     try {
       // Ensure active specs directory exists
-      await fs.mkdir(PathUtils.getSpecPath(this.projectPath, ''), { recursive: true });
-      
+      const bases = PathUtils.getProjectBases(this.projectPath);
+      const source = await PathUtils.resolveRealPathWithinBases(archiveSpecPath, bases);
+      const specsDir = await PathUtils.ensureDirWithinBases(PathUtils.getSpecPath(this.projectPath, ''), bases);
+
       // Move the entire spec directory back to active
-      await fs.rename(archiveSpecPath, activeSpecPath);
+      await fs.rename(source, join(specsDir, specName));
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       throw new Error(`Failed to unarchive spec '${specName}': ${errorMessage}`);

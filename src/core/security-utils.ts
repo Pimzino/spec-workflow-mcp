@@ -33,10 +33,8 @@ export const VITE_DEV_PORT = 5173;
 export function generateAllowedOrigins(port: number): string[] {
   const origins = [`http://localhost:${port}`, `http://127.0.0.1:${port}`];
 
-  // In non-production environments, also allow Vite dev server origin (port 5173)
-  // The Vite proxy forwards requests but preserves the Origin header
-  // Use !== 'production' to be permissive by default for local dev tools
-  if (process.env.NODE_ENV !== 'production') {
+  // Opt-in only: 5173 is the default port of every Vite project, not just this one
+  if (process.env.NODE_ENV === 'development') {
     origins.push(`http://localhost:${VITE_DEV_PORT}`, `http://127.0.0.1:${VITE_DEV_PORT}`);
   }
 
@@ -269,8 +267,7 @@ export function createSecurityHeadersMiddleware(port?: number) {
   // Build connect-src directive with WebSocket endpoints
   let connectSrc = `'self' ws://localhost:${actualPort} ws://127.0.0.1:${actualPort}`;
 
-  // In non-production environments, also allow Vite dev server connections
-  if (process.env.NODE_ENV !== 'production') {
+  if (process.env.NODE_ENV === 'development') {
     connectSrc += ` ws://localhost:${VITE_DEV_PORT} ws://127.0.0.1:${VITE_DEV_PORT}`;
   }
 
@@ -286,7 +283,7 @@ export function createSecurityHeadersMiddleware(port?: number) {
     // connect-src allows WebSocket connections to the dashboard on the actual port
     reply.header(
       'Content-Security-Policy',
-      `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src ${connectSrc};`
+      `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src ${connectSrc}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';`
     );
   };
 }
@@ -307,12 +304,8 @@ export function getCorsConfig(config: SecurityConfig) {
         return;
       }
 
-      // Check if origin is in allowed list
-      if (config.allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error('Not allowed by CORS'));
-      }
+      // Other origins get no CORS headers. The request guard has already rejected them.
+      callback(null, config.allowedOrigins.includes(origin));
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],

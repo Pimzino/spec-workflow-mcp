@@ -269,6 +269,7 @@ Spec-Workflow MCP includes enterprise-grade security features suitable for corpo
 | **Audit Logging** | Structured JSON logs with timestamp, actor, action, and result |
 | **Security Headers** | X-Content-Type-Options, X-Frame-Options, X-XSS-Protection, CSP, Referrer-Policy |
 | **CORS Protection** | Restricted to localhost origins by default |
+| **Host and Origin Checks** | Requests for unknown host names or from other websites are rejected. Set `SPEC_WORKFLOW_ALLOWED_HOSTS` to add a host name |
 | **Docker Hardening** | Non-root user, read-only filesystem, dropped capabilities, resource limits |
 
 ### ⚠️ Not Yet Implemented
@@ -290,6 +291,7 @@ If you need to expose the dashboard beyond localhost, we recommend:
 
 ```nginx
 # Example nginx reverse proxy with auth
+# Start the dashboard with SPEC_WORKFLOW_ALLOWED_HOSTS=dashboard.example.com
 server {
     listen 443 ssl;
     server_name dashboard.example.com;
@@ -303,6 +305,7 @@ server {
     location / {
         proxy_pass http://127.0.0.1:5000;
         proxy_http_version 1.1;
+        proxy_set_header Host $host;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
     }
