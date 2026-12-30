@@ -64,7 +64,7 @@ export function TaskDetails({ task, specTitle, onStatus }: { task: ProjectTask; 
     <>
       <PanelSection>
         <p className="text-base font-medium break-words">{task.description}</p>
-        <div className="mt-2.5 flex flex-wrap items-center gap-3">
+        <div className="mt-2.5 flex min-h-7 flex-wrap items-center gap-3">
           <StatusMenu task={task} onChange={onStatus} />
           {details && <CopyButton label={t('tasks.copyPrompt')} text={promptOf(details, specName)} />}
         </div>

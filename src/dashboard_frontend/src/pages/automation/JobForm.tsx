@@ -48,7 +48,7 @@ function Form({ job, onClose, onSave }: Props & { job: AutomationJob | 'new' }) 
 
   return (
     <form
-      id="job-form"
+      noValidate
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
