@@ -1,92 +1,70 @@
-# Spec Workflow MCP Extension
+# Spec Workflow MCP
 
-A VSCode extension that provides an integrated dashboard for managing Spec-Workflow MCP projects directly in your workspace.
+Review specs, follow tasks and comment on documents from your coding agent, without leaving VS Code.
 
-## Features
+This extension belongs to the [Spec Workflow MCP server](https://github.com/Pimzino/spec-workflow-mcp). Your agent writes requirements, designs and tasks into a `.spec-workflow` folder, and waits for your decision. Here you make it.
 
-- **Integrated Sidebar Dashboard**: Access all your spec workflow data without leaving VSCode
-- **Real-time Updates**: File system watchers automatically update the dashboard when .spec-workflow files change
-- **Project Overview**: Comprehensive statistics showing active vs archived specs, tasks, and approvals
-- **Spec Management**: Browse active and archived specifications with easy archiving/unarchiving
-- **Task Management**: View and update task statuses directly from the sidebar
-- **Approval Workflow**: Complete approval process with approve, reject, and revision requests
-- **Steering Documents**: Manage product, tech, and structure steering documents
-- **Sound Notifications**: Configurable audio alerts for approvals and task completions
-- **Editor Integration**: Context menu actions for approvals and comments directly in code
-- **React + Tailwind UI**: Modern, responsive interface built with React 19 and Tailwind CSS v4
+## Start
 
-## Requirements
+1. Set up the [MCP server](https://github.com/Pimzino/spec-workflow-mcp#readme) for your coding agent.
+2. Open your project in VS Code 1.99 or newer.
+3. Click the Spec Workflow icon in the activity bar.
 
-- VSCode 1.99.0 or higher
-- A workspace containing a `.spec-workflow` directory structure
+Specs appear as soon as your agent writes the first one. The extension reads the files directly, so the web dashboard does not have to run.
 
-## Usage
+## Review a document
 
-1. Open a workspace that contains a `.spec-workflow` directory
-2. The Spec Workflow MCP icon will appear in the Activity Bar
-3. Click the icon to open the dashboard sidebar
-4. Use the tabbed interface to navigate between:
-   - **Overview**: Project statistics showing active/archived specs breakdown and recent activity
-   - **Steering**: Manage steering documents (product, tech, structure)
-   - **Specs**: Browse active and archived specifications with archive management
-   - **Tasks**: View and manage task progress for selected specifications
-   - **Approvals**: Handle pending approval requests with full workflow support
+1. Open **Reviews** and click a document. It opens in the editor.
+2. Select text and choose **Add Comment** in the title bar of the editor, or click the plus sign next to a line.
+3. Choose **Review Actions** in the title bar: approve, request changes with your comments, or reject.
 
-## Archive Management
+You can also decide with the icons in the list. **Select** decides several reviews at once. Every decision can be undone from the message that follows it.
 
-Specifications can be archived to keep dropdown menus clean and organized:
-- Switch between **Active** and **Archived** views in the Specs tab
-- Archive completed specifications to remove them from active dropdowns
-- Unarchive specifications when needed
-- Archive operations are blocked if pending approvals exist for the specification
+## What else is there
 
-## Commands
+| Tab | Shows |
+|---|---|
+| Overview | Pending reviews, progress and the project folder |
+| Reviews | Documents that wait for you, oldest first |
+| Specs | Active and archived specs with their documents |
+| Tasks | Tasks of a spec. Change a status, or copy the prompt for your agent |
+| Logs | What your agent did for each task |
+| Steering | The documents about your product, technology and structure |
 
-- `Spec Workflow: Open Dashboard` - Opens the sidebar dashboard
-- `Spec Workflow: Refresh Data` - Manually refresh all data
-- `Spec Workflow: Open Spec` - Quick pick to open specific specifications
-- `Spec Workflow: Approve` - Approve current document (editor context)
-- `Spec Workflow: Reject` - Reject current document (editor context)
-- `Spec Workflow: Request Revision` - Request revision for current document
-- `Spec Workflow: Add Comment` - Add comment to selected text
-- `Spec Workflow: Approval Actions` - Show approval action menu
+## Settings
 
-## Extension Settings
+| Setting | Default | |
+|---|---|---|
+| `specWorkflow.language` | `auto` | Language of the extension. `auto` follows VS Code. 11 languages are available. |
+| `specWorkflow.workflowRoot` | empty | Folder that contains `.spec-workflow`, if it is not the first folder of your workspace. |
+| `specWorkflow.notifications.sounds.enabled` | `true` | Play sounds. The Spec Workflow view has to be open. |
+| `specWorkflow.notifications.sounds.volume` | `0.5` | Volume, from 0 to 1. |
+| `specWorkflow.notifications.sounds.approvalSound` | `true` | Sound when a review arrives. |
+| `specWorkflow.notifications.sounds.taskCompletionSound` | `true` | Sound when a task is done. |
 
-- `specWorkflow.notifications.sounds.enabled` - Enable sound notifications (default: true)
-- `specWorkflow.notifications.sounds.volume` - Sound volume level 0.0-1.0 (default: 0.3)
-- `specWorkflow.notifications.sounds.approvalSound` - Play sound for approval requests (default: true)
-- `specWorkflow.notifications.sounds.taskCompletionSound` - Play sound for task completions (default: true)
+The colour behind commented text is `specWorkflow.commentedText`. Change it with `workbench.colorCustomizations`.
 
 ## Development
 
-This extension is built with:
-- React 19 with TypeScript
-- Vite for webview bundling
-- Tailwind CSS v4 for styling
-- ShadCN UI components
-- VSCode Extension API
+The extension uses the file code of the server, so install both:
 
-## Release Notes
+```bash
+npm ci --ignore-scripts
+cd vscode-extension
+npm ci --ignore-scripts
+npm run build          # or: npm run watch
+npm run test:unit
+```
 
-### 0.0.1
+`npm run test:e2e` starts a real VS Code with the packed extension. Pack it first and set `VSIX` to the file:
 
-Initial release of Spec Workflow MCP Extension:
-- **Dashboard Integration**: Complete sidebar dashboard with real-time updates
-- **Specification Management**: Active/archived spec organization with archive workflow
-- **Task Tracking**: Interactive task management with status updates
-- **Approval System**: Full approval workflow with approve/reject/revision capabilities
-- **Steering Documents**: Product, tech, and structure document management
-- **Sound Notifications**: Configurable audio alerts for key events
-- **Editor Integration**: Context menu actions and comment system
-- **Modern UI**: React 19 + Tailwind CSS v4 with responsive design
+```bash
+npx @vscode/vsce package --no-dependencies --out extension.vsix
+VSIX=$PWD/extension.vsix npm run test:e2e
+```
 
 ## Support
 
-If you find this extension helpful, consider supporting the development:
+[Report a problem](https://github.com/Pimzino/spec-workflow-mcp/issues) or [buy the author a coffee](https://buymeacoffee.com/pimzino).
 
-[☕ Buy Me a Coffee](https://buymeacoffee.com/pimzino)
-
-## License
-
-This project is licensed under the GPL-3.0 License.
+GPL-3.0

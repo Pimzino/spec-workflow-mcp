@@ -106,35 +106,21 @@ src/
 ```
 vscode-extension/
 ├── src/
-│   ├── extension.ts                 # Extension entry point
-│   ├── extension/
-│   │   ├── providers/               # VS Code providers
-│   │   │   └── SidebarProvider.ts   # Sidebar webview provider
-│   │   ├── services/                # Business logic services
-│   │   │   ├── ApprovalCommandService.ts      # Approval commands
-│   │   │   ├── ApprovalEditorService.ts       # Approval editor integration
-│   │   │   ├── ArchiveService.ts              # Archive functionality
-│   │   │   ├── CommentModalService.ts         # Comment modal handling
-│   │   │   ├── FileWatcher.ts                 # File system watching
-│   │   │   └── SpecWorkflowService.ts         # Main workflow service
-│   │   ├── types.ts                 # Extension type definitions
-│   │   └── utils/                   # Utility functions
-│   │       ├── colorUtils.ts        # Color manipulation
-│   │       ├── logger.ts            # Logging functionality
-│   │       └── taskParser.ts        # Task parsing for extension
-│   └── webview/                     # Webview components (React)
-│       ├── App.tsx                  # Main webview application
-│       ├── components/              # Reusable UI components
-│       ├── hooks/                   # React hooks
-│       ├── lib/                     # Utility libraries
-│       └── main.tsx                 # Webview entry point
-├── webview-assets/                  # Static webview assets
-│   └── sounds/                      # Audio notification files
-│       ├── approval-pending.wav     # Approval request sound
-│       └── task-completed.wav       # Task completion sound
-├── icons/                          # Extension icons
-│   ├── activity-bar-icon.svg       # Activity bar icon
-│   └── spec-workflow.svg           # General extension icon
+│   ├── extension.ts                 # Entry point: commands and messages from the view
+│   ├── host/                        # Runs in VS Code. Uses the file code of the server
+│   │   ├── project.ts               # Reads and changes specs, reviews, tasks and the archive
+│   │   ├── session.ts               # Folder, language and state of this window
+│   │   ├── sidebar.ts               # The view in the side bar
+│   │   ├── editor.ts                # Comments and commands for documents under review
+│   │   ├── reviews.ts               # Asks for, saves and undoes decisions
+│   │   ├── comments.ts, news.ts, i18n.ts
+│   ├── shared/protocol.ts           # Messages between VS Code and the view, and their checks
+│   ├── webview/                     # The view (React)
+│   └── locales/                     # Texts that the dashboard does not have
+├── test/                            # Unit tests
+├── e2e/                             # Tests of the packed extension in a real VS Code
+├── sounds/                          # Notification sounds
+├── icons/                           # Icon for the activity bar
 ├── package.json                    # Extension manifest & dependencies
 └── README.md                       # Extension documentation
 ```

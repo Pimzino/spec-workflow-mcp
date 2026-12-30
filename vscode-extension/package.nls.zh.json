@@ -1,6 +1,6 @@
 {
   "displayName": "Spec Workflow MCP",
-  "description": "无需离开编辑器，即可审阅规格、跟踪任务，并对编码代理写的文档发表评论。",
+  "description": "无需离开编辑器，即可审阅规格、跟踪任务，并对编码助手写的文档发表评论。",
   "command.openDashboard": "打开仪表板",
   "command.refreshData": "刷新",
   "command.openSpec": "打开规格",
