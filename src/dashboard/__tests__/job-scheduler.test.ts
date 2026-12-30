@@ -133,12 +133,13 @@ describe.each([
 
   it('keeps an old spec when the agent already deleted the approval', async () => {
     const trace = `${approvals}/other/.snapshots/design.md/metadata.json`;
+    await write(`${approvals}/other/.snapshots/.DS_Store`, 'not a folder');
     await write(trace, { filePath: '.spec-workflow/specs/spec/design.md', currentVersion: 0, snapshots: [] });
     daysLater(40);
     await fs.utimes(join(workflow, trace), new Date(), new Date());
     await fs.mkdir(join(workflow, approvals, 'old'), { recursive: true });
     await fs.utimes(join(workflow, approvals, 'old'), new Date(), new Date());
-    expect(await run(type)).toMatchObject({ itemsDeleted: 0 });
+    expect(await run(type)).toMatchObject({ success: true, itemsDeleted: 0 });
   });
 
   it.each(['{"half', 'null', '{"id":"a"}'])('deletes nothing when an approval reads %s', async content => {

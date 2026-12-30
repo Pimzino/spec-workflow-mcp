@@ -67,6 +67,30 @@ describe('dashboard session', () => {
     expect(await isKept()).toBe(true);
   });
 
+  it.each(['container', 'here', 'an older version'])('from %s cannot name an address that no dashboard writes', async where => {
+    const identity = where === 'container' ? { ...identifyProcess(deadPid()), host: 'container' } : where === 'here' ? identifyProcess() : { pid: process.pid };
+    const requests: string[] = [];
+    server.on('request', request => requests.push(request.url ?? ''));
+    const { port } = server.address() as AddressInfo;
+    for (const address of [
+      `${url}/shutdown?now=1&x=`, `${url}/#x`, `http://user:secret@127.0.0.1:${port}`, `http://example.com:${port}`,
+      `https://127.0.0.1:${port}`, `data:application/json,${JSON.stringify({ message: DASHBOARD_TEST_MESSAGE })}#`, 'nonsense', 5000
+    ]) {
+      await write({ ...identity, url: address });
+      expect(await manager().getDashboardSession()).toBeNull();
+    }
+    expect(requests).toEqual([]);
+  });
+
+  it('does not follow a redirect to another address', async () => {
+    const redirect = createServer((_request, response) => response.writeHead(302, { location: `${url}/api/test` }).end());
+    await new Promise<void>(resolve => redirect.listen(0, '127.0.0.1', resolve));
+    await write({ ...identifyProcess(deadPid()), host: 'container', url: `http://127.0.0.1:${(redirect.address() as AddressInfo).port}` });
+    expect(await manager().getDashboardSession()).toBeNull();
+    redirect.closeAllConnections();
+    await new Promise(resolve => redirect.close(resolve));
+  });
+
   it('of another dashboard survives when this one stops', async () => {
     await write({ ...identifyProcess(), host: 'container' });
     await manager().unregisterDashboard();

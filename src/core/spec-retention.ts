@@ -46,6 +46,7 @@ export async function readApprovalTraces(projectPath: string): Promise<ApprovalT
         if (trace) traces.push({ folder: entry.name, ...trace });
       }
       for (const document of await readDirectory(join(dir, '.snapshots'), bases)) {
+        if (document.isFile()) continue; // Such as .DS_Store
         const path = join(dir, '.snapshots', document.name, 'metadata.json');
         const trace = await readTrace(path, async () => ({
           filePath: (await readSnapshotMetadata(path, bases)).filePath, isWaiting: false, changedAt: await getChangeTime(path)
