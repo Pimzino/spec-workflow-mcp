@@ -308,6 +308,7 @@ test.describe('a document with unsaved changes', () => {
     await link(page, 'Request changes');
     await page.locator('.monaco-dialog-box').getByRole('button', { name: 'Save and request changes' }).click();
     const input = page.locator('.quick-input-widget .quick-input-box input').first();
+    await expect(input).toBeVisible();
     await input.press('Enter');
     await expect.poll(() => status(workspace)).toBe('needs-revision');
     const lines = (await workspace.read(FILE)).split('\n');
@@ -392,6 +393,7 @@ test('decides several reviews at once', async ({ editor: { page, view }, workspa
   await view.getByRole('checkbox', { name: 'Select Order tracking: requirements' }).check();
   await view.getByRole('button', { name: 'Reject', exact: true }).click();
   const input = page.locator('.quick-input-widget .quick-input-box input').first();
+  await expect(input).toBeVisible();
   await input.press('Enter');
   await expect(page.locator('.quick-input-widget')).toContainText('Write a text for the agent.');
   await input.fill('The scope changed');
@@ -412,6 +414,7 @@ test('asks what should change before any of several reviews is sent', async ({ e
   await view.getByRole('button', { name: 'Approve', exact: true }).click();
   await page.locator('.monaco-dialog-box').getByRole('button', { name: 'Request changes' }).click();
   const input = page.locator('.quick-input-widget .quick-input-box input').first();
+  await expect(input).toBeVisible();
   await input.press('Enter');
   await expect(page.locator('.quick-input-widget')).toContainText('Write a text for the agent.');
   const stored = () => Promise.all([workspace.stored('gift-cards', 'approval_2_gift'), workspace.stored('order-tracking', 'approval_1_order')]);
@@ -461,6 +464,7 @@ test('changes a task, blocks one with a reason and copies a prompt', async ({ ed
   // A task without details can be changed as well
   await view.getByRole('combobox', { name: 'Status of task 4: To do' }).selectOption('blocked');
   const input = page.locator('.quick-input-widget .quick-input-box input').first();
+  await expect(input).toBeVisible();
   await input.press('Escape');
   await expect(view.getByRole('combobox', { name: 'Status of task 4: To do' })).toHaveValue('pending');
   await view.getByRole('combobox', { name: 'Status of task 4: To do' }).selectOption('blocked');
