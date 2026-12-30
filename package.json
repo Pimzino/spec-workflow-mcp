@@ -32,10 +32,11 @@
     "test:release": "node --test scripts/release/release.test.mjs",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "record:media": "tsx scripts/readme-media/record.ts",
     "test:generate-approvals": "node scripts/generate-test-approvals.cjs",
     "prepublishOnly": "npm run build",
     "validate:mdx": "tsx scripts/validate-mdx.ts",
-    "typecheck": "tsc -p src/dashboard_frontend && tsc -p e2e"
+    "typecheck": "tsc -p src/dashboard_frontend && tsc -p e2e && tsc -p scripts/readme-media"
   },
   "keywords": [
     "mcp",
