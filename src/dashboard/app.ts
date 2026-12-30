@@ -59,7 +59,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.addHook('onRequest', createSecurityHeadersMiddleware(port));
   if (security.rateLimitEnabled) {
     const rateLimiter = new RateLimiter(security);
-    app.addHook('onRequest', rateLimiter.middleware());
+    const limit = rateLimiter.middleware();
+    app.addHook('onRequest', async (request, reply) => {
+      // One page of the UI loads about 20 files. Counting them would use up the limit after a few pages.
+      if (request.routeOptions.url !== '/*') return limit(request, reply);
+    });
     app.addHook('onClose', async () => rateLimiter.stop());
   }
   if (security.auditLogEnabled) {
@@ -71,7 +75,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   await app.register(fastifyStatic, { root: options.publicDir ?? fileURLToPath(new URL('public', import.meta.url)) });
   registerNotFoundHandler(app);
-  app.get('/favicon.ico', (_request, reply) => reply.sendFile('claude-icon.svg'));
+  app.get('/favicon.ico', (_request, reply) => { reply.sendFile('claude-icon.svg'); });
 
   await app.register(fastifyWebsocket);
   app.get<{ Querystring: { projectId?: string } }>('/ws', {

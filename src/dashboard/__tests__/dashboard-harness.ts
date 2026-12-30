@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { SPEC_WORKFLOW_HOME_ENV } from '../../core/global-dir.js';
 import { ProjectRegistry } from '../../core/project-registry.js';
+import { SecurityConfig } from '../../types.js';
 import { MultiProjectDashboardServer } from '../multi-server.js';
 
 export interface Reply { status: number; body: any; headers: Headers }
@@ -36,7 +37,10 @@ export class DashboardHarness {
     this.home = join(root, 'home');
   }
 
-  static async start(npm: () => Promise<unknown> = async () => ({ ok: false, json: async () => ({}) })): Promise<DashboardHarness> {
+  static async start(
+    npm: () => Promise<unknown> = async () => ({ ok: false, json: async () => ({}) }),
+    security: Partial<SecurityConfig> = {}
+  ): Promise<DashboardHarness> {
     const harness = new DashboardHarness(await fs.mkdtemp(join(tmpdir(), 'specwf-dashboard-')));
     await fs.mkdir(harness.project);
     process.env[SPEC_WORKFLOW_HOME_ENV] = harness.home;
@@ -44,7 +48,7 @@ export class DashboardHarness {
       String(url).includes('registry.npmjs.org') ? npm() : harness.fetch(url, init)));
     harness.projectId = await new ProjectRegistry().registerProject(harness.project, process.pid);
     harness.port = await getFreePort();
-    harness.server = new MultiProjectDashboardServer({ autoOpen: false, port: harness.port, security: { rateLimitEnabled: false, auditLogEnabled: false } });
+    harness.server = new MultiProjectDashboardServer({ autoOpen: false, port: harness.port, security: { rateLimitEnabled: false, auditLogEnabled: false, ...security } });
     await harness.server.start();
     return harness;
   }

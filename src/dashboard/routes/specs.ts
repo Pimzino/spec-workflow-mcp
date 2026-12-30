@@ -80,11 +80,11 @@ export async function specRoutes(app: FastifyInstance, { hub }: { hub: WebSocket
     schema: { querystring: { type: 'object', properties: { archived: { enum: ['true', 'false'] } } } }
   }, async ({ project, params, query }, reply) => {
     const { content, contentType } = await readSpecAsset(project, params.name, params['*'], query.archived === 'true');
-    return reply
+    reply
       .type(contentType)
       .header('Content-Security-Policy', SPEC_ASSET_CSP)
-      .header('Cache-Control', 'no-cache')
-      .send(content);
+      .header('Cache-Control', 'no-cache');
+    return content;
   });
 
   app.post<SpecRoute>('/specs/:name/archive', async ({ project, params: { name } }) => {

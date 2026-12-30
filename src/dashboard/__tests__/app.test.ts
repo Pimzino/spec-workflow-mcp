@@ -117,7 +117,29 @@ describe('pages of the UI', () => {
   });
 });
 
+describe('rate limit', () => {
+  it('counts requests to the API, not the files of the UI', async () => {
+    dashboard = await DashboardHarness.start(undefined, { rateLimitEnabled: true, rateLimitPerMinute: 3 });
+    for (let index = 0; index < 10; index++) expect((await dashboard.send('GET', '/claude-icon.svg')).status).toBe(200);
+    const statuses = [];
+    for (let index = 0; index < 4; index++) statuses.push((await dashboard.send('GET', '/api/test')).status);
+    expect(statuses).toEqual([200, 200, 200, 429]);
+    await expect(dashboard.connect()).rejects.toThrow('429');
+  });
+});
+
 describe('shutdown', () => {
+  it('does not wait for a refused WebSocket', async () => {
+    dashboard = await DashboardHarness.start(undefined, { rateLimitEnabled: true, rateLimitPerMinute: 1 });
+    await dashboard.send('GET', '/api/test');
+    const socket = net.connect(dashboard.port, '127.0.0.1');
+    socket.write(['GET /ws HTTP/1.1', `Host: 127.0.0.1:${dashboard.port}`, 'Upgrade: websocket', 'Connection: Upgrade', 'Sec-WebSocket-Version: 13', 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==', '', ''].join('\r\n'));
+    expect(String(await new Promise(resolve => socket.once('data', resolve)))).toContain('429');
+    const started = Date.now();
+    await dashboard.server.stop();
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+
   it('takes less than 2 seconds with a tab that no longer answers and a request without an end', async () => {
     dashboard = await DashboardHarness.start();
     const open = async (lines: string[]) => {
