@@ -1,5 +1,7 @@
 import { EventEmitter } from 'events';
+import { stat } from 'fs/promises';
 import { runExclusive } from '../core/atomic-file.js';
+import { UserError } from '../core/errors.js';
 import { SpecParser } from '../core/parser.js';
 import { SpecWatcher } from './watcher.js';
 import { ApprovalStorage } from './approval-storage.js';
@@ -102,34 +104,40 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
    */
   private async addProject(entry: ProjectRegistryEntry): Promise<void> {
     const { projectId } = entry;
-    // Translate paths once at entry point (components should not know about Docker)
-    const workspacePath = PathUtils.translatePath(entry.projectPath);
-    const projectPath = PathUtils.translatePath(entry.workflowRootPath);
-
-    const parser = new SpecParser(projectPath);
-    const watcher = new SpecWatcher(projectPath, parser);
-    const approvalStorage = new ApprovalStorage(projectPath, {
-      originalPath: entry.workflowRootPath,
-      fileResolutionPath: workspacePath
-    });
-
+    let context: ProjectContext;
     try {
-      await approvalStorage.start();
-      await watcher.start();
+      context = this.createContext(entry);
+      try {
+        await context.approvalStorage.start();
+        await context.watcher.start();
+      } catch (error) {
+        await stopWatching(context);
+        throw error;
+      }
     } catch (error) {
       console.error(`Failed to add project ${entry.projectName}:`, error);
-      await Promise.allSettled([approvalStorage.stop(), watcher.stop()]);
       return;
     }
 
+    const { watcher, approvalStorage } = context;
     watcher.on('change', () => this.emit('spec-change', projectId));
     watcher.on('task-update', ({ specName }) => this.emit('task-update', projectId, specName));
     watcher.on('log-update', ({ specName }) => this.emit('log-update', projectId, specName));
     watcher.on('steering-change', ({ steeringStatus }) => this.emit('steering-change', projectId, steeringStatus));
     approvalStorage.on('approval-change', () => this.emit('approval-change', projectId));
 
-    this.projects.set(projectId, {
-      projectId,
+    this.projects.set(projectId, context);
+    console.error(`Project added: ${entry.projectName} (${projectId})`);
+    this.emit('project-added', projectId);
+  }
+
+  private createContext(entry: ProjectRegistryEntry): ProjectContext {
+    // Translate paths once at entry point (components should not know about Docker)
+    const projectPath = PathUtils.translatePath(entry.workflowRootPath);
+    const workspacePath = PathUtils.translatePath(entry.projectPath);
+    const parser = new SpecParser(projectPath);
+    return {
+      projectId: entry.projectId,
       projectPath,
       workspacePath,
       originalProjectPath: entry.projectPath, // Keep workspace path for display/registry
@@ -137,12 +145,13 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
       projectName: entry.projectName,
       instances: entry.instances,
       parser,
-      watcher,
-      approvalStorage,
+      watcher: new SpecWatcher(projectPath, parser),
+      approvalStorage: new ApprovalStorage(projectPath, {
+        originalPath: entry.workflowRootPath,
+        fileResolutionPath: workspacePath
+      }),
       archiveService: new SpecArchiveService(projectPath)
-    });
-    console.error(`Project added: ${entry.projectName} (${projectId})`);
-    this.emit('project-added', projectId);
+    };
   }
 
   /**
@@ -152,7 +161,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     const context = this.projects.get(projectId);
     if (!context) return;
     this.projects.delete(projectId);
-    await Promise.allSettled([context.watcher.stop(), context.approvalStorage.stop()]);
+    await stopWatching(context);
     console.error(`Project removed: ${context.projectName} (${projectId})`);
   }
 
@@ -179,6 +188,9 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
    * Manually add a project by path
    */
   async addProjectByPath(projectPath: string): Promise<string> {
+    const stats = await stat(PathUtils.translatePath(projectPath)).catch(() => null);
+    if (!stats?.isDirectory()) throw new UserError(`Folder not found: ${projectPath}`);
+
     const workspacePath = resolveGitWorkspaceRoot(projectPath);
     const workflowRootPath = resolveGitRoot(workspacePath);
 
@@ -216,4 +228,8 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     // Remove all listeners
     this.removeAllListeners();
   }
+}
+
+async function stopWatching({ watcher, approvalStorage }: ProjectContext): Promise<void> {
+  await Promise.allSettled([watcher.stop(), approvalStorage.stop()]);
 }
