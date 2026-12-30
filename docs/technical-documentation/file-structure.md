@@ -71,26 +71,24 @@ src/
 │   ├── watcher.ts                   # File system watching
 │   ├── utils.ts                     # Dashboard utilities
 │   └── public/                      # Static assets
-│       ├── claude-icon.svg          # Light mode icon
-│       └── claude-icon-dark.svg     # Dark mode icon
+│       └── favicon.svg              # Browser tab icon
 ├── dashboard_frontend/              # React dashboard frontend
 │   ├── src/
-│   │   ├── modules/
-│   │   │   ├── api/                 # API communication layer
-│   │   │   ├── app/                 # Main application component
-│   │   │   ├── approvals/           # Approval UI components
-│   │   │   ├── editor/              # Markdown editor
-│   │   │   ├── markdown/            # Markdown rendering
-│   │   │   ├── modals/              # Modal dialog components
-│   │   │   ├── notifications/       # Toast notifications
-│   │   │   ├── pages/               # Main page components
-│   │   │   ├── theme/               # Styling & themes
-│   │   │   └── ws/                  # WebSocket integration
-│   │   ├── main.tsx                 # React application entry
-│   │   └── App.tsx                  # Root application component
+│   │   ├── app/                     # Routes, page frame, sidebar, search, theme
+│   │   ├── api/                     # Data from the server and live updates
+│   │   ├── pages/                   # One folder for each page
+│   │   ├── table/                   # Sorting, filters and columns of all tables
+│   │   ├── ui/                      # Buttons, fields, dialogs, menus
+│   │   ├── editor/                  # Markdown editor
+│   │   ├── markdown/                # Markdown rendering and text comments
+│   │   ├── diff/                    # Comparison of two versions
+│   │   ├── notifications/           # Messages and sounds
+│   │   ├── locales/                 # Texts in 11 languages
+│   │   ├── lib/                     # Small shared functions
+│   │   ├── styles/                  # Colours and base styles
+│   │   └── main.tsx                 # React application entry
 │   ├── index.html                   # HTML template
-│   ├── vite.config.ts               # Vite build configuration
-│   └── tailwind.config.js           # Tailwind CSS config
+│   └── vite.config.ts               # Vite build configuration
 ├── markdown/                        # Document templates
 │   └── templates/
 │       ├── requirements-template.md  # Requirements document template
