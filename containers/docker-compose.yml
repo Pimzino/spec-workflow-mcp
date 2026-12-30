@@ -5,7 +5,7 @@ services:
       dockerfile: containers/Dockerfile
     ports:
       # Security: Only expose to host's localhost by default
-      # To expose to network: DASHBOARD_HOST=0.0.0.0 docker-compose up
+      # To expose to network, only behind a proxy with a login: DASHBOARD_HOST=0.0.0.0 docker compose up
       - "${DASHBOARD_HOST:-127.0.0.1}:${DASHBOARD_PORT:-5000}:${DASHBOARD_PORT:-5000}"
     volumes:
       # Global state directory - shared between host MCP clients and container

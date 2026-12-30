@@ -18,6 +18,6 @@ The dashboard is made for one person on their own computer. This section describ
 
 - It listens on `127.0.0.1` only, unless you change that.
 - Other websites cannot read your data or change anything. Requests for unknown host names are rejected.
-- It reads and writes only in the projects in its list, in the `.spec-workflow` folder they use, and in its own folder for shared state. You and your agents can add projects.
+- It reads and writes only in the projects in its list (for a git worktree also in the main checkout), in the `.spec-workflow` folder they use, and in its own folder for shared state. You and your agents can add projects.
 
 **It has no login.** Anybody who can reach its address can read and change your specs and approve requests. Do not open it to a network directly. Put a reverse proxy with a login in front of it. The [configuration guide](docs/CONFIGURATION.md#reverse-proxy) shows how.
