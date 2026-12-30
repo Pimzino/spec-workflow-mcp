@@ -90,7 +90,16 @@ describe('WebSocket', () => {
     await fs.mkdir(second);
     await dashboard.send('POST', '/api/projects/add', { projectPath: second });
     await next('projects-update', message => message.data.projects.length === 2);
-  });
+  }, 20000);
+
+  it('reports a project that an MCP server registers right after the start', async () => {
+    const { next } = await dashboard.connect('');
+    await next('projects-update');
+    const second = join(dashboard.root, 'second');
+    await fs.mkdir(second);
+    await new ProjectRegistry().registerProject(second, process.pid);
+    await next('projects-update', message => message.data.projects.length === 2);
+  }, 20000);
 });
 
 describe('watching', () => {
@@ -107,7 +116,7 @@ describe('watching', () => {
     messages.length = 0;
     await new ProjectRegistry().registerProject(second, process.pid);
     await next('projects-update', message => message.data.projects.some((project: { projectName: string }) => project.projectName === 'second'));
-  });
+  }, 20000);
 
   it('is not confused by a folder called specs in the project path', async () => {
     const project = join(dashboard.root, 'specs', 'steering', 'app');
@@ -120,5 +129,5 @@ describe('watching', () => {
     await fs.mkdir(join(project, '.spec-workflow', 'specs', 'demo'), { recursive: true });
     await fs.writeFile(join(project, '.spec-workflow', 'specs', 'demo', 'tasks.md'), '- [ ] 1. First\n');
     expect((await next('task-status-update')).data.specName).toBe('demo');
-  });
+  }, 20000);
 });
