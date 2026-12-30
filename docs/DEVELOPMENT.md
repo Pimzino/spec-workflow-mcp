@@ -6,8 +6,7 @@ This guide covers setting up a development environment, building the project, co
 
 ### Required Software
 
-- **Node.js** 18.0 or higher
-- **npm** 9.0 or higher
+- **Node.js** 22 or higher
 - **Git** for version control
 - **TypeScript** knowledge helpful
 
@@ -360,29 +359,7 @@ console.log('State update:', newState);
 
 ## Contributing
 
-### Contribution Process
-
-1. **Fork repository**
-2. **Create feature branch**:
-   ```bash
-   git checkout -b feature/my-feature
-   ```
-3. **Make changes**
-4. **Write tests**
-5. **Run tests and lint**:
-   ```bash
-   npm test
-   npm run lint
-   ```
-6. **Commit changes**:
-   ```bash
-   git commit -m "feat: add new feature"
-   ```
-7. **Push branch**:
-   ```bash
-   git push origin feature/my-feature
-   ```
-8. **Create Pull Request**
+Agree on the change in an issue before you write code. Pull requests without an agreed issue are closed. [CONTRIBUTING.md](../CONTRIBUTING.md) has the rules and the checklist.
 
 ### Commit Message Format
 
