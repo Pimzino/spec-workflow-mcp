@@ -202,6 +202,12 @@ export class PathUtils {
     return this.resolveRealPathWithinBases(dirPath, basePaths);
   }
 
+  /** Explains a refused folder to the user, who may have linked it on purpose. */
+  static describeRefusedFolder(folder: string, error: unknown): string {
+    return `Skipping ${folder}: ${error instanceof Error ? error.message : String(error)}. ` +
+      'If you linked this folder to share it, link the whole .spec-workflow folder instead, or set SPEC_WORKFLOW_SHARED_ROOT.';
+  }
+
   /**
    * Resolve a path for writing. A new file is checked by its parent directory.
    */

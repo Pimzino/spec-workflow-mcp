@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The dashboard now works when opened through a LAN IP address with external access enabled. Before, every save and live update failed.
 - **Node.js 26 LTS or newer is now required.** Docker images use it too.
 - Much smaller install: about 300 packages and 68 MB, down from about 650 packages and 350 MB. Dashboard libraries are bundled, so they are no longer installed twice.
+- Folders inside `.spec-workflow`, such as `specs` or `approvals`, may no longer be links to a place outside the project. They are skipped with a message. To share specs, link the whole `.spec-workflow` folder or set `SPEC_WORKFLOW_SHARED_ROOT`.
 - Cleanup jobs with an invalid age, type or schedule are rejected and never run.
 
 ### Fixed
