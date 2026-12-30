@@ -198,7 +198,7 @@ export function parseArguments(args: string[]): {
   };
 }
 
-async function main() {
+export async function main() {
   try {
     const args = process.argv.slice(2);
 
