@@ -78,8 +78,9 @@ export function createClient(projectId: string) {
       send<DocumentState>('PUT', `${spec(name)}/${seg(doc)}`, { content, version }),
     archiveSpec: (name: string) => send<{ archivedName?: string }>('POST', `${spec(name)}/archive`, {}),
     unarchiveSpec: (name: string) => send<{ archivedName?: string }>('POST', `${spec(name)}/unarchive`, {}),
+    /** `path` is inside the assets folder. The route itself starts at the folder of the spec. */
     assetUrl: (name: string, path: string, archived = false) =>
-      `${spec(name)}/assets/${path.split('/').map(seg).join('/')}${archived ? '?archived=true' : ''}`,
+      `${spec(name)}/assets/assets/${path.split('/').map(seg).join('/')}${archived ? '?archived=true' : ''}`,
 
     getSpecTasksProgress: (name: string) => getJson<{ taskList: SpecTask[] }>(`${spec(name)}/tasks/progress`),
     updateTaskStatus: (name: string, taskId: string, status: TaskStatus, reason?: string) =>

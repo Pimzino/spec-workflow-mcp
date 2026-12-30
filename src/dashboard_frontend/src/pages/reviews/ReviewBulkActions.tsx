@@ -8,7 +8,7 @@ import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Field, Textarea } from '../../ui/Field';
 import type { Approval, ReviewComment } from '../../api/types';
-import { readUnsent, replaceUnsent } from '../review/comments';
+import { readUnsent, replaceUnsent, reviewKey } from '../review/comments';
 import { seenVersion } from '../review/useSeen';
 
 type Action = 'approve' | 'reject';
@@ -23,7 +23,7 @@ interface Asking {
 
 export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; onDone: () => void }) {
   const { t } = useTranslation();
-  const { approvalsActionBatch, approvalsUndoBatch, reloadAll } = useApi();
+  const { projectId, approvalsActionBatch, approvalsUndoBatch, reloadAll } = useApi();
   const { toast } = useNotifications();
   const { currentProject } = useProjects();
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -32,23 +32,28 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
   const count = asking?.reviews.length ?? reviews.length;
   const comments = [...(asking?.unsent.values() ?? [])].flat().length;
 
+  const keyOf = (id: string) => reviewKey(projectId, id);
+
   const undo = async (done: string[], unsent: Asking['unsent']) => {
     const result = await approvalsUndoBatch(done);
     if (!result.ok || result.data?.failed.length) toast({ tone: 'error', message: t('review.undoFailed'), detail: result.error });
-    else for (const [id, list] of unsent) replaceUnsent(id, list);
+    else for (const [id, list] of unsent) replaceUnsent(keyOf(id), list);
     await reloadAll();
   };
   const run = async ({ action, reviews: chosen, unsent }: Asking) => {
     setBusy(true);
     // What was read counts. For a document that was not opened, it is the one the list was about.
     const versions: Record<string, string> = {};
-    for (const { id, version = '' } of chosen) if (seenVersion(id) ?? version) versions[id] = seenVersion(id) ?? version;
+    for (const { id, version } of chosen) {
+      const known = seenVersion(keyOf(id)) ?? version;
+      if (known) versions[id] = known;
+    }
     const result = await approvalsActionBatch(chosen.map((review) => review.id), action, reason.trim() || 'Batch approved via dashboard', versions);
     setBusy(false);
     setAsking(null);
     if (!result.ok || !result.data) return toast({ tone: 'error', message: t('review.sendFailed'), detail: result.error });
     const { succeeded, failed } = result.data;
-    for (const id of succeeded) if (unsent.has(id)) replaceUnsent(id, []);
+    for (const id of succeeded) if (unsent.has(id)) replaceUnsent(keyOf(id), []);
     toast({
       tone: failed.length ? 'error' : action === 'approve' ? 'success' : 'info',
       message: t(action === 'approve' ? 'reviews.batch.approved' : 'reviews.batch.rejected', { count: succeeded.length }),
@@ -60,7 +65,7 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
   };
   const ask = (action: Action) => {
     setReason('');
-    const written = reviews.map(({ id }) => [id, readUnsent(id)] as const).filter(([, list]) => list.length);
+    const written = reviews.map(({ id }) => [id, readUnsent(keyOf(id))] as const).filter(([, list]) => list.length);
     setAsking({ action, reviews, unsent: new Map(written) });
   };
 

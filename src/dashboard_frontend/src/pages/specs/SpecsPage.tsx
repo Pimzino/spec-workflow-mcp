@@ -24,7 +24,7 @@ const rowId = (s: SpecSummary) => s.name;
 
 function SpecTable({ specs, archived }: { specs: SpecSummary[]; archived: boolean }) {
   const { t } = useTranslation();
-  const { approvals } = useApi();
+  const { projectId, approvals } = useApi();
   const { archive, restore } = useArchive();
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const c = useSpecColumns(archived);
@@ -40,7 +40,7 @@ function SpecTable({ specs, archived }: { specs: SpecSummary[]; archived: boolea
     ],
     [t, approvals],
   );
-  const table = useTable({ name: 'specs', rows: specs, rowId, columns, filters, search: (s) => `${s.displayName} ${s.name}`, defaultSort: '-changed' });
+  const table = useTable({ name: 'specs', projectId, rows: specs, rowId, columns, filters, search: (s) => `${s.displayName} ${s.name}`, defaultSort: '-changed' });
   const selected = table.found.filter((s) => picked.has(s.name));
   const act = async (list: SpecSummary[]) => {
     await (archived ? restore(list) : archive(list));

@@ -2,5 +2,5 @@
 const recent = new Map<string, number>();
 const WINDOW_MS = 5_000;
 
-export const markOwnChange = (specName: string) => void recent.set(specName, Date.now());
-export const isOwnChange = (specName: string) => Date.now() - (recent.get(specName) ?? 0) < WINDOW_MS;
+export const markOwnChange = (projectId: string, specName: string) => void recent.set(`${projectId}:${specName}`, Date.now());
+export const isOwnChange = (projectId: string, specName: string) => Date.now() - (recent.get(`${projectId}:${specName}`) ?? 0) < WINDOW_MS;

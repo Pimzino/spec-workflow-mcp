@@ -11,7 +11,7 @@ export const taskKey = (task: Pick<ProjectTask, 'specName' | 'id'>) => `${task.s
 /** All tasks of the project. Live updates carry the new list of a spec, so nothing is asked twice. */
 export function useTasks() {
   const { t } = useTranslation();
-  const { getTasks, updateTaskStatus } = useApi();
+  const { projectId, getTasks, updateTaskStatus } = useApi();
   const { toast } = useNotifications();
   const [tasks, setTasks] = useState<ProjectTask[]>();
   const [error, setError] = useState<string>();
@@ -48,7 +48,7 @@ export function useTasks() {
       const next = { ...task, status, blockedReason: status === 'blocked' ? reason : undefined };
       const show = (value: ProjectTask) => setTasks((prev) => prev?.map((item) => (taskKey(item) === key ? value : item)));
       pending.current.set(key, next);
-      markOwnChange(task.specName);
+      markOwnChange(projectId, task.specName);
       show(next);
       const result = await updateTaskStatus(task.specName, task.id, status, reason);
       pending.current.delete(key);
@@ -56,7 +56,7 @@ export function useTasks() {
       show(task);
       toast({ tone: 'error', message: t('tasks.updateFailed', { id: task.id }), detail: result.error });
     },
-    [updateTaskStatus, toast, t],
+    [projectId, updateTaskStatus, toast, t],
   );
 
   return { tasks, error, reload: load, setStatus };

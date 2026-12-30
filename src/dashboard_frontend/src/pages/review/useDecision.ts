@@ -7,7 +7,7 @@ import { waitingReviews } from '../../api/phases';
 import type { Approval, ReviewComment } from '../../api/types';
 import { clearStored, writeStored } from '../../lib/useStoredState';
 import { useNotifications } from '../../notifications/NotificationProvider';
-import { createComment, feedbackSummary, noteKey, replaceUnsent } from './comments';
+import { createComment, feedbackSummary, noteKey, replaceUnsent, reviewKey } from './comments';
 
 export type Decision = 'approve' | 'needs-revision' | 'reject';
 
@@ -27,7 +27,7 @@ interface Options {
 export function useDecision({ approval, version, unsent, seen, isCurrent }: Options) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { approvals, approvalsAction, approvalsUndoBatch, reloadAll } = useApi();
+  const { projectId, approvals, approvalsAction, approvalsUndoBatch, reloadAll } = useApi();
   const { toast } = useNotifications();
   const { currentProject } = useProjects();
   const [sending, setSending] = useState<Decision | null>(null);
@@ -46,6 +46,7 @@ export function useDecision({ approval, version, unsent, seen, isCurrent }: Opti
   const decide = async (decision: Decision, note = ''): Promise<boolean> => {
     if (!approval || !seen || sending) return false;
     const { id, title } = approval;
+    const review = reviewKey(projectId, id);
     const all = decision === 'needs-revision' && note ? [createComment(note), ...unsent] : unsent;
     const summary = feedbackSummary(all);
     const body = {
@@ -75,8 +76,8 @@ export function useDecision({ approval, version, unsent, seen, isCurrent }: Opti
     } finally {
       setSending(null);
     }
-    replaceUnsent(id, []);
-    clearStored(noteKey(id));
+    replaceUnsent(review, []);
+    clearStored(noteKey(review));
     toast({
       tone: decision === 'approve' ? 'success' : 'info',
       message: t(`review.sent.${decision}`, { title }),
@@ -85,8 +86,8 @@ export function useDecision({ approval, version, unsent, seen, isCurrent }: Opti
         label: t('ui.undo'),
         run: () =>
           void undo(id, () => {
-            replaceUnsent(id, all);
-            if (decision === 'reject') writeStored(noteKey(id), note);
+            replaceUnsent(review, all);
+            if (decision === 'reject') writeStored(noteKey(review), note);
           }),
       },
     });
