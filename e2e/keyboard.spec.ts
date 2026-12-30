@@ -74,8 +74,10 @@ test('works without a mouse: change a task, edit a document, add and delete a jo
   await expect(panel).toBeVisible();
   await panel.getByRole('button', { name: 'Status of task 3: To do' }).focus();
   await press('Enter');
-  await expect(page.getByRole('menu')).toBeVisible();
+  // Keys only count once the menu has taken the focus, a moment after it is visible
+  await expect(page.getByRole('menuitemradio', { name: 'To do' })).toBeFocused();
   await page.keyboard.type('Done');
+  await expect(page.getByRole('menuitemradio', { name: 'Done' })).toBeFocused();
   await press('Enter');
   await expect.poll(() => dashboard.read('shop', 'specs/checkout-redesign/tasks.md')).toMatch(/- \[x\] 3\. /);
 
