@@ -40,20 +40,21 @@ function expectMapped(markup: string, source: string) {
 }
 
 /**
- * Eight times the text may take about eight times the work. If the work grew with the square, it would be 64 times.
- * Counts the processor time of this thread, so other programs on the computer make no difference.
+ * With 16 times the text, linear work grows 16 times and quadratic work 256 times. The limit is in the middle, so
+ * a computer that is four times slower for a moment changes nothing. Counts the processor time of this thread.
  */
 function expectLinear(size: number, run: (size: number) => unknown) {
-  // Windows counts in steps of 16 ms, so repeat until one step makes no difference
+  // Windows counts in steps of 16 ms, so repeat until one step makes little difference
   const cost = (n: number) => {
     const start = process.threadCpuUsage();
     for (let runs = 1; ; runs++) {
       run(n);
       const { user, system } = process.threadCpuUsage(start);
-      if (user + system >= 150_000) return (user + system) / runs;
+      if (user + system >= 60_000) return (user + system) / runs;
     }
   };
-  expect(cost(8 * size) / cost(size)).toBeLessThan(24);
+  const best = (n: number) => Math.min(cost(n), cost(n), cost(n));
+  expect(best(16 * size) / best(size)).toBeLessThan(64);
 }
 
 describe('Markdown', () => {
@@ -113,8 +114,8 @@ describe('unusual documents', () => {
   });
 
   it('aligns text that is not in the source in linear time', { timeout: 30_000 }, () => {
-    expectLinear(5_000, (n) => alignText(`${'\uFFFD'.repeat(n)}end`, `${'\0'.repeat(n)}end`, 0, n + 3));
-    expectLinear(5_000, (n) => alignText('\u2603'.repeat(n), 'a'.repeat(n), 0, n));
+    expectLinear(2_500, (n) => alignText(`${'\uFFFD'.repeat(n)}end`, `${'\0'.repeat(n)}end`, 0, n + 3));
+    expectLinear(2_500, (n) => alignText('\u2603'.repeat(n), 'a'.repeat(n), 0, n));
     expect(alignText('\uFFFDb', '\0b', 0, 2)).toEqual([0, 1]);
   });
 
@@ -154,12 +155,12 @@ describe('unusual documents', () => {
   });
 
   it('shows a long source in linear time', { timeout: 30_000 }, () => {
-    expectLinear(1_000, (n) => html(`${'>'.repeat(100)}\n${'x\n'.repeat(n)}`));
+    expectLinear(500, (n) => html(`${'>'.repeat(100)}\n${'x\n'.repeat(n)}`));
     expect(ReactMarkdown).not.toHaveBeenCalled();
   });
 
   it.each(['-', '| ', '> ', ' ', '\t', '`', 'x\n\n', '- x\n', '\r'])('decides about many of %j in linear time', { timeout: 30_000 }, (part) => {
-    expectLinear(25_000, (n) => isTooComplex(`|${part.repeat(n)}x`));
+    expectLinear(12_500, (n) => isTooComplex(`|${part.repeat(n)}x`));
   });
 
   it('formats what people really write', () => {
@@ -193,7 +194,7 @@ describe('hasCodeBlock', () => {
     for (const source of ['```\na\n```', 'a ```ts', '']) expect(hasCodeBlock(source)).toBe(false);
   });
   it.each(['\n', '\r', '\r\n', '\u2028', ' ', ' \n', '\t'])('reads many of %j in linear time', { timeout: 30_000 }, (blank) => {
-    expectLinear(25_000, (n) => hasCodeBlock(blank.repeat(n)));
+    expectLinear(12_500, (n) => hasCodeBlock(blank.repeat(n)));
   });
 });
 
