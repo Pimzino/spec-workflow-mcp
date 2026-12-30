@@ -233,9 +233,9 @@ describe('jobs saved by an older version', () => {
   it('keep the old results in their history', async () => {
     await fs.mkdir(join(temp, 'home'), { recursive: true });
     await fs.writeFile(join(temp, 'home', 'job-execution-history.json'), JSON.stringify({
-      executions: [{ jobId: 'saved', jobName: 'Weekly', jobType: 'cleanup-specs', executedAt: '', success: true, duration: 1, itemsProcessed: 3, itemsDeleted: 2 }]
+      executions: [{ jobId: 'saved', jobName: 'Weekly', jobType: 'cleanup-specs', executedAt: '', success: true, duration: 1, itemsProcessed: 3, itemsDeleted: 2 }, { jobId: 'saved', jobName: 'Weekly', jobType: 'cleanup-specs', executedAt: '', success: false, duration: 1, itemsProcessed: 3, itemsDeleted: 1 }]
     }));
-    expect(await scheduler.getJobStats('saved')).toMatchObject({ totalItemsDeleted: 2, totalItemsArchived: 0 });
+    expect(await scheduler.getJobStats('saved')).toMatchObject({ failedExecutions: 1, totalItemsDeleted: 3, totalItemsArchived: 0 });
   });
 });
 
@@ -254,6 +254,7 @@ it('one project with unreadable approvals does not stop the cleanup of the other
   scheduler = new JobScheduler({ getProjectsList: () => contexts, getProject: (id: string) => contexts.find(context => context.projectId === id) } as any);
   daysLater(40);
   expect(await run('cleanup-specs')).toMatchObject({ success: false, itemsArchived: 1 });
+  expect(await scheduler.getJobStats('cleanup-specs')).toMatchObject({ failedExecutions: 1, totalItemsArchived: 1 });
   expect(await fs.readdir(join(contexts[0].projectPath, '.spec-workflow', 'specs'))).toEqual(['old']);
 });
 
