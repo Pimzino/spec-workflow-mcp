@@ -21,7 +21,9 @@ const state = join(root, '.spec-workflow-mcp');
 const document = '.spec-workflow/specs/checkout/requirements.md';
 const url = `http://localhost:${PORT}`;
 
-const composeEnv = { ...process.env, HOME: root, HOST_PROJECT_ROOT: join(root, 'projects'), DASHBOARD_PORT: PORT };
+// Docker looks for its settings and plugins below HOME, which the Compose file uses for the shared folder
+const DOCKER_CONFIG = process.env.DOCKER_CONFIG ?? join(homedir(), '.docker');
+const composeEnv = { ...process.env, DOCKER_CONFIG, HOME: root, HOST_PROJECT_ROOT: join(root, 'projects'), DASHBOARD_PORT: PORT };
 const compose = (...args) =>
   execFileSync('docker', ['compose', '-p', 'spec-workflow-test', '-f', 'containers/docker-compose.yml', ...args], { cwd: repo, env: composeEnv, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
 

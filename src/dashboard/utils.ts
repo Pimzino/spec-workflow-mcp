@@ -1,6 +1,5 @@
 import { createServer, isIPv6 } from 'net';
 import { isDashboardAt } from '../core/dashboard-session.js';
-import { isLocalhostAddress } from '../core/security-utils.js';
 
 async function isPortAvailable(port: number, host: string): Promise<boolean> {
   return new Promise((resolve) => {
@@ -60,6 +59,7 @@ export async function validateAndCheckPort(port: number, host: string, skipDashb
 
 /** An address that a browser can open. A dashboard on all addresses is reachable as localhost. */
 export function toDashboardUrl(bindAddress: string, port: number): string {
-  if (isLocalhostAddress(bindAddress) || ['0.0.0.0', '::'].includes(bindAddress)) return `http://localhost:${port}`;
+  // Other addresses of this computer, such as 127.0.1.1, do not answer on localhost
+  if (['localhost', '127.0.0.1', '::1', '0.0.0.0', '::'].includes(bindAddress)) return `http://localhost:${port}`;
   return `http://${isIPv6(bindAddress) ? `[${bindAddress}]` : bindAddress}:${port}`;
 }
