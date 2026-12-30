@@ -49,5 +49,5 @@ ENTRYPOINT ["dumb-init", "--"]
 
 # Run as non-root user with secure defaults
 # Use shell form for CMD to enable environment variable expansion
-CMD node /app/dist/index.js ${SPEC_WORKFLOW_PATH:-/workspace} --dashboard --port ${DASHBOARD_PORT:-5000}
+CMD node /app/dist/index.js --dashboard --port ${DASHBOARD_PORT:-5000}
 

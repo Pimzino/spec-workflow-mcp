@@ -9,4 +9,16 @@ describe.each(['containers/Dockerfile', 'containers/Dockerfile.prebuilt'])('%s',
     expect(read(path).split(/^FROM /m).at(-1)).toMatch(/^COPY CHANGELOG\.md \.\/$/m);
     expect(read('.dockerignore').split(/\r?\n/)).toContain('!CHANGELOG.md');
   });
+
+  it('starts the dashboard without a project, because it shows all of them', () => {
+    expect(read(path)).toMatch(/^CMD node \/app\/dist\/index\.js --dashboard --port \$\{DASHBOARD_PORT:-5000\}$/m);
+  });
+});
+
+it.each(['docker-compose.yml', '.env.example', 'Dockerfile', 'Dockerfile.prebuilt'])('%s offers no setting that does nothing', file => {
+  expect(read(`containers/${file}`)).not.toContain('SPEC_WORKFLOW_PATH');
+});
+
+it('Docker opens the dashboard on the port that it tells the agents', () => {
+  expect(read('containers/docker-compose.yml')).toContain(':${DASHBOARD_PORT:-5000}:${DASHBOARD_PORT:-5000}"');
 });
