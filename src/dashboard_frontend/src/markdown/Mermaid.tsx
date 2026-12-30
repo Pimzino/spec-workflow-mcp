@@ -8,7 +8,14 @@ const COLORS = {
   dark: { canvas: '#1a1a1a', ink: '#ffffff', edge: '#8a8a8a', line: '#3a3a3a' },
 };
 
-/** Loads Mermaid only when a diagram is on the page. Strict mode sanitises the SVG and disables links and scripts. */
+/** A diagram is a picture. Strict mode checks where a link leads, but leaves the link itself in place. */
+export function withoutLinks(svg: string): string {
+  const { body } = new DOMParser().parseFromString(svg, 'text/html');
+  for (const link of body.querySelectorAll('a')) link.replaceWith(...link.childNodes);
+  return body.innerHTML;
+}
+
+/** Loads Mermaid only when a diagram is on the page. Strict mode sanitises the SVG and disables scripts. */
 export function Mermaid({ code }: { code: string }) {
   const { t } = useTranslation();
   const { resolved } = useTheme();
@@ -44,7 +51,7 @@ export function Mermaid({ code }: { code: string }) {
         });
         const result = await mermaid.render(id, code);
         if (live) {
-          setSvg(result.svg);
+          setSvg(withoutLinks(result.svg));
           setError('');
         }
       } catch (e) {
