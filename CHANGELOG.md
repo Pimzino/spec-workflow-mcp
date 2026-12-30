@@ -45,6 +45,7 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 - A missing project path is explained in the tool answer instead of "Connection closed" (#237).
 - Agents get full paths, so specs written from a git worktree appear in the dashboard (#228, thanks @Xingxing-Wang).
 - Dashboard links in tool answers stay correct when the dashboard starts later.
+- The changelog opens in the Docker dashboard.
 - Agents find a dashboard that runs in Docker. They no longer delete its address and say that no dashboard is running.
 - Archiving works when a name was used before, takes the approvals along and no longer leaves empty specs behind (#236).
 - Opening several pages quickly no longer blocks approving and archiving (#236).

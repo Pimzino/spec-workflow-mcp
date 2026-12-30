@@ -31,6 +31,9 @@ RUN npm ci --omit=dev
 # Copy built application
 COPY --from=builder /app/dist ./dist
 
+# The dashboard shows it
+COPY CHANGELOG.md ./
+
 RUN mkdir -p /workspace /workspace/.spec-workflow-mcp
 
 # Change ownership of the app directory to the node user (uid=1000)
