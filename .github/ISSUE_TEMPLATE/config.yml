@@ -2,12 +2,9 @@
 
 blank_issues_enabled: false
 contact_links:
-  - name: 💬 Discussion
-    url: https://github.com/anthropics/claude-code/issues
-    about: Ask questions, share ideas, or discuss Claude Code and MCP projects
-  - name: 📖 MCP Documentation
-    url: https://modelcontextprotocol.io
-    about: Read about the Model Context Protocol specification and implementation guides
-  - name: ⚡ Claude Code
-    url: https://claude.ai/code
-    about: Official Claude Code documentation and resources
+  - name: Report a security problem
+    url: https://github.com/Pimzino/spec-workflow-mcp/security/advisories/new
+    about: Report it privately. Do not open a public issue.
+  - name: How to contribute
+    url: https://github.com/Pimzino/spec-workflow-mcp/blob/main/CONTRIBUTING.md
+    about: Agree on a change in an issue before you write code.

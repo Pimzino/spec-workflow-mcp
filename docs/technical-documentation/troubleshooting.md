@@ -524,4 +524,4 @@ Include this information:
 
 ---
 
-**Last Updated**: December 2024 | **Next**: [Contributing Guidelines →](contributing.md)
+**Last Updated**: December 2024 | **Next**: [Contributing Guidelines →](../../CONTRIBUTING.md)

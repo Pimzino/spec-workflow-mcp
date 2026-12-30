@@ -366,6 +366,12 @@ npm run dev
 
 [See development guide →](docs/DEVELOPMENT.md)
 
+## Contributing
+
+Open an issue and agree on the change before you write code. Pull requests without an agreed issue are closed. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+
+Found a security problem? Report it privately, as described in [SECURITY.md](SECURITY.md).
+
 ## 📄 License
 
 GPL-3.0
