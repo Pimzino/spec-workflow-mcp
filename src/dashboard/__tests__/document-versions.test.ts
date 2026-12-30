@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { promises as fs } from 'fs';
+import { getVersion } from '../../core/document-file.js';
 import { readProjectFile } from '../project-files.js';
 import type { ProjectContext } from '../project-manager.js';
 import { DashboardHarness } from './dashboard-harness.js';
@@ -7,6 +8,7 @@ import { DashboardHarness } from './dashboard-harness.js';
 let dashboard: DashboardHarness;
 const DESIGN = 'specs/demo/design.md';
 const path = () => dashboard.workflowPath(DESIGN);
+const project = () => ({ projectPath: dashboard.project, workspacePath: dashboard.project }) as ProjectContext;
 const put = (document: string, body: object) => dashboard.send('PUT', `${dashboard.base}/${document}`, body);
 const open = async () => (await dashboard.send('GET', `${dashboard.base}/specs/demo/all`)).body.design as { content: string; lastModified: string; version: string };
 
@@ -34,8 +36,29 @@ afterEach(async () => {
 });
 
 describe('the version of a document', () => {
-  it('belongs to its content while the file is replaced all the time', async () => {
-    const project = { projectPath: dashboard.project, workspacePath: dashboard.project } as ProjectContext;
+  it('belongs to its content when the file is replaced before every step of reading it', async () => {
+    let second = 0;
+    const replace = async (file: unknown) => {
+      if (String(file) !== path()) return;
+      const next = `${path()}.agent`;
+      await fs.writeFile(next, String(++second));
+      await fs.utimes(next, second, second);
+      await fs.rename(next, path());
+    };
+    const { stat, open: openFile, readFile } = fs;
+    vi.spyOn(fs, 'stat').mockImplementation((async (...args: Parameters<typeof stat>) => (await replace(args[0]), stat(...args))) as typeof stat);
+    vi.spyOn(fs, 'open').mockImplementation(async (...args) => (await replace(args[0]), openFile(...args)));
+    vi.spyOn(fs, 'readFile').mockImplementation((async (...args: Parameters<typeof readFile>) => (await replace(args[0]), readFile(...args))) as typeof readFile);
+    for (let reads = 0; reads < 20; reads++) {
+      const before = second;
+      const { content, lastModified, version } = await readProjectFile(project(), path());
+      expect(second).toBeGreaterThan(before);
+      expect(Date.parse(lastModified)).toBe(Number(content) * 1000);
+      expect(version).toBe(getVersion(content));
+    }
+  });
+
+  it('belongs to its content while another program replaces the file all the time', async () => {
     let running = true;
     const agent = (async () => {
       for (let second = 1; running; second = (second % 1_000_000) + 1) {
@@ -48,8 +71,8 @@ describe('the version of a document', () => {
     await new Promise(resolve => setTimeout(resolve, 20));
     const wrong: string[] = [];
     try {
-      for (let reads = 0; reads < 4000;) {
-        const document = await readProjectFile(project, path()).catch(error => {
+      for (let reads = 0; reads < 300;) {
+        const document = await readProjectFile(project(), path()).catch(error => {
           // Windows says for a moment that a file is gone while it is replaced
           if (process.platform === 'win32' && error.code === 'ENOENT') return null;
           throw error;

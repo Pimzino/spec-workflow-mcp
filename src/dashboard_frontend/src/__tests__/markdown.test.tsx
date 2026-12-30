@@ -1,8 +1,9 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
 import en from '../locales/en.json';
 import { readable } from '../api/ApiProvider';
 import type { Approval } from '../api/types';
@@ -11,6 +12,15 @@ import { hasCodeBlock } from '../markdown/useLowlight';
 import { Markdown } from '../markdown/Markdown';
 import { alignText } from '../markdown/sourceMap';
 import { SourceView } from '../markdown/SourceView';
+
+// Counts how often a document is parsed
+vi.mock('react-markdown', async (original) => {
+  const actual = await original<typeof import('react-markdown')>();
+  return { ...actual, default: vi.fn(actual.default) };
+});
+beforeEach(() => {
+  vi.mocked(ReactMarkdown).mockClear();
+});
 
 beforeAll(async () => {
   await i18n.use(initReactI18next).init({ lng: 'en', resources: { en: { translation: en } } });
@@ -32,11 +42,24 @@ function expectMapped(markup: string, source: string) {
   }
 }
 
-const timed = (run: () => void) => {
-  const start = performance.now();
-  run();
-  return performance.now() - start;
-};
+/**
+ * Eight times the text may take about eight times the work. If the work grew with the square, it would be 64 times.
+ * Counts the processor time of this thread, so other programs on the computer make no difference.
+ */
+function expectLinear(size: number, run: (size: number) => unknown) {
+  const cost = (n: number) =>
+    Math.min(
+      ...Array.from({ length: 3 }, () => {
+        const start = process.threadCpuUsage();
+        run(n);
+        const { user, system } = process.threadCpuUsage(start);
+        return (user + system) / 1000;
+      }),
+    );
+  const small = cost(size);
+  // Below 2 ms the clock is too coarse to compare
+  expect(cost(8 * size)).toBeLessThan(24 * Math.max(small, 2));
+}
 
 describe('Markdown', () => {
   it('treats the document as untrusted', () => {
@@ -95,10 +118,8 @@ describe('unusual documents', () => {
   });
 
   it('aligns text that is not in the source in linear time', () => {
-    const source = `${'\0'.repeat(20_000)}end`;
-    expect(timed(() => alignText(`${'\uFFFD'.repeat(20_000)}end`, source, 0, source.length))).toBeLessThan(1_000);
-    const odd = 'a'.repeat(20_000);
-    expect(timed(() => alignText('\u2603'.repeat(20_000), odd, 0, odd.length))).toBeLessThan(1_000);
+    expectLinear(5_000, (n) => alignText(`${'\uFFFD'.repeat(n)}end`, `${'\0'.repeat(n)}end`, 0, n + 3));
+    expectLinear(5_000, (n) => alignText('\u2603'.repeat(n), 'a'.repeat(n), 0, n));
     expect(alignText('\uFFFDb', '\0b', 0, 2)).toEqual([0, 1]);
   });
 
@@ -120,14 +141,24 @@ describe('unusual documents', () => {
   ])('shows the source of a document with %s, with its comments', (_name, content) => {
     const source = `# Title\n\nCommented words\n\n${content}`;
     const start = source.indexOf('Commented');
-    let out = '';
-    expect(timed(() => (out = html(source, { marks: [{ id: 'c1', n: 1, start, end: start + 9 }] })))).toBeLessThan(2_000);
+    const out = html(source, { marks: [{ id: 'c1', n: 1, start, end: start + 9 }] });
+    expect(ReactMarkdown).not.toHaveBeenCalled();
     expect(out).toContain('cannot be shown with its formatting');
     expect(out).toContain('data-n="1"');
   });
 
-  it('decides quickly about long lines', () => {
-    for (const part of ['-', '| ', '> ', ' ', '\t']) expect(timed(() => isTooComplex(`|${part.repeat(200_000)}x`))).toBeLessThan(300);
+  it('parses other documents', () => {
+    html('# Title');
+    expect(ReactMarkdown).toHaveBeenCalled();
+  });
+
+  it('shows a long source in linear time', () => {
+    expectLinear(1_000, (n) => html(`${'>'.repeat(100)}\n${'x\n'.repeat(n)}`));
+    expect(ReactMarkdown).not.toHaveBeenCalled();
+  });
+
+  it.each(['-', '| ', '> ', ' ', '\t', '`', 'x\n\n', '- x\n', '\r'])('decides about many of %j in linear time', (part) => {
+    expectLinear(25_000, (n) => isTooComplex(`|${part.repeat(n)}x`));
   });
 
   it('formats what people really write', () => {
@@ -158,8 +189,8 @@ describe('hasCodeBlock', () => {
     for (const source of ['```ts\na\n```', 'a\r\n   ~~~js\r\n', '\t```x']) expect(hasCodeBlock(source)).toBe(true);
     for (const source of ['```\na\n```', 'a ```ts', '']) expect(hasCodeBlock(source)).toBe(false);
   });
-  it.each(['\n', '\r', '\r\n', '\u2028', ' ', ' \n', '\t'])('takes no time for many of %j', (blank) => {
-    expect(timed(() => hasCodeBlock(blank.repeat(200_000)))).toBeLessThan(300);
+  it.each(['\n', '\r', '\r\n', '\u2028', ' ', ' \n', '\t'])('reads many of %j in linear time', (blank) => {
+    expectLinear(25_000, (n) => hasCodeBlock(blank.repeat(n)));
   });
 });
 
