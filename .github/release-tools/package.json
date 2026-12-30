@@ -1,0 +1,9 @@
+{
+  "name": "release-tools",
+  "private": true,
+  "description": "Locked command line tools that publish the VS Code extension",
+  "dependencies": {
+    "@vscode/vsce": "4.1.1",
+    "ovsx": "1.5.0"
+  }
+}

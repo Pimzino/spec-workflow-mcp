@@ -48,6 +48,8 @@ A Model Context Protocol (MCP) server for structured spec-driven development wit
 
 ## 🚀 Quick Start
 
+You need [Node.js](https://nodejs.org) 26 LTS or newer.
+
 ### Step 1: Add to your AI tool
 
 Add to your MCP configuration (see client-specific setup below):
@@ -291,6 +293,7 @@ If you need to expose the dashboard beyond localhost, we recommend:
 
 ```nginx
 # Example nginx reverse proxy with auth
+# Start the dashboard with SPEC_WORKFLOW_ALLOWED_HOSTS=dashboard.example.com
 server {
     listen 443 ssl;
     server_name dashboard.example.com;
@@ -304,6 +307,7 @@ server {
     location / {
         proxy_pass http://127.0.0.1:5000;
         proxy_http_version 1.1;
+        proxy_set_header Host $host;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
     }
@@ -324,7 +328,7 @@ SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-m
 
 ## 📚 Documentation
 
-- [Configuration Guide](docs/CONFIGURATION.md) - Command-line options, config files
+- [Configuration Guide](docs/CONFIGURATION.md) - Command-line options
 - [User Guide](docs/USER-GUIDE.md) - Comprehensive usage examples
 - [Workflow Process](docs/WORKFLOW.md) - Development workflow and best practices
 - [Interfaces Guide](docs/INTERFACES.md) - Dashboard and VSCode extension details
@@ -344,7 +348,6 @@ your-project/
     steering/
     templates/
     user-templates/
-    config.example.toml
 ```
 
 ## 🛠️ Development

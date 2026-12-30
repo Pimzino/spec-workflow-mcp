@@ -36,7 +36,9 @@ export default defineConfig({
       timeout: 120000,
       env: {
         ...process.env,
-        SPEC_WORKFLOW_HOME
+        SPEC_WORKFLOW_HOME,
+        // The tests poll faster than a person clicks
+        SPEC_WORKFLOW_RATE_LIMIT_ENABLED: 'false'
       }
     },
     {

@@ -44,7 +44,11 @@ export class WorkspaceInitializer {
     
     for (const dir of directories) {
       const dirPath = join(workflowRoot, dir);
-      await fs.mkdir(dirPath, { recursive: true });
+      try {
+        await PathUtils.ensureDirWithinBases(dirPath, PathUtils.getProjectBases(this.projectPath));
+      } catch (error) {
+        console.error(PathUtils.describeRefusedFolder(dirPath, error));
+      }
     }
   }
   
@@ -76,7 +80,8 @@ export class WorkspaceInitializer {
       const content = await fs.readFile(sourcePath, 'utf-8');
       
       // Always overwrite to ensure latest template version is used
-      await fs.writeFile(targetPath, content, 'utf-8');
+      const realPath = await PathUtils.resolveWritePathWithinBases(targetPath, PathUtils.getProjectBases(this.projectPath));
+      await fs.writeFile(realPath, content, 'utf-8');
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       console.error(`Failed to copy template ${templateName}: ${errorMessage}`);
@@ -156,8 +161,12 @@ Templates can include placeholders that will be replaced when documents are crea
       // Only create if it doesn't exist to avoid overwriting user's README
       await fs.access(readmePath);
     } catch {
-      // File doesn't exist, create it
-      await fs.writeFile(readmePath, readmeContent, 'utf-8');
+      try {
+        const realPath = await PathUtils.resolveWritePathWithinBases(readmePath, PathUtils.getProjectBases(this.projectPath));
+        await fs.writeFile(realPath, readmeContent, 'utf-8');
+      } catch (error) {
+        console.error(`Failed to create ${readmePath}: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
   }
 

@@ -306,31 +306,6 @@ netstat -an | findstr :3000  # Windows
 
 ## 구성 문제
 
-### 구성 파일이 로드되지 않음
-
-**에러**: config.toml의 설정이 적용되지 않음
-
-**해결 방법**:
-1. TOML 구문 확인:
-   ```bash
-   # TOML 검증기 설치
-   npm install -g @iarna/toml
-   toml .spec-workflow/config.toml
-   ```
-2. 파일 위치 확인:
-   - 기본값: `.spec-workflow/config.toml`
-   - 사용자 정의: `--config` 플래그 사용
-3. 구문 에러가 없는지 확인:
-   ```toml
-   # 올바름
-   port = 3000
-   lang = "en"
-
-   # 잘못됨
-   port: 3000  # : 대신 = 사용해야 함
-   lang = en   # 따옴표가 있어야 함
-   ```
-
 ### 명령줄 인수가 작동하지 않음
 
 **에러**: `--port`와 같은 플래그가 무시됨
@@ -362,17 +337,11 @@ netstat -an | findstr :3000  # Windows
    top  # macOS/Linux
    taskmgr  # Windows
    ```
-2. 대규모 프로젝트에서 파일 감시자 줄이기:
-   ```toml
-   # config.toml
-   [watcher]
-   enabled = false
-   ```
-3. 오래된 승인 레코드 정리:
+2. 오래된 승인 레코드 정리:
    ```bash
    rm -rf .spec-workflow/approval/completed/*
    ```
-4. 모든 것을 나열하는 대신 특정 spec 이름 사용
+3. 모든 것을 나열하는 대신 특정 spec 이름 사용
 
 ### 높은 메모리 사용량
 
@@ -481,7 +450,6 @@ sudo yum groupinstall "Development Tools"
 
 3. **구성**:
    - MCP 클라이언트 구성
-   - config.toml 내용
    - 사용된 명령줄
 
 4. **재현 단계**:

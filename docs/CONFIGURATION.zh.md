@@ -133,157 +133,6 @@ To use a different port:
   spec-workflow-mcp --dashboard --port 8080
 ```
 
-## 配置文件（已弃用）
-
-### 默认位置
-
-服务器在以下位置查找配置：`<project-dir>/.spec-workflow/config.toml`
-
-### 文件格式
-
-配置使用 TOML 格式。以下是完整示例：
-
-```toml
-# 项目目录（默认为当前目录）
-projectDir = "/path/to/your/project"
-
-# 仪表板端口（1024-65535）
-port = 3456
-
-# 运行纯仪表板模式
-dashboardOnly = false
-
-# 界面语言
-# 选项：en, ja, zh, es, pt, de, fr, ru, it, ko, ar
-lang = "en"
-
-# 声音通知（仅限 VSCode 扩展）
-[notifications]
-enabled = true
-volume = 0.5
-
-# 高级设置
-[advanced]
-# WebSocket 重连尝试次数
-maxReconnectAttempts = 10
-
-# 文件监视器设置
-[watcher]
-enabled = true
-debounceMs = 300
-```
-
-### 配置选项
-
-#### 基本设置
-
-| 选项 | 类型 | 默认值 | 描述 |
-|--------|------|---------|-------------|
-| `projectDir` | string | 当前目录 | 项目目录路径 |
-| `port` | number | 临时端口 | 仪表板端口（1024-65535） |
-| `dashboardOnly` | boolean | false | 运行仪表板而不运行 MCP 服务器 |
-| `lang` | string | "en" | 界面语言 |
-
-> **注意**：`autoStartDashboard` 选项在 v2.0.0 中已移除。仪表板现在使用统一的多项目模式，可通过 `--dashboard` 标志访问。
-
-#### 语言选项
-
-- `en` - English（英语）
-- `ja` - Japanese（日本語）
-- `zh` - Chinese（中文）
-- `es` - Spanish（Español）
-- `pt` - Portuguese（Português）
-- `de` - German（Deutsch）
-- `fr` - French（Français）
-- `ru` - Russian（Русский）
-- `it` - Italian（Italiano）
-- `ko` - Korean（한국어）
-- `ar` - Arabic（العربية）
-
-### 创建自定义配置
-
-1. 复制示例配置：
-```bash
-cp .spec-workflow/config.example.toml .spec-workflow/config.toml
-```
-
-2. 编辑配置：
-```toml
-# 我的项目配置
-projectDir = "/Users/myname/projects/myapp"
-port = 3000
-lang = "en"
-```
-
-3. 使用配置：
-```bash
-# 自动使用 .spec-workflow/config.toml
-npx -y @pimzino/spec-workflow-mcp@latest
-
-# 或明确指定
-npx -y @pimzino/spec-workflow-mcp@latest --config .spec-workflow/config.toml
-```
-
-## 配置优先级
-
-配置值按以下顺序应用（从高到低优先级）：
-
-1. **命令行参数** - 始终优先
-2. **自定义配置文件** - 使用 `--config` 指定
-3. **默认配置文件** - `.spec-workflow/config.toml`
-4. **内置默认值** - 后备值
-
-### 优先级示例
-
-```toml
-# config.toml
-port = 3000
-```
-
-```bash
-# 命令行参数覆盖配置文件
-npx -y @pimzino/spec-workflow-mcp@latest --config config.toml --port 4000
-# 结果：port = 4000（CLI 优先）
-```
-
-## 特定环境配置
-
-### 开发配置
-
-```toml
-# dev-config.toml
-projectDir = "./src"
-port = 3000
-lang = "en"
-
-[advanced]
-debugMode = true
-verboseLogging = true
-```
-
-用法：
-```bash
-npx -y @pimzino/spec-workflow-mcp@latest --config dev-config.toml
-```
-
-### 生产配置
-
-```toml
-# prod-config.toml
-projectDir = "/var/app"
-port = 8080
-lang = "en"
-
-[advanced]
-debugMode = false
-verboseLogging = false
-```
-
-用法：
-```bash
-npx -y @pimzino/spec-workflow-mcp@latest --config prod-config.toml
-```
-
 ## 端口配置
 
 ### 有效端口范围
@@ -317,39 +166,6 @@ npx -y @pimzino/spec-workflow-mcp@latest --config prod-config.toml
    - 终止使用该端口的进程
    - 省略 `--port` 以使用临时端口
 
-## 多项目设置
-
-### 独立配置
-
-创建项目特定的配置：
-
-```bash
-# 项目 A
-project-a/
-  .spec-workflow/
-    config.toml  # port = 3000
-
-# 项目 B
-project-b/
-  .spec-workflow/
-    config.toml  # port = 3001
-```
-
-### 共享配置
-
-使用带覆盖的共享配置：
-
-```bash
-# 共享基础配置
-~/configs/spec-workflow-base.toml
-
-# 项目特定的覆盖
-npx -y @pimzino/spec-workflow-mcp@latest \
-  --config ~/configs/spec-workflow-base.toml \
-  --port 3000 \
-  /path/to/project-a
-```
-
 ## VSCode 扩展配置
 
 VSCode 扩展有自己的设置：
@@ -364,45 +180,17 @@ VSCode 扩展有自己的设置：
 
 ## 配置故障排除
 
-### 配置未加载
-
-1. **检查文件位置：**
-   ```bash
-   ls -la .spec-workflow/config.toml
-   ```
-
-2. **验证 TOML 语法：**
-   ```bash
-   # 安装 toml CLI 工具
-   npm install -g @iarna/toml
-
-   # 验证
-   toml .spec-workflow/config.toml
-   ```
-
-3. **检查权限：**
-   ```bash
-   # 确保文件可读
-   chmod 644 .spec-workflow/config.toml
-   ```
-
 ### 常见问题
 
 | 问题 | 解决方案 |
 |-------|----------|
 | 端口已被使用 | 使用不同端口或省略以使用临时端口 |
-| 找不到配置文件 | 检查路径，必要时使用绝对路径 |
-| 无效的 TOML 语法 | 使用 TOML 检查器验证 |
-| 设置未应用 | 检查配置优先级 |
 
 ## 最佳实践
 
-1. **使用版本控制**管理配置文件
-2. **在项目 README 中记录**自定义设置
-3. **在开发中使用临时端口**
-4. **将敏感数据排除在**配置文件之外
-5. **创建特定环境的**配置
-6. **在部署前测试**配置更改
+1. **在项目 README 中记录**自定义设置
+2. **在开发中使用临时端口**
+3. **在部署前测试**配置更改
 
 ## 相关文档
 

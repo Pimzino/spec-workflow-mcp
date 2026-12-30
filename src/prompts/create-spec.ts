@@ -1,6 +1,7 @@
-import { Prompt, PromptMessage } from '@modelcontextprotocol/sdk/types.js';
+import { ProtocolError, ProtocolErrorCode, type Prompt, type PromptMessage } from '@modelcontextprotocol/server';
 import { PromptDefinition } from './types.js';
 import { ToolContext } from '../types.js';
+import { describeProject } from '../tools/project.js';
 
 const prompt: Prompt = {
   name: 'create-spec',
@@ -25,16 +26,12 @@ const prompt: Prompt = {
   ]
 };
 
-async function handler(args: Record<string, any>, context: ToolContext): Promise<PromptMessage[]> {
+async function handler(args: Record<string, string>, context: ToolContext): Promise<PromptMessage[]> {
   const { specName, documentType, description } = args;
   
-  if (!specName || !documentType) {
-    throw new Error('specName and documentType are required arguments');
-  }
-
   const validDocTypes = ['requirements', 'design', 'tasks'];
   if (!validDocTypes.includes(documentType)) {
-    throw new Error(`documentType must be one of: ${validDocTypes.join(', ')}`);
+    throw new ProtocolError(ProtocolErrorCode.InvalidParams, `documentType must be one of: ${validDocTypes.join(', ')}`);
   }
 
   // Build context-aware messages
@@ -46,24 +43,19 @@ async function handler(args: Record<string, any>, context: ToolContext): Promise
         text: `Create a ${documentType} document for the "${specName}" feature using the spec-workflow methodology.
 
 **Context:**
-- Project: ${context.projectPath}
+${describeProject(context)}
 - Feature: ${specName}
 - Document type: ${documentType}
 ${description ? `- Description: ${description}` : ''}
-${context.dashboardUrl ? `- Dashboard: ${context.dashboardUrl}` : ''}
 
 **Instructions:**
-1. First, read the template at: .spec-workflow/templates/${documentType}-template.md
+1. First, read the template: .spec-workflow/user-templates/${documentType}-template.md if it exists, otherwise .spec-workflow/templates/${documentType}-template.md
 2. Follow the template structure exactly - this ensures consistency across the project
 3. Create comprehensive content that follows spec-driven development best practices
 4. Include all required sections from the template
 5. Use clear, actionable language
 6. Create the document at: .spec-workflow/specs/${specName}/${documentType}.md
 7. After creating, use approvals tool with action:'request' to get user approval
-
-**File Paths:**
-- Template location: .spec-workflow/templates/${documentType}-template.md
-- Document destination: .spec-workflow/specs/${specName}/${documentType}.md
 
 **Workflow Guidelines:**
 - Requirements documents define WHAT needs to be built

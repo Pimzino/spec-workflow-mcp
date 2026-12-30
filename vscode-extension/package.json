@@ -253,6 +253,7 @@
     "vscode-nls-dev": "^4.0.4"
   },
   "dependencies": {
+    "@heroicons/react": "^2.2.0",
     "@jaames/iro": "^5.5.2",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-dropdown-menu": "^2.1.16",

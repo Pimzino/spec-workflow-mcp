@@ -3,6 +3,7 @@ import { SettingsManager } from './settings-manager.js';
 import { ExecutionHistoryManager } from './execution-history-manager.js';
 import { ProjectManager } from './project-manager.js';
 import { AutomationJob } from '../types.js';
+import { PathUtils } from '../core/path-utils.js';
 import { promises as fs } from 'fs';
 import { join } from 'path';
 
@@ -264,6 +265,8 @@ export class JobScheduler {
     daysOld: number
   ): Promise<{ processed: number; deleted: number }> {
     const specs = await parser.getAllSpecs();
+    if (specs.length === 0) return { processed: 0, deleted: 0 };
+    const specsDir = await PathUtils.resolveRealPathWithinBases(PathUtils.getSpecPath(projectPath, ''), PathUtils.getProjectBases(projectPath));
     const now = new Date();
     const cutoffTime = now.getTime() - daysOld * 24 * 60 * 60 * 1000;
 
@@ -274,8 +277,7 @@ export class JobScheduler {
       if (createdTime < cutoffTime) {
         try {
           // Delete spec directory
-          const specPath = join(projectPath, '.spec-workflow', 'specs', spec.name);
-          await fs.rm(specPath, { recursive: true, force: true });
+          await fs.rm(join(specsDir, spec.name), { recursive: true, force: true });
           deleted++;
         } catch (e) {
           console.error(`Failed to delete spec ${spec.name}:`, e);
@@ -295,6 +297,8 @@ export class JobScheduler {
     daysOld: number
   ): Promise<{ processed: number; deleted: number }> {
     const archivedSpecs = await parser.getAllArchivedSpecs();
+    if (archivedSpecs.length === 0) return { processed: 0, deleted: 0 };
+    const archiveDir = await PathUtils.resolveRealPathWithinBases(PathUtils.getArchiveSpecsPath(projectPath), PathUtils.getProjectBases(projectPath));
     const now = new Date();
     const cutoffTime = now.getTime() - daysOld * 24 * 60 * 60 * 1000;
 
@@ -305,8 +309,7 @@ export class JobScheduler {
       if (createdTime < cutoffTime) {
         try {
           // Delete archived spec directory
-          const archivedPath = join(projectPath, '.spec-workflow', 'archive', 'specs', spec.name);
-          await fs.rm(archivedPath, { recursive: true, force: true });
+          await fs.rm(join(archiveDir, spec.name), { recursive: true, force: true });
           deleted++;
         } catch (e) {
           console.error(`Failed to delete archived spec ${spec.name}:`, e);
@@ -339,7 +342,9 @@ export class JobScheduler {
     }
     const { name = current.name, enabled = current.enabled, config = current.config, schedule = current.schedule } = updates ?? {};
     const changes = { name, enabled, config: { daysOld: config?.daysOld }, schedule };
-    validateJob({ ...current, ...changes });
+    // A job saved with bad values never runs, but it must still be possible to switch it off
+    const onlyDisables = updates?.enabled === false && Object.keys(updates).length === 1;
+    if (!onlyDisables) validateJob({ ...current, ...changes });
 
     // Update in settings
     await this.settingsManager.updateJob(jobId, changes);

@@ -261,7 +261,7 @@ SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-m
 
 ## 📚 Documentação
 
-- [Guia de Configuração](docs/CONFIGURATION.pt.md) - Opções de linha de comando, arquivos de configuração
+- [Guia de Configuração](docs/CONFIGURATION.pt.md) - Opções de linha de comando
 - [Guia do Usuário](docs/USER-GUIDE.pt.md) - Exemplos de uso abrangentes
 - [Processo de Fluxo de Trabalho](docs/WORKFLOW.pt.md) - Fluxo de trabalho de desenvolvimento e melhores práticas
 - [Guia de Interfaces](docs/INTERFACES.pt.md) - Detalhes do dashboard e extensão VSCode
@@ -281,7 +281,6 @@ your-project/
     steering/
     templates/
     user-templates/
-    config.example.toml
 ```
 
 ## 🛠️ Desenvolvimento

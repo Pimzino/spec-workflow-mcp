@@ -223,157 +223,6 @@ To use a different port:
   spec-workflow-mcp --dashboard --port 8080
 ```
 
-## Configuration File (Deprecated)
-
-### Default Location
-
-The server looks for configuration at: `<project-dir>/.spec-workflow/config.toml`
-
-### File Format
-
-Configuration uses TOML format. Here's a complete example:
-
-```toml
-# Project directory (defaults to current directory)
-projectDir = "/path/to/your/project"
-
-# Dashboard port (1024-65535)
-port = 3456
-
-# Run dashboard-only mode
-dashboardOnly = false
-
-# Interface language
-# Options: en, ja, zh, es, pt, de, fr, ru, it, ko, ar
-lang = "en"
-
-# Sound notifications (VSCode extension only)
-[notifications]
-enabled = true
-volume = 0.5
-
-# Advanced settings
-[advanced]
-# WebSocket reconnection attempts
-maxReconnectAttempts = 10
-
-# File watcher settings
-[watcher]
-enabled = true
-debounceMs = 300
-```
-
-### Configuration Options
-
-#### Basic Settings
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `projectDir` | string | Current directory | Project directory path |
-| `port` | number | Ephemeral | Dashboard port (1024-65535) |
-| `dashboardOnly` | boolean | false | Run dashboard without MCP server |
-| `lang` | string | "en" | Interface language |
-
-> **Note**: The `autoStartDashboard` option was removed in v2.0.0. The dashboard now uses a unified multi-project mode accessible via `--dashboard` flag.
-
-#### Language Options
-
-- `en` - English
-- `ja` - Japanese (日本語)
-- `zh` - Chinese (中文)
-- `es` - Spanish (Español)
-- `pt` - Portuguese (Português)
-- `de` - German (Deutsch)
-- `fr` - French (Français)
-- `ru` - Russian (Русский)
-- `it` - Italian (Italiano)
-- `ko` - Korean (한국어)
-- `ar` - Arabic (العربية)
-
-### Creating a Custom Configuration
-
-1. Copy the example configuration:
-```bash
-cp .spec-workflow/config.example.toml .spec-workflow/config.toml
-```
-
-2. Edit the configuration:
-```toml
-# My project configuration
-projectDir = "/Users/myname/projects/myapp"
-port = 3000
-lang = "en"
-```
-
-3. Use the configuration:
-```bash
-# Uses .spec-workflow/config.toml automatically
-npx -y @pimzino/spec-workflow-mcp@latest
-
-# Or specify explicitly
-npx -y @pimzino/spec-workflow-mcp@latest --config .spec-workflow/config.toml
-```
-
-## Configuration Precedence
-
-Configuration values are applied in this order (highest to lowest priority):
-
-1. **Command-line arguments** - Always take precedence
-2. **Custom config file** - Specified with `--config`
-3. **Default config file** - `.spec-workflow/config.toml`
-4. **Built-in defaults** - Fallback values
-
-### Example Precedence
-
-```toml
-# config.toml
-port = 3000
-```
-
-```bash
-# Command-line argument overrides config file
-npx -y @pimzino/spec-workflow-mcp@latest --config config.toml --port 4000
-# Result: port = 4000 (CLI wins)
-```
-
-## Environment-Specific Configurations
-
-### Development Configuration
-
-```toml
-# dev-config.toml
-projectDir = "./src"
-port = 3000
-lang = "en"
-
-[advanced]
-debugMode = true
-verboseLogging = true
-```
-
-Usage:
-```bash
-npx -y @pimzino/spec-workflow-mcp@latest --config dev-config.toml
-```
-
-### Production Configuration
-
-```toml
-# prod-config.toml
-projectDir = "/var/app"
-port = 8080
-lang = "en"
-
-[advanced]
-debugMode = false
-verboseLogging = false
-```
-
-Usage:
-```bash
-npx -y @pimzino/spec-workflow-mcp@latest --config prod-config.toml
-```
-
 ## Port Configuration
 
 ### Valid Port Range
@@ -407,39 +256,6 @@ If a port is already in use:
    - Kill the process using the port
    - Omit `--port` to use an ephemeral port
 
-## Multi-Project Setup
-
-### Separate Configurations
-
-Create project-specific configurations:
-
-```bash
-# Project A
-project-a/
-  .spec-workflow/
-    config.toml  # port = 3000
-
-# Project B
-project-b/
-  .spec-workflow/
-    config.toml  # port = 3001
-```
-
-### Shared Configuration
-
-Use a shared configuration with overrides:
-
-```bash
-# Shared base config
-~/configs/spec-workflow-base.toml
-
-# Project-specific overrides
-npx -y @pimzino/spec-workflow-mcp@latest \
-  --config ~/configs/spec-workflow-base.toml \
-  --port 3000 \
-  /path/to/project-a
-```
-
 ## VSCode Extension Configuration
 
 The VSCode extension has its own settings:
@@ -454,45 +270,17 @@ The VSCode extension has its own settings:
 
 ## Troubleshooting Configuration
 
-### Configuration Not Loading
-
-1. **Check file location:**
-   ```bash
-   ls -la .spec-workflow/config.toml
-   ```
-
-2. **Validate TOML syntax:**
-   ```bash
-   # Install toml CLI tool
-   npm install -g @iarna/toml
-
-   # Validate
-   toml .spec-workflow/config.toml
-   ```
-
-3. **Check permissions:**
-   ```bash
-   # Ensure file is readable
-   chmod 644 .spec-workflow/config.toml
-   ```
-
 ### Common Issues
 
 | Issue | Solution |
 |-------|----------|
 | Port already in use | Use different port or omit for ephemeral |
-| Config file not found | Check path and use absolute path if needed |
-| Invalid TOML syntax | Validate with TOML linter |
-| Settings not applying | Check configuration precedence |
 
 ## Best Practices
 
-1. **Use version control** for configuration files
-2. **Document custom settings** in your project README
-3. **Use ephemeral ports** in development
-4. **Keep sensitive data** out of configuration files
-5. **Create environment-specific** configurations
-6. **Test configuration changes** before deploying
+1. **Document custom settings** in your project README
+2. **Use ephemeral ports** in development
+3. **Test configuration changes** before deploying
 
 ## Related Documentation
 

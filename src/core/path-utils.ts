@@ -189,6 +189,26 @@ export class PathUtils {
   }
 
   /**
+   * Create a directory, but only if the part that already exists is inside the bases.
+   * Checking after mkdir would be too late: it follows symlinks.
+   */
+  static async ensureDirWithinBases(dirPath: string, basePaths: string[]): Promise<string> {
+    let existing = resolve(dirPath);
+    while (!(await lstat(existing).then(() => true, () => false)) && dirname(existing) !== existing) {
+      existing = dirname(existing);
+    }
+    await this.resolveRealPathWithinBases(existing, basePaths);
+    await mkdir(dirPath, { recursive: true });
+    return this.resolveRealPathWithinBases(dirPath, basePaths);
+  }
+
+  /** Explains a refused folder to the user, who may have linked it on purpose. */
+  static describeRefusedFolder(folder: string, error: unknown): string {
+    return `Skipping ${folder}: ${error instanceof Error ? error.message : String(error)}. ` +
+      'If you linked this folder to share it, link the whole .spec-workflow folder instead, or set SPEC_WORKFLOW_SHARED_ROOT.';
+  }
+
+  /**
    * Resolve a path for writing. A new file is checked by its parent directory.
    */
   static async resolveWritePathWithinBases(targetPath: string, basePaths: string[]): Promise<string> {
@@ -247,6 +267,14 @@ export class PathUtils {
     return joined;
   }
   
+  /**
+   * Directories that project files may live in. .spec-workflow is listed separately
+   * because it may itself be a symlink to a shared folder.
+   */
+  static getProjectBases(projectPath: string, ...others: string[]): string[] {
+    return [projectPath, this.getWorkflowRoot(projectPath), ...others];
+  }
+
   static getWorkflowRoot(projectPath: string): string {
     return this.safeJoin(projectPath, '.spec-workflow');
   }

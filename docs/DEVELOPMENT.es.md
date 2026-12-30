@@ -6,7 +6,7 @@ Esta guía cubre la configuración de un entorno de desarrollo, construcción de
 
 ### Software Requerido
 
-- **Node.js** 18.0 o superior
+- **Node.js** 26 o superior
 - **npm** 9.0 o superior
 - **Git** para control de versiones
 - **TypeScript** conocimiento útil
