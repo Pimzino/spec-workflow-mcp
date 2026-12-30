@@ -5,6 +5,7 @@ import { useApi } from '../api/ApiProvider';
 import { cn } from '../lib/cn';
 import { DOCS_URL, SUPPORT_URL } from '../lib/links';
 import { isNewer } from '../lib/version';
+import { useActivity } from '../pages/activity/useActivity';
 import { IconButton } from '../ui/IconButton';
 import { StatusDot } from '../ui/StatusBadge';
 import { Tooltip } from '../ui/Tooltip';
@@ -13,7 +14,7 @@ import { ProjectSwitcher } from './ProjectSwitcher';
 
 const row = 'touch flex h-7.5 items-center gap-2.5 rounded-control px-2 text-ink-2 transition-colors duration-150 hover:bg-hover hover:text-ink [&>svg]:size-4 [&>svg]:shrink-0';
 
-function Item({ section, count, collapsed }: { section: Section; count?: number; collapsed?: boolean }) {
+function Item({ section, count, collapsed }: { section: Section; count?: { value: number; label: string }; collapsed?: boolean }) {
   const { t } = useTranslation();
   const label = t(section.label);
   const link = (
@@ -24,12 +25,12 @@ function Item({ section, count, collapsed }: { section: Section; count?: number;
       className={({ isActive }) => cn(row, collapsed && 'justify-center px-0', isActive && 'bg-hover font-medium text-ink')}
     >
       <section.icon aria-hidden />
-      {!collapsed && <span className="flex-1 truncate">{label}</span>}
-      {!collapsed && Boolean(count) && (
+      {!collapsed && <span title={label} className="flex-1 truncate">{label}</span>}
+      {!collapsed && count && count.value > 0 && (
         <span className="tabular flex items-center gap-1.5 text-xs font-normal text-ink-2">
           <StatusDot status="in-review" />
-          {count}
-          <span className="sr-only"> {t('nav.pending')}</span>
+          <span aria-hidden>{count.value}</span>
+          <span className="sr-only">{count.label}</span>
         </span>
       )}
     </NavLink>
@@ -57,6 +58,11 @@ export function Sidebar({ collapsed, onCollapse }: { collapsed?: boolean; onColl
   const { t } = useTranslation();
   const { approvals } = useApi();
   const pending = approvals.filter((a) => a.status === 'pending').length;
+  const discoveries = useActivity(1).data?.newDiscoveries ?? 0;
+  const counts: Record<string, { value: number; label: string }> = {
+    '/reviews': { value: pending, label: `${pending} ${t('nav.pending')}` },
+    '/logs': { value: discoveries, label: t('logs.discoveries.newCount', { count: discoveries }) },
+  };
   return (
     <div className="flex h-full flex-col">
       <div className={cn('border-b border-line p-2', collapsed && 'px-1.5')}>
@@ -68,7 +74,7 @@ export function Sidebar({ collapsed, onCollapse }: { collapsed?: boolean; onColl
             {collapsed ? <hr className="mx-1 mb-2 border-line first:hidden" /> : <h2 className="px-2 pt-1 pb-1 text-xs text-ink-3">{t(group.label)}</h2>}
             <ul className="space-y-px">
               {group.items.map((section) => (
-                <Item key={section.path} section={section} collapsed={collapsed} count={section.path === '/reviews' ? pending : undefined} />
+                <Item key={section.path} section={section} collapsed={collapsed} count={counts[section.path]} />
               ))}
             </ul>
           </section>

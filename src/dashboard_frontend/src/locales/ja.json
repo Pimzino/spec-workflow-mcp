@@ -506,7 +506,23 @@
     "endpoint": "エンドポイント",
     "dataFlow": "データの流れ",
     "exported": "エクスポート済み",
-    "private": "プライベート"
+    "private": "プライベート",
+    "discoveries": {
+      "title": "発見事項",
+      "new": "新規",
+      "affects": "影響範囲",
+      "evidence": "根拠",
+      "proposal": "提案",
+      "change": "変更",
+      "failed": "選択を保存できませんでした",
+      "count_other": "発見事項 {{count}} 件",
+      "newCount_other": "新しい発見事項 {{count}} 件",
+      "decision": {
+        "plan-change": "計画を変えるべき",
+        "detail": "細部のみ",
+        "not-right": "正しくない"
+      }
+    }
   },
   "steering": {
     "facts": "{{total}} 件中 {{done}} 件のドキュメントを作成済み",

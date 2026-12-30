@@ -506,7 +506,23 @@
     "endpoint": "端点",
     "dataFlow": "数据流",
     "exported": "已导出",
-    "private": "私有"
+    "private": "私有",
+    "discoveries": {
+      "title": "发现",
+      "new": "新",
+      "affects": "影响",
+      "evidence": "依据",
+      "proposal": "建议",
+      "change": "更改",
+      "failed": "你的选择未保存",
+      "count_other": "{{count}} 个发现",
+      "newCount_other": "{{count}} 个新发现",
+      "decision": {
+        "plan-change": "计划应更改",
+        "detail": "只是细节",
+        "not-right": "不正确"
+      }
+    }
   },
   "steering": {
     "facts": "已编写 {{done}}/{{total}} 份文档",

@@ -1,9 +1,8 @@
 import { join } from 'path';
-import { runExclusive } from '../core/atomic-file.js';
 import { hasCode, UserError } from '../core/errors.js';
 import { PathUtils } from '../core/path-utils.js';
 import { ParsedTask, parseTasksFromMarkdown, updateTaskStatus } from '../core/task-parser.js';
-import { type ProjectFolders, readProjectFile, writeProjectFile } from './project-files.js';
+import { changeProjectFile, type ProjectFolders, readProjectFile, writeProjectFile } from './project-files.js';
 
 function getTasksPath(project: ProjectFolders, specName: string): string {
   return join(PathUtils.getSpecPath(project.projectPath, specName), 'tasks.md');
@@ -42,14 +41,5 @@ export function changeTaskStatus(
     await writeProjectFile(project, path, updated, { version });
     return { task: { ...task, status }, changed: true };
   };
-  return runExclusive(path, async () => {
-    // An agent may write the file at the same time. Then the change is made in its new text.
-    for (let left = 5; ; left--) {
-      try {
-        return await attempt();
-      } catch (error) {
-        if (left === 0 || !(error instanceof UserError && error.statusCode === 409)) throw error;
-      }
-    }
-  });
+  return changeProjectFile(path, attempt);
 }

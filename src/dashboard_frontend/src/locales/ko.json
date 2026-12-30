@@ -506,7 +506,23 @@
     "endpoint": "엔드포인트",
     "dataFlow": "데이터 흐름",
     "exported": "내보냄",
-    "private": "비공개"
+    "private": "비공개",
+    "discoveries": {
+      "title": "발견 사항",
+      "new": "새 항목",
+      "affects": "영향",
+      "evidence": "근거",
+      "proposal": "제안",
+      "change": "변경",
+      "failed": "선택을 저장하지 못했습니다",
+      "count_other": "발견 사항 {{count}}개",
+      "newCount_other": "새 발견 사항 {{count}}개",
+      "decision": {
+        "plan-change": "계획을 바꿔야 함",
+        "detail": "세부 사항일 뿐",
+        "not-right": "맞지 않음"
+      }
+    }
   },
   "steering": {
     "facts": "문서 {{total}}개 중 {{done}}개 작성됨",

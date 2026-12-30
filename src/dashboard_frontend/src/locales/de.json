@@ -510,7 +510,25 @@
     "endpoint": "Endpunkt",
     "dataFlow": "Datenfluss",
     "exported": "Exportiert",
-    "private": "Privat"
+    "private": "Privat",
+    "discoveries": {
+      "title": "Erkenntnisse",
+      "new": "Neu",
+      "affects": "Betrifft",
+      "evidence": "Beleg",
+      "proposal": "Vorschlag",
+      "change": "Ändern",
+      "failed": "Deine Auswahl wurde nicht gespeichert",
+      "count_one": "{{count}} Erkenntnis",
+      "count_other": "{{count}} Erkenntnisse",
+      "newCount_one": "{{count}} neue Erkenntnis",
+      "newCount_other": "{{count}} neue Erkenntnisse",
+      "decision": {
+        "plan-change": "Plan sollte sich ändern",
+        "detail": "Nur ein Detail",
+        "not-right": "Stimmt nicht"
+      }
+    }
   },
   "steering": {
     "facts": "{{done}} von {{total}} Dokumenten geschrieben",

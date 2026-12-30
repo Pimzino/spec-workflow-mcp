@@ -1,5 +1,5 @@
 import type {
-  ActivityEvent,
+  Activity,
   Approval,
   BatchApprovalResult,
   DiffResult,
@@ -15,6 +15,7 @@ import type {
   StoredDocument,
   TaskStatus,
 } from './types';
+import type { Discovery, DiscoveryDecision } from '../types';
 
 /** Fired on window with the number of seconds to wait. */
 export const RATE_LIMIT_EVENT = 'swm:rate-limit';
@@ -74,7 +75,7 @@ export function createClient(projectId: string) {
     getArchivedSpecs: () => getJson<SpecSummary[]>(`${base}/specs/archived`),
     getApprovals: () => getJson<Approval[]>(`${base}/approvals`),
     getTasks: () => getJson<ProjectTask[]>(`${base}/tasks`),
-    getActivity: (limit?: number) => getJson<{ total: number; events: ActivityEvent[] }>(`${base}/activity${limit ? `?limit=${limit}` : ''}`),
+    getActivity: (limit?: number) => getJson<Activity>(`${base}/activity${limit ? `?limit=${limit}` : ''}`),
     getInfo: () => getJson<ProjectInfo>(`${base}/info`),
 
     getAllSpecDocuments: (name: string) => getJson<Record<string, StoredDocument>>(`${spec(name)}/all`),
@@ -95,6 +96,8 @@ export function createClient(projectId: string) {
       const params = new URLSearchParams(Object.entries(query).filter(([, v]) => v) as [string, string][]);
       return getJson<LogEntries>(`${spec(name)}/implementation-log${params.size ? `?${params}` : ''}`);
     },
+    decideDiscovery: (name: string, logId: string, id: string, decision: DiscoveryDecision) =>
+      send<{ discovery: Discovery }>('PUT', `${spec(name)}/implementation-log/${seg(logId)}/discoveries/${seg(id)}`, { decision }),
 
     approvalsAction: (id: string, action: 'approve' | 'reject' | 'needs-revision', body: object) =>
       send('POST', `${approval(id)}/${action}`, body),

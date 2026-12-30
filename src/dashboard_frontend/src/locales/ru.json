@@ -518,7 +518,29 @@
     "endpoint": "Эндпоинт",
     "dataFlow": "Поток данных",
     "exported": "Экспортировано",
-    "private": "Приватно"
+    "private": "Приватно",
+    "discoveries": {
+      "title": "Находки",
+      "new": "Новая",
+      "affects": "Затрагивает",
+      "evidence": "Основание",
+      "proposal": "Предложение",
+      "change": "Изменить",
+      "failed": "Ваш выбор не сохранён",
+      "count_one": "{{count}} находка",
+      "count_few": "{{count}} находки",
+      "count_many": "{{count}} находок",
+      "count_other": "{{count}} находки",
+      "newCount_one": "{{count}} новая находка",
+      "newCount_few": "{{count}} новые находки",
+      "newCount_many": "{{count}} новых находок",
+      "newCount_other": "{{count}} новой находки",
+      "decision": {
+        "plan-change": "План нужно изменить",
+        "detail": "Только деталь",
+        "not-right": "Неверно"
+      }
+    }
   },
   "steering": {
     "facts": "Написано документов: {{done}} из {{total}}",

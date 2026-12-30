@@ -118,6 +118,7 @@ Saves what was built for a task. The agent calls it before it marks the task as 
 | `filesCreated` | yes | List of new files. Can be empty |
 | `statistics` | yes | `linesAdded` and `linesRemoved` |
 | `artifacts` | yes | What was built, in lists: `apiEndpoints`, `components`, `functions`, `classes`, `integrations`. Each list is optional |
+| `discoveries` | no | What the agent learned that contradicts, narrows or extends the approved requirements or design. Each one needs `summary`, `affects`, `evidence` and `proposal` |
 | `projectPath` | no | Full path of the project |
 
 ```json
@@ -138,11 +139,21 @@ Saves what was built for a task. The agent calls it before it marks the task as 
         "isExported": true
       }
     ]
-  }
+  },
+  "discoveries": [
+    {
+      "summary": "The sign-in service only accepts 64 characters",
+      "affects": "Requirements, 2.1",
+      "evidence": "A password of 65 characters is refused, see src/signup.test.ts:31",
+      "proposal": "Lower the limit in the requirement from 128 to 64"
+    }
+  ]
 }
 ```
 
 The log is a Markdown file in `.spec-workflow/specs/<name>/Implementation Logs`.
+
+Discoveries wait for you in the [dashboard](USER-GUIDE.md#decide-on-discoveries). A decision that an agent sends along is ignored. Your decision is saved in the log file as `plan-change`, `detail` or `not-right`.
 
 ## Prompts
 

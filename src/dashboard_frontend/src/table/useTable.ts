@@ -22,7 +22,8 @@ export interface Filter<T> {
   id: string;
   label: string;
   options: { value: string; label: string }[];
-  value: (row: T) => string | undefined;
+  /** A row can match several options. */
+  value: (row: T) => string | string[] | undefined;
 }
 
 interface Options<T> {
@@ -88,7 +89,7 @@ export function useTable<T>({ name, projectId, rows, rowId, columns, filters = [
     const by = columns.find((c) => c.id === sortId)?.sort;
     const list = rows.filter(
       (row) =>
-        active.every(({ filter, values }) => !values.length || values.includes(filter.value(row) ?? '')) &&
+        active.every(({ filter, values }) => !values.length || [filter.value(row) ?? ''].flat().some((value) => values.includes(value))) &&
         (!words.length || words.every((word) => (search?.(row) ?? '').toLowerCase().includes(word))),
     );
     if (by) list.sort((a, b) => compare(by(a), by(b)) * (sort.startsWith('-') ? -1 : 1));

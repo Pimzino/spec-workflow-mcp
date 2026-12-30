@@ -1,11 +1,28 @@
 import type { Tool } from '@modelcontextprotocol/server';
-import { ToolContext, ToolResponse, ImplementationLogEntry } from '../types.js';
+import { ToolContext, ToolResponse, NewImplementationLogEntry } from '../types.js';
 import { PathUtils } from '../core/path-utils.js';
 import { ImplementationLogManager } from '../dashboard/implementation-log-manager.js';
 import { parseTasksFromMarkdown } from '../core/task-parser.js';
 import { readProjectText } from '../core/document-file.js';
 import { join } from 'path';
 import { resolveProject } from './project.js';
+
+const text = (description: string) => ({ type: 'string', pattern: '\\S', description });
+
+export const discoveriesSchema = {
+  type: 'array',
+  description: 'Only when the work contradicted, narrowed or extended the approved requirements or design. Leave it out otherwise. A person reviews them in the dashboard.',
+  items: {
+    type: 'object',
+    properties: {
+      summary: text('What you found, in one sentence'),
+      affects: text('The requirement, part of the design or file it affects, such as "Requirements, 3.2"'),
+      evidence: text('What shows it: file and line, test result or measured value'),
+      proposal: text('What you suggest to do about it')
+    },
+    required: ['summary', 'affects', 'evidence', 'proposal']
+  }
+};
 
 export const logImplementationTool: Tool = {
   name: 'log-implementation',
@@ -126,6 +143,22 @@ Example:
 }
 \`\`\`
 
+# OPTIONAL: discoveries (array)
+
+Record a discovery only when the work showed something that contradicts, narrows or extends the approved requirements or design. Ordinary coding choices, bugs you fixed and progress notes are not discoveries. Most tasks have none: then leave the field out.
+
+A person reviews each one in the dashboard. Do not change requirements.md, design.md or steering documents because of a discovery, and never write a decision into a log file yourself.
+
+Example:
+\`\`\`
+{
+  "summary": "Role changes can take 5 minutes, not 60 seconds",
+  "affects": "Requirements, 3.2",
+  "evidence": "The sign-in service keeps tokens for 300 seconds (src/access.ts:41)",
+  "proposal": "Allow 5 minutes in the requirement, or add a way to cancel tokens at once"
+}
+\`\`\`
+
 # GOOD EXAMPLE (Include ALL relevant artifacts)
 
 Task: "Implemented logs dashboard with real-time updates"
@@ -208,7 +241,8 @@ Task: "Implemented logs dashboard with real-time updates"
 2. Identify all artifacts (APIs, components, functions, classes, integrations)
 3. Document each with full details and locations
 4. Include ALL the information - be thorough!
-5. Future agents depend on this data quality`,
+5. Add discoveries only if the approved requirements or design turned out to be wrong or incomplete
+6. Future agents depend on this data quality`,
   inputSchema: {
     type: 'object',
     properties: {
@@ -253,6 +287,7 @@ Task: "Implemented logs dashboard with real-time updates"
         required: ['linesAdded', 'linesRemoved'],
         description: 'Code statistics for the implementation'
       },
+      discoveries: discoveriesSchema,
       artifacts: {
         type: 'object',
         description: 'REQUIRED: Structured data about implemented artifacts (APIs, components, functions, classes, integrations). See tool description for detailed format.',
@@ -304,7 +339,8 @@ export async function logImplementationHandler(
     filesModified,
     filesCreated,
     statistics,
-    artifacts
+    artifacts,
+    discoveries
   } = args;
 
   try {
@@ -347,7 +383,7 @@ export async function logImplementationHandler(
     // Create log entry
     const logManager = new ImplementationLogManager(specPath);
 
-    const logEntry: Omit<ImplementationLogEntry, 'id'> = {
+    const logEntry: NewImplementationLogEntry = {
       taskId,
       timestamp: new Date().toISOString(),
       summary,
@@ -358,7 +394,8 @@ export async function logImplementationHandler(
         linesRemoved: statistics.linesRemoved,
         filesChanged: filesModified.length + filesCreated.length
       },
-      artifacts
+      artifacts,
+      discoveries
     };
 
     const createdEntry = await logManager.addLogEntry(logEntry);
@@ -378,6 +415,7 @@ export async function logImplementationHandler(
       nextSteps: [
         `Mark the task as completed in ${agentTasksFile} by changing [-] to [x]`,
         'View implementation log in dashboard under Logs tab',
+        ...(discoveries?.length ? [`Tell the user that ${discoveries.length === 1 ? '1 discovery waits' : `${discoveries.length} discoveries wait`} for a decision in the dashboard under Implementation logs. Leave the requirements and the design as they are until the user asks for a change`] : []),
         'Continue with next pending task'
       ],
       projectContext: {

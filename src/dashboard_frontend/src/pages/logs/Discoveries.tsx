@@ -1,0 +1,87 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { Discovery, DiscoveryDecision } from '../../types';
+import { Button } from '../../ui/Button';
+import { Facts } from '../../ui/Panel';
+import { PanelSection } from '../../ui/SidePanel';
+import { StatusBadge, type Status } from '../../ui/StatusBadge';
+
+/** Resolves to false when the decision was not saved. */
+export type Decide = (id: string, decision: DiscoveryDecision) => Promise<boolean>;
+
+const DECISIONS: DiscoveryDecision[] = ['plan-change', 'detail', 'not-right'];
+const LOOK: Record<DiscoveryDecision, Status> = { 'plan-change': 'changes-requested', detail: 'written', 'not-right': 'written' };
+
+function Item({ id, summary, affects, evidence, proposal, decision, onDecide }: Discovery & { onDecide: Decide }) {
+  const { t } = useTranslation();
+  const badge = useId();
+  const [changing, setChanging] = useState(false);
+  const [saving, setSaving] = useState<DiscoveryDecision>();
+  const change = useRef<HTMLButtonElement>(null);
+  const answered = useRef(false);
+  const asking = !decision || changing;
+
+  // The pressed button is gone once the answer is saved, so the keyboard goes on from here
+  useEffect(() => {
+    if (asking || !answered.current) return;
+    answered.current = false;
+    change.current?.focus();
+  }, [asking]);
+
+  const decide = async (next: DiscoveryDecision) => {
+    setSaving(next);
+    answered.current = await onDecide(id, next);
+    setSaving(undefined);
+    if (answered.current) setChanging(false);
+  };
+
+  const facts = [
+    { label: t('logs.discoveries.affects'), value: affects },
+    { label: t('logs.discoveries.evidence'), value: evidence },
+    { label: t('logs.discoveries.proposal'), value: proposal },
+  ];
+  return (
+    <li className="space-y-2 py-2.5 last:pb-0">
+      <p className="font-medium break-words">
+        <bdi>{summary}</bdi>
+      </p>
+      <div className="flex h-7 items-center gap-1">
+        <span id={badge} className="contents">
+          {decision ? <StatusBadge status={LOOK[decision]} label={t(`logs.discoveries.decision.${decision}`)} /> : <StatusBadge status="in-review" label={t('logs.discoveries.new')} />}
+        </span>
+        {!asking && (
+          <Button ref={change} variant="ghost" size="sm" aria-describedby={badge} onClick={() => setChanging(true)}>
+            {t('logs.discoveries.change')}
+          </Button>
+        )}
+      </div>
+      <Facts
+        className="text-xs"
+        items={facts.filter(({ value }) => value).map(({ label, value }) => ({ label, value: <p className="break-words"><bdi>{value}</bdi></p> }))}
+      />
+      {asking && (
+        <div role="group" aria-label={summary} className="flex flex-wrap gap-1.5 pt-1">
+          {DECISIONS.map((option) => (
+            <Button key={option} size="sm" loading={saving === option} disabled={Boolean(saving)} onClick={() => void decide(option)}>
+              {t(`logs.discoveries.decision.${option}`)}
+            </Button>
+          ))}
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** What the agent learned about the plan. A person says what it means for it. */
+export function Discoveries({ items, onDecide }: { items: Discovery[]; onDecide: Decide }) {
+  const { t } = useTranslation();
+  return (
+    <PanelSection title={`${t('logs.discoveries.title')} (${items.length})`}>
+      <ul className="divide-y divide-line">
+        {items.map((item, i) => (
+          <Item key={i} {...item} onDecide={onDecide} />
+        ))}
+      </ul>
+    </PanelSection>
+  );
+}

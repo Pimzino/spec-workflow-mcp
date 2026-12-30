@@ -2,11 +2,13 @@ import { join } from 'path';
 import { FastifyInstance } from 'fastify';
 import { hasCode, UserError } from '../../core/errors.js';
 import { PathUtils } from '../../core/path-utils.js';
-import { ImplementationLogEntry } from '../../types.js';
+import type { DiscoveryDecision, NewImplementationLogEntry } from '../../types.js';
+import { DECISIONS, setDecision, splitDiscoveries } from '../discoveries.js';
 import { ImplementationLogManager } from '../implementation-log-manager.js';
-import { type DocumentState, readProjectFile, saveSpecDocument } from '../project-files.js';
+import { changeProjectFile, type DocumentState, readProjectFile, saveSpecDocument, writeProjectFile } from '../project-files.js';
 import type { ProjectContext } from '../project-manager.js';
 import { readSpecAsset, SPEC_ASSET_CSP } from '../spec-assets.js';
+import { discoveriesSchema } from '../../tools/log-implementation.js';
 import { changeTaskStatus, readTasks, TaskChange } from '../tasks.js';
 import type { WebSocketHub } from '../websocket-hub.js';
 import { contentBody } from './schemas.js';
@@ -29,6 +31,7 @@ const implementationLogBody = {
       required: ['linesAdded', 'linesRemoved', 'filesChanged'],
       properties: { linesAdded: { type: 'number' }, linesRemoved: { type: 'number' }, filesChanged: { type: 'number' } }
     },
+    discoveries: discoveriesSchema,
     artifacts: {
       type: 'object',
       properties: Object.fromEntries(['apiEndpoints', 'components', 'functions', 'classes', 'integrations'].map(kind =>
@@ -128,7 +131,7 @@ export async function specRoutes(app: FastifyInstance, { hub }: { hub: WebSocket
     return { success: true, message, task };
   });
 
-  app.post<SpecRoute & { Body: Omit<ImplementationLogEntry, 'id' | 'timestamp'> & { timestamp?: string } }>('/specs/:name/implementation-log', {
+  app.post<SpecRoute & { Body: Omit<NewImplementationLogEntry, 'timestamp'> & { timestamp?: string } }>('/specs/:name/implementation-log', {
     schema: { body: implementationLogBody }
   }, async ({ project, params: { name }, body }) => {
     if (!await project.parser.getSpec(name)) throw new UserError('Spec not found', 404);
@@ -142,6 +145,25 @@ export async function specRoutes(app: FastifyInstance, { hub }: { hub: WebSocket
   }, async ({ project, params, query }) => ({
     entries: await getLogs(project, params.name).searchLogs(query.search ?? '', query.taskId)
   }));
+
+  app.put<{ Params: { name: string; logId: string; id: string }; Body: { decision: DiscoveryDecision } }>('/specs/:name/implementation-log/:logId/discoveries/:id', {
+    schema: { body: { type: 'object', required: ['decision'], properties: { decision: { enum: DECISIONS } } } }
+  }, async ({ project, params: { name, logId, id }, body }) => {
+    const path = await getLogs(project, name).findFile(logId);
+    if (!path) throw new UserError('Implementation log not found', 404);
+    const discovery = await changeProjectFile(path, async () => {
+      const { content, version } = await readProjectFile(project, path);
+      const updated = setDecision(content, id, body.decision, new Date().toISOString());
+      if (updated === null) throw new UserError('Discovery not found', 404);
+      await writeProjectFile(project, path, updated, { version });
+      return splitDiscoveries(updated).discoveries.find(item => item.id === id);
+    }).catch(error => {
+      // The spec was archived or the log removed in the meantime
+      throw hasCode(error, 'ENOENT') ? new UserError('Implementation log not found', 404) : error;
+    });
+    hub.logsChanged(project.projectId, name);
+    return { success: true, discovery };
+  });
 
   app.get<{ Params: { name: string; taskId: string } }>('/specs/:name/implementation-log/task/:taskId/stats',
     async ({ project, params }) => getLogs(project, params.name).getTaskStats(params.taskId));

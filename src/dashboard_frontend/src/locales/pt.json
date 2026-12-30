@@ -514,7 +514,27 @@
     "endpoint": "Endpoint",
     "dataFlow": "Fluxo de dados",
     "exported": "Exportado",
-    "private": "Privado"
+    "private": "Privado",
+    "discoveries": {
+      "title": "Descobertas",
+      "new": "Nova",
+      "affects": "Afeta",
+      "evidence": "Evidência",
+      "proposal": "Proposta",
+      "change": "Alterar",
+      "failed": "Sua escolha não foi salva",
+      "count_one": "{{count}} descoberta",
+      "count_many": "{{count}} de descobertas",
+      "count_other": "{{count}} descobertas",
+      "newCount_one": "{{count}} nova descoberta",
+      "newCount_many": "{{count}} de novas descobertas",
+      "newCount_other": "{{count}} novas descobertas",
+      "decision": {
+        "plan-change": "O plano deve mudar",
+        "detail": "Só um detalhe",
+        "not-right": "Não está certo"
+      }
+    }
   },
   "steering": {
     "facts": "{{done}} de {{total}} documentos escritos",
