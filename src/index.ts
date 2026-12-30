@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 
 import { SpecWorkflowMCPServer } from './server.js';
-import { MultiProjectDashboardServer } from './dashboard/multi-server.js';
 import { DashboardSessionManager } from './core/dashboard-session.js';
 import { homedir } from 'os';
 import { resolveGitRoot, resolveGitWorkspaceRoot } from './core/git-utils.js';
@@ -156,7 +155,9 @@ function envFlag(name: string): boolean | undefined {
   return value === 'true' ? true : value === 'false' ? false : undefined;
 }
 
-function createDashboardServer(port: number, autoOpen: boolean): MultiProjectDashboardServer {
+async function createDashboardServer(port: number, autoOpen: boolean) {
+  // Loaded here so MCP servers start without the web server code
+  const { MultiProjectDashboardServer } = await import('./dashboard/multi-server.js');
   const rateLimitEnabled = envFlag('SPEC_WORKFLOW_RATE_LIMIT_ENABLED');
   const corsEnabled = envFlag('SPEC_WORKFLOW_CORS_ENABLED');
 
@@ -215,7 +216,7 @@ Note: Only one dashboard instance is needed for all your projects.`);
     console.error('Browser auto-open disabled (--no-open)');
   }
 
-  const dashboard = createDashboardServer(port ?? DEFAULT_DASHBOARD_PORT, !noOpen);
+  const dashboard = await createDashboardServer(port ?? DEFAULT_DASHBOARD_PORT, !noOpen);
   const url = await dashboard.start().catch((error: Error) => {
     throw new Error(`Failed to start dashboard: ${error.message}`);
   });

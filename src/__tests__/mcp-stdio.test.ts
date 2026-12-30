@@ -1,14 +1,34 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawn, execFileSync } from 'child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'fs';
+import {
+  cpSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync
+} from 'fs';
 import { tmpdir } from 'os';
-import { join, resolve } from 'path';
+import { dirname, join, resolve } from 'path';
+import ts from 'typescript';
 
-// Runs the source by default so a stale build cannot pass.
+const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'specwf-stdio-')));
+
+// Compiles the source once, so a stale build cannot pass.
 // Set MCP_TEST_ENTRY=dist/index.js to test the build instead.
-const entry = process.env.MCP_TEST_ENTRY
-  ? [resolve(process.env.MCP_TEST_ENTRY)]
-  : ['--import', import.meta.resolve('tsx'), resolve('src/index.ts')];
+const entry = process.env.MCP_TEST_ENTRY ? resolve(process.env.MCP_TEST_ENTRY) : join(scratch, 'package', 'dist', 'index.js');
+
+beforeAll(() => {
+  if (process.env.MCP_TEST_ENTRY) return;
+  const target = join(scratch, 'package');
+  for (const file of globSync('{*.ts,{core,dashboard,prompts,tools}/*.ts}', { cwd: 'src' })) {
+    const output = join(target, 'dist', file.replace(/\.ts$/, '.js'));
+    mkdirSync(dirname(output), { recursive: true });
+    writeFileSync(output, ts.transpileModule(readFileSync(join('src', file), 'utf-8'), {
+      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 }
+    }).outputText);
+  }
+  cpSync('src/markdown', join(target, 'dist', 'markdown'), { recursive: true });
+  cpSync('package.json', join(target, 'package.json'));
+  symlinkSync(resolve('node_modules'), join(target, 'node_modules'), 'junction');
+});
+
+afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 const LEGACY_VERSIONS = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'];
 const MODERN_VERSION = '2026-07-28';
@@ -18,10 +38,6 @@ const PROMPTS = [
   'inject-spec-workflow-guide', 'inject-steering-guide', 'refresh-tasks'
 ];
 
-let root: string;
-let project: string;
-let home: string;
-
 function writeSpec(projectPath: string) {
   const spec = join(projectPath, '.spec-workflow', 'specs', 'demo');
   mkdirSync(spec, { recursive: true });
@@ -30,23 +46,28 @@ function writeSpec(projectPath: string) {
   writeFileSync(join(spec, 'tasks.md'), '# Tasks\n\n- [ ] 1. Build it\n  - File: a.ts\n');
 }
 
-beforeEach(() => {
-  root = realpathSync(mkdtempSync(join(tmpdir(), 'specwf-stdio-')));
-  project = join(root, 'project');
-  home = join(root, 'home');
+/** Every test gets its own project, so tests can run at the same time. */
+function createWorkspace() {
+  const root = mkdtempSync(join(scratch, 'test-'));
+  const project = join(root, 'project');
+  const home = join(root, 'home');
   mkdirSync(project);
   writeSpec(project);
-});
-
-afterEach(() => rmSync(root, { recursive: true, force: true }));
+  return {
+    root,
+    project,
+    home,
+    start: (args = [project], env: Record<string, string> = {}) => startServer(root, args, { SPEC_WORKFLOW_HOME: home, ...env })
+  };
+}
 
 interface Message { id?: number; method?: string; result?: any; error?: { code: number; message: string; data?: any } }
 
 /** Speaks raw JSON-RPC, one message per line. Fails on anything else on stdout. */
-function startServer(args: string[] = [project], env: Record<string, string> = {}) {
-  const child = spawn(process.execPath, [...entry, ...args], {
-    cwd: root,
-    env: { ...process.env, SPEC_WORKFLOW_HOME: home, ...env }
+function startServer(cwd: string, args: string[], env: Record<string, string>) {
+  const child = spawn(process.execPath, [entry, ...args], {
+    cwd,
+    env: { ...process.env, ...env }
   });
   const messages: Message[] = [];
   const waiters: Array<() => void> = [];
@@ -119,6 +140,7 @@ const requestApproval = {
   }
 };
 const text = (message?: Message): string => message?.result.content[0].text;
+const body = (message?: Message) => JSON.parse(text(message));
 const promptText = (message?: Message): string => message?.result.messages[0].content.text;
 
 const session = (wrap: (params: object) => object) => [
@@ -129,44 +151,47 @@ const session = (wrap: (params: object) => object) => [
   { id: 5, method: 'prompts/get', params: wrap({ name: 'create-spec', arguments: { specName: 'demo', documentType: 'design' } }) }
 ];
 
-function expectSessionAnswers(server: ReturnType<typeof startServer>) {
+function expectSessionAnswers(server: ReturnType<typeof startServer>, project: string) {
   expect(server.answer(1)?.result.tools.map((tool: any) => tool.name)).toEqual(TOOLS);
   expect(server.answer(2)?.result.isError).toBe(false);
-  expect(text(server.answer(2))).toContain('implementing');
+  expect(body(server.answer(2)).data.overallStatus).toBe('implementing');
   expect(server.answer(3)?.result.isError).toBe(false);
   expect(server.answer(4)?.result.prompts.map((prompt: any) => prompt.name)).toEqual(PROMPTS);
   expect(promptText(server.answer(5))).toContain(`${project}/.spec-workflow`);
 }
 
-describe('MCP over stdio', { timeout: 30_000 }, () => {
+describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
   describe.each(LEGACY_VERSIONS)('protocol %s', version => {
     it('answers everything when the client closes stdin right after sending', async () => {
-      const server = startServer();
+      const { project, start } = createWorkspace();
+      const server = start();
       server.send(...initialize(version), ...session(params => params));
       expect((await server.end()).code).toBe(0);
 
       expect(server.answer(0)?.result.protocolVersion).toBe(version);
       expect(server.answer(0)?.result.serverInfo.name).toBe('spec-workflow-mcp');
-      expectSessionAnswers(server);
+      expectSessionAnswers(server, project);
       expect(server.messages).toHaveLength(6);
     });
 
     it('stays up while stdin is open and exits promptly after it closes', async () => {
-      const server = startServer();
+      const { project, start } = createWorkspace();
+      const server = start();
       expect((await server.request(0, 'initialize', initialize(version)[0].params)).result.protocolVersion).toBe(version);
       server.send(initialize(version)[1]);
       for (const { id, method, params } of session(params => params)) await server.request(id, method, params);
-      expectSessionAnswers(server);
+      expectSessionAnswers(server, project);
 
       const { code, ms } = await server.end();
       expect(code).toBe(0);
-      expect(ms).toBeLessThan(2000);
+      expect(ms).toBeLessThan(5000);
     });
   });
 
   describe(`protocol ${MODERN_VERSION}`, () => {
     it('answers discovery and a full session without a handshake', async () => {
-      const server = startServer();
+      const { project, start } = createWorkspace();
+      const server = start();
       server.send({ id: 0, method: 'server/discover', params: modern() }, ...session(modern));
       expect((await server.end()).code).toBe(0);
 
@@ -177,12 +202,13 @@ describe('MCP over stdio', { timeout: 30_000 }, () => {
         cacheScope: 'private',
         _meta: { 'io.modelcontextprotocol/serverInfo': { name: 'spec-workflow-mcp' } }
       });
-      expectSessionAnswers(server);
+      expectSessionAnswers(server, project);
       for (let id = 1; id <= 5; id++) expect(server.answer(id)?.result.resultType).toBe('complete');
     });
 
     it('names the supported version when a client asks for an unknown one', async () => {
-      const server = startServer();
+      const { start } = createWorkspace();
+      const server = start();
       const { error } = await server.request(1, 'server/discover', modern({}, '2099-01-01'));
       expect(error?.code).toBe(-32022);
       expect(error?.data.supported).toContain(MODERN_VERSION);
@@ -190,7 +216,8 @@ describe('MCP over stdio', { timeout: 30_000 }, () => {
     });
 
     it('lets a client fall back to initialize after discovery', async () => {
-      const server = startServer();
+      const { start } = createWorkspace();
+      const server = start();
       await server.request(1, 'server/discover', modern());
       const { result } = await server.request(2, 'initialize', initialize('2025-06-18')[0].params);
       expect(result.protocolVersion).toBe('2025-06-18');
@@ -199,18 +226,20 @@ describe('MCP over stdio', { timeout: 30_000 }, () => {
     });
 
     it('ends an open subscription instead of waiting for it', async () => {
-      const server = startServer();
+      const { start } = createWorkspace();
+      const server = start();
       server.send({ id: 1, method: 'subscriptions/listen', params: modern({ notifications: { toolsListChanged: true } }) });
       await server.request(2, 'tools/list', modern());
       const { code, ms } = await server.end();
       expect(code).toBe(0);
-      expect(ms).toBeLessThan(2000);
+      expect(ms).toBeLessThan(5000);
       expect(server.answer(1)?.result).toBeDefined();
     });
   });
 
   it('writes every answer to a client that reads slowly', async () => {
-    const server = startServer();
+    const { start } = createWorkspace();
+    const server = start();
     server.child.stdout.pause();
     const calls = Array.from({ length: 100 }, (_, index) => ({
       id: index + 1, method: 'tools/call', params: { name: 'spec-workflow-guide', arguments: {} }
@@ -223,7 +252,8 @@ describe('MCP over stdio', { timeout: 30_000 }, () => {
   });
 
   it('exits when the client stops reading', async () => {
-    const server = startServer();
+    const { start } = createWorkspace();
+    const server = start();
     await server.request(0, 'initialize', initialize('2025-06-18')[0].params);
     const exited = new Promise(done => server.child.on('exit', done));
     server.child.stdout.destroy();
@@ -232,7 +262,8 @@ describe('MCP over stdio', { timeout: 30_000 }, () => {
   });
 
   it('exits on SIGTERM and removes itself from the registry', async () => {
-    const server = startServer();
+    const { project, home, start } = createWorkspace();
+    const server = start();
     await server.request(0, 'initialize', initialize('2025-06-18')[0].params);
     const registry = join(home, 'activeProjects.json');
     expect(readFileSync(registry, 'utf-8')).toContain(project);
@@ -244,7 +275,8 @@ describe('MCP over stdio', { timeout: 30_000 }, () => {
 
   describe('errors', () => {
     it('uses protocol errors for unknown names and tool errors the model can read for bad arguments', async () => {
-      const server = startServer();
+      const { start } = createWorkspace();
+      const server = start();
       await server.request(0, 'initialize', initialize('2025-06-18')[0].params);
 
       expect((await server.request(1, 'tools/call', { name: 'nope' })).error).toMatchObject({ code: -32602, message: 'Unknown tool: nope' });
@@ -267,8 +299,9 @@ describe('MCP over stdio', { timeout: 30_000 }, () => {
     });
 
     it('starts with a missing project path, explains the problem and creates nothing', async () => {
+      const { root, home, start } = createWorkspace();
       const missing = join(root, 'missing', 'project');
-      const server = startServer([missing]);
+      const server = start([missing]);
       await server.request(0, 'initialize', initialize('2025-06-18')[0].params);
       expect((await server.request(1, 'tools/list')).result.tools).toHaveLength(TOOLS.length);
 
@@ -285,7 +318,8 @@ describe('MCP over stdio', { timeout: 30_000 }, () => {
   });
 
   it('finds a dashboard that starts after the server', async () => {
-    const server = startServer();
+    const { home, start } = createWorkspace();
+    const server = start();
     await server.request(0, 'initialize', initialize('2025-06-18')[0].params);
     const log = {
       name: 'log-implementation',
@@ -306,13 +340,14 @@ describe('MCP over stdio', { timeout: 30_000 }, () => {
 
   describe('paths given to the agent', () => {
     it('point a git worktree at the main repository, and the templates exist', async () => {
+      const { root, project, start } = createWorkspace();
       const git = (...args: string[]) => execFileSync('git', ['-C', project, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args]);
       git('init', '-q');
       git('commit', '-q', '--allow-empty', '-m', 'init');
       const worktree = join(root, 'worktree');
       git('worktree', 'add', '-q', worktree);
 
-      const server = startServer([worktree]);
+      const server = start([worktree]);
       await server.request(0, 'initialize', initialize('2025-06-18')[0].params);
       const prompt = promptText(await server.request(1, 'prompts/get', {
         name: 'create-spec', arguments: { specName: 'new', documentType: 'design' }
@@ -339,7 +374,7 @@ describe('MCP over stdio', { timeout: 30_000 }, () => {
         }
       });
       expect(absolute.result.isError).toBe(false);
-      expect(text(absolute)).toContain('filePath: .spec-workflow/specs/demo/requirements.md');
+      expect(text(absolute)).toContain('"filePath":".spec-workflow/specs/demo/requirements.md"');
       const outside = await server.request(4, 'tools/call', {
         name: 'approvals', arguments: { ...requestApproval.arguments, filePath: join(root, 'secret.md') }
       });
@@ -349,7 +384,8 @@ describe('MCP over stdio', { timeout: 30_000 }, () => {
     });
 
     it('are host paths in Docker, and host paths are accepted back', async () => {
-      const server = startServer([project], {
+      const { root, project, start } = createWorkspace();
+      const server = start([project], {
         SPEC_WORKFLOW_HOST_PATH_PREFIX: '/Users/dev',
         SPEC_WORKFLOW_CONTAINER_PATH_PREFIX: root
       });

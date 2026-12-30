@@ -5,7 +5,6 @@ import { validateProjectPath, PathUtils } from '../core/path-utils.js';
 import { readFile } from 'fs/promises';
 import { resolveProject, START_DASHBOARD, toProjectRelativePath } from './project.js';
 import { validateTasksMarkdown, formatValidationErrors } from '../core/task-validator.js';
-import { validateMarkdownForMdx, formatMdxValidationIssues } from '../core/mdx-validator.js';
 
 /**
  * These calls are short, so the storage is never started: start() watches the
@@ -216,6 +215,8 @@ async function handleRequestApproval(
         };
       }
 
+      // Loaded on first use, because the MDX compiler slows down every server start
+      const { validateMarkdownForMdx, formatMdxValidationIssues } = await import('../core/mdx-validator.js');
       const mdxValidation = await validateMarkdownForMdx(markdownContent);
       if (!mdxValidation.valid) {
         const formattedIssues = formatMdxValidationIssues(mdxValidation.issues);
