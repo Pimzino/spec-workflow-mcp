@@ -1,12 +1,12 @@
-import { realpath } from 'fs/promises';
-import { join } from 'path';
 import type { i18n } from 'i18next';
 import * as vscode from 'vscode';
 import { UserError } from '../../../src/core/errors';
-import type { ProjectState, SpecRef } from '../shared/protocol';
+import type { ProjectState, Review, SpecRef } from '../shared/protocol';
 import { chooseLanguage, createTexts } from './i18n';
 import { showError } from './messages';
 import { Project, resolveFolder } from './project';
+import { fileKey } from './unsaved';
+import { findWatched } from './watched';
 
 const EMPTY: ProjectState = { folder: null, specs: [], archived: [], reviews: [], steering: [], selected: null };
 const SELECTED = 'selectedSpec';
@@ -17,11 +17,13 @@ const SETTLE_MS = 200;
 export class Session implements vscode.Disposable {
   project: Project | null = null;
   state = EMPTY;
+  /** The project that `state` was read from. */
+  private source: Project | null = null;
   texts: i18n = createTexts('en');
   private selected: SpecRef | null;
   private readonly changed = new vscode.EventEmitter<{ before: ProjectState | null; now: ProjectState }>();
   private readonly languageChanged = new vscode.EventEmitter<void>();
-  /** `before` is null after the folder or the language changed. Then nothing in `now` is news. */
+  /** `before` is null for the first read of a folder. Then nothing in `now` is news. */
   readonly onDidChange = this.changed.event;
   readonly onDidChangeLanguage = this.languageChanged.event;
   private readonly subscriptions: vscode.Disposable[] = [this.changed, this.languageChanged];
@@ -29,6 +31,8 @@ export class Session implements vscode.Disposable {
   private timer?: NodeJS.Timeout;
   private reading?: Promise<void>;
   private readAgain = false;
+  /** Reviews that come back because of what the person is doing here. */
+  private readonly returning = new Set<(review: Review) => boolean>();
 
   constructor(
     private readonly memory: vscode.Memento,
@@ -64,24 +68,23 @@ export class Session implements vscode.Disposable {
     try {
       const folder = resolveFolder(setting, workspaceFolder?.fsPath);
       if (folder) {
-        this.project = new Project(folder, setting.trim() !== '');
-        await this.watch(folder);
+        const isOpen = (vscode.workspace.workspaceFolders ?? []).some(({ uri }) => fileKey(uri.fsPath) === fileKey(folder));
+        this.project = new Project(folder, setting.trim() !== '', isOpen);
+        await this.watch(this.project);
       }
     } catch (error) {
       this.showError(error);
     }
     this.state = EMPTY;
-    await this.refresh(true);
+    await this.refresh();
   }
 
-  private async watch(folder: string): Promise<void> {
-    // The editor does not follow links, and a team may share .spec-workflow that way
-    const root = join(folder, '.spec-workflow');
-    const target = await realpath(root).catch(() => root);
-    const patterns = [new vscode.RelativePattern(vscode.Uri.file(folder), '.spec-workflow/**')];
-    if (target !== root) patterns.push(new vscode.RelativePattern(vscode.Uri.file(target), '**'));
-    for (const pattern of patterns) {
-      const watcher = vscode.workspace.createFileSystemWatcher(pattern);
+  private async watch(project: Project): Promise<void> {
+    const watched = await findWatched(project.folder, vscode.workspace.getWorkspaceFolder(vscode.Uri.file(project.folder)) !== undefined);
+    // Another folder was chosen in the meantime
+    if (project !== this.project) return;
+    for (const { base, glob } of watched) {
+      const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(base), glob));
       const later = () => {
         clearTimeout(this.timer);
         this.timer = setTimeout(() => void this.refresh(), SETTLE_MS);
@@ -91,7 +94,7 @@ export class Session implements vscode.Disposable {
   }
 
   /** Reads everything again. Calls during a read lead to one more read, so the last change is never missed. */
-  refresh(silent = false): Promise<void> {
+  refresh(): Promise<void> {
     if (this.reading) {
       this.readAgain = true;
       return this.reading;
@@ -106,8 +109,8 @@ export class Session implements vscode.Disposable {
             this.readAgain = true;
             continue;
           }
-          const before = silent ? null : this.state;
-          silent = false;
+          const before = project === this.source ? this.state : null;
+          this.source = project;
           this.state = now;
           this.changed.fire({ before, now });
         } catch (error) {
@@ -117,6 +120,23 @@ export class Session implements vscode.Disposable {
     })().finally(() => (this.reading = undefined));
     return this.reading;
   }
+
+  /** Does what a person asked for. The result is not news to them, nor are the reviews that it makes pending again. */
+  async own(action: () => Promise<unknown>, isOurs: (review: Review) => boolean = () => false): Promise<void> {
+    this.returning.add(isOurs);
+    try {
+      await action();
+      await this.refresh();
+    } finally {
+      this.returning.delete(isOurs);
+    }
+  }
+
+  get isOwn(): boolean {
+    return this.returning.size > 0;
+  }
+
+  isReturning = (review: Review): boolean => [...this.returning].some((isOurs) => isOurs(review));
 
   async select(ref: SpecRef | null): Promise<void> {
     this.selected = ref;

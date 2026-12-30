@@ -46,6 +46,11 @@
     "failed": "No ha funcionado. El registro tiene los detalles.",
     "showLog": "Mostrar registro",
     "textGone": "El texto comentado ya no está en el documento. El comentario se guardó con el texto antiguo.",
-    "whichLine": "El documento cambió mientras escribías. ¿A qué línea se refiere tu comentario?"
+    "whichLine": "El documento cambió mientras escribías. ¿A qué línea se refiere tu comentario?",
+    "unsavedOne": "Este documento tiene cambios sin guardar. Primero se guardan.",
+    "unsaved": "Estos documentos tienen cambios sin guardar. Primero se guardan:",
+    "saveAndApprove": "Guardar y aprobar",
+    "saveAndRequest": "Guardar y pedir cambios",
+    "notSaved": "No se pudo guardar: {{name}}. No se registró ninguna decisión."
   }
 }

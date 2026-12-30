@@ -46,6 +46,11 @@
     "failed": "Das hat nicht funktioniert. Details stehen im Protokoll.",
     "showLog": "Protokoll anzeigen",
     "textGone": "Der kommentierte Text steht nicht mehr im Dokument. Der Kommentar ist mit dem alten Text gespeichert.",
-    "whichLine": "Das Dokument hat sich geändert, während du geschrieben hast. Zu welcher Zeile gehört dein Kommentar?"
+    "whichLine": "Das Dokument hat sich geändert, während du geschrieben hast. Zu welcher Zeile gehört dein Kommentar?",
+    "unsavedOne": "Dieses Dokument hat ungespeicherte Änderungen. Sie werden zuerst gespeichert.",
+    "unsaved": "Diese Dokumente haben ungespeicherte Änderungen. Sie werden zuerst gespeichert:",
+    "saveAndApprove": "Speichern und genehmigen",
+    "saveAndRequest": "Speichern und Änderungen anfordern",
+    "notSaved": "Speichern nicht möglich: {{name}}. Es wurde keine Entscheidung festgehalten."
   }
 }

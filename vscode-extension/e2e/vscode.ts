@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { cp, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { _electron, test as base, expect, type ElectronApplication, type FrameLocator, type Page } from '@playwright/test';
@@ -31,6 +31,10 @@ export interface Editor {
   view: FrameLocator;
   command(title: string): Promise<void>;
   problems: string[];
+  /** What the extension wrote to its log. */
+  log(): Promise<string>;
+  /** Changes settings while VS Code runs. */
+  configure(settings: Record<string, unknown>): Promise<void>;
 }
 
 interface Options {
@@ -67,7 +71,12 @@ export const test = base.extend<Options & { workspace: Workspace; editor: Editor
   editor: async ({ installed, workspace, settings }, use) => {
     const root = await mkdtemp(join(tmpdir(), 'swm-user-'));
     await mkdir(join(root, 'user', 'User'), { recursive: true });
-    await writeFile(join(root, 'user', 'User', 'settings.json'), JSON.stringify({ ...SETTINGS, ...settings }));
+    const configure = (more: Record<string, unknown>) => writeFile(join(root, 'user', 'User', 'settings.json'), JSON.stringify({ ...SETTINGS, ...settings, ...more }));
+    await configure({});
+    const log = async () => {
+      const files = await readdir(join(root, 'user', 'logs'), { recursive: true });
+      return (await Promise.all(files.filter((file) => file.endsWith('Spec Workflow.log')).map((file) => readFile(join(root, 'user', 'logs', file), 'utf8')))).join('');
+    };
     // A test may change the list of extensions
     await cp(installed.extensions, join(root, 'extensions'), { recursive: true });
     const { ELECTRON_RUN_AS_NODE: runAsNode, ...env } = process.env;
@@ -95,7 +104,7 @@ export const test = base.extend<Options & { workspace: Workspace; editor: Editor
     // Away from the icon, whose tooltip would cover the view
     await page.mouse.move(900, 700);
     await view.getByRole('tab').first().waitFor();
-    await use({ app, page, view, command, problems });
+    await use({ app, page, view, command, problems, log, configure });
     await app.close();
     await rm(root, { recursive: true, force: true, maxRetries: 5 });
   },

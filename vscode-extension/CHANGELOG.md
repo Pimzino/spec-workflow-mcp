@@ -31,6 +31,8 @@ Version 1.1.8 was never published. This version includes its changes.
 - **Tasks** opens at the blocked task, or at the one in progress.
 - When your agent changes a document while you write a comment, the comment keeps the text it is about. If that text is gone, or several lines are possible, the extension tells you or asks.
 - All 11 languages in the settings, and translated commands and settings.
+- Approving or requesting changes for a document with unsaved changes saves it first, after a question. The decision is about exactly the saved text.
+- The **Reviews** view names the project folder when it is not the open one.
 - A message when a document changed while you were deciding. Nothing is sent then.
 - Tasks without details can be changed, and count in the progress.
 

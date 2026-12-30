@@ -46,6 +46,11 @@
     "failed": "Não funcionou. O registro tem os detalhes.",
     "showLog": "Mostrar registro",
     "textGone": "O texto comentado não está mais no documento. O comentário foi salvo com o texto antigo.",
-    "whichLine": "O documento mudou enquanto você escrevia. A qual linha seu comentário se refere?"
+    "whichLine": "O documento mudou enquanto você escrevia. A qual linha seu comentário se refere?",
+    "unsavedOne": "Este documento tem alterações não salvas. Elas são salvas primeiro.",
+    "unsaved": "Estes documentos têm alterações não salvas. Elas são salvas primeiro:",
+    "saveAndApprove": "Salvar e aprovar",
+    "saveAndRequest": "Salvar e pedir alterações",
+    "notSaved": "Não foi possível salvar: {{name}}. Nenhuma decisão foi registrada."
   }
 }

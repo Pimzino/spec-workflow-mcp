@@ -65,7 +65,7 @@ describe('what the view shows', () => {
   it('says so when there is no .spec-workflow, and does not create one', async () => {
     const empty = join(root, 'empty');
     await mkdir(empty);
-    expect((await new Project(empty).getState(null)).folder).toEqual({ path: empty, custom: false, found: false });
+    expect((await new Project(empty).getState(null)).folder).toEqual({ path: empty, custom: false, isOpen: true, found: false });
     await expect(stat(join(empty, '.spec-workflow'))).rejects.toThrow();
   });
 

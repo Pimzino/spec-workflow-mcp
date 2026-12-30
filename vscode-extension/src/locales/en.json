@@ -46,6 +46,11 @@
     "failed": "That did not work. The log has the details.",
     "showLog": "Show log",
     "textGone": "The text you commented on is no longer in the document. The comment is saved with the old text.",
-    "whichLine": "The document changed while you were typing. Which line is your comment about?"
+    "whichLine": "The document changed while you were typing. Which line is your comment about?",
+    "unsavedOne": "This document has unsaved changes. They are saved first.",
+    "unsaved": "These documents have unsaved changes. They are saved first:",
+    "saveAndApprove": "Save and approve",
+    "saveAndRequest": "Save and request changes",
+    "notSaved": "Could not save: {{name}}. No decision was recorded."
   }
 }

@@ -27,7 +27,7 @@ import {
   type SteeringName,
   type TaskStatus,
 } from '../shared/protocol';
-import { type ReviewComment, readComments } from './comments';
+import { moveTo, type ReviewComment, readComments } from './comments';
 
 export interface ReviewDocument {
   path: string;
@@ -78,6 +78,8 @@ export class Project {
   constructor(
     readonly folder: string,
     private readonly custom = false,
+    /** Whether it is a folder that is open in the window. */
+    private readonly isOpen = true,
   ) {
     this.storage = new ApprovalStorage(folder);
     this.archiveService = new SpecArchiveService(folder);
@@ -93,7 +95,7 @@ export class Project {
     const list = selected?.archived ? archived : specs;
     const current = selected && list.some((spec) => spec.name === selected.name) ? selected : null;
     return {
-      folder: { path: this.folder, custom: this.custom, found },
+      folder: { path: this.folder, custom: this.custom, isOpen: this.isOpen, found },
       specs: specs.map(summarize).sort(newestFirst),
       archived: archived.map(summarize).sort(newestFirst),
       reviews,
@@ -248,7 +250,9 @@ export class Project {
     else if (decision === 'reject') await record('rejected', note);
     else {
       const timestamp = new Date().toISOString();
-      const all: ReviewComment[] = note ? [{ id: `comment_${Date.now()}`, type: 'general', comment: note, timestamp }, ...comments] : comments;
+      // The text may have moved since the comments were written
+      const placed = comments.map((comment) => (document ? moveTo(comment, document.content) : comment));
+      const all: ReviewComment[] = note ? [{ id: `comment_${Date.now()}`, type: 'general', comment: note, timestamp }, ...placed] : placed;
       if (all.length === 0) throw new UserError('Write what should change first');
       const summary = feedbackSummary(all);
       await record('needs-revision', summary, JSON.stringify({ decision, comments: all, summary, timestamp }, null, 2), all);

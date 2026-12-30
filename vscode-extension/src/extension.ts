@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { setLog } from './host/console';
 import { findNews } from './host/news';
 import { ReviewEditor } from './host/editor';
 import { askForText, showInfo } from './host/messages';
@@ -12,7 +13,7 @@ const SUPPORT_URL = 'https://buymeacoffee.com/pimzino';
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
   const log = vscode.window.createOutputChannel('Spec Workflow', { log: true });
   // The code shared with the server writes its messages here
-  console.error = (...parts: unknown[]) => log.warn(parts.map(String).join(' '));
+  setLog((level, text) => log[level](text));
   const session = new Session(context.workspaceState, log);
   const { t } = session;
   const editor = new ReviewEditor(session);
@@ -31,7 +32,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       const message = t(archivedName === name ? 'specs.archivedOne' : 'specs.archivedAs', { name: archivedName });
       void showInfo(message, undo).then((choice) => (choice === undo ? restore(archivedName) : undefined));
     });
-  const restore = (name: string) => session.run((project) => project.restore(name).then(() => session.refresh()));
+  const restore = (name: string) => 
+    // An archived spec can have a number behind its name
+    session.own(() => session.run((project) => project.restore(name)), ({ group }) => name === group || name.startsWith(`${group}-`));
 
   const handle = async (message: Exclude<FromWebview, { type: 'ready' }>): Promise<void> => {
     switch (message.type) {
@@ -51,9 +54,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
           if (message.status === 'blocked') {
             reason = await askForText({ title: t('tasks.blockTitle', { id: message.task }), prompt: t('tasks.blockHint'), placeHolder: t('tasks.blockReason') });
           }
-          if (message.status !== 'blocked' || reason !== undefined) await project.setTaskStatus(message.spec, message.task, message.status, reason?.trim());
-          // Also after Escape, so the list shows the old status again
-          await session.refresh(true);
+          // Reads again also after Escape, so the list shows the old status
+          await session.own(async () => {
+            if (message.status !== 'blocked' || reason !== undefined) await project.setTaskStatus(message.spec, message.task, message.status, reason?.trim());
+          });
         });
       case 'copy-task-prompt':
         return session.run(async (project) => {
@@ -105,8 +109,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand('spec-workflow.support', () => vscode.env.openExternal(vscode.Uri.parse(SUPPORT_URL))),
     session.onDidChange(({ before, now }) => {
       if (!before) return;
-      const { reviews, taskDone } = findNews(before, now);
-      if (taskDone) sidebar.play('task-completed');
+      const { reviews: added, taskDone } = findNews(before, now);
+      const reviews = added.filter((review) => !session.isReturning(review));
+      if (taskDone && !session.isOwn) sidebar.play('task-completed');
       const [review] = reviews;
       if (!review) return;
       sidebar.play('approval-pending');

@@ -46,6 +46,11 @@
     "failed": "Non ha funzionato. I dettagli sono nel registro.",
     "showLog": "Mostra registro",
     "textGone": "Il testo commentato non è più nel documento. Il commento è salvato con il testo precedente.",
-    "whichLine": "Il documento è cambiato mentre scrivevi. A quale riga si riferisce il tuo commento?"
+    "whichLine": "Il documento è cambiato mentre scrivevi. A quale riga si riferisce il tuo commento?",
+    "unsavedOne": "Questo documento ha modifiche non salvate. Prima vengono salvate.",
+    "unsaved": "Questi documenti hanno modifiche non salvate. Prima vengono salvate:",
+    "saveAndApprove": "Salva e approva",
+    "saveAndRequest": "Salva e chiedi modifiche",
+    "notSaved": "Impossibile salvare: {{name}}. Nessuna decisione è stata registrata."
   }
 }

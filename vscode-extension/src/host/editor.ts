@@ -1,15 +1,16 @@
-import { resolve } from 'path';
 import * as vscode from 'vscode';
 import type { Decision } from '../shared/protocol';
 import { type Selection, select } from '../../../src/dashboard_frontend/src/lib/anchor';
 import { type ReviewComment, locate } from './comments';
 import { type Draft, type Line, possibleLines } from './drafts';
 import { ask, showInfo, showWarning } from './messages';
-import { decide, type Reader } from './reviews';
+import { comparable, decide, type Reader } from './reviews';
 import type { Session } from './session';
+import { fileKey as key } from './unsaved';
 
 class Note implements vscode.Comment {
-  body: string | vscode.MarkdownString;
+  /** Always a string: the comment view shows it as it was written. */
+  body: string;
   mode = vscode.CommentMode.Preview;
   readonly contextValue = 'saved';
   readonly timestamp?: Date;
@@ -19,7 +20,7 @@ class Note implements vscode.Comment {
     readonly author: vscode.CommentAuthorInformation,
     readonly thread: vscode.CommentThread,
   ) {
-    this.body = plain(saved.comment);
+    this.body = saved.comment;
     const time = Date.parse(saved.timestamp);
     if (time) this.timestamp = new Date(time);
   }
@@ -28,18 +29,10 @@ class Note implements vscode.Comment {
 /** Long enough to rule out that a document only flashed up. The dashboard waits as long. */
 const SEEN_MS = 800;
 
-/** The editor may show other line endings than the file has, and never shows a byte order mark. */
-const comparable = (text: string) => text.replace(/^\uFEFF/, '').replaceAll('\r\n', '\n');
-
 /** Commands can be called by anybody. Those for a comment only accept what the comment view hands over. */
 function isReply(value: unknown): value is vscode.CommentReply {
   const { thread, text } = (value ?? {}) as Partial<vscode.CommentReply>;
   return typeof text === 'string' && thread?.uri instanceof vscode.Uri;
-}
-
-/** Comments come from files, so they are shown as they are: no links, no images, no commands. */
-function plain(text: string): vscode.MarkdownString {
-  return new vscode.MarkdownString().appendText(text);
 }
 
 interface OpenReview {
@@ -58,7 +51,7 @@ export class ReviewEditor implements Reader, vscode.Disposable {
     overviewRulerColor: new vscode.ThemeColor('specWorkflow.commentedText'),
   });
   private readonly reviews = new Map<string, OpenReview>();
-  /** The text of each review that was last on screen. */
+  /** The text of each review that was last on screen, also when it was not saved yet. */
   private readonly seen = new Map<string, string>();
   /** The open comment fields, by the address of their editor. The agent may change the file while somebody types. */
   private readonly drafts = new Map<string, Draft>();
@@ -226,7 +219,7 @@ export class ReviewEditor implements Reader, vscode.Disposable {
     this.timer = setTimeout(() => {
       for (const { document } of vscode.window.visibleTextEditors) {
         const review = this.find(document);
-        if (review && !document.isDirty) this.seen.set(review.id, comparable(document.getText()));
+        if (review) this.seen.set(review.id, comparable(document.getText()));
       }
     }, SEEN_MS);
   }
@@ -331,13 +324,13 @@ export class ReviewEditor implements Reader, vscode.Disposable {
 
   private setMode(note: Note, mode: vscode.CommentMode): void {
     note.mode = mode;
-    note.body = mode === vscode.CommentMode.Editing ? note.saved.comment : plain(note.saved.comment);
+    note.body = note.saved.comment;
     note.thread.comments = [note];
   }
 
   private async change(note: Note): Promise<void> {
     const review = this.reviews.get(key(note.thread.uri.fsPath));
-    const text = (typeof note.body === 'string' ? note.body : note.body.value).trim();
+    const text = note.body.trim();
     if (!review || !text) return;
     const changed = { ...note.saved, comment: text, timestamp: new Date().toISOString() };
     await this.save(review, (current) => current.map((comment) => (comment.id === changed.id ? changed : comment)), () => this.fill(note.thread, changed));
@@ -379,10 +372,4 @@ const isPresent = (document: vscode.TextDocument, comment: ReviewComment) => loc
 function rangeOf(document: vscode.TextDocument, comment: ReviewComment): vscode.Range {
   const place = locate(comment, document.getText());
   return place ? new vscode.Range(document.positionAt(place.start), document.positionAt(place.end)) : new vscode.Range(0, 0, 0, 0);
-}
-
-/** Windows and macOS do not tell upper and lower case apart. */
-function key(path: string): string {
-  const absolute = resolve(path);
-  return process.platform === 'linux' ? absolute : absolute.toLowerCase();
 }

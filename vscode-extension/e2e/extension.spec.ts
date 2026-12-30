@@ -1,5 +1,8 @@
+import { createHash } from 'node:crypto';
+import { mkdir, symlink } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import type { Workspace } from './seed';
+import { Workspace } from './seed';
 import { type Editor, expect, test } from './vscode';
 
 test('opens every view and shows what is in the project', async ({ editor: { view, problems } }) => {
@@ -41,6 +44,11 @@ test('approves a review in the side bar and takes it back', async ({ editor: { p
   await message.getByRole('button', { name: 'Undo' }).click();
   await expect(view.getByRole('tab', { name: 'Reviews: 3' })).toBeVisible();
   expect(await workspace.stored('order-tracking', 'approval_1_order')).toMatchObject({ status: 'pending' });
+  // Taking it back is no news, but a new request is
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.notification-list-item').filter({ hasText: 'Review requested' })).toHaveCount(0);
+  await workspace.review('approval_4_new', 'checkout-redesign', 'specs/checkout-redesign/design.md', 'Checkout redesign: design', 0);
+  await expect(page.locator('.notification-list-item').filter({ hasText: 'Review requested: Checkout redesign: design' })).toBeVisible();
 });
 
 test('a double click approves one review, and an open one without a question', async ({ editor: { page, view }, workspace }) => {
@@ -112,15 +120,20 @@ test.describe('the plus sign next to a line', () => {
   const start = async ({ page, view }: Editor) => {
     await view.getByRole('tab', { name: 'Reviews: 3' }).click();
     await view.getByRole('button', { name: /^Gift cards: design/ }).click();
-    const text = page.locator('.monaco-editor .view-line').filter({ hasText: 'never expires' });
     await expect(page.locator('.codelens-decoration')).toBeVisible();
-    const line = await text.boundingBox();
-    // The bar beside the line numbers shows a plus sign where the mouse is
-    const bar = (await page.locator('.comment-range-glyph').first().boundingBox())!;
-    const [x, y] = [bar.x + bar.width / 2, line!.y + line!.height / 2];
-    await page.mouse.move(x, y, { steps: 5 });
-    await page.mouse.click(x, y);
-    await expect(page.locator('.review-widget .monaco-editor.focused')).toBeVisible();
+    const line = page.locator('.monaco-editor .view-line').filter({ hasText: 'never expires' });
+    // The bar beside the line numbers shows a plus sign where the mouse is. VS Code draws it again now and then.
+    const bar = page.locator('.comment-range-glyph').first();
+    const field = page.locator('.review-widget .monaco-editor.focused');
+    await expect(async () => {
+      if (await field.isVisible()) return;
+      const [at, beside] = [await line.boundingBox({ timeout: 1000 }), await bar.boundingBox({ timeout: 1000 })];
+      if (!at || !beside) throw new Error('Not on screen yet');
+      const [x, y] = [beside.x + beside.width / 2, at.y + at.height / 2];
+      await page.mouse.move(x, y, { steps: 5 });
+      await page.mouse.click(x, y);
+      await expect(field).toBeVisible({ timeout: 5000 });
+    }).toPass({ timeout: 45_000 });
     await page.keyboard.type('Codes must expire');
   };
   const comments = async (workspace: Workspace) => (await workspace.stored('gift-cards', 'approval_2_gift')).comments;
@@ -171,6 +184,155 @@ test.describe('the plus sign next to a line', () => {
     await expect(page.locator('.notification-list-item').filter({ hasText: 'no longer in the document' })).toBeVisible();
     await expect(page.locator('.review-widget')).toContainText('The commented text has changed');
   });
+});
+
+test.describe('a document with unsaved changes', () => {
+  const FILE = 'specs/gift-cards/design.md';
+  const status = async (workspace: Workspace) => (await workspace.stored('gift-cards', 'approval_2_gift')).status;
+  const openAndType = async ({ page, view }: Editor, name: RegExp, text: string) => {
+    await view.getByRole('button', { name }).click();
+    await expect(page.locator('.codelens-decoration')).toBeVisible();
+    await page.locator('.monaco-editor .view-line').first().click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(text);
+    await expect(page.locator('.tab.dirty.active')).toHaveCount(1);
+    await page.waitForTimeout(1500);
+  };
+  const versionOf = async (workspace: Workspace, file: string) => createHash('sha256').update(await workspace.read(file)).digest('base64url');
+  const link = (page: Page, text: string) => page.locator('.codelens-decoration').first().locator('a', { hasText: text }).click();
+
+  test('is saved before it is approved from the link above it', async ({ editor, workspace }) => {
+    const { page, view } = editor;
+    const before = await workspace.read(FILE);
+    await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+    await openAndType(editor, /^Gift cards: design/, 'Added by hand.');
+    await link(page, 'Approve');
+    const dialog = page.locator('.monaco-dialog-box');
+    await expect(dialog).toContainText('unsaved changes');
+    await expect(dialog).not.toContainText('have not opened');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(await status(workspace)).toBe('pending');
+    expect(await workspace.read(FILE)).toBe(before);
+    await expect(page.locator('.tab.dirty')).toHaveCount(1);
+
+    // Right after the last key
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(' And more.');
+    await link(page, 'Approve');
+    await expect(dialog).toContainText('unsaved changes');
+    await expect(dialog).not.toContainText('have not opened');
+    await dialog.getByRole('button', { name: 'Save and approve' }).click();
+    await expect.poll(() => status(workspace)).toBe('approved');
+    expect(await workspace.read(FILE)).toBe(`${before}Added by hand. And more.`);
+    expect((await workspace.stored('gift-cards', 'approval_2_gift')).documentVersion).toBe(await versionOf(workspace, FILE));
+  });
+
+  test('is found in a split view that is not in use, from the side bar', async ({ editor, workspace }) => {
+    const { page, view, command } = editor;
+    await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+    await openAndType(editor, /^Gift cards: design/, 'Added by hand.');
+    await command('View: Split Editor Right');
+    await expect(page.locator('.tab.dirty')).toHaveCount(2);
+    // The view in use shows another document now
+    await view.getByRole('button', { name: /^Steering: product direction/ }).click();
+    await expect(page.getByRole('tab', { name: /product\.md/ })).toBeVisible();
+    await view.getByRole('button', { name: 'Approve: Gift cards: design' }).click();
+    await page.locator('.monaco-dialog-box').getByRole('button', { name: 'Save and approve' }).click();
+    await expect.poll(() => status(workspace)).toBe('approved');
+    expect(await workspace.read(FILE)).toContain('Added by hand.');
+  });
+
+  test('is named when several are approved at once', async ({ editor, workspace }) => {
+    const { page, view } = editor;
+    await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+    await openAndType(editor, /^Gift cards: design/, 'Added by hand.');
+    await view.getByRole('button', { name: 'Select' }).click();
+    await view.getByRole('checkbox', { name: 'Select Gift cards: design' }).check();
+    await view.getByRole('checkbox', { name: 'Select Order tracking: requirements' }).check();
+    await view.getByRole('button', { name: 'Approve', exact: true }).click();
+    const dialog = page.locator('.monaco-dialog-box');
+    await expect(dialog).toContainText(/unsaved changes[^:]*:\s*\u2022 Gift cards: design\s*(?!\u2022)/);
+    await dialog.getByRole('button', { name: 'Save and approve' }).click();
+    await expect(view.getByRole('tab', { name: 'Reviews: 1' })).toBeVisible();
+    expect(await workspace.read(FILE)).toContain('Added by hand.');
+    expect(await workspace.stored('gift-cards', 'approval_2_gift')).toMatchObject({ status: 'approved', documentVersion: await versionOf(workspace, FILE) });
+  });
+
+  test('stays undecided when it cannot be saved', async ({ editor, workspace }) => {
+    const { page, view } = editor;
+    await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+    await openAndType(editor, /^Gift cards: design/, 'Added by hand.');
+    // The agent was faster, so VS Code refuses to save
+    await workspace.write(FILE, '# Another design\n\nBy the agent.\n');
+    await page.waitForTimeout(1500);
+    await link(page, 'Approve');
+    await page.locator('.monaco-dialog-box').getByRole('button', { name: 'Save and approve' }).click();
+    await expect(page.locator('.notification-list-item').filter({ hasText: 'No decision was recorded' })).toBeVisible();
+    expect(await status(workspace)).toBe('pending');
+    expect(await workspace.read(FILE)).toBe('# Another design\n\nBy the agent.\n');
+    await expect(page.locator('.monaco-editor .view-line').filter({ hasText: 'Added by hand.' })).toBeVisible();
+  });
+
+  test('can be rejected as it is, and keeps the changes', async ({ editor, workspace }) => {
+    const { page, view } = editor;
+    const before = await workspace.read(FILE);
+    await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+    await openAndType(editor, /^Gift cards: design/, 'Added by hand.');
+    await link(page, 'Reject');
+    const input = page.locator('.quick-input-widget .quick-input-box input').first();
+    await input.fill('Too simple');
+    await input.press('Enter');
+    await expect.poll(() => status(workspace)).toBe('rejected');
+    expect(await workspace.read(FILE)).toBe(before);
+    await expect(page.locator('.tab.dirty')).toHaveCount(1);
+    await expect(page.locator('.monaco-editor .view-line').filter({ hasText: 'Added by hand.' })).toBeVisible();
+  });
+
+  test('is saved before changes are requested, and the comments fit the saved text', async ({ editor, workspace }) => {
+    const { page, view, command } = editor;
+    await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+    await view.getByRole('button', { name: /^Gift cards: design/ }).click();
+    await page.locator('.monaco-editor .view-line').filter({ hasText: 'never expires' }).click();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Shift+End');
+    await command('Spec Workflow: Add Comment');
+    await expect(page.locator('.review-widget .monaco-editor.focused')).toBeVisible();
+    await page.keyboard.type('Codes must expire');
+    await page.locator('.review-widget').getByRole('button', { name: 'Add Comment' }).click();
+    await expect(page.locator('.review-widget')).toContainText('Line 5');
+    await page.locator('.monaco-editor .view-line').first().click();
+    await page.keyboard.press('Home');
+    await page.keyboard.type('New first line.\n\n');
+    await expect(page.locator('.review-widget')).toContainText('Line 7');
+    await link(page, 'Request changes');
+    await page.locator('.monaco-dialog-box').getByRole('button', { name: 'Save and request changes' }).click();
+    const input = page.locator('.quick-input-widget .quick-input-box input').first();
+    await input.press('Enter');
+    await expect.poll(() => status(workspace)).toBe('needs-revision');
+    const lines = (await workspace.read(FILE)).split('\n');
+    const { comments: [comment], documentVersion } = await workspace.stored('gift-cards', 'approval_2_gift');
+    expect(comment).toMatchObject({ lineNumber: 7, selectedText: 'The code never expires.' });
+    expect(lines[comment.lineNumber - 1]).toBe(comment.selectedText);
+    expect(documentVersion).toBe(await versionOf(workspace, FILE));
+  });
+});
+
+test('does not call a document unread after it was opened, read and commented on', async ({ editor: { page, view, command } }) => {
+  await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+  await view.getByRole('button', { name: /^Gift cards: design/ }).click();
+  await page.locator('.monaco-editor .view-line').filter({ hasText: 'never expires' }).click();
+  await page.waitForTimeout(1500);
+  await command('Spec Workflow: Add Comment');
+  await expect(page.locator('.review-widget .monaco-editor.focused')).toBeVisible();
+  await page.keyboard.type('Codes must expire');
+  await page.locator('.review-widget').getByRole('button', { name: 'Add Comment' }).click();
+  await expect(view.getByRole('img', { name: 'Comments: 1' })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.locator('.codelens-decoration').locator('a', { hasText: 'Approve' }).click();
+  const dialog = page.locator('.monaco-dialog-box');
+  await expect(dialog).toContainText('Unsent comments: 1');
+  await expect(dialog).not.toContainText('have not opened');
 });
 
 test('comments on a document and asks for changes', async ({ editor: { page, view, command }, workspace }) => {
@@ -240,6 +402,55 @@ test('decides several reviews at once', async ({ editor: { page, view }, workspa
   }
 });
 
+test('asks what should change before any of several reviews is sent', async ({ editor: { page, view }, workspace }) => {
+  await workspace.review('approval_2_gift', 'gift-cards', 'specs/gift-cards/design.md', 'Gift cards: design', 9, { comments: [{ id: 'c', type: 'general', comment: 'Too short', timestamp: '2026-01-01T00:00:00Z' }] });
+  await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+  await expect(view.getByRole('img', { name: 'Comments: 1' })).toBeVisible();
+  await view.getByRole('button', { name: 'Select' }).click();
+  await view.getByRole('checkbox', { name: 'Select Gift cards: design' }).check();
+  await view.getByRole('checkbox', { name: 'Select Order tracking: requirements' }).check();
+  await view.getByRole('button', { name: 'Approve', exact: true }).click();
+  await page.locator('.monaco-dialog-box').getByRole('button', { name: 'Request changes' }).click();
+  const input = page.locator('.quick-input-widget .quick-input-box input').first();
+  await input.press('Enter');
+  await expect(page.locator('.quick-input-widget')).toContainText('Write a text for the agent.');
+  const stored = () => Promise.all([workspace.stored('gift-cards', 'approval_2_gift'), workspace.stored('order-tracking', 'approval_1_order')]);
+  expect((await stored()).map(({ status }) => status)).toEqual(['pending', 'pending']);
+  await input.fill('Use our template');
+  await input.press('Enter');
+  await expect(view.getByRole('tab', { name: 'Reviews: 1' })).toBeVisible();
+  const [gift, order] = await stored();
+  expect(gift).toMatchObject({ status: 'needs-revision', comments: [{ comment: 'Use our template' }, { comment: 'Too short' }] });
+  expect(order).toMatchObject({ status: 'needs-revision', comments: [{ comment: 'Use our template' }] });
+});
+
+test('writes messages of the shared server code to its log', async ({ editor: { page, view, log }, workspace }) => {
+  // A file where the folder for snapshots should be
+  await workspace.write('approvals/gift-cards/.snapshots', 'x');
+  await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+  await view.getByRole('button', { name: 'Approve: Gift cards: design' }).click();
+  await page.locator('.monaco-dialog-box').getByRole('button', { name: 'Approve anyway' }).click();
+  await expect(view.getByRole('tab', { name: 'Reviews: 2' })).toBeVisible();
+  await expect.poll(log).toMatch(/\[warning\] Failed to record the snapshot for approval approval_2_gift: .*Error: E[A-Z]+/);
+});
+
+test('follows a shared folder behind a link, and only announces what is new there', async ({ editor: { page, view, configure }, workspace }) => {
+  const outside = join(workspace.folder, '..');
+  const shared = new Workspace(join(outside, 'shared'));
+  await shared.review('approval_7_old', 'loyalty', 'specs/loyalty/design.md', 'Loyalty: design', 5);
+  await shared.write('specs/loyalty/design.md', '# Design\n', 5);
+  await mkdir(join(outside, 'team'));
+  await symlink(shared.path(''), join(outside, 'team', '.spec-workflow'), 'junction');
+  await configure({ 'specWorkflow.workflowRoot': '../team' });
+  await expect(view.getByRole('tab', { name: 'Reviews: 1' })).toBeVisible();
+  await view.getByRole('tab', { name: 'Reviews: 1' }).click();
+  await expect(view.locator('.elsewhere')).toContainText(/Folder: .*[\\/]team$/);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.notification-list-item').filter({ hasText: /Review requested|New reviews/ })).toHaveCount(0);
+  await shared.review('approval_8_new', 'loyalty', 'specs/loyalty/design.md', 'Loyalty: second design', 0);
+  await expect(page.locator('.notification-list-item').filter({ hasText: 'Review requested: Loyalty: second design' })).toBeVisible();
+});
+
 test('changes a task, blocks one with a reason and copies a prompt', async ({ editor: { app, page, view }, workspace }) => {
   const file = 'specs/checkout-redesign/tasks.md';
   await view.getByRole('tab', { name: 'Tasks' }).click();
@@ -271,6 +482,17 @@ test('archives a spec and restores it', async ({ editor: { page, view } }) => {
   await expect(view.getByRole('button', { name: /Checkout redesign/ })).toBeVisible();
 });
 
+test('does not announce the reviews of a spec that was archived and brought back', async ({ editor: { page, view } }) => {
+  await view.getByRole('tab', { name: 'Specs' }).click();
+  await view.getByRole('button', { name: /Gift cards/ }).click();
+  await view.getByRole('button', { name: 'Archive', exact: true }).click();
+  await expect(view.getByRole('tab', { name: 'Reviews: 2' })).toBeVisible();
+  await page.locator('.notification-list-item').filter({ hasText: 'Archived: gift-cards' }).getByRole('button', { name: 'Undo' }).click();
+  await expect(view.getByRole('tab', { name: 'Reviews: 3' })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.notification-list-item').filter({ hasText: 'Review requested' })).toHaveCount(0);
+});
+
 test('shows a new review at once, also while its message is open', async ({ editor: { page, view }, workspace }) => {
   await workspace.review('approval_4_new', 'checkout-redesign', 'specs/checkout-redesign/design.md', 'Checkout redesign: design', 0);
   await expect(view.getByRole('tab', { name: 'Reviews: 4' })).toBeVisible();
@@ -283,7 +505,7 @@ test('shows a new review at once, also while its message is open', async ({ edit
 
 test('shows text from files as text', async ({ editor: { page, view, problems }, workspace }) => {
   const evil = '<img src=x onerror="document.body.dataset.hacked=1"><script>document.body.dataset.hacked=1</script>';
-  const link = '[click](command:workbench.action.closeWindow)';
+  const link = '[click](https://example.com/) https://example.com/ <https://example.com/> <file:///etc/hosts>';
   await workspace.review('approval_9_evil', 'gift-cards', 'specs/gift-cards/requirements.md', evil, 100, { comments: [{ id: 'c', type: 'general', comment: `${evil} ${link}`, timestamp: '2026-01-01T00:00:00Z' }] });
   await workspace.write('specs/evil/tasks.md', `# Tasks\n\n- [ ] 1. ${evil}\n  - ${evil}\n`);
   await expect(view.getByText(evil).first()).toBeVisible();
@@ -294,15 +516,15 @@ test('shows text from files as text', async ({ editor: { page, view, problems },
   await view.getByRole('tab', { name: 'Reviews: 4' }).click();
   await view.getByRole('listitem').first().getByRole('button', { name: /^<img/ }).click();
   await page.locator('.comment-range-glyph.comment-thread').first().click();
-  await expect(page.locator('.review-widget')).toContainText('[click](command:');
-  expect(await page.locator('.review-widget a[data-href*="command:"], .review-widget img').count()).toBe(0);
+  await expect(page.locator('.review-widget')).toContainText(link);
+  expect(await page.locator('.review-widget .comment-body').locator('a, img').count()).toBe(0);
   expect(await view.locator('body').getAttribute('data-hacked')).toBeNull();
   expect(await view.locator('img').count()).toBe(0);
   expect(problems).toEqual([]);
 });
 
 test('shows review texts as plain text in messages and dialogs', async ({ editor: { page, view }, workspace }) => {
-  const title = '[Read this first](command:workbench.action.toggleZenMode) [or this](https://example.com/)';
+  const title = '[Read this first](https://example.com/) [or this](https://example.org/)';
   await workspace.review('approval_0_link', 'gift-cards', 'specs/gift-cards/requirements.md', title, 200, { comments: [{ id: 'c', type: 'general', comment: title, timestamp: '2026-01-01T00:00:00Z' }] });
   const message = page.locator('.notification-list-item').filter({ hasText: 'Read this first' });
   await expect(message).toContainText('Review requested: [Read this first]');
@@ -355,6 +577,7 @@ test.describe('settings', () => {
     await expect(view.getByRole('tab', { name: 'Übersicht' })).toBeVisible();
     await expect(view.locator('code')).toHaveText(/[\\/]other$/);
     await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+    await expect(view.locator('.elsewhere')).toHaveText(/^Ordner: .*[\\/]other$/);
     await view.getByRole('button', { name: /^Gift cards: design/ }).click();
     await expect(page.getByRole('tab', { name: /design\.md/ })).toBeVisible();
   });

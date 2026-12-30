@@ -46,6 +46,11 @@
     "failed": "Cela n’a pas fonctionné. Le journal contient les détails.",
     "showLog": "Afficher le journal",
     "textGone": "Le texte commenté n’est plus dans le document. Le commentaire est enregistré avec l’ancien texte.",
-    "whichLine": "Le document a changé pendant que vous écriviez. Quelle ligne votre commentaire concerne-t-il ?"
+    "whichLine": "Le document a changé pendant que vous écriviez. Quelle ligne votre commentaire concerne-t-il ?",
+    "unsavedOne": "Ce document contient des modifications non enregistrées. Elles seront d’abord enregistrées.",
+    "unsaved": "Ces documents contiennent des modifications non enregistrées. Elles seront d’abord enregistrées :",
+    "saveAndApprove": "Enregistrer et approuver",
+    "saveAndRequest": "Enregistrer et demander des modifications",
+    "notSaved": "Enregistrement impossible : {{name}}. Aucune décision n’a été prise en compte."
   }
 }

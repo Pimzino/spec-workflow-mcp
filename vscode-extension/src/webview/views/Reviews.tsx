@@ -51,7 +51,7 @@ export function Reviews({ state }: { state: ProjectState }) {
   const [group, setGroup] = useState('');
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  const { reviews, specs } = state;
+  const { reviews, specs, folder } = state;
   const groups = [...new Set(reviews.map((review) => review.group))].sort();
   // The chosen spec may have no reviews left
   const active = groups.includes(group) ? group : '';
@@ -59,7 +59,19 @@ export function Reviews({ state }: { state: ProjectState }) {
   const chosen = shown.filter((review) => picked.has(review.id)).slice(0, MAX_DECISIONS).map((review) => review.id);
   const nameOf = (name: string) => (name === 'steering' ? t('reviews.kind.steering') : (specs.find((spec) => spec.name === name)?.displayName ?? name));
 
-  if (reviews.length === 0) return <Empty title={t('reviews.none')}>{t('overview.queueHint')}</Empty>;
+  // A project can choose another folder in its settings, so say whose documents these are
+  const elsewhere = folder && !folder.isOpen && (
+    <p className="elsewhere">
+      {t('specs.columns.folder')}: <code>{folder.path}</code>
+    </p>
+  );
+  if (reviews.length === 0)
+    return (
+      <>
+        {elsewhere}
+        <Empty title={t('reviews.none')}>{t('overview.queueHint')}</Empty>
+      </>
+    );
   const toggle = (id: string) =>
     setPicked((before) => {
       const next = new Set(before);
@@ -72,6 +84,7 @@ export function Reviews({ state }: { state: ProjectState }) {
   };
   return (
     <>
+      {elsewhere}
       <div className="toolbar">
         {groups.length > 1 && (
           <select dir="auto" aria-label={t('reviews.columns.spec')} value={active} onChange={(e) => setGroup(e.target.value)}>

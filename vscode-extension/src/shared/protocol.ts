@@ -50,7 +50,7 @@ export interface SelectedSpec extends SpecRef {
 
 export interface ProjectState {
   /** Folder that holds .spec-workflow. Null without an open folder. */
-  folder: { path: string; custom: boolean; found: boolean } | null;
+  folder: { path: string; custom: boolean; isOpen: boolean; found: boolean } | null;
   specs: SpecSummary[];
   archived: SpecSummary[];
   /** The one that waits the longest comes first. */
