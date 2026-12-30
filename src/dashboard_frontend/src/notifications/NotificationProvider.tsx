@@ -6,7 +6,7 @@ import type { TaskStatusEvent } from '../api/types';
 import { useWsEvent } from '../api/WebSocketProvider';
 import { isOwnChange } from '../lib/ownChanges';
 import { useStoredState } from '../lib/useStoredState';
-import { readInbox, takeNew, taskEvents, writeInbox, type InboxItem } from './inbox';
+import { readInbox, takeNew, taskEvents, writeInbox, type InboxItem } from './inbox-items';
 import { playChime } from './sound';
 import { Toaster, type ToastData } from './Toaster';
 

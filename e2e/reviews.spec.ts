@@ -71,6 +71,8 @@ test('works with the keyboard alone', async ({ page, dashboard }) => {
   const reject = page.getByRole('dialog').getByRole('button', { name: 'Reject' });
   await expect(reject).toBeDisabled();
   await page.keyboard.type('Out of scope');
+  // This script is faster than anybody can read. Nothing can be decided until the document has been on screen for a moment.
+  await expect(reject).toBeEnabled();
   await reject.press('Enter');
   await expect(page.getByText('Rejected: Order tracking requirements')).toBeVisible();
   expect(await dashboard.approval('shop', 'order-tracking')).toMatchObject({ status: 'rejected', response: 'Out of scope' });

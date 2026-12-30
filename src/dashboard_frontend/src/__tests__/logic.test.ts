@@ -4,7 +4,7 @@ import type { Approval, SpecSummary } from '../api/types';
 import { buildRows, countChanges, foldRows } from '../diff/model';
 import { currentUrl } from '../lib/legacyUrl';
 import { relativeTime } from '../lib/time';
-import { takeNew, taskEvents, type InboxItem } from '../notifications/inbox';
+import { takeNew, taskEvents, type InboxItem } from '../notifications/inbox-items';
 import { lastDifferent } from '../pages/review/versions';
 
 afterEach(() => vi.unstubAllGlobals());

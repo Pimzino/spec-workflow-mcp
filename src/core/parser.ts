@@ -1,6 +1,7 @@
 import { promises as fs } from 'fs';
 import { join } from 'path';
 import { PathUtils } from './path-utils.js';
+import { readDocumentFile } from './document-file.js';
 import { getReviewStatus, readApprovals } from './approval-files.js';
 import { parseTaskProgress } from './task-parser.js';
 import { PhaseStatus, SpecData, SteeringStatus } from '../types.js';
@@ -106,8 +107,7 @@ export class SpecParser {
   private async readDocument(path: string): Promise<{ content: string; modifiedAt: Date } | null> {
     try {
       const realPath = await PathUtils.resolveRealPathWithinBases(path, this.bases);
-      const [content, stats] = await Promise.all([fs.readFile(realPath, 'utf-8'), fs.stat(realPath)]);
-      return { content, modifiedAt: stats.mtime };
+      return await readDocumentFile(realPath);
     } catch {
       return null;
     }

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Skeleton } from '../ui/states';
-import type { DocumentVersion } from './MarkdownEditor';
+import type { DocumentVersion } from '../api/types';
 
 const DiffView = lazy(() => import('../diff/DiffView'));
 

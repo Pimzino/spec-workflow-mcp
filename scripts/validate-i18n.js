@@ -1,6 +1,5 @@
-#!/usr/bin/env node
 // Compares every language file with en.json: same keys, same placeholders, and the plural forms the language needs.
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -67,6 +66,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
   let failed = false;
   for (const directory of LOCALE_DIRS) {
+    // The Docker build only gets the server and the dashboard
+    if (directory.startsWith('vscode-extension/') && !existsSync(path.join(root, 'vscode-extension'))) continue;
     const problems = validateDirectory(path.join(root, directory));
     console.log(`${directory}: ${problems.length ? `${problems.length} problems` : `${LANGUAGES.length} languages complete`}`);
     for (const problem of problems) console.error(`  ${problem}`);

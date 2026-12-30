@@ -113,6 +113,7 @@ describe('spec names', () => {
   it('still accepts names with spaces and non-Latin letters', async () => {
     for (const name of ['My feature', '仕様-1', 'v1.2_final']) {
       const url = `${base}/specs/${encodeURIComponent(name)}`;
+      await fs.mkdir(join(project, '.spec-workflow', 'specs', name), { recursive: true });
       expect((await send('PUT', `${url}/design`, { content: name })).status).toBe(200);
       expect((await send('GET', `${url}/all`)).body.design.content).toBe(name);
     }

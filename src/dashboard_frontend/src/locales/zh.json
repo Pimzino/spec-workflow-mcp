@@ -80,7 +80,8 @@
     "retry": "重试",
     "loading": "加载中",
     "loadFailed": "无法加载此页面",
-    "crashed": "出错了"
+    "crashed": "出错了",
+    "showAll": "显示全部（{{count}}）"
   },
   "status": {
     "missing": "未开始",
@@ -219,7 +220,7 @@
     "sendFailed": "你的决定未保存",
     "undoFailed": "撤销失败",
     "changesDialog": {
-      "withComments": "助手会收到评论（{{count}}）并修改文档。",
+      "withComments_other": "助手会收到 {{count}} 条评论并修改文档。",
       "noComments": "助手会收到这条说明并修改文档。",
       "optionalNote": "说明（可选）",
       "send": "发送给助手"
@@ -243,7 +244,9 @@
     "changesSince": "自版本 {{version}} 以来",
     "compare": "比较",
     "noComments": "没有评论",
-    "agentLater": "没有连接助手。它会在下次运行时处理。"
+    "agentLater": "没有连接助手。它会在下次运行时处理。",
+    "changed": "文档已更改。请先阅读新版本再做决定。",
+    "commentsLost": "未发送的评论：{{count}}。此决定会丢弃这些评论。"
   },
   "diff": {
     "from": "旧版本",
@@ -271,7 +274,8 @@
     "diagram": "图表",
     "diagramFailed": "此图有错误，因此显示其源码。",
     "remoteImage": "其他网站上的图片：{{name}}",
-    "missingImage": "找不到图片：{{name}}"
+    "missingImage": "找不到图片：{{name}}",
+    "failed": "无法以带格式的方式显示此文档。这是它的源文本。"
   },
   "notify": {
     "region": "消息",
@@ -284,7 +288,7 @@
     "review": "请求审阅：{{title}}",
     "taskStarted": "{{spec}}：已开始 {{task}}",
     "taskDone": "{{spec}}：已完成 {{completed}}/{{total}} 个任务",
-    "specDone": "{{spec}}：全部 {{total}} 个任务已完成",
+    "specDone": "{{spec}}：所有任务已完成",
     "rateLimit": "请求过多。{{seconds}} 秒后重试。"
   },
   "prefs": {
@@ -427,7 +431,8 @@
     "openReview": "打开审阅",
     "created": "创建时间",
     "missingHint": "此文档由助手编写。指令示例：",
-    "prompt": "为规格 {{name}} 编写 {{doc}} 文档"
+    "prompt": "为规格 {{name}} 编写 {{doc}} 文档",
+    "gone": "此规格已归档或删除。你的文字仍在这里，但现在无法保存。"
   },
   "tasks": {
     "facts": "已完成 {{done}}/{{total}}，受阻 {{blocked}}",

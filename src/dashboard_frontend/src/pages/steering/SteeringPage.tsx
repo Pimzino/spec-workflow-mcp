@@ -17,7 +17,7 @@ type SteeringDoc = (typeof DOCUMENTS)[number];
 
 function SteeringDocument({ doc, exists }: { doc: SteeringDoc; exists: boolean }) {
   const { t } = useTranslation();
-  const { getSteeringDocument, saveSteeringDocument, steeringDocuments, reloadAll } = useApi();
+  const { getSteeringDocument, saveSteeringDocument, steeringRevision, reloadAll } = useApi();
   const [document, setDocument] = useState<StoredDocument>();
   const load = useCallback(async () => {
     const next = await getSteeringDocument(doc);
@@ -28,7 +28,7 @@ function SteeringDocument({ doc, exists }: { doc: SteeringDoc; exists: boolean }
     // A document that does not exist is answered as an empty one
     if (exists) load().catch(() => setDocument(null));
     else setDocument(null);
-  }, [load, exists, steeringDocuments]);
+  }, [load, exists, steeringRevision]);
 
   return (
     <DocumentView
@@ -49,7 +49,7 @@ function SteeringDocument({ doc, exists }: { doc: SteeringDoc; exists: boolean }
         </EmptyState>
       )}
       editing={{
-        save: (content, lastModified) => saveSteeringDocument(doc, content, lastModified),
+        save: (content, version) => saveSteeringDocument(doc, content, version),
         onSaved: (version) => {
           setDocument(version);
           if (!exists) void reloadAll();

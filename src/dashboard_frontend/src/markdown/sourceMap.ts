@@ -21,18 +21,26 @@ export interface SourceMark extends SourceRange {
  */
 export function alignText(text: string, source: string, start: number, end: number): number[] {
   const map: number[] = [];
+  // A character that was not found once is not further on either. Without this, a long text of such
+  // characters would search the rest of the document for each of them.
+  const absent = new Set<string>();
   let at = start;
   for (const char of text) {
-    let probe = at;
-    while (probe < end && !source.startsWith(char, probe) && !isEntity(source, probe) && !isSoftBreak(char, source[probe])) probe++;
-    if (probe >= end) probe = Math.min(at, end - 1);
-    const entity = source.startsWith(char, probe) && char !== '&' ? null : isEntity(source, probe);
+    let probe = absent.has(char) ? end : at;
+    while (probe < end && !isSame(char, source, probe) && !isEntity(source, probe) && !isSoftBreak(char, source[probe])) probe++;
+    if (probe >= end) {
+      absent.add(char);
+      probe = Math.min(at, end - 1);
+    }
+    const entity = isSame(char, source, probe) && char !== '&' ? null : isEntity(source, probe);
     for (let i = 0; i < char.length; i++) map.push(probe + (entity ? 0 : i));
     at = probe + (entity ? entity.length : char.length);
   }
   return map;
 }
 
+/** Markdown shows a NUL character as the replacement character. */
+const isSame = (char: string, source: string, at: number) => source.startsWith(char, at) || (char === '\uFFFD' && source[at] === '\0');
 const isEntity = (source: string, at: number) =>
   source[at] === '&' ? (/^&(?:#\d{1,7}|#x[\da-f]{1,6}|[a-z][a-z\d]{1,30});/i.exec(source.slice(at, at + 34))?.[0] ?? null) : null;
 const isSoftBreak = (char: string, source: string | undefined) => char === ' ' && source === '\n';
@@ -158,7 +166,9 @@ export function numberLast(tree: Root | Element, marks: SourceMark[]) {
   const collect = (node: Root | RootContent) => {
     if (node.type === 'element' && node.tagName === 'mark') {
       const id = String(node.properties.dataC);
-      pieces.set(id, [...(pieces.get(id) ?? []), node]);
+      const list = pieces.get(id);
+      if (list) list.push(node);
+      else pieces.set(id, [node]);
     }
     if ('children' in node) node.children.forEach((child) => collect(child as RootContent));
   };

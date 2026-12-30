@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anchor, feedbackSummary, toMarks, toNotes } from '../pages/review/comments';
+import { anchor, feedbackSummary, NEW, toMarks, toNotes, withDrafts } from '../pages/review/comments';
 import { alignText, toSpans } from '../markdown/sourceMap';
 import { plainQuote, trimRange } from '../markdown/selection';
 import type { ReviewComment } from '../api/types';
@@ -34,6 +34,20 @@ describe('toSpans', () => {
 describe('comments', () => {
   it('follows the text when the agent moves it', () => {
     expect(anchor(comment({ selectedText: 'basket', startOffset: 0, endOffset: 6 }), 'New intro. basket')).toEqual({ start: 11, end: 17 });
+  });
+
+  it('takes the closest place when the text occurs more than once', () => {
+    const at = (startOffset: number) => anchor(comment({ selectedText: 'the', startOffset, endOffset: startOffset + 3 }), 'the cart, the list, the end')?.start;
+    expect([at(1), at(9), at(12), at(50)]).toEqual([0, 10, 10, 20]);
+  });
+
+  it('counts half-typed text as a comment', () => {
+    const saved = [comment({ id: 'a', comment: 'Old' }), comment({ id: 'b', comment: 'Same' })];
+    const selection = { selectedText: 'cart', startOffset: 1, endOffset: 5 };
+    const all = withDrafts(saved, { a: { text: 'New ' }, b: { text: ' ' }, [NEW]: { text: 'More', selection } });
+    expect(all.map((c) => c.comment)).toEqual(['New', 'Same', 'More']);
+    expect(all[2]).toMatchObject({ type: 'selection', ...selection });
+    expect(withDrafts(saved, { [NEW]: { text: '  ' } })).toEqual(saved);
   });
 
   it('does not guess when the text is gone', () => {

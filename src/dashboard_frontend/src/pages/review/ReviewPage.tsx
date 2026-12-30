@@ -11,12 +11,13 @@ import { useStoredState } from '../../lib/useStoredState';
 import type { SourceRange } from '../../markdown/sourceMap';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Dialog, Drawer } from '../../ui/Dialog';
+import { DiscardDialog } from '../../ui/DiscardDialog';
 import { IconButton } from '../../ui/IconButton';
 import { ErrorState, SkeletonRows } from '../../ui/states';
 import { StatusBadge } from '../../ui/StatusBadge';
 import { SegmentedControl } from '../../ui/Tabs';
 import { ChangesView } from './ChangesView';
-import { toMarks, useComments } from './comments';
+import { type Draft, find, NEW, select, toMarks, useComments } from './comments';
 import { DecisionActions } from './DecisionActions';
 import { Inspector } from './Inspector';
 import { Composer, NoteCard } from './NoteCard';
@@ -24,6 +25,7 @@ import { ReviewDocument } from './ReviewDocument';
 import { ReviewQueue } from './ReviewQueue';
 import { useDecision } from './useDecision';
 import { useReview } from './useReview';
+import { useSeen } from './useSeen';
 import { useChangeCount, useVersions } from './versions';
 
 type View = 'document' | 'markdown' | 'side' | 'changes';
@@ -33,20 +35,23 @@ export default function ReviewPage({ id }: { id: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { approvals, assetUrl } = useApi();
-  const { approval, data, error, ready, reload } = useReview(id);
+  const { approval, data, error, ready, reload, isCurrent, changed, acceptChange } = useReview(id);
   const content = data?.content ?? '';
   const snapshots = data?.snapshots ?? [];
   const versions = useVersions(snapshots, content);
   const change = useChangeCount(versions.base, content);
-  const { comments, notes, add, edit, remove } = useComments(id, content);
-  const decision = useDecision(approval, comments);
+  const { notes, unsent, drafts, setDraft, save, remove } = useComments(id, content);
+  const seen = useSeen(ready ? content : undefined);
+  const decision = useDecision({ approval, unsent, seen, isCurrent });
+  const draft = drafts[NEW];
+  const draftRange = useMemo(() => (draft?.selection ? find(draft.selection, content) : null), [draft?.selection, content]);
+  const [discarding, setDiscarding] = useState<string | null>(null);
 
   const path = approval?.filePath ?? data?.filePath;
   // An agent can also ask for a review of source code. Reading that as markdown would garble it.
   const views: View[] = [...(isMarkdown(path) || !path ? (['document', 'markdown', 'side'] as const) : (['markdown'] as const)), ...(snapshots.length ? (['changes'] as const) : [])];
   const [chosen, setView] = useState<View>('document');
   const view = views.includes(chosen) ? chosen : views[0]!;
-  const [draft, setDraft] = useState<{ range: SourceRange | null } | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [queueOn, setQueueOn] = useStoredState('swm:review:queue', true);
@@ -60,10 +65,31 @@ export default function ReviewPage({ id }: { id: string }) {
   useItemTitle(ready ? title : null);
   useDocumentTitle(title);
 
-  const marks = useMemo(() => toMarks(notes, draft?.range ?? null), [notes, draft]);
+  const marks = useMemo(() => toMarks(notes, draftRange), [notes, draftRange]);
   const spec = approval && approvalDoc(approval)?.spec;
   const resolveAsset = useCallback((file: string) => assetUrl(spec ?? '', file), [assetUrl, spec]);
-  const startComment = useCallback((range: SourceRange | null) => setDraft({ range }), []);
+  const draftText = draft?.text ?? '';
+  const startComment = useCallback(
+    (range: SourceRange | null) => setDraft(NEW, { text: draftText, ...(range && { selection: select(content, range) }) }),
+    [setDraft, draftText, content],
+  );
+  /** Text that was typed only goes away when the person says so. */
+  const cancel = (key: string) => {
+    const before = notes.find((note) => note.comment.id === key)?.comment.comment ?? '';
+    const text = drafts[key]?.text.trim() ?? '';
+    if (text && text !== before) setDiscarding(key);
+    else setDraft(key, null);
+  };
+  const compose = (key: string, { text, selection }: Draft) => (
+    <Composer
+      quote={key === NEW ? selection?.selectedText : undefined}
+      text={text}
+      isNew={key === NEW}
+      onChange={(next) => setDraft(key, { text: next, selection })}
+      onCancel={() => cancel(key)}
+      onSave={() => setActiveId(save(key))}
+    />
+  );
 
   const showInText = (noteId: string) => {
     setActiveId(noteId);
@@ -113,16 +139,7 @@ export default function ReviewPage({ id }: { id: string }) {
     );
   }
 
-  const composer = draft && (
-    <Composer
-      quote={draft.range ? content.slice(draft.range.start, draft.range.end) : undefined}
-      onCancel={() => setDraft(null)}
-      onSave={(text) => {
-        setActiveId(add(text, draft.range));
-        setDraft(null);
-      }}
-    />
-  );
+  const composer = draft && compose(NEW, draft);
   const cards = notes.map((note) => ({
     id: note.comment.id,
     start: note.range?.start ?? -1,
@@ -131,12 +148,13 @@ export default function ReviewPage({ id }: { id: string }) {
         note={note}
         active={note.comment.id === activeId}
         onActivate={() => showInText(note.comment.id)}
-        onEdit={(text) => edit(note.comment.id, text)}
+        editor={drafts[note.comment.id] && compose(note.comment.id, drafts[note.comment.id]!)}
+        onEdit={() => setDraft(note.comment.id, { text: note.comment.comment })}
         onRemove={() => remove(note.comment.id)}
       />
     ),
   }));
-  const inline = composer && hasInspector ? [...cards, { id: 'draft', start: draft?.range?.start ?? -1, node: <div className="rounded-control border border-edge p-2.5">{composer}</div> }] : cards;
+  const inline = composer && hasInspector ? [...cards, { id: 'draft', start: draftRange?.start ?? -1, node: <div className="rounded-control border border-edge p-2.5">{composer}</div> }] : cards;
   const commentList = (
     <div className="space-y-2">
       {inline.toSorted((a, b) => a.start - b.start).map((card) => <div key={card.id}>{card.node}</div>)}
@@ -161,13 +179,15 @@ export default function ReviewPage({ id }: { id: string }) {
         setView('changes');
         setSheetOpen(false);
       }}
-      commentCount={comments.length}
+      commentCount={unsent.length}
       comments={commentList}
     />
   );
   const actions = approval && (
     <DecisionActions
-      commentCount={comments.length}
+      reviewId={id}
+      ready={seen}
+      commentCount={unsent.length}
       sending={decision.sending}
       decide={decision.decide}
       className={phone ? 'shrink-0 border-t border-line bg-canvas p-2' : undefined}
@@ -209,11 +229,19 @@ export default function ReviewPage({ id }: { id: string }) {
               {!hasInspector && (
                 <Button size="sm" icon={<ChatBubbleLeftRightIcon className="size-3.5" />} onClick={() => setSheetOpen(true)}>
                   <span className="max-sm:sr-only">{t('review.detailsAndComments')}</span>
-                  {comments.length > 0 && <span className="tabular">({comments.length})</span>}
+                  {unsent.length > 0 && <span className="tabular">({unsent.length})</span>}
                 </Button>
               )}
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
+              {approval && changed && (
+                <div role="status" className="flex flex-wrap items-center gap-3 border-b border-line bg-hover px-5 py-2">
+                  <span className="flex-1">{t('review.changed')}</span>
+                  <Button size="sm" onClick={acceptChange}>
+                    {t('ui.dismiss')}
+                  </Button>
+                </div>
+              )}
               {ready && !approval && <p className="border-b border-line px-5 py-2.5 text-ink-2">{t('review.closed')}</p>}
               {!ready && <div className="p-6"><SkeletonRows rows={6} /></div>}
               {ready &&
@@ -245,9 +273,17 @@ export default function ReviewPage({ id }: { id: string }) {
       <Drawer open={sheetOpen && !hasInspector} onClose={() => setSheetOpen(false)} title={t('review.detailsAndComments')} width="24rem" bodyClassName="px-0">
         {inspector}
       </Drawer>
-      <Dialog open={Boolean(draft) && !hasInspector} onClose={() => setDraft(null)} title={draft?.range ? t('review.comment') : t('review.addGeneral')}>
+      <Dialog open={Boolean(draft) && !hasInspector} onClose={() => cancel(NEW)} title={draft?.selection ? t('review.comment') : t('review.addGeneral')}>
         {composer}
       </Dialog>
+      <DiscardDialog
+        open={discarding !== null}
+        onStay={() => setDiscarding(null)}
+        onDiscard={() => {
+          if (discarding) setDraft(discarding, null);
+          setDiscarding(null);
+        }}
+      />
     </div>
   );
 }

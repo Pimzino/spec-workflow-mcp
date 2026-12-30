@@ -82,7 +82,8 @@
     "retry": "Tentar de novo",
     "loading": "Carregando",
     "loadFailed": "Não foi possível carregar esta página",
-    "crashed": "Algo deu errado"
+    "crashed": "Algo deu errado",
+    "showAll": "Mostrar tudo ({{count}})"
   },
   "status": {
     "missing": "Não iniciado",
@@ -154,7 +155,7 @@
     }
   },
   "reviews": {
-    "facts": "{{count}} pendentes, a mais antiga {{age}}",
+    "facts": "Pendentes: {{count}}, a mais antiga {{age}}",
     "none": "Nenhuma revisão pendente",
     "openOldest": "Abrir a revisão mais antiga",
     "search": "Pesquisar revisões",
@@ -221,7 +222,9 @@
     "sendFailed": "Sua decisão não foi salva",
     "undoFailed": "Não foi possível desfazer",
     "changesDialog": {
-      "withComments": "O agente recebe os comentários ({{count}}) e revisa o documento.",
+      "withComments_one": "O agente recebe {{count}} comentário e revisa o documento.",
+      "withComments_many": "O agente recebe {{count}} de comentários e revisa o documento.",
+      "withComments_other": "O agente recebe {{count}} comentários e revisa o documento.",
       "noComments": "O agente recebe esta nota e revisa o documento.",
       "optionalNote": "Nota (opcional)",
       "send": "Enviar ao agente"
@@ -245,7 +248,9 @@
     "changesSince": "Desde a versão {{version}}",
     "compare": "Comparar",
     "noComments": "Sem comentários",
-    "agentLater": "Nenhum agente está conectado. Ele cuidará disso na próxima execução."
+    "agentLater": "Nenhum agente está conectado. Ele cuidará disso na próxima execução.",
+    "changed": "O documento mudou. Leia a nova versão antes de decidir.",
+    "commentsLost": "Comentários não enviados: {{count}}. Esta decisão os descarta."
   },
   "diff": {
     "from": "Versão mais antiga",
@@ -277,7 +282,8 @@
     "diagram": "Diagrama",
     "diagramFailed": "Este diagrama tem um erro, então aqui está o código dele.",
     "remoteImage": "Imagem em outro site: {{name}}",
-    "missingImage": "Imagem não encontrada: {{name}}"
+    "missingImage": "Imagem não encontrada: {{name}}",
+    "failed": "Este documento não pode ser exibido com formatação. Este é o texto-fonte."
   },
   "notify": {
     "region": "Mensagens",
@@ -290,7 +296,7 @@
     "review": "Revisão solicitada: {{title}}",
     "taskStarted": "{{spec}}: {{task}} iniciada",
     "taskDone": "{{spec}}: {{completed}} de {{total}} tarefas concluídas",
-    "specDone": "{{spec}}: todas as {{total}} tarefas foram concluídas",
+    "specDone": "{{spec}}: todas as tarefas foram concluídas",
     "rateLimit": "Muitas solicitações. Nova tentativa em {{seconds}} s."
   },
   "prefs": {
@@ -390,11 +396,11 @@
     "next": "Próxima página",
     "noResults": "Nenhum resultado para estes filtros",
     "bulk": "Linhas selecionadas",
-    "selected": "{{count}} selecionadas",
+    "selected": "Selecionadas: {{count}}",
     "clearSelection": "Limpar seleção"
   },
   "specs": {
-    "facts": "{{count}} ativas, {{progress}} em andamento, {{review}} com revisão pendente, {{done}} concluídas",
+    "facts": "Ativas: {{count}}, em andamento: {{progress}}, com revisão pendente: {{review}}, concluídas: {{done}}",
     "views": "Especificações",
     "active": "Ativas",
     "archived": "Arquivado",
@@ -433,10 +439,11 @@
     "openReview": "Abrir revisão",
     "created": "Criada",
     "missingHint": "O agente escreve este documento. Exemplo de instrução:",
-    "prompt": "Escreva o documento {{doc}} da especificação {{name}}"
+    "prompt": "Escreva o documento {{doc}} da especificação {{name}}",
+    "gone": "Esta especificação foi arquivada ou removida. Seu texto ainda está aqui, mas não pode ser salvo agora."
   },
   "tasks": {
-    "facts": "{{done}} de {{total}} concluídas, {{blocked}} bloqueadas",
+    "facts": "{{done}} de {{total}} concluídas, bloqueadas: {{blocked}}",
     "search": "Pesquisar tarefas",
     "none": "Sem tarefas",
     "noneHint": "As tarefas aparecem quando uma especificação é dividida em tarefas.",

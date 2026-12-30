@@ -22,13 +22,19 @@ export async function runExclusive<T>(key: string, task: () => Promise<T>): Prom
   }
 }
 
-/** Replaces a file in one step, so a reader never sees half of it. */
-export async function writeFileAtomic(filePath: string, content: string): Promise<void> {
+/**
+ * Replaces a file in one step, so a reader never sees half of it. `beforeReplace` can still stop that by
+ * throwing. Returns the modification time of what was written here, whatever happens to the file next.
+ */
+export async function writeFileAtomic(filePath: string, content: string, beforeReplace?: () => Promise<void>): Promise<Date> {
   const tempPath = `${filePath}.${process.pid}.${randomUUID()}.tmp`;
   const mode = await fs.stat(filePath).then(stats => stats.mode & 0o777, () => undefined);
   try {
     await fs.writeFile(tempPath, content, { encoding: 'utf-8', flag: 'wx', mode });
+    const { mtime } = await fs.stat(tempPath);
+    await beforeReplace?.();
     await replaceFile(tempPath, filePath);
+    return mtime;
   } catch (error) {
     await fs.rm(tempPath, { force: true });
     throw error;

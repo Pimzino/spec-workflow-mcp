@@ -51,6 +51,8 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 
 ### Fixed
 - Agents can send any valid Markdown for approval. Text such as `<5%`, `{x}`, `Promise<T>` or an HTML comment was refused before.
+- One damaged approval, log folder or document version no longer hides the others.
+- Saving in the editor notices when an agent changed the document a moment before, and never brings back a spec that was archived or removed.
 - Text direction in Arabic.
 - The server answers every request before it exits when a client closes the connection (#234).
 - A missing project path is explained in the tool answer instead of "Connection closed" (#237).

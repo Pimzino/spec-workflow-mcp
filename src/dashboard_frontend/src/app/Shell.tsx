@@ -7,6 +7,7 @@ import { useMedia } from '../lib/useMedia';
 import { useStoredState } from '../lib/useStoredState';
 import { Drawer } from '../ui/Dialog';
 import { CommandPalette } from './CommandPalette';
+import { ErrorBoundary } from './ErrorBoundary';
 import { ItemProvider } from './Page';
 import { ShortcutsProvider } from './Shortcuts';
 import { Sidebar } from './Sidebar';
@@ -87,7 +88,9 @@ export function Shell({ children }: { children: ReactNode }) {
             <Sidebar />
           </Drawer>
         )}
-        <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
+        <ErrorBoundary fallback={null} resetKey={pathname}>
+          <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
+        </ErrorBoundary>
       </ItemProvider>
     </ShortcutsProvider>
   );

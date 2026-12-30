@@ -5,6 +5,7 @@ import { CheckIcon, ChevronUpDownIcon } from '@heroicons/react/24/outline';
 import { projectState, useProjects } from '../api/ProjectProvider';
 import { SearchInput } from '../ui/Field';
 import { cn } from '../lib/cn';
+import { mayLeave } from '../lib/unsaved';
 import { Popover } from '../ui/Popover';
 import { ProjectStateText } from '../ui/ProjectStateText';
 import { sectionOf } from './navigation';
@@ -73,8 +74,9 @@ export function ProjectSwitcher({ collapsed }: { collapsed?: boolean }) {
                     type="button"
                     data-testid={`project-dropdown-item-${project.projectId}`}
                     aria-current={current || undefined}
-                    onClick={() => {
+                    onClick={async () => {
                       close();
+                      if (!(await mayLeave())) return;
                       setCurrentProject(project.projectId);
                       // A review or spec of the old project does not exist in the new one
                       navigate(sectionOf(pathname)?.path ?? '/');

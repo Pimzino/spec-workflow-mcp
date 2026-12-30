@@ -17,15 +17,29 @@ interface ApiValue extends Data, Client {
   loaded: boolean;
   error?: string;
   reloadAll: () => Promise<void>;
+  /** Goes up when a steering file changes. The list of files stays the same then. */
+  steeringRevision: number;
 }
 
 const SOCKET_GRACE_MS = 1_500;
 const EMPTY: Data = { specs: [], archivedSpecs: [], approvals: [] };
 const ApiContext = createContext<ApiValue | undefined>(undefined);
 
+/** Files are written by agents and by hand. One odd value must not break every page that shows a title. */
+export function readable(approvals: Approval[]): Approval[] {
+  const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+  return approvals.flatMap((entry) => {
+    const [id, filePath] = [text(entry?.id), text(entry?.filePath)];
+    if (!id) return [];
+    const title = text(entry.title) ?? filePath?.split(/[\\/]/).pop() ?? id;
+    return [{ ...entry, id, filePath, title, createdAt: text(entry.createdAt), categoryName: text(entry.categoryName) }];
+  });
+}
+
 /** Keeps the old reference when nothing changed. The server repeats itself, and a new array re-renders every page. */
 function merge(prev: Data, update: Partial<Data>): Data {
-  const changed = Object.entries(update).filter(
+  const next = { ...update, approvals: update.approvals && readable(update.approvals) };
+  const changed = Object.entries(next).filter(
     ([key, value]) => value !== undefined && JSON.stringify(prev[key as keyof Data]) !== JSON.stringify(value),
   );
   return changed.length ? { ...prev, ...Object.fromEntries(changed) } : prev;
@@ -37,6 +51,7 @@ export function ApiProvider({ projectId, children }: { projectId: string; childr
   const [data, setData] = useState<Data>(EMPTY);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string>();
+  const [steeringRevision, setSteeringRevision] = useState(0);
 
   const reloadAll = useCallback(async () => {
     try {
@@ -76,11 +91,14 @@ export function ApiProvider({ projectId, children }: { projectId: string; childr
 
   useWsEvent<Pick<Data, 'specs' | 'archivedSpecs'>>('spec-update', update);
   useWsEvent<Approval[]>('approval-update', (approvals) => update({ approvals }));
-  useWsEvent<SteeringStatus>('steering-update', (steeringDocuments) => update({ steeringDocuments }));
+  useWsEvent<SteeringStatus>('steering-update', (steeringDocuments) => {
+    update({ steeringDocuments });
+    setSteeringRevision((revision) => revision + 1);
+  });
 
   const value = useMemo(
-    () => ({ ...client, ...data, projectId, loaded, error, reloadAll }),
-    [client, data, projectId, loaded, error, reloadAll],
+    () => ({ ...client, ...data, projectId, loaded, error, reloadAll, steeringRevision }),
+    [client, data, projectId, loaded, error, reloadAll, steeringRevision],
   );
   return <ApiContext.Provider value={value}>{children}</ApiContext.Provider>;
 }
