@@ -30,12 +30,11 @@
     "test:coverage": "vitest --coverage",
     "test:release": "node --test scripts/release/release.test.mjs",
     "test:e2e": "playwright test",
-    "test:e2e:worktree": "playwright test -c playwright.worktree.config.ts",
     "test:e2e:ui": "playwright test --ui",
     "test:generate-approvals": "node scripts/generate-test-approvals.cjs",
     "prepublishOnly": "npm run build",
     "validate:mdx": "tsx scripts/validate-mdx.ts",
-    "typecheck": "tsc -p src/dashboard_frontend"
+    "typecheck": "tsc -p src/dashboard_frontend && tsc -p e2e"
   },
   "keywords": [
     "mcp",

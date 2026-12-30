@@ -23,7 +23,6 @@ interface CommandResult {
 }
 
 const IS_WINDOWS = process.platform === 'win32';
-const NPM_CMD = IS_WINDOWS ? 'npm.cmd' : 'npm';
 const GIT_CMD = IS_WINDOWS ? 'git.exe' : 'git';
 
 function buildApprovalPayload(params: {
@@ -195,18 +194,11 @@ export class WorktreeHarness {
   }
 
   private async startMcpForPath(projectPath: string): Promise<void> {
-    const child = spawn(
-      NPM_CMD,
-      ['run', 'dev', '--', projectPath, '--no-shared-worktree-specs'],
-      {
-        cwd: this.options.serverRoot,
-        env: {
-          ...process.env,
-          SPEC_WORKFLOW_HOME: this.options.specWorkflowHome
-        },
-        stdio: ['pipe', 'pipe', 'pipe']
-      }
-    );
+    const child = spawn(process.execPath, [join(this.options.serverRoot, 'dist', 'index.js'), projectPath, '--no-shared-worktree-specs'], {
+      cwd: this.options.serverRoot,
+      env: { ...process.env, SPEC_WORKFLOW_HOME: this.options.specWorkflowHome },
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
 
     const appendLog = (chunk: Buffer, source: 'stdout' | 'stderr') => {
       this.mcpLogs.push(`[${source}] ${chunk.toString().trimEnd()}`);
