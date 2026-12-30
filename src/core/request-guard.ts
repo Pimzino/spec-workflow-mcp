@@ -52,23 +52,26 @@ export function isAllowedOrigin(
   }
 }
 
-function reject(request: FastifyRequest, reply: FastifyReply, body: { error: string }) {
-  // Node hands over the socket on a WebSocket upgrade, so nobody else closes it and shutdown would hang
-  reply.raw.once('finish', () => request.raw.socket.destroySoon());
+function reject(reply: FastifyReply, body: { error: string }) {
   return reply.code(403).header('connection', 'close').send(body);
 }
 
 /** Rejects requests from other sites. Register before every other hook. */
 export function createRequestGuard(allowedOrigins: readonly string[], allowedHosts: readonly string[]) {
   return async (request: FastifyRequest, reply: FastifyReply) => {
-    const { host, origin } = request.headers;
+    const { host, origin, upgrade } = request.headers;
+    if (upgrade) {
+      // Node hands over the socket on a WebSocket upgrade, so nobody else closes it when the answer
+      // is an error, and shutdown would hang
+      reply.raw.once('finish', () => request.raw.socket.destroySoon());
+    }
     if (!isAllowedHost(host, allowedHosts)) {
-      return reject(request, reply, {
+      return reject(reply, {
         error: `Host not allowed. Add it to ${ALLOWED_HOSTS_ENV} if you reach the dashboard on this name.`
       });
     }
     if (!isAllowedOrigin(origin, host, allowedOrigins, allowedHosts)) {
-      return reject(request, reply, { error: 'Origin not allowed' });
+      return reject(reply, { error: 'Origin not allowed' });
     }
   };
 }

@@ -1,12 +1,16 @@
-import { execSync, ExecSyncOptionsWithStringEncoding } from 'child_process';
-import { resolve } from 'path';
+import { execFileSync } from 'child_process';
+import { basename, dirname, join, resolve, win32 } from 'path';
 
 export const SPEC_WORKFLOW_SHARED_ROOT_ENV = 'SPEC_WORKFLOW_SHARED_ROOT';
-const GIT_EXEC_OPTIONS: ExecSyncOptionsWithStringEncoding = {
-  encoding: 'utf-8',
-  stdio: ['pipe', 'pipe', 'pipe'],
-  timeout: 5000
-};
+
+function git(cwd: string, ...args: string[]): string {
+  return execFileSync('git', args, {
+    cwd,
+    encoding: 'utf-8',
+    stdio: ['pipe', 'pipe', 'pipe'],
+    timeout: 5000
+  }).trim();
+}
 
 /**
  * Resolves the git workspace root directory.
@@ -17,12 +21,7 @@ const GIT_EXEC_OPTIONS: ExecSyncOptionsWithStringEncoding = {
  */
 export function resolveGitWorkspaceRoot(projectPath: string): string {
   try {
-    const workspaceRoot = execSync('git rev-parse --show-toplevel', {
-      cwd: projectPath,
-      ...GIT_EXEC_OPTIONS
-    }).trim();
-
-    return workspaceRoot || projectPath;
+    return git(projectPath, 'rev-parse', '--show-toplevel') || projectPath;
   } catch {
     return projectPath;
   }
@@ -43,50 +42,19 @@ export function resolveGitRoot(projectPath: string): string {
   }
 
   try {
-    // Get the git common directory (main repo's .git folder)
-    const gitCommonDir = execSync('git rev-parse --git-common-dir', {
-      cwd: projectPath,
-      ...GIT_EXEC_OPTIONS
-    }).trim();
+    // The .git folder of the main repository, absolute or relative to projectPath
+    const commonDir = git(projectPath, 'rev-parse', '--git-common-dir');
+    if (commonDir === '.git') return projectPath;
 
-    // In main repo, returns ".git" - no change needed
-    if (gitCommonDir === '.git') {
-      return projectPath;
-    }
+    const gitPath = commonDir.replace(/[\\/]worktrees[\\/][^\\/]+$/, '');
+    const gitDir = win32.isAbsolute(gitPath) ? gitPath : resolve(projectPath, gitPath);
+    if (basename(gitDir) === '.git') return dirname(gitDir);
 
-    // In worktree or subdirectory, returns path like "/main/.git", "/main/.git/worktrees/name",
-    // or relative path like "../../.git" when run from a subdirectory.
-    // Extract the main repo path (parent of .git) and resolve to absolute path.
-    const gitIndex = gitCommonDir.lastIndexOf('.git');
-    if (gitIndex > 0) {
-      const mainRepoPath = gitCommonDir.substring(0, gitIndex - 1);
-      // If path is already absolute (Unix or Windows style), return as-is
-      // Otherwise, resolve relative to projectPath
-      const isAbsolute = mainRepoPath.startsWith('/') || /^[A-Za-z]:[\\/]/.test(mainRepoPath);
-      return isAbsolute ? mainRepoPath : resolve(projectPath, mainRepoPath);
-    }
-
-    return projectPath;
+    // A submodule keeps its data in <parent>/.git/modules/<name> and records its own folder in the config.
+    // A bare repository has no such folder, so every worktree keeps its own specs.
+    return resolve(gitDir, git(projectPath, 'config', '--file', join(gitDir, 'config'), '--get', 'core.worktree'));
   } catch {
-    // Not a git repo or git unavailable - use original path
+    // Not a git repo, a bare one, or git unavailable
     return projectPath;
-  }
-}
-
-/**
- * Checks if the current directory is a git worktree (not the main repo).
- *
- * @param projectPath - The path to check
- * @returns true if in a worktree, false if main repo or not a git repo
- */
-export function isGitWorktree(projectPath: string): boolean {
-  try {
-    const gitCommonDir = execSync('git rev-parse --git-common-dir', {
-      cwd: projectPath,
-      ...GIT_EXEC_OPTIONS
-    }).trim();
-    return gitCommonDir !== '.git';
-  } catch {
-    return false;
   }
 }

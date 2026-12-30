@@ -1,137 +1,109 @@
-import { readdir, readFile, stat } from 'fs/promises';
+import { promises as fs } from 'fs';
 import { join } from 'path';
 import { PathUtils } from './path-utils.js';
-import { SpecData, SteeringStatus, PhaseStatus } from '../types.js';
+import { getReviewStatus, readApprovals } from './approval-files.js';
 import { parseTaskProgress } from './task-parser.js';
+import { PhaseStatus, SpecData, SteeringStatus } from '../types.js';
 
+export interface ParsedSpec extends SpecData {
+  displayName: string;
+}
+
+/** Reads the specs and steering documents of one project. Expects a translated path. */
 export class SpecParser {
-  constructor(private projectPath: string) {}
+  private readonly bases: string[];
 
-  async getAllSpecs(): Promise<SpecData[]> {
-    const specs: SpecData[] = [];
-    const specsPath = PathUtils.getSpecPath(this.projectPath, '');
-    
-    try {
-      const entries = await readdir(specsPath, { withFileTypes: true });
-      
-      for (const entry of entries) {
-        if (entry.isDirectory()) {
-          const spec = await this.getSpec(entry.name);
-          if (spec) {
-            specs.push(spec);
-          }
-        }
-      }
-    } catch (error) {
-      // Directory doesn't exist yet
-      return [];
-    }
-    
-    return specs;
+  constructor(private readonly projectPath: string) {
+    this.bases = PathUtils.getProjectBases(projectPath);
   }
 
-  async getSpec(name: string): Promise<SpecData | null> {
-    const specPath = PathUtils.getSpecPath(this.projectPath, name);
-    
+  getAllSpecs(): Promise<ParsedSpec[]> {
+    return this.readSpecs(PathUtils.getSpecPath(this.projectPath, ''), name => this.getSpec(name));
+  }
+
+  getAllArchivedSpecs(): Promise<ParsedSpec[]> {
+    return this.readSpecs(PathUtils.getArchiveSpecsPath(this.projectPath), name => this.getArchivedSpec(name));
+  }
+
+  getSpec(name: string): Promise<ParsedSpec | null> {
+    return this.readSpec(name, false);
+  }
+
+  getArchivedSpec(name: string): Promise<ParsedSpec | null> {
+    return this.readSpec(name, true);
+  }
+
+  async getProjectSteeringStatus(): Promise<SteeringStatus> {
+    const steeringPath = PathUtils.getSteeringPath(this.projectPath);
+    const has = (file: string) => fs.access(join(steeringPath, file)).then(() => true, () => false);
+    const stats = await fs.stat(steeringPath).catch(() => null);
+    return {
+      exists: stats?.isDirectory() ?? false,
+      documents: { product: await has('product.md'), tech: await has('tech.md'), structure: await has('structure.md') },
+      ...(stats && { lastModified: stats.mtime.toISOString() })
+    };
+  }
+
+  private async readSpecs(dir: string, read: (name: string) => Promise<ParsedSpec | null>): Promise<ParsedSpec[]> {
+    const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
+    const specs: ParsedSpec[] = [];
+    for (const entry of entries) {
+      const spec = entry.isDirectory() ? await read(entry.name) : null;
+      if (spec) specs.push(spec);
+    }
+    return specs.sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  private async readSpec(name: string, archived: boolean): Promise<ParsedSpec | null> {
     try {
-      const stats = await stat(specPath);
-      if (!stats.isDirectory()) {
-        return null;
-      }
-      
-      // Read all phase files
-      const requirements = await this.getPhaseStatus(specPath, 'requirements.md');
-      const design = await this.getPhaseStatus(specPath, 'design.md');
-      const tasks = await this.getPhaseStatus(specPath, 'tasks.md');
-      
-      // Parse task progress using unified parser
-      let taskProgress = undefined;
-      if (tasks.exists) {
-        try {
-          const tasksContent = await readFile(join(specPath, 'tasks.md'), 'utf-8');
-          taskProgress = parseTaskProgress(tasksContent);
-        } catch {
-          // Error reading tasks file
-        }
-      }
-      
+      const specDir = archived ? PathUtils.getArchiveSpecPath(this.projectPath, name) : PathUtils.getSpecPath(this.projectPath, name);
+      const approvalsDir = archived ? PathUtils.getArchiveApprovalPath(this.projectPath, name) : PathUtils.getSpecApprovalPath(this.projectPath, name);
+      const stats = await fs.stat(specDir);
+      if (!stats.isDirectory()) return null;
+
+      const approvals = await readApprovals(approvalsDir, this.bases);
+      const readPhase = async (fileName: string): Promise<{ phase: PhaseStatus; content?: string }> => {
+        const document = await this.readDocument(join(specDir, fileName));
+        if (!document) return { phase: { exists: false, status: 'missing' } };
+        const status = await getReviewStatus({ fileName, ...document }, name, approvals, approvalsDir, this.bases);
+        return {
+          phase: { exists: true, status, approved: status === 'approved', lastModified: document.modifiedAt.toISOString() },
+          content: document.content
+        };
+      };
+
+      const requirements = await readPhase('requirements.md');
+      const design = await readPhase('design.md');
+      const tasks = await readPhase('tasks.md');
+      const taskProgress = tasks.content === undefined ? undefined : parseTaskProgress(tasks.content);
+      const modified = [requirements, design, tasks].flatMap(({ phase }) => phase.lastModified ?? []);
+
       return {
         name,
-        createdAt: stats.birthtime.toISOString(),
-        lastModified: stats.mtime.toISOString(),
+        displayName: name.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' '),
+        // Some file systems do not record when a folder was created
+        createdAt: (stats.birthtimeMs > 0 ? stats.birthtime : stats.mtime).toISOString(),
+        lastModified: [stats.mtime.toISOString(), ...modified].sort().at(-1)!,
         phases: {
-          requirements,
-          design,
-          tasks,
-          implementation: {
-            exists: taskProgress ? taskProgress.completed > 0 : false
-          }
+          requirements: requirements.phase,
+          design: design.phase,
+          tasks: tasks.phase,
+          implementation: { exists: (taskProgress?.completed ?? 0) > 0 }
         },
-        taskProgress
+        ...(taskProgress && { taskProgress })
       };
-    } catch (error) {
+    } catch {
       return null;
     }
   }
 
-
-  async getProjectSteeringStatus(): Promise<SteeringStatus> {
-    const steeringPath = PathUtils.getSteeringPath(this.projectPath);
-    
+  private async readDocument(path: string): Promise<{ content: string; modifiedAt: Date } | null> {
     try {
-      const stats = await stat(steeringPath);
-      
-      const productExists = await this.fileExists(join(steeringPath, 'product.md'));
-      const techExists = await this.fileExists(join(steeringPath, 'tech.md'));
-      const structureExists = await this.fileExists(join(steeringPath, 'structure.md'));
-      
-      return {
-        exists: stats.isDirectory(),
-        documents: {
-          product: productExists,
-          tech: techExists,
-          structure: structureExists
-        },
-        lastModified: stats.mtime.toISOString()
-      };
-    } catch (error) {
-      return {
-        exists: false,
-        documents: {
-          product: false,
-          tech: false,
-          structure: false
-        }
-      };
-    }
-  }
-
-  private async getPhaseStatus(basePath: string, filename: string): Promise<PhaseStatus> {
-    const filePath = join(basePath, filename);
-    
-    try {
-      const stats = await stat(filePath);
-      const content = await readFile(filePath, 'utf-8');
-      
-      return {
-        exists: true,
-        lastModified: stats.mtime.toISOString(),
-        content
-      };
-    } catch (error) {
-      return {
-        exists: false
-      };
-    }
-  }
-
-
-  private async fileExists(filePath: string): Promise<boolean> {
-    try {
-      await stat(filePath);
-      return true;
+      const realPath = await PathUtils.resolveRealPathWithinBases(path, this.bases);
+      const [content, stats] = await Promise.all([fs.readFile(realPath, 'utf-8'), fs.stat(realPath)]);
+      return { content, modifiedAt: stats.mtime };
     } catch {
-      return false;
+      return null;
     }
   }
 }

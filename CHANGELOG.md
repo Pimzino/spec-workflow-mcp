@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Support for MCP 2026-07-28. Clients on 2024-11-05 to 2025-11-25 keep working.
+- Specs show whether each document is a draft, in review, needs changes or is approved.
+- Images stored in a spec folder can be shown in its documents (#229).
 
 ### Security
 - Hardened request and file path validation in the dashboard. Update when the next release is out.
@@ -22,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Folders inside `.spec-workflow`, such as `specs` or `approvals`, may no longer be links to a place outside the project. They are skipped with a message. To share specs, link the whole `.spec-workflow` folder or set `SPEC_WORKFLOW_SHARED_ROOT`.
 - Tool answers are compact JSON. Tool arguments are checked, and the agent is told what is wrong.
 - MCP servers start faster.
+- The audit log is in the global folder, with one file per day. You can delete old `audit.log` files from your projects.
+- Cleanup jobs measure the age of a spec by its newest change and the age of an approval by its decision. They never delete pending approvals or specs that wait for a review. Deleting a spec deletes its approvals too.
+- Manual cleanup runs appear in the history.
+- The dashboard starts without waiting for npm, shows its own version and stops within two seconds.
 - Cleanup jobs with an invalid age, type or schedule are rejected and never run.
 
 ### Removed
@@ -32,6 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A missing project path is explained in the tool answer instead of "Connection closed" (#237).
 - Agents get full paths, so specs written from a git worktree appear in the dashboard (#228, thanks @Xingxing-Wang).
 - Dashboard links in tool answers stay correct when the dashboard starts later.
+- Archiving works when a name was used before, takes the approvals along and no longer leaves empty specs behind (#236).
+- Opening several pages quickly no longer blocks approving and archiving (#236).
+- Links and page refreshes in the dashboard no longer end in "not found".
+- Several MCP servers can start at once without losing projects. A damaged state file no longer empties the dashboard.
+- Git submodules and bare repositories use the right folder.
 - Projects under `/var`, such as `/var/www` or `/var/home` on Fedora Atomic, are no longer refused.
 
 ## [2.2.7] - 2026-05-04

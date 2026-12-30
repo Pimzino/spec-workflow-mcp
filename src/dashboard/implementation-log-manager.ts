@@ -1,5 +1,7 @@
 import { promises as fs } from 'fs';
 import { join, resolve } from 'path';
+import { writeFileAtomic } from '../core/atomic-file.js';
+import { hasCode } from '../core/errors.js';
 import { PathUtils } from '../core/path-utils.js';
 import { ImplementationLog, ImplementationLogEntry } from '../types.js';
 import { randomUUID } from 'crypto';
@@ -10,12 +12,10 @@ import { randomUUID } from 'crypto';
  * in the spec's "Implementation Logs" directory
  */
 export class ImplementationLogManager {
-  private specPath: string;
   private logsDir: string;
   private bases: string[];
 
   constructor(specPath: string) {
-    this.specPath = specPath;
     this.logsDir = join(specPath, 'Implementation Logs');
     // specPath is <project>/.spec-workflow/specs/<name>
     this.bases = PathUtils.getProjectBases(resolve(specPath, '..', '..', '..'));
@@ -26,25 +26,6 @@ export class ImplementationLogManager {
    */
   private async ensureLogsDir(): Promise<void> {
     await PathUtils.ensureDirWithinBases(this.logsDir, this.bases);
-  }
-
-  /**
-   * Parse markdown filename to extract taskId and entry ID
-   * Expected format: task-{sanitized-taskId}_{timestamp}_{id-prefix}.md
-   */
-  private parseFileName(fileName: string): { taskId?: string; id?: string } | null {
-    if (!fileName.endsWith('.md')) return null;
-
-    const baseName = fileName.slice(0, -3); // Remove .md extension
-    const parts = baseName.split('_');
-
-    if (parts.length < 3 || !parts[0].startsWith('task-')) return null;
-
-    // Reconstruct taskId from the first part (unsanitize)
-    const taskIdPart = parts[0].slice(5); // Remove 'task-' prefix
-    const taskId = taskIdPart.replace(/-/g, '.').replace(/\.{2,}/g, '.'); // Simple unsanitization
-
-    return { taskId };
   }
 
   /**
@@ -66,7 +47,13 @@ export class ImplementationLogManager {
 
       let currentSection = '';
       let currentArtifactType: keyof ImplementationLogEntry['artifacts'] | null = null;
-      let currentItem: any = {};
+      let currentItem: Record<string, unknown> = {};
+      const saveItem = () => {
+        if (currentArtifactType && Object.keys(currentItem).length > 0) {
+          ((artifacts[currentArtifactType] ??= []) as unknown[]).push(currentItem);
+        }
+        currentItem = {};
+      };
 
       // Helper function to normalize markdown keys to camelCase
       const normalizeKey = (key: string): string => {
@@ -85,7 +72,7 @@ export class ImplementationLogManager {
       };
 
       // Helper function to convert string values to appropriate types
-      const convertValue = (key: string, value: string): any => {
+      const convertValue = (key: string, value: string): string | boolean => {
         // Convert Yes/No to boolean
         if (value === 'Yes' || value === 'yes') return true;
         if (value === 'No' || value === 'no') return false;
@@ -152,11 +139,7 @@ export class ImplementationLogManager {
         // Parse artifact subsections (### headers)
         else if (line.startsWith('### ')) {
           // Save previous item before switching artifact type
-          if (Object.keys(currentItem).length > 0 && currentArtifactType) {
-            if (!artifacts[currentArtifactType]) artifacts[currentArtifactType] = [];
-            (artifacts[currentArtifactType] as any).push(currentItem);
-            currentItem = {};
-          }
+          saveItem();
 
           const sectionName = line.slice(4).toLowerCase();
           if (sectionName.includes('api endpoint')) {
@@ -174,11 +157,7 @@ export class ImplementationLogManager {
         // Parse artifact item headers (#### for individual items)
         else if (line.startsWith('#### ') && currentArtifactType) {
           // Save previous item
-          if (Object.keys(currentItem).length > 0) {
-            if (!artifacts[currentArtifactType]) artifacts[currentArtifactType] = [];
-            (artifacts[currentArtifactType] as any).push(currentItem);
-          }
-          currentItem = {};
+          saveItem();
 
           const itemHeader = line.slice(5).trim();
 
@@ -226,10 +205,7 @@ export class ImplementationLogManager {
       }
 
       // Save last artifact item
-      if (Object.keys(currentItem).length > 0 && currentArtifactType) {
-        if (!artifacts[currentArtifactType]) artifacts[currentArtifactType] = [];
-        (artifacts[currentArtifactType] as any).push(currentItem);
-      }
+      saveItem();
 
       if (!taskId || !idValue) {
         return null;
@@ -258,48 +234,31 @@ export class ImplementationLogManager {
   }
 
   /**
-   * Load all implementation logs from markdown files (new format)
-   * Also checks for legacy JSON file and returns empty if found (migration handled separately)
+   * Load all implementation logs. Reading never creates a folder:
+   * that would bring an archived or deleted spec back as an empty one.
    */
   async loadLog(): Promise<ImplementationLog> {
-    await this.ensureLogsDir();
-
+    const entries: ImplementationLogEntry[] = [];
+    let files: string[] = [];
     try {
-      const files = await fs.readdir(this.logsDir);
-      const mdFiles = files.filter(f => f.endsWith('.md'));
-
-      const entries: ImplementationLogEntry[] = [];
-
-      for (const file of mdFiles) {
-        try {
-          const filePath = await PathUtils.resolveRealPathWithinBases(join(this.logsDir, file), this.bases);
-          const content = await fs.readFile(filePath, 'utf-8');
-          const entry = this.parseMarkdownContent(content);
-          if (entry) {
-            entries.push(entry);
-          }
-        } catch (error) {
-          console.error(`Error reading log file ${file}:`, error);
-        }
-      }
-
-      // Sort by timestamp (newest first)
-      entries.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-
-      return {
-        entries,
-        lastUpdated: new Date().toISOString()
-      };
-    } catch (error: any) {
-      if (error.code === 'ENOENT') {
-        // Directory doesn't exist yet
-        return {
-          entries: [],
-          lastUpdated: new Date().toISOString()
-        };
-      }
-      throw error;
+      files = await fs.readdir(await PathUtils.resolveRealPathWithinBases(this.logsDir, this.bases));
+    } catch (error) {
+      if (!hasCode(error, 'ENOENT')) throw error;
     }
+
+    for (const file of files.filter(name => name.endsWith('.md'))) {
+      try {
+        const filePath = await PathUtils.resolveRealPathWithinBases(join(this.logsDir, file), this.bases);
+        const entry = this.parseMarkdownContent(await fs.readFile(filePath, 'utf-8'));
+        if (entry) entries.push(entry);
+      } catch (error) {
+        console.error(`Error reading log file ${file}:`, error);
+      }
+    }
+
+    // Newest first
+    entries.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    return { entries, lastUpdated: new Date().toISOString() };
   }
 
   /**
@@ -442,7 +401,7 @@ export class ImplementationLogManager {
     const filePath = join(this.logsDir, fileName);
     const markdown = this.entryToMarkdown(newEntry);
 
-    await fs.writeFile(filePath, markdown, 'utf-8');
+    await writeFileAtomic(filePath, markdown);
 
     return newEntry;
   }
@@ -464,27 +423,17 @@ export class ImplementationLogManager {
   }
 
   /**
-   * Get logs within a date range
-   */
-  async getLogsByDateRange(startDate: Date, endDate: Date): Promise<ImplementationLogEntry[]> {
-    const log = await this.loadLog();
-    return log.entries.filter(e => {
-      const entryDate = new Date(e.timestamp);
-      return entryDate >= startDate && entryDate <= endDate;
-    });
-  }
-
-  /**
    * Search logs by summary, task ID, files, and artifacts
+   * Only the given task when there is a taskId
    * Supports space-separated keywords with AND logic (all keywords must match)
    */
-  async searchLogs(query: string): Promise<ImplementationLogEntry[]> {
-    const log = await this.loadLog();
+  async searchLogs(query: string, taskId?: string): Promise<ImplementationLogEntry[]> {
+    const entries = taskId ? await this.getTaskLogs(taskId) : await this.getAllLogs();
 
     // Split query into keywords (space-separated) and convert to lowercase
     const keywords = query.toLowerCase().split(/\s+/).filter(k => k.length > 0);
 
-    return log.entries.filter(e => {
+    return entries.filter(e => {
       // For each keyword, check if it appears anywhere in this entry
       // ALL keywords must match (AND logic)
       return keywords.every(keyword => {
@@ -585,58 +534,5 @@ export class ImplementationLogManager {
       totalLinesRemoved: taskLogs.reduce((sum, e) => sum + e.statistics.linesRemoved, 0),
       lastImplementation: taskLogs[0] || null
     };
-  }
-
-  /**
-   * Get all logs that contain a specific artifact type
-   */
-  async getLogsByArtifactType(artifactType: 'apiEndpoints' | 'components' | 'functions' | 'classes' | 'integrations'): Promise<ImplementationLogEntry[]> {
-    const log = await this.loadLog();
-    return log.entries.filter(entry =>
-      entry.artifacts &&
-      entry.artifacts[artifactType] &&
-      (entry.artifacts[artifactType] as any).length > 0
-    );
-  }
-
-  /**
-   * Search for specific artifacts across all logs
-   * Returns logs that contain artifacts matching the search term
-   */
-  async findArtifact(artifactType: string, searchTerm: string): Promise<Array<{ log: ImplementationLogEntry; artifact: any }>> {
-    const log = await this.loadLog();
-    const results: Array<{ log: ImplementationLogEntry; artifact: any }> = [];
-
-    log.entries.forEach(entry => {
-      if (entry.artifacts && entry.artifacts[artifactType as keyof typeof entry.artifacts]) {
-        const artifacts = entry.artifacts[artifactType as keyof typeof entry.artifacts] as any;
-        if (Array.isArray(artifacts)) {
-          const matchingArtifacts = artifacts.filter((artifact: any) => {
-            const searchable = JSON.stringify(artifact).toLowerCase();
-            return searchable.includes(searchTerm.toLowerCase());
-          });
-
-          matchingArtifacts.forEach(artifact => {
-            results.push({ log: entry, artifact });
-          });
-        }
-      }
-    });
-
-    return results;
-  }
-
-  /**
-   * Get the logs directory path
-   */
-  getLogsDir(): string {
-    return this.logsDir;
-  }
-
-  /**
-   * Get the log file path (for backwards compatibility, now returns the logs directory)
-   */
-  getLogPath(): string {
-    return this.logsDir;
   }
 }

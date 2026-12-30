@@ -1,6 +1,8 @@
 import { join } from 'path';
 import { promises as fs } from 'fs';
-import { getGlobalDir, getPermissionErrorHelp } from './global-dir.js';
+import { writeFileAtomic } from './atomic-file.js';
+import { ensureGlobalDir, getGlobalDir } from './global-dir.js';
+import { isRecord } from './json-file.js';
 
 export interface DashboardSessionEntry {
   url: string;
@@ -15,65 +17,18 @@ export interface DashboardSessionEntry {
  * (or SPEC_WORKFLOW_HOME if set)
  */
 export class DashboardSessionManager {
-  private sessionDir: string;
-  private sessionPath: string;
+  private readonly sessionPath = join(getGlobalDir(), 'activeSession.json');
 
-  constructor() {
-    this.sessionDir = getGlobalDir();
-    this.sessionPath = join(this.sessionDir, 'activeSession.json');
-  }
-
-  /**
-   * Ensure the session directory exists
-   */
-  private async ensureSessionDir(): Promise<void> {
-    try {
-      await fs.mkdir(this.sessionDir, { recursive: true });
-    } catch (error: any) {
-      // Directory might already exist, ignore EEXIST errors
-      if (error.code === 'EEXIST') {
-        return;
-      }
-      // For permission errors, provide helpful guidance
-      if (error.code === 'EACCES' || error.code === 'EPERM') {
-        console.error(getPermissionErrorHelp('create directory', this.sessionDir));
-        throw error;
-      }
-      // Re-throw other errors
-      throw error;
-    }
-  }
-
-  /**
-   * Read the session file
-   */
+  /** A missing, damaged or unreadable file means that no dashboard is known. */
   private async readSession(): Promise<DashboardSessionEntry | null> {
-    await this.ensureSessionDir();
-
     try {
-      const content = await fs.readFile(this.sessionPath, 'utf-8');
-      return JSON.parse(content) as DashboardSessionEntry;
-    } catch (error: any) {
-      if (error.code === 'ENOENT') {
-        // File doesn't exist yet
-        return null;
-      }
-      throw error;
+      const session: unknown = JSON.parse(await fs.readFile(this.sessionPath, 'utf-8'));
+      return isRecord(session) && typeof session.url === 'string' && Number.isInteger(session.pid)
+        ? session as unknown as DashboardSessionEntry
+        : null;
+    } catch {
+      return null;
     }
-  }
-
-  /**
-   * Write the session file atomically
-   */
-  private async writeSession(session: DashboardSessionEntry): Promise<void> {
-    await this.ensureSessionDir();
-
-    const content = JSON.stringify(session, null, 2);
-
-    // Write to temporary file first, then rename for atomic operation
-    const tempPath = `${this.sessionPath}.tmp`;
-    await fs.writeFile(tempPath, content, 'utf-8');
-    await fs.rename(tempPath, this.sessionPath);
   }
 
   /**
@@ -100,20 +55,15 @@ export class DashboardSessionManager {
       startedAt: new Date().toISOString()
     };
 
-    await this.writeSession(session);
+    await ensureGlobalDir();
+    await writeFileAtomic(this.sessionPath, JSON.stringify(session, null, 2));
   }
 
   /**
    * Unregister the dashboard session
    */
   async unregisterDashboard(): Promise<void> {
-    try {
-      await fs.unlink(this.sessionPath);
-    } catch (error: any) {
-      if (error.code !== 'ENOENT') {
-        throw error;
-      }
-    }
+    await fs.rm(this.sessionPath, { force: true });
   }
 
   /**
@@ -138,13 +88,5 @@ export class DashboardSessionManager {
     }
 
     return session;
-  }
-
-  /**
-   * Check if a dashboard is currently running
-   */
-  async isDashboardRunning(): Promise<boolean> {
-    const session = await this.getDashboardSession();
-    return session !== null;
   }
 }

@@ -1,9 +1,12 @@
 import { EventEmitter } from 'events';
 import { promises as fs } from 'fs';
 import { join, isAbsolute, resolve, basename } from 'path';
-import chokidar from 'chokidar';
 import { diffLines, Change } from 'diff';
+import { FileSnapshotMetadata, isApprovalRecord, readSnapshotMetadata } from '../core/approval-files.js';
+import { runExclusive, writeFileAtomic } from '../core/atomic-file.js';
+import { hasCode, UserError } from '../core/errors.js';
 import { PathUtils } from '../core/path-utils.js';
+import { type FSWatcher, watchFiles } from './watch-files.js';
 
 export interface ApprovalComment {
   type: 'selection' | 'general';
@@ -31,30 +34,6 @@ export interface DocumentSnapshot {
   };
   comments?: ApprovalComment[];
   annotations?: string;
-}
-
-export interface SnapshotMetadata {
-  approvalId: string;
-  currentVersion: number;
-  snapshots: {
-    version: number;
-    filename: string;
-    timestamp: string;
-    trigger: string;
-  }[];
-}
-
-export interface FileSnapshotMetadata {
-  filePath: string;
-  currentVersion: number;
-  snapshots: {
-    version: number;
-    filename: string;
-    timestamp: string;
-    trigger: string;
-    approvalId: string;
-    approvalTitle: string;
-  }[];
 }
 
 export interface DiffResult {
@@ -96,20 +75,20 @@ export interface ApprovalRequest {
     timestamp: string;
     reason?: string;
   }[];
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   category: 'spec' | 'steering';
   categoryName: string; // spec or steering document name
 }
 
-export class ApprovalStorage extends EventEmitter {
+export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   public projectPath: string; // Workflow root path (.spec-workflow location)
   public originalProjectPath: string; // Original workflow root path for display/registry
   public fileResolutionPath: string; // Base path for resolving approval filePath artifacts
   private approvalsDir: string;
   private bases: string[]; // Every read and write must stay inside these, workspace first
-  private watcher?: chokidar.FSWatcher;
+  private watcher?: FSWatcher;
   private pendingEmit: NodeJS.Timeout | null = null;
-  private readonly DEBOUNCE_MS = 500;
+  private readonly DEBOUNCE_MS = 200;
 
   constructor(
     translatedPath: string,
@@ -144,7 +123,6 @@ export class ApprovalStorage extends EventEmitter {
   }
 
   async start(): Promise<void> {
-    // Create the approvals directory (empty) so watcher can establish properly
     try {
       await PathUtils.ensureDirWithinBases(this.approvalsDir, this.bases);
     } catch (error) {
@@ -152,24 +130,10 @@ export class ApprovalStorage extends EventEmitter {
       console.error(PathUtils.describeRefusedFolder(this.approvalsDir, error));
       return;
     }
-
-    // Set up file watcher for approval directory and all subdirectories
-    // This will catch new directories and files created dynamically
-    this.watcher = chokidar.watch(`${this.approvalsDir}/**/*.json`, {
-      ignoreInitial: false,
-      persistent: true,
-      ignorePermissionErrors: true
-    });
-
-    this.watcher.on('add', () => this.scheduleApprovalChangeEmit());
-    this.watcher.on('change', () => this.scheduleApprovalChangeEmit());
-    this.watcher.on('unlink', () => this.scheduleApprovalChangeEmit());
-
-    // Add error handler to prevent watcher crashes
-    this.watcher.on('error', (error) => {
-      console.error('Approval watcher error:', error);
-      // Don't propagate error to prevent system crash
-    });
+    this.watcher = await watchFiles(this.approvalsDir, '.json');
+    for (const event of ['add', 'change', 'unlink'] as const) {
+      this.watcher.on(event, () => this.scheduleApprovalChangeEmit());
+    }
   }
 
   /**
@@ -193,12 +157,8 @@ export class ApprovalStorage extends EventEmitter {
       this.pendingEmit = null;
     }
 
-    if (this.watcher) {
-      // Remove all listeners before closing to prevent memory leaks
-      this.watcher.removeAllListeners();
-      await this.watcher.close();
-      this.watcher = undefined;
-    }
+    await this.watcher?.close();
+    this.watcher = undefined;
 
     // Clean up EventEmitter listeners
     this.removeAllListeners();
@@ -246,30 +206,13 @@ export class ApprovalStorage extends EventEmitter {
     return null;
   }
 
-  private async resolveFilePathForWrite(filePath: string): Promise<string> {
-    // Security: reject absolute paths and path traversal
-    if (isAbsolute(filePath)) {
-      throw new Error('Security error: absolute paths are not allowed for filePath');
-    }
-    if (filePath.includes('..')) {
-      throw new Error('Security error: path traversal (..) is not allowed in filePath');
-    }
-
-    const existingPath = await this.resolveExistingFilePath(filePath);
-    if (existingPath) {
-      return existingPath;
-    }
-
-    return PathUtils.resolveWritePathWithinBases(PathUtils.safeJoin(this.fileResolutionPath, filePath), this.bases);
-  }
-
   async createApproval(
     title: string,
     filePath: string,
     category: 'spec' | 'steering',
     categoryName: string,
     type: 'document' | 'action' = 'document',
-    metadata?: Record<string, any>
+    metadata?: Record<string, unknown>
   ): Promise<string> {
     // Security: validate filePath before storing
     if (isAbsolute(filePath)) {
@@ -298,8 +241,7 @@ export class ApprovalStorage extends EventEmitter {
     const categoryDir = PathUtils.safeJoin(this.approvalsDir, categoryName);
     await PathUtils.ensureDirWithinBases(categoryDir, this.bases);
 
-    const approvalFilePath = join(categoryDir, `${id}.json`);
-    await fs.writeFile(approvalFilePath, JSON.stringify(approval, null, 2), 'utf-8');
+    await this.writeJson(join(categoryDir, `${id}.json`), approval);
 
     // Capture initial snapshot
     try {
@@ -313,89 +255,76 @@ export class ApprovalStorage extends EventEmitter {
   }
 
   async getApproval(id: string): Promise<ApprovalRequest | null> {
-    // Search across all categories and names
     try {
       const approvalPath = await this.findApprovalPath(id);
-      if (!approvalPath) return null;
-
-      const content = await fs.readFile(approvalPath, 'utf-8');
-      return JSON.parse(content) as ApprovalRequest;
+      return approvalPath ? await this.readApproval(approvalPath) : null;
     } catch {
       return null;
     }
   }
 
-  private async findApprovalPath(id: string): Promise<string | null> {
-    // Search in approvals directory directly (no 'specs' subfolder)
-    try {
-      const categoryNames = await fs.readdir(this.approvalsDir, { withFileTypes: true });
-      for (const categoryName of categoryNames) {
-        if (categoryName.isDirectory()) {
-          let categoryPath: string;
-          try {
-            PathUtils.validateSimplePathSegment(categoryName.name, 'categoryName');
-            categoryPath = PathUtils.safeJoin(this.approvalsDir, categoryName.name);
-          } catch {
-            // Skip entries that fail path validation (e.g. malicious symlinks)
-            continue;
-          }
-          const approvalPath = join(categoryPath, `${id}.json`);
-          try {
-            await PathUtils.resolveRealPathWithinBases(approvalPath, this.bases);
-            return approvalPath;
-          } catch {
-            // File doesn't exist in this location, continue searching
-          }
-        }
-      }
-    } catch {
-      // Approvals directory doesn't exist
-    }
+  private async readApproval(path: string): Promise<ApprovalRequest | null> {
+    const realPath = await PathUtils.resolveRealPathWithinBases(path, this.bases);
+    const approval: unknown = JSON.parse(await fs.readFile(realPath, 'utf-8'));
+    return isApprovalRecord(approval) ? approval as ApprovalRequest : null;
+  }
 
+  private async writeJson(path: string, value: unknown): Promise<void> {
+    const realPath = await PathUtils.resolveWritePathWithinBases(path, this.bases);
+    await writeFileAtomic(realPath, JSON.stringify(value, null, 2));
+  }
+
+  /** Approvals are grouped in one folder per spec, plus one for steering documents */
+  private async getCategoryDirs(): Promise<string[]> {
+    const entries = await fs.readdir(this.approvalsDir, { withFileTypes: true }).catch(() => []);
+    return entries.filter(entry => entry.isDirectory()).map(entry => join(this.approvalsDir, entry.name));
+  }
+
+  private async findApprovalPath(id: string): Promise<string | null> {
+    for (const dir of await this.getCategoryDirs()) {
+      const approvalPath = join(dir, `${id}.json`);
+      try {
+        await PathUtils.resolveRealPathWithinBases(approvalPath, this.bases);
+        return approvalPath;
+      } catch (error) {
+        if (!hasCode(error, 'ENOENT')) throw error;
+      }
+    }
     return null;
+  }
+
+  /** Changes one approval while no other request can */
+  private changeApproval(id: string, change: (approval: ApprovalRequest) => Promise<void>): Promise<void> {
+    return runExclusive(this.approvalsDir, async () => {
+      const path = await this.findApprovalPath(id);
+      const approval = path && await this.readApproval(path);
+      if (!approval) throw new UserError(`Approval ${id} not found`, 404);
+      await change(approval);
+      await this.writeJson(path, approval);
+    });
   }
 
   async updateApproval(
     id: string,
     status: 'approved' | 'rejected' | 'needs-revision',
-    response: string,
+    response?: string,
     annotations?: string,
     comments?: ApprovalComment[]
   ): Promise<void> {
-    const approval = await this.getApproval(id);
-    if (!approval) {
-      throw new Error(`Approval ${id} not found`);
-    }
-
-    // Capture snapshot before status change for certain transitions
-    if (status === 'needs-revision') {
+    await this.changeApproval(id, async approval => {
       try {
-        await this.captureSnapshot(id, 'revision_requested');
+        if (status === 'rejected') await this.revokeSnapshots(approval);
+        else await this.takeSnapshot(approval, status === 'approved' ? 'approved' : 'revision_requested');
       } catch (error) {
-        console.warn(`Failed to capture revision snapshot for approval ${id}:`, error);
+        console.warn(`Failed to record the snapshot for approval ${id}:`, error);
       }
-    } else if (status === 'approved') {
-      try {
-        await this.captureSnapshot(id, 'approved');
-      } catch (error) {
-        console.warn(`Failed to capture approval snapshot for approval ${id}:`, error);
-      }
-    }
 
-    approval.status = status;
-    approval.response = response;
-    approval.annotations = annotations;
-    approval.respondedAt = new Date().toISOString();
-
-    if (comments) {
-      approval.comments = comments;
-    }
-
-    const filePath = await this.findApprovalPath(id);
-    if (!filePath) {
-      throw new Error(`Approval ${id} file not found`);
-    }
-    await fs.writeFile(filePath, JSON.stringify(approval, null, 2), 'utf-8');
+      approval.status = status;
+      approval.response = response;
+      approval.annotations = annotations;
+      approval.respondedAt = new Date().toISOString();
+      if (comments) approval.comments = comments;
+    });
   }
 
   /**
@@ -403,82 +332,14 @@ export class ApprovalStorage extends EventEmitter {
    * Used for undo operations after batch approvals/rejections
    */
   async revertToPending(id: string): Promise<void> {
-    const approval = await this.getApproval(id);
-    if (!approval) {
-      throw new Error(`Approval ${id} not found`);
-    }
-
-    // Revert to pending state
-    approval.status = 'pending';
-
-    // Clear response fields
-    delete approval.response;
-    delete approval.respondedAt;
-    delete approval.annotations;
-    delete approval.comments;
-
-    const filePath = await this.findApprovalPath(id);
-    if (!filePath) {
-      throw new Error(`Approval ${id} file not found`);
-    }
-    await fs.writeFile(filePath, JSON.stringify(approval, null, 2), 'utf-8');
-  }
-
-  async createRevision(
-    originalId: string,
-    newContent: string,
-    reason?: string
-  ): Promise<string> {
-    const originalApproval = await this.getApproval(originalId);
-    if (!originalApproval) {
-      throw new Error(`Original approval ${originalId} not found`);
-    }
-
-    if (!originalApproval.filePath) {
-      throw new Error(`Approval ${originalId} has no file path for revision`);
-    }
-
-    // Resolve target file path (workspace first, workflow root fallback)
-    const existingFilePath = await this.resolveExistingFilePath(originalApproval.filePath);
-    const filePath = existingFilePath || await this.resolveFilePathForWrite(originalApproval.filePath);
-
-    let currentContent = '';
-    try {
-      currentContent = await fs.readFile(filePath, 'utf-8');
-    } catch (error) {
-      // Could not read file for revision history
-    }
-
-    // Add to revision history
-    if (!originalApproval.revisionHistory) {
-      originalApproval.revisionHistory = [];
-    }
-
-    const version = (originalApproval.revisionHistory.length || 0) + 1;
-    originalApproval.revisionHistory.push({
-      version: version - 1,
-      content: currentContent,
-      timestamp: originalApproval.respondedAt || originalApproval.createdAt,
-      reason: reason
+    await this.changeApproval(id, async approval => {
+      await this.revokeSnapshots(approval, id);
+      approval.status = 'pending';
+      delete approval.response;
+      delete approval.respondedAt;
+      delete approval.annotations;
+      delete approval.comments;
     });
-
-    // Write the new content to the file
-    await fs.writeFile(filePath, newContent, 'utf-8');
-
-    // Reset approval status for re-review
-    originalApproval.status = 'pending';
-    originalApproval.response = undefined;
-    originalApproval.annotations = undefined;
-    originalApproval.comments = undefined;
-    originalApproval.respondedAt = undefined;
-
-    const approvalFilePath = await this.findApprovalPath(originalId);
-    if (!approvalFilePath) {
-      throw new Error(`Approval ${originalId} file not found`);
-    }
-    await fs.writeFile(approvalFilePath, JSON.stringify(originalApproval, null, 2), 'utf-8');
-
-    return originalId;
   }
 
   async getAllPendingApprovals(): Promise<ApprovalRequest[]> {
@@ -488,50 +349,17 @@ export class ApprovalStorage extends EventEmitter {
     );
   }
 
+  /** Newest first. Files that are not a valid approval are left out. */
   async getAllApprovals(): Promise<ApprovalRequest[]> {
-    try {
-      const approvals: ApprovalRequest[] = [];
-
-      try {
-        const categoryNames = await fs.readdir(this.approvalsDir, { withFileTypes: true });
-        for (const categoryName of categoryNames) {
-          if (categoryName.isDirectory()) {
-            let categoryPath: string;
-            try {
-              PathUtils.validateSimplePathSegment(categoryName.name, 'categoryName');
-              categoryPath = PathUtils.safeJoin(this.approvalsDir, categoryName.name);
-            } catch {
-              // Skip entries that fail path validation (e.g. malicious symlinks)
-              continue;
-            }
-            try {
-              const approvalFiles = await fs.readdir(categoryPath);
-              for (const file of approvalFiles) {
-                if (file.endsWith('.json')) {
-                  try {
-                    const realPath = await PathUtils.resolveRealPathWithinBases(join(categoryPath, file), this.bases);
-                    const content = await fs.readFile(realPath, 'utf-8');
-                    const approval = JSON.parse(content) as ApprovalRequest;
-                    approvals.push(approval);
-                  } catch (error) {
-                    // Error reading approval file
-                  }
-                }
-              }
-            } catch (error) {
-              // Error reading category directory
-            }
-          }
-        }
-      } catch {
-        // Approvals directory doesn't exist
+    const approvals: ApprovalRequest[] = [];
+    for (const dir of await this.getCategoryDirs()) {
+      for (const file of await fs.readdir(dir).catch(() => [])) {
+        if (!file.endsWith('.json')) continue;
+        const approval = await this.readApproval(join(dir, file)).catch(() => null);
+        if (approval) approvals.push(approval);
       }
-
-      // Sort by creation date (newest first)
-      return approvals.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    } catch {
-      return [];
     }
+    return approvals.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
   async deleteApproval(id: string): Promise<boolean> {
@@ -551,72 +379,49 @@ export class ApprovalStorage extends EventEmitter {
     }
   }
 
-  async cleanupOldApprovals(maxAgeDays: number = 7): Promise<void> {
-    const cutoffDate = new Date();
-    cutoffDate.setDate(cutoffDate.getDate() - maxAgeDays);
-
-    try {
-      const files = await fs.readdir(this.approvalsDir);
-
-      for (const file of files) {
-        if (file.endsWith('.json')) {
-          try {
-            const content = await fs.readFile(join(this.approvalsDir, file), 'utf-8');
-            const approval = JSON.parse(content) as ApprovalRequest;
-
-            const createdAt = new Date(approval.createdAt);
-            if (createdAt < cutoffDate && approval.status !== 'pending') {
-              await fs.unlink(join(this.approvalsDir, file));
-            }
-          } catch (error) {
-            // Error processing approval file
-          }
-        }
-      }
-    } catch (error) {
-      // Error cleaning up old approvals
-    }
-  }
-
   // Snapshot Management Methods
 
-  async captureSnapshot(approvalId: string, trigger: 'initial' | 'revision_requested' | 'approved' | 'manual'): Promise<void> {
-    const approval = await this.getApproval(approvalId);
-    if (!approval || !approval.filePath) {
-      throw new Error(`Approval ${approvalId} not found or has no file path`);
-    }
+  async captureSnapshot(approvalId: string, trigger: DocumentSnapshot['trigger']): Promise<void> {
+    await runExclusive(this.approvalsDir, async () => {
+      const approval = await this.getApproval(approvalId);
+      if (!approval) throw new UserError(`Approval ${approvalId} not found`, 404);
+      await this.takeSnapshot(approval, trigger);
+    });
+  }
 
+  private getSnapshotsDir(approval: ApprovalRequest): string {
+    const categoryName = approval.categoryName || 'default';
+    PathUtils.validateSimplePathSegment(categoryName, 'categoryName');
+    return join(PathUtils.safeJoin(this.approvalsDir, categoryName), '.snapshots', basename(approval.filePath));
+  }
+
+  /** Marks earlier approvals of the document, or only the given one, as no longer valid */
+  private async revokeSnapshots(approval: ApprovalRequest, approvalId?: string): Promise<void> {
+    const metadataPath = join(this.getSnapshotsDir(approval), 'metadata.json');
+    const metadata = await readSnapshotMetadata(metadataPath, this.bases).catch(() => null);
+    const affected = metadata?.snapshots.filter(snapshot => 
+      snapshot.trigger === 'approved' && (approvalId === undefined || snapshot.approvalId === approvalId)) ?? [];
+    if (affected.length === 0) return;
+    for (const snapshot of affected) snapshot.revoked = true;
+    await this.writeJson(metadataPath, metadata);
+  }
+
+  private async takeSnapshot(approval: ApprovalRequest, trigger: DocumentSnapshot['trigger']): Promise<void> {
     // Read current file content (workspace first, workflow root fallback)
     const filePath = await this.resolveExistingFilePath(approval.filePath);
     if (!filePath) {
-      throw new Error(`Failed to read file for snapshot: file does not exist for ${approval.filePath}`);
+      throw new UserError(`File not found in project: ${approval.filePath}`, 404);
     }
 
-    let content: string;
-    let stats: any;
-
-    try {
-      content = await fs.readFile(filePath, 'utf-8');
-      stats = await fs.stat(filePath);
-    } catch (error) {
-      throw new Error(`Failed to read file for snapshot: ${error instanceof Error ? error.message : String(error)}`);
-    }
-
-    // Create file-based snapshots directory
-    const categoryName = approval.categoryName || 'default';
-    PathUtils.validateSimplePathSegment(categoryName, 'categoryName');
-    const categoryDir = PathUtils.safeJoin(this.approvalsDir, categoryName);
-    const snapshotsDir = await PathUtils.ensureDirWithinBases(
-      join(categoryDir, '.snapshots', basename(approval.filePath)),
-      this.bases
-    );
+    const [content, stats] = await Promise.all([fs.readFile(filePath, 'utf-8'), fs.stat(filePath)]);
+    const snapshotsDir = await PathUtils.ensureDirWithinBases(this.getSnapshotsDir(approval), this.bases);
 
     // Load or create metadata
     const metadataPath = join(snapshotsDir, 'metadata.json');
     let metadata: FileSnapshotMetadata;
 
     try {
-      metadata = await this.readSnapshotMetadata(metadataPath);
+      metadata = await readSnapshotMetadata(metadataPath, this.bases);
     } catch {
       metadata = {
         filePath: approval.filePath,
@@ -641,7 +446,7 @@ export class ApprovalStorage extends EventEmitter {
 
     const snapshot: DocumentSnapshot = {
       id: this.generateSnapshotId(),
-      approvalId,
+      approvalId: approval.id,
       approvalTitle: approval.title,
       version,
       timestamp,
@@ -658,9 +463,7 @@ export class ApprovalStorage extends EventEmitter {
     };
 
     // Write snapshot to disk
-    const snapshotPath = join(snapshotsDir, `${snapshotId}.json`);
-    await PathUtils.resolveWritePathWithinBases(snapshotPath, this.bases);
-    await fs.writeFile(snapshotPath, JSON.stringify(snapshot, null, 2), 'utf-8');
+    await this.writeJson(join(snapshotsDir, `${snapshotId}.json`), snapshot);
 
     // Update metadata
     metadata.currentVersion = version;
@@ -669,40 +472,21 @@ export class ApprovalStorage extends EventEmitter {
       filename: `${snapshotId}.json`,
       timestamp,
       trigger,
-      approvalId,
+      approvalId: approval.id,
       approvalTitle: approval.title
     });
 
-    await PathUtils.resolveWritePathWithinBases(metadataPath, this.bases);
-    await fs.writeFile(metadataPath, JSON.stringify(metadata, null, 2), 'utf-8');
-  }
-
-  /** Metadata lives in the repository, so it can come from anybody. Its values end up in file names. */
-  private async readSnapshotMetadata(metadataPath: string): Promise<FileSnapshotMetadata> {
-    const realPath = await PathUtils.resolveRealPathWithinBases(metadataPath, this.bases);
-    const metadata = JSON.parse(await fs.readFile(realPath, 'utf-8')) as FileSnapshotMetadata;
-    const valid =
-      Number.isSafeInteger(metadata.currentVersion) &&
-      metadata.currentVersion >= 0 &&
-      Array.isArray(metadata.snapshots) &&
-      metadata.snapshots.every(snapshot => /^snapshot-\d+\.json$/.test(snapshot?.filename));
-    if (!valid) throw new Error(`Invalid snapshot metadata: ${metadataPath}`);
-    return metadata;
+    await this.writeJson(metadataPath, metadata);
   }
 
   async getSnapshots(approvalId: string): Promise<DocumentSnapshot[]> {
     const approval = await this.getApproval(approvalId);
-    if (!approval || !approval.filePath) return [];
+    if (!approval) return [];
 
-    // Get snapshots based on file path, not approval ID
-    const categoryName = approval.categoryName || 'default';
-    PathUtils.validateSimplePathSegment(categoryName, 'categoryName');
-    const categoryDir = PathUtils.safeJoin(this.approvalsDir, categoryName);
-    const snapshotsDir = join(categoryDir, '.snapshots', basename(approval.filePath));
-    const metadataPath = join(snapshotsDir, 'metadata.json');
-
+    // Snapshots belong to the document, not to one approval
     try {
-      const metadata = await this.readSnapshotMetadata(metadataPath);
+      const snapshotsDir = this.getSnapshotsDir(approval);
+      const metadata = await readSnapshotMetadata(join(snapshotsDir, 'metadata.json'), this.bases);
       const snapshots: DocumentSnapshot[] = [];
 
       for (const snapMeta of metadata.snapshots) {
@@ -768,7 +552,7 @@ export class ApprovalStorage extends EventEmitter {
     } else {
       const fromSnapshot = await this.getSnapshot(approvalId, fromVersion);
       if (!fromSnapshot) {
-        throw new Error(`Snapshot version ${fromVersion} not found`);
+        throw new UserError(`Snapshot version ${fromVersion} not found`, 404);
       }
       fromContent = fromSnapshot.content;
     }
@@ -776,13 +560,13 @@ export class ApprovalStorage extends EventEmitter {
     if (toVersion === 'current') {
       const currentContent = await this.getCurrentFileContent(approvalId);
       if (currentContent === null) {
-        throw new Error(`Could not read current file content for approval ${approvalId}`);
+        throw new UserError(`Could not read the current file of approval ${approvalId}`, 404);
       }
       toContent = currentContent;
     } else {
       const toSnapshot = await this.getSnapshot(approvalId, toVersion);
       if (!toSnapshot) {
-        throw new Error(`Snapshot version ${toVersion} not found`);
+        throw new UserError(`Snapshot version ${toVersion} not found`, 404);
       }
       toContent = toSnapshot.content;
     }
@@ -852,10 +636,10 @@ export class ApprovalStorage extends EventEmitter {
   }
 
   private generateSnapshotId(): string {
-    return `snapshot_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    return `snapshot_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
   }
 
   private generateId(): string {
-    return `approval_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    return `approval_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
   }
 }
