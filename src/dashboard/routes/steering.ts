@@ -1,7 +1,7 @@
 import { join } from 'path';
 import { FastifyInstance } from 'fastify';
 import { PathUtils } from '../../core/path-utils.js';
-import { readProjectFile, writeProjectFile } from '../project-files.js';
+import { readProjectFile, saveDocument } from '../project-files.js';
 import type { ProjectContext } from '../project-manager.js';
 import { contentBody } from './schemas.js';
 
@@ -20,9 +20,9 @@ export async function steeringRoutes(app: FastifyInstance) {
     readProjectFile(project, getDocumentPath(project, params.name))
       .catch(() => ({ content: '', lastModified: new Date().toISOString() })));
 
-  app.put<SteeringRoute & { Body: { content: string } }>('/steering/:name', { schema: { params, body: contentBody } },
+  app.put<SteeringRoute & { Body: { content: string; lastModified?: string } }>('/steering/:name', { schema: { params, body: contentBody } },
     async ({ project, params, body }) => {
-      await writeProjectFile(project, getDocumentPath(project, params.name), body.content);
-      return { success: true, message: 'Steering document saved successfully' };
+      const lastModified = await saveDocument(project, getDocumentPath(project, params.name), body);
+      return { success: true, message: 'Steering document saved successfully', lastModified };
     });
 }

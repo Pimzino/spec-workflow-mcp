@@ -273,3 +273,25 @@ describe('changelog', () => {
     expect(await get(`${path}/changelog/0.0.0`)).toMatchObject({ status: 404, body: { error: 'Changelog for version 0.0.0 not found' } });
   });
 });
+
+describe('saving over a file that changed on disk', () => {
+  it.each([['specs/demo/requirements', 'specs/demo/requirements.md'], ['steering/tech', 'steering/tech.md']])('%s', async (route, file) => {
+    await dashboard.write(file, 'first');
+    const path = `${base}/${route}`;
+    const opened = route.startsWith('steering')
+      ? (await get(path)).body.lastModified
+      : (await get(`${base}/specs/demo/all`)).body.requirements.lastModified;
+
+    const saved = await put(path, { content: 'mine', lastModified: opened });
+    expect(saved).toMatchObject({ status: 200, body: { success: true, lastModified: ISO } });
+
+    await dashboard.write(file, 'from the agent');
+    await fs.utimes(dashboard.workflowPath(file), new Date(), new Date(Date.now() + 5000));
+    const refused = await put(path, { content: 'mine again', lastModified: saved.body.lastModified });
+    expect(refused).toMatchObject({ status: 409, body: { error: expect.stringContaining('changed on disk') } });
+    expect(await fs.readFile(dashboard.workflowPath(file), 'utf-8')).toBe('from the agent');
+
+    // Without a version the save still goes through, as before
+    expect((await put(path, { content: 'forced' })).status).toBe(200);
+  });
+});
