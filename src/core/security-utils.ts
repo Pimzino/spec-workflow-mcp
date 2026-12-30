@@ -1,4 +1,3 @@
-import { isIP } from 'net';
 /**
  * Security utilities for rate limiting and audit logging
  * Implements security best practices for MCP servers
@@ -7,6 +6,7 @@ import { isIP } from 'net';
 import type { FastifyCorsOptions } from '@fastify/cors';
 import { FastifyRequest, FastifyReply } from 'fastify';
 import { appendFile, mkdir, readdir, rename, rm, stat } from 'fs/promises';
+import { isIP } from 'net';
 import { basename, dirname, extname, join } from 'path';
 import { SecurityConfig } from '../types.js';
 import { hasCode } from './errors.js';
