@@ -6,7 +6,7 @@ Este guia cobre a configuração de um ambiente de desenvolvimento, construção
 
 ### Software Necessário
 
-- **Node.js** 22.12 ou superior
+- **Node.js** 26 ou superior
 - **npm** 9.0 ou superior
 - **Git** para controle de versão
 - Conhecimento de **TypeScript** é útil

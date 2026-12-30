@@ -48,7 +48,7 @@ A Model Context Protocol (MCP) server for structured spec-driven development wit
 
 ## 🚀 Quick Start
 
-You need [Node.js](https://nodejs.org) 22.12 or newer. Node.js 26 LTS is recommended.
+You need [Node.js](https://nodejs.org) 26 LTS or newer.
 
 ### Step 1: Add to your AI tool
 
