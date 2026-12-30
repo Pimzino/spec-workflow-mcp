@@ -1,31 +1,20 @@
-import { Tool } from '@modelcontextprotocol/sdk/types.js';
+import type { Tool } from '@modelcontextprotocol/server';
 import { ToolContext, ToolResponse } from '../types.js';
 import { ApprovalStorage } from '../dashboard/approval-storage.js';
-import { join, isAbsolute } from 'path';
 import { validateProjectPath, PathUtils } from '../core/path-utils.js';
 import { readFile } from 'fs/promises';
+import { resolveProject, START_DASHBOARD, toProjectRelativePath } from './project.js';
 import { validateTasksMarkdown, formatValidationErrors } from '../core/task-validator.js';
 import { validateMarkdownForMdx, formatMdxValidationIssues } from '../core/mdx-validator.js';
 
 /**
- * Safely translate a path, with defensive checks to provide better error messages
- * in case of module loading issues.
- * 
- * Note: The original issue reported "PathUtils.translatePath is not a function" on Windows.
- * While we couldn't reproduce it, this defensive check ensures a clear error message
- * is provided if such edge cases occur.
+ * These calls are short, so the storage is never started: start() watches the
+ * approvals folder for the dashboard and creates it when it is missing.
  */
-function safeTranslatePath(path: string): string {
-  // Defensive check: ensure translatePath method exists and is callable
-  // This handles edge cases where the class might be partially initialized
-  if (typeof PathUtils?.translatePath !== 'function') {
-    throw new Error(
-      `PathUtils.translatePath is not available (got ${typeof PathUtils?.translatePath}). ` +
-      'This may indicate a module loading issue. Please reinstall the package with: ' +
-      'npm uninstall @pimzino/spec-workflow-mcp && npm install @pimzino/spec-workflow-mcp'
-    );
-  }
-  return PathUtils.translatePath(path);
+async function openApprovals(context: ToolContext, requestedPath?: string) {
+  const project = resolveProject(context, requestedPath);
+  const path = await validateProjectPath(project.path);
+  return { project, path, storage: new ApprovalStorage(path) };
 }
 
 export const approvalsTool: Tool = {
@@ -61,7 +50,7 @@ CRITICAL: Only provide filePath parameter for requests - the dashboard reads fil
       },
       filePath: {
         type: 'string',
-        description: 'Path to the file that needs approval, relative to project root (required for request action)'
+        description: 'Path to the file that needs approval, relative to the project root or absolute inside it (required for request action)'
       },
       type: {
         type: 'string',
@@ -195,66 +184,31 @@ async function handleRequestApproval(
   args: RequestApprovalArgs,
   context: ToolContext
 ): Promise<ToolResponse> {
-  // Use context projectPath as default, allow override via args
-  const projectPath = args.projectPath || context.projectPath;
-
-  if (!projectPath) {
-    return {
-      success: false,
-      message: 'Project path is required but not provided in context or arguments'
-    };
-  }
-
   try {
-    // Validate and resolve project path
-    const validatedProjectPath = await validateProjectPath(projectPath);
-    // Translate path at tool entry point (ApprovalStorage expects pre-translated paths)
-    const translatedPath = safeTranslatePath(validatedProjectPath);
+    const { project, path, storage } = await openApprovals(context, args.projectPath);
 
-    const approvalStorage = new ApprovalStorage(translatedPath, {
-      originalPath: validatedProjectPath,
-      fileResolutionPath: translatedPath
-    });
-    await approvalStorage.start();
-
-    // Security: Validate filePath to prevent arbitrary file reads
-    if (isAbsolute(args.filePath)) {
-      await approvalStorage.stop();
+    const filePath = toProjectRelativePath(path, args.filePath);
+    if (filePath.includes('..')) {
       return {
         success: false,
-        message: 'Security error: absolute paths are not allowed for filePath. Use a path relative to the project root.'
+        message: 'Security error: path traversal (..) is not allowed in filePath. Use a path inside the project folder.'
       };
     }
-    if (args.filePath.includes('..')) {
-      await approvalStorage.stop();
-      return {
-        success: false,
-        message: 'Security error: path traversal (..) is not allowed in filePath. Use a path relative to the project root.'
-      };
-    }
+    PathUtils.validateSimplePathSegment(args.categoryName, 'categoryName');
 
-    // Security: validate categoryName at the tool boundary before storage access
-    try {
-      PathUtils.validateSimplePathSegment(args.categoryName, 'categoryName');
-    } catch (error) {
-      await approvalStorage.stop();
-      return {
-        success: false,
-        message: error instanceof Error
-          ? error.message
-          : 'Security error: categoryName must be a simple name without path traversal or directory separators.'
-      };
-    }
+    const readDocument = async () =>
+      readFile(
+        await PathUtils.resolveRealPathWithinBases(PathUtils.safeJoin(path, filePath), PathUtils.getProjectBases(path)),
+        'utf-8'
+      );
 
-    const isMarkdownFile = args.filePath.toLowerCase().endsWith('.md');
+    const isMarkdownFile = filePath.toLowerCase().endsWith('.md');
     let markdownContent: string | undefined;
 
     if (isMarkdownFile) {
       try {
-        const fullPath = PathUtils.safeJoin(validatedProjectPath, args.filePath);
-        markdownContent = await readFile(fullPath, 'utf-8');
+        markdownContent = await readDocument();
       } catch (fileError) {
-        await approvalStorage.stop();
         const errorMessage = fileError instanceof Error ? fileError.message : String(fileError);
         return {
           success: false,
@@ -264,7 +218,6 @@ async function handleRequestApproval(
 
       const mdxValidation = await validateMarkdownForMdx(markdownContent);
       if (!mdxValidation.valid) {
-        await approvalStorage.stop();
         const formattedIssues = formatMdxValidationIssues(mdxValidation.issues);
 
         return {
@@ -288,12 +241,11 @@ async function handleRequestApproval(
     }
 
     // Validate tasks.md format before allowing approval request
-    if (args.filePath.endsWith('tasks.md')) {
-      const content = markdownContent ?? await readFile(PathUtils.safeJoin(validatedProjectPath, args.filePath), 'utf-8');
+    if (filePath.endsWith('tasks.md')) {
+      const content = markdownContent ?? await readDocument();
       const validationResult = validateTasksMarkdown(content);
 
       if (!validationResult.valid) {
-        await approvalStorage.stop();
 
         const errorMessages = formatValidationErrors(validationResult);
 
@@ -315,23 +267,16 @@ async function handleRequestApproval(
           ]
         };
       }
-
-      // If there are warnings, include them but allow approval to proceed
-      if (validationResult.warnings.length > 0) {
-        // Warnings don't block approval, but will be included in the response
-        // This allows the user to see potential issues while still proceeding
-      }
     }
 
-    const approvalId = await approvalStorage.createApproval(
+    const approvalId = await storage.createApproval(
       args.title,
-      args.filePath,
+      filePath,
       args.category,
       args.categoryName,
       args.type
     );
 
-    await approvalStorage.stop();
 
     // Build deeplink URL that navigates directly to this specific approval
     const deeplink = context.dashboardUrl
@@ -340,11 +285,11 @@ async function handleRequestApproval(
 
     return {
       success: true,
-      message: `Approval request created successfully. Please review in dashboard: ${deeplink || 'Start with: spec-workflow-mcp --dashboard'}`,
+      message: `Approval request created successfully. Please review in dashboard: ${deeplink || `Start with: ${START_DASHBOARD}`}`,
       data: {
         approvalId,
         title: args.title,
-        filePath: args.filePath,
+        filePath,
         type: args.type,
         status: 'pending',
         dashboardUrl: deeplink
@@ -353,12 +298,12 @@ async function handleRequestApproval(
         'BLOCKING - Dashboard approval required',
         'VERBAL APPROVAL NOT ACCEPTED',
         'Do not proceed on verbal confirmation',
-        deeplink ? `Use dashboard: ${deeplink}` : 'Start the dashboard with: spec-workflow-mcp --dashboard',
+        deeplink ? `Use dashboard: ${deeplink}` : `Ask the user to start the dashboard with: ${START_DASHBOARD}`,
         `Poll status with: approvals action:"status" approvalId:"${approvalId}"`
       ],
       projectContext: {
-        projectPath: validatedProjectPath,
-        workflowRoot: join(validatedProjectPath, '.spec-workflow'),
+        projectPath: project.agentPath,
+        workflowRoot: project.agentWorkflowRoot,
         dashboardUrl: deeplink
       }
     };
@@ -379,37 +324,17 @@ async function handleGetApprovalStatus(
   // approvalId is guaranteed by type
 
   try {
-    // Use provided projectPath or fall back to context
-    const projectPath = args.projectPath || context.projectPath;
-    if (!projectPath) {
-      return {
-        success: false,
-        message: 'Project path is required. Please provide projectPath parameter.'
-      };
-    }
+    const { project, storage } = await openApprovals(context, args.projectPath);
 
-    // Validate and resolve project path
-    const validatedProjectPath = await validateProjectPath(projectPath);
-    // Translate path at tool entry point (ApprovalStorage expects pre-translated paths)
-    const translatedPath = safeTranslatePath(validatedProjectPath);
-
-    const approvalStorage = new ApprovalStorage(translatedPath, {
-      originalPath: validatedProjectPath,
-      fileResolutionPath: translatedPath
-    });
-    await approvalStorage.start();
-
-    const approval = await approvalStorage.getApproval(args.approvalId);
+    const approval = await storage.getApproval(args.approvalId);
 
     if (!approval) {
-      await approvalStorage.stop();
       return {
         success: false,
         message: `Approval request not found: ${args.approvalId}`
       };
     }
 
-    await approvalStorage.stop();
 
     const isCompleted = approval.status === 'approved' || approval.status === 'rejected';
     const canProceed = approval.status === 'approved';
@@ -483,8 +408,8 @@ async function handleGetApprovalStatus(
       },
       nextSteps,
       projectContext: {
-        projectPath: validatedProjectPath,
-        workflowRoot: join(validatedProjectPath, '.spec-workflow'),
+        projectPath: project.agentPath,
+        workflowRoot: project.agentWorkflowRoot,
         dashboardUrl: context.dashboardUrl
       }
     };
@@ -505,35 +430,17 @@ async function handleDeleteApproval(
   // approvalId is guaranteed by type
 
   try {
-    // Use provided projectPath or fall back to context
-    const projectPath = args.projectPath || context.projectPath;
-    if (!projectPath) {
-      return {
-        success: false,
-        message: 'Project path is required. Please provide projectPath parameter.'
-      };
-    }
-
-    // Validate and resolve project path
-    const validatedProjectPath = await validateProjectPath(projectPath);
-    // Translate path at tool entry point (ApprovalStorage expects pre-translated paths)
-    const translatedPath = safeTranslatePath(validatedProjectPath);
-
-    const approvalStorage = new ApprovalStorage(translatedPath, {
-      originalPath: validatedProjectPath,
-      fileResolutionPath: translatedPath
-    });
-    await approvalStorage.start();
+    const { project, storage } = await openApprovals(context, args.projectPath);
 
     // Check if approval exists and its status
-    const approval = await approvalStorage.getApproval(args.approvalId);
+    const approval = await storage.getApproval(args.approvalId);
     if (!approval) {
       return {
         success: false,
         message: `Approval request "${args.approvalId}" not found`,
         nextSteps: [
-          'Verify approval ID',
-          'Check status with approvals action:"status"'
+          'Verify the approval ID',
+          'It may already be deleted'
         ]
       };
     }
@@ -561,8 +468,7 @@ async function handleDeleteApproval(
     }
 
     // Delete the approval
-    const deleted = await approvalStorage.deleteApproval(args.approvalId);
-    await approvalStorage.stop();
+    const deleted = await storage.deleteApproval(args.approvalId);
 
     if (deleted) {
       return {
@@ -579,8 +485,8 @@ async function handleDeleteApproval(
           'Continue to next phase'
         ],
         projectContext: {
-          projectPath: validatedProjectPath,
-          workflowRoot: join(validatedProjectPath, '.spec-workflow'),
+          projectPath: project.agentPath,
+          workflowRoot: project.agentWorkflowRoot,
           dashboardUrl: context.dashboardUrl
         }
       };

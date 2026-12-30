@@ -51,7 +51,7 @@
     "@fastify/static": "^11.0.0",
     "@fastify/websocket": "^11.3.8",
     "@mdx-js/mdx": "^3.1.1",
-    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@toon-format/toon": "^4.4.0",
     "chokidar": "^3.5.3",
     "diff": "^5.2.0",

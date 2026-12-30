@@ -1,4 +1,4 @@
-import { Prompt, PromptMessage } from '@modelcontextprotocol/sdk/types.js';
+import type { Prompt, PromptMessage } from '@modelcontextprotocol/server';
 import { PromptDefinition } from './types.js';
 import { ToolContext } from '../types.js';
 import { specWorkflowGuideHandler } from '../tools/spec-workflow-guide.js';
@@ -9,13 +9,12 @@ const prompt: Prompt = {
   description: 'Injects the complete spec-driven development workflow guide into the conversation context. This provides immediate access to all workflow phases, tools, and best practices without requiring separate tool calls.'
 };
 
-async function handler(args: Record<string, any>, context: ToolContext): Promise<PromptMessage[]> {
+async function handler(args: Record<string, string>, context: ToolContext): Promise<PromptMessage[]> {
   // Call the spec-workflow-guide tool to get the full guide
   const toolResponse = await specWorkflowGuideHandler({}, context);
   
   // Extract the guide content from the tool response
   const guide = toolResponse.data?.guide || '';
-  const dashboardUrl = toolResponse.data?.dashboardUrl;
   const nextSteps = toolResponse.nextSteps || [];
 
   const messages: PromptMessage[] = [
@@ -26,10 +25,6 @@ async function handler(args: Record<string, any>, context: ToolContext): Promise
         text: `Please review and follow this comprehensive spec-driven development workflow guide:
 
 ${guide}
-
-**Current Context:**
-- Project: ${context.projectPath}
-${dashboardUrl ? `- Dashboard: ${dashboardUrl}` : '- Dashboard: Please start the dashboard or use VS Code extension "Spec Workflow MCP"'}
 
 **Next Steps:**
 ${nextSteps.map(step => `- ${step}`).join('\n')}
