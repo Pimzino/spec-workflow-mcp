@@ -1,3 +1,4 @@
+import { isIP } from 'net';
 /**
  * Security utilities for rate limiting and audit logging
  * Implements security best practices for MCP servers
@@ -52,7 +53,7 @@ export function generateAllowedOrigins(port: number): string[] {
 export function isLocalhostAddress(address: string): boolean {
   return address === 'localhost' ||
          address === '::1' || // IPv6 localhost
-         address.startsWith('127.'); // Any 127.x.x.x address (includes 127.0.0.1)
+         (isIP(address) === 4 && address.startsWith('127.')); // Any 127.x.x.x address (includes 127.0.0.1)
 }
 
 /**

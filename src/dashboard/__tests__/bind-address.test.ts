@@ -38,6 +38,6 @@ it('is found by agents when it listens on a host name, and forgotten when it sto
   expect(await fs.readdir(home)).not.toContain('activeSession.json');
 });
 
-it('still needs the opt-in for a host name', () => {
-  expect(() => new MultiProjectDashboardServer({ port: 5000, bindAddress: 'my-pc' })).toThrow('allowExternalAccess');
+it.each(['my-pc', '127.lan.example', '127.0.0.1.example'])('still needs the opt-in for the host name %s', bindAddress => {
+  expect(() => new MultiProjectDashboardServer({ port: 5000, bindAddress })).toThrow('allowExternalAccess');
 });
