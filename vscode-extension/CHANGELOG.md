@@ -21,6 +21,7 @@ Version 1.1.8 was never published. This version includes its changes.
 - The commands for a review only appear for files that are under review.
 - Reading and writing files follows exactly the rules of the MCP server. Links that lead out of the project are not followed.
 - Approving, rejecting and requesting changes keep a snapshot of the document, so the web dashboard shows the right status.
+- Texts from documents, reviews and comments are shown as plain text.
 - The language, sound and support buttons moved to the settings and to the menu of the view.
 
 ### Added
@@ -42,7 +43,6 @@ Version 1.1.8 was never published. This version includes its changes.
 
 ### Security
 - Stricter content policy for the view, and checks on everything it sends to the extension.
-- Texts from documents, reviews and comments are shown as plain text.
 - No known vulnerabilities in the packages used to build it. There were 25.
 
 ## [1.1.8] - 2026-05-04
