@@ -1,0 +1,86 @@
+import type {
+  Approval,
+  BatchApprovalResult,
+  DiffResult,
+  DocumentSnapshot,
+  LogEntries,
+  ProjectInfo,
+  Result,
+  SpecSummary,
+  StoredDocument,
+  TaskStatus,
+} from './types';
+
+async function readError(res: Response): Promise<string> {
+  const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+  return body?.error ?? body?.message ?? `HTTP ${res.status}`;
+}
+
+export async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(await readError(res));
+  return (await res.json()) as T;
+}
+
+/** Never throws, so a lost connection and a refused request reach the caller the same way. */
+export async function send<T>(method: 'POST' | 'PUT' | 'DELETE', url: string, body?: unknown): Promise<Result<T>> {
+  try {
+    const res = await fetch(url, {
+      method,
+      ...(body !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+    });
+    if (!res.ok) return { ok: false, status: res.status, error: await readError(res) };
+    return { ok: true, status: res.status, data: (await res.json()) as T };
+  } catch (error) {
+    return { ok: false, status: 0, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+const seg = encodeURIComponent;
+
+export function createClient(projectId: string) {
+  const base = `/api/projects/${seg(projectId)}`;
+  const spec = (name: string) => `${base}/specs/${seg(name)}`;
+  const approval = (id: string) => `${base}/approvals/${seg(id)}`;
+  return {
+    getSpecs: () => getJson<SpecSummary[]>(`${base}/specs`),
+    getArchivedSpecs: () => getJson<SpecSummary[]>(`${base}/specs/archived`),
+    getApprovals: () => getJson<Approval[]>(`${base}/approvals`),
+    getInfo: () => getJson<ProjectInfo>(`${base}/info`),
+
+    getAllSpecDocuments: (name: string) => getJson<Record<string, StoredDocument>>(`${spec(name)}/all`),
+    getAllArchivedSpecDocuments: (name: string) => getJson<Record<string, StoredDocument>>(`${spec(name)}/all/archived`),
+    saveSpecDocument: (name: string, doc: string, content: string) => send('PUT', `${spec(name)}/${seg(doc)}`, { content }),
+    saveArchivedSpecDocument: (name: string, doc: string, content: string) =>
+      send('PUT', `${spec(name)}/${seg(doc)}/archived`, { content }),
+    archiveSpec: (name: string) => send('POST', `${spec(name)}/archive`, {}),
+    unarchiveSpec: (name: string) => send('POST', `${spec(name)}/unarchive`, {}),
+    assetUrl: (name: string, path: string, archived = false) =>
+      `${spec(name)}/assets/${path.split('/').map(seg).join('/')}${archived ? '?archived=true' : ''}`,
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    getSpecTasksProgress: (name: string) => getJson<any>(`${spec(name)}/tasks/progress`),
+    updateTaskStatus: (name: string, taskId: string, status: TaskStatus, reason?: string) =>
+      send('PUT', `${spec(name)}/tasks/${seg(taskId)}/status`, { status, ...(reason && { reason }) }),
+    getImplementationLogs: (name: string, query: { taskId?: string; search?: string } = {}) => {
+      const params = new URLSearchParams(Object.entries(query).filter(([, v]) => v) as [string, string][]);
+      return getJson<LogEntries>(`${spec(name)}/implementation-log${params.size ? `?${params}` : ''}`);
+    },
+
+    approvalsAction: (id: string, action: 'approve' | 'reject' | 'needs-revision', body: object) =>
+      send('POST', `${approval(id)}/${action}`, body),
+    approvalsActionBatch: (ids: string[], action: 'approve' | 'reject', response?: string) =>
+      send<BatchApprovalResult>('POST', `${base}/approvals/batch/${action}`, { ids, response }),
+    approvalsUndoBatch: (ids: string[]) => send<BatchApprovalResult>('POST', `${base}/approvals/batch/undo`, { ids }),
+    getApprovalContent: (id: string) => getJson<{ content: string; filePath?: string }>(`${approval(id)}/content`),
+    getApprovalSnapshots: (id: string) => getJson<DocumentSnapshot[]>(`${approval(id)}/snapshots`),
+    getApprovalDiff: (id: string, from: number, to: number | 'current' = 'current') =>
+      getJson<DiffResult>(`${approval(id)}/diff?from=${from}&to=${to}`),
+
+    getSteeringDocument: (name: string) => getJson<{ content: string; lastModified: string }>(`${base}/steering/${seg(name)}`),
+    saveSteeringDocument: (name: string, content: string) => send('PUT', `${base}/steering/${seg(name)}`, { content }),
+    getChangelog: (version: string) => getJson<{ content: string }>(`${base}/changelog/${seg(version)}`),
+  };
+}
+
+export type Client = ReturnType<typeof createClient>;
