@@ -2,7 +2,7 @@ import { type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TABS, type Tab } from '../shared/protocol';
 import { setTab, useProjectState, useTab } from './store';
-import { Icon } from './ui';
+import { ErrorBoundary, Icon } from './ui';
 import { Folder } from './views/Folder';
 import { Logs } from './views/Logs';
 import { Overview } from './views/Overview';
@@ -48,7 +48,9 @@ export function App() {
         })}
       </div>
       <main id="view" role="tabpanel" aria-labelledby={`tab-${tab}`} key={tab}>
-        <View state={state} />
+        <ErrorBoundary message={t('ui.crashed')}>
+          <View state={state} />
+        </ErrorBoundary>
       </main>
     </>
   );

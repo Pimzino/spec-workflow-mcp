@@ -29,6 +29,9 @@ import {
 } from '../shared/protocol';
 import { type ReviewComment, readComments } from './comments';
 
+/** The agent has written another text since the person was asked. */
+export class DocumentChanged extends Error {}
+
 /** What an undo needs. */
 export interface Decided {
   id: string;
@@ -177,22 +180,28 @@ export class Project {
     return approval;
   }
 
-  async getReview(id: string): Promise<{ id: string; title: string; path: string; comments: ReviewComment[] }> {
+  async getReview(id: string): Promise<{ id: string; title: string; path: string; content: string; comments: ReviewComment[] }> {
     const approval = await this.getPending(id);
     const file = await this.storage.readApprovalFile(approval.filePath);
     if (!file) throw new UserError(`File not found in project: ${approval.filePath}`);
-    return { id, title: approval.title, path: file.filePath, comments: readComments(approval.comments) };
+    return { id, title: approval.title, path: file.filePath, content: file.content, comments: readComments(approval.comments) };
   }
 
-  saveComments(id: string, comments: ReviewComment[]): Promise<void> {
+  /** Returns what is saved now, with the comments of other windows. */
+  async changeComments(id: string, change: (current: ReviewComment[]) => ReviewComment[]): Promise<ReviewComment[]> {
     PathUtils.validateSimplePathSegment(id, 'review');
-    return this.storage.saveComments(id, comments);
+    let saved: ReviewComment[] = [];
+    await this.storage.changeComments(id, (current) => (saved = change(readComments(current))));
+    return saved;
   }
 
-  /** The agent reads `response`, `annotations` and `comments`. They have the same form as in the dashboard. */
-  async decide(id: string, decision: Decision, note = ''): Promise<Decided> {
-    const { title, comments: saved } = await this.getPending(id);
-    const comments = readComments(saved);
+  /**
+   * The agent reads `response`, `annotations` and `comments`. They have the same form as in the dashboard.
+   * `expected` is the text the person decides about. For any other text the decision is refused.
+   */
+  async decide(id: string, decision: Decision, expected: string, note = ''): Promise<Decided> {
+    const { title, content, comments } = await this.getReview(id);
+    if (content !== expected) throw new DocumentChanged(title);
     if (decision === 'approve') await this.storage.updateApproval(id, 'approved', 'Approved in VS Code', undefined, []);
     else if (decision === 'reject') await this.storage.updateApproval(id, 'rejected', note);
     else {
@@ -211,7 +220,7 @@ export class Project {
     if (!approval) throw new UserError('This review does not exist any more');
     if (approval.status === 'pending' || approval.respondedAt !== respondedAt) throw new UserError('This review has changed since then');
     await this.storage.revertToPending(id);
-    if (comments.length) await this.storage.saveComments(id, comments);
+    if (comments.length) await this.storage.changeComments(id, () => comments);
   }
 }
 

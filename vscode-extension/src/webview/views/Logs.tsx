@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ImplementationLogEntry, ProjectState } from '../../shared/protocol';
-import { Ago, Empty, Icon, SpecPicker } from '../ui';
+import { Ago, Empty, Icon, Long, SpecPicker } from '../ui';
 import { send } from '../vscode';
 
 const SORTS = {
@@ -129,11 +129,13 @@ function Entry({ entry }: { entry: ImplementationLogEntry }) {
             .map(([label, list]) => (
               <div key={label}>
                 <dt>{label}</dt>
-                {list.map((file) => (
-                  <dd key={file}>
-                    <code>{file}</code>
-                  </dd>
-                ))}
+                <Long items={list}>
+                  {(file, i) => (
+                    <dd key={i}>
+                      <code>{file}</code>
+                    </dd>
+                  )}
+                </Long>
               </div>
             ))}
           {kinds.map((kind) => {
@@ -142,7 +144,8 @@ function Entry({ entry }: { entry: ImplementationLogEntry }) {
               items.length > 0 && (
                 <div key={kind}>
                   <dt>{t(KINDS[kind])}</dt>
-                  {items.map((item, i) => (
+                  <Long items={items}>
+                    {(item, i) => (
                     <dd key={i} className="artifact">
                       <strong>{[item.method, item.path ?? item.name ?? item.description].filter(Boolean).join(' ')}</strong>
                       {FIELDS.filter((field) => item[field] && String(item[field])).map((field) => (
@@ -151,7 +154,8 @@ function Entry({ entry }: { entry: ImplementationLogEntry }) {
                         </span>
                       ))}
                     </dd>
-                  ))}
+                  )}
+                  </Long>
                 </div>
               )
             );

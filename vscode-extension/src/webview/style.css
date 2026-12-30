@@ -98,7 +98,7 @@ code {
   flex: 0 1 auto;
   align-items: center;
   gap: 5px;
-  min-width: 28px;
+  min-width: 22px;
   height: 34px;
   padding: 0 6px;
   border-bottom: 1px solid transparent;
@@ -223,6 +223,30 @@ main {
 .with-actions {
   display: flex;
   align-items: start;
+}
+
+/* In a very narrow view the actions move below the text */
+@media (max-width: 210px) {
+  .with-actions:has(.actions) {
+    flex-wrap: wrap;
+  }
+
+  .with-actions > .actions {
+    margin-inline-start: auto;
+  }
+
+  .with-actions > .row {
+    flex-basis: 100%;
+  }
+
+  .tabs button {
+    padding: 0 4px;
+    gap: 3px;
+  }
+
+  .tabs button .tab-label {
+    display: none;
+  }
 }
 
 .with-actions > input {

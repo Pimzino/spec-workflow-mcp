@@ -41,7 +41,7 @@ export const test = base.extend<Options & { workspace: Workspace; editor: Editor
   installed: [
     async ({}, use) => {
       const vsix = process.env.VSIX;
-      if (!vsix || !existsSync(vsix)) throw new Error('Set VSIX to the packed extension. The README of the repository says how to pack it.');
+      if (!vsix || !existsSync(vsix)) throw new Error('Set VSIX to the packed extension. The README says how to pack it.');
       const executable = await downloadAndUnzipVSCode({ version: process.env.VSCODE_VERSION ?? 'stable', cachePath: process.env.VSCODE_CACHE ?? join(tmpdir(), 'vscode-test') });
       const root = await mkdtemp(join(tmpdir(), 'swm-vscode-'));
       const extensions = join(root, 'extensions');

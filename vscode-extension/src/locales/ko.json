@@ -32,6 +32,7 @@
     "changesRequested": "수정 요청됨: {{name}}",
     "rejected": "거부됨: {{name}}",
     "required": "에이전트에게 전할 내용을 입력하세요.",
+    "unread": "현재 버전이 아직 여기에 표시되지 않았습니다:",
     "notInReview": "이 파일에는 대기 중인 리뷰가 없습니다.",
     "fileMissing": "파일이 더 이상 없습니다.",
     "failed": "작업에 실패했습니다. 자세한 내용은 로그에 있습니다.",

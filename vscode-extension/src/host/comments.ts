@@ -1,4 +1,5 @@
 import type { ApprovalComment } from '../../../src/dashboard/approval-storage';
+import { find } from '../../../src/dashboard_frontend/src/lib/anchor';
 
 /** A comment with everything the extension needs to show and change it. */
 export type ReviewComment = ApprovalComment & { id: string };
@@ -29,15 +30,10 @@ export function readComments(saved: unknown): ReviewComment[] {
 
 /** Where a comment belongs now. The agent may have changed the file, so the position is checked against the text. */
 export function locate(comment: ReviewComment, content: string): { start: number; end: number } | null {
-  const { selectedText: text, startOffset = -1, endOffset = -1, lineNumber } = comment;
-  if (text) {
-    if (startOffset >= 0 && content.slice(startOffset, endOffset) === text) return { start: startOffset, end: endOffset };
-    const found = content.indexOf(text);
-    if (found >= 0) return { start: found, end: found + text.length };
-  }
-  if (comment.type === 'general' || !lineNumber) return null;
+  const found = find(comment, content);
+  if (found || comment.type === 'general' || !comment.lineNumber) return found;
   const lines = content.split('\n');
-  if (lineNumber > lines.length) return null;
-  const start = lines.slice(0, lineNumber - 1).reduce((sum, line) => sum + line.length + 1, 0);
-  return { start, end: start + lines[lineNumber - 1]!.length };
+  if (comment.lineNumber > lines.length) return null;
+  const start = lines.slice(0, comment.lineNumber - 1).reduce((sum, line) => sum + line.length + 1, 0);
+  return { start, end: start + lines[comment.lineNumber - 1]!.length };
 }

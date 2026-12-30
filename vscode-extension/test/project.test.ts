@@ -2,7 +2,8 @@ import { mkdtemp, mkdir, readFile, realpath, rm, stat, symlink, writeFile } from
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { Project, resolveFolder } from '../src/host/project';
+import { DocumentChanged, Project, resolveFolder } from '../src/host/project';
+import type { Decision } from '../src/shared/protocol';
 
 let root: string;
 let folder: string;
@@ -20,6 +21,8 @@ const approval = async (id: string, group: string, file: string, more: object = 
     JSON.stringify({ id, title: `Review ${id}`, filePath: `.spec-workflow/${file}`, type: 'document', status: 'pending', createdAt: `2026-01-0${id.at(-1)}T00:00:00Z`, category: group === 'steering' ? 'steering' : 'spec', categoryName: group, ...more }),
   );
 const stored = async (id: string, group = 'shop-cart') => JSON.parse(await read(`approvals/${group}/${id}.json`));
+
+const decide = async (id: string, decision: Decision, note?: string) => project.decide(id, decision, (await project.getReview(id)).content, note);
 
 beforeEach(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), 'swm-ext-')));
@@ -83,7 +86,7 @@ describe('what the view shows', () => {
 
 describe('decisions', () => {
   it('approves, keeps a snapshot and can be undone', async () => {
-    const decided = await project.decide('r1', 'approve');
+    const decided = await decide('r1', 'approve');
     expect(await stored('r1')).toMatchObject({ status: 'approved', response: 'Approved in VS Code' });
     expect(JSON.parse(await read('approvals/shop-cart/.snapshots/requirements.md/metadata.json')).snapshots).toMatchObject([{ trigger: 'approved' }]);
     expect((await project.getState(null)).specs[0]?.phases?.requirements?.status).toBe('approved');
@@ -93,8 +96,8 @@ describe('decisions', () => {
   });
 
   it('sends comments in the form that agents read', async () => {
-    await project.saveComments('r1', [{ id: 'a', type: 'selection', selectedText: 'keeps its items', comment: 'For how long?', timestamp: '2026-01-01T00:00:00Z' }]);
-    await project.decide('r1', 'needs-revision', 'Name the limits');
+    await project.changeComments('r1', () => [{ id: 'a', type: 'selection', selectedText: 'keeps its items', comment: 'For how long?', timestamp: '2026-01-01T00:00:00Z' }]);
+    await decide('r1', 'needs-revision', 'Name the limits');
     const saved = await stored('r1');
     expect(saved.comments).toMatchObject([{ type: 'general', comment: 'Name the limits' }, { type: 'selection', selectedText: 'keeps its items', comment: 'For how long?' }]);
     expect(saved.response).toContain('1. "keeps its items": For how long?');
@@ -103,28 +106,41 @@ describe('decisions', () => {
 
   it('repairs comments of older versions, which agents could not read', async () => {
     await approval('r4', 'shop-cart', 'specs/shop-cart/requirements.md', { comments: [{ id: 'old', text: 'Too vague', startLine: 3, endLine: 3, selectedText: 'The cart', highlightColor: { bg: 'x' }, timestamp: '2026-01-01T00:00:00Z' }] });
-    await project.decide('r4', 'needs-revision');
+    await decide('r4', 'needs-revision');
     expect((await stored('r4')).comments).toMatchObject([{ id: 'old', type: 'selection', comment: 'Too vague', lineNumber: 3 }]);
   });
 
   it('drops comments on approval and brings them back with undo', async () => {
     const comments = [{ id: 'a', type: 'general' as const, comment: 'Hm', timestamp: '' }];
-    await project.saveComments('r1', comments);
-    const decided = await project.decide('r1', 'approve');
+    await project.changeComments('r1', () => comments);
+    const decided = await decide('r1', 'approve');
     expect((await stored('r1')).comments).toEqual([]);
     await project.undo(decided);
     expect((await stored('r1')).comments).toEqual(comments);
   });
 
+  it('refuses a decision about a text that is gone', async () => {
+    const { content } = await project.getReview('r1');
+    await write('specs/shop-cart/requirements.md', '# Something else');
+    await expect(project.decide('r1', 'approve', content)).rejects.toThrow(DocumentChanged);
+    expect((await stored('r1')).status).toBe('pending');
+  });
+
+  it('keeps comments that another window added', async () => {
+    const add = (id: string) => project.changeComments('r1', (current) => [...current, { id, type: 'general', comment: id, timestamp: '' }]);
+    await Promise.all([add('a'), new Project(folder).changeComments('r1', (current) => [...current, { id: 'b', type: 'general', comment: 'b', timestamp: '' }]), add('c')]);
+    expect((await stored('r1')).comments.map(({ id }: { id: string }) => id).sort()).toEqual(['a', 'b', 'c']);
+  });
+
   it('needs to know what should change', async () => {
-    await expect(project.decide('r1', 'needs-revision')).rejects.toThrow('Write what should change');
+    await expect(decide('r1', 'needs-revision')).rejects.toThrow('Write what should change');
     expect((await stored('r1')).status).toBe('pending');
   });
 
   it('does not change a decision that somebody else made', async () => {
-    const mine = await project.decide('r1', 'reject', 'Wrong approach');
-    await expect(project.decide('r1', 'approve')).rejects.toThrow('already has a decision');
-    await expect(project.saveComments('r1', [])).rejects.toThrow('already has a decision');
+    const mine = await decide('r1', 'reject', 'Wrong approach');
+    await expect(decide('r1', 'approve')).rejects.toThrow('already has a decision');
+    await expect(project.changeComments('r1', () => [])).rejects.toThrow('already has a decision');
     await approval('r1', 'shop-cart', 'specs/shop-cart/requirements.md', { status: 'approved', respondedAt: '2030-01-01T00:00:00Z' });
     await expect(project.undo(mine)).rejects.toThrow('changed since then');
     expect((await stored('r1')).status).toBe('approved');
@@ -158,7 +174,7 @@ describe('files outside the project', () => {
     await expect(project.documentPath({ name, archived: false }, 'tasks')).rejects.toThrow();
     await expect((async () => project.archive(name))()).rejects.toThrow();
     await expect((async () => project.setTaskStatus(name, '1', 'completed'))()).rejects.toThrow();
-    await expect((async () => project.decide(name, 'approve'))()).rejects.toThrow();
+    await expect((async () => decide(name, 'approve'))()).rejects.toThrow();
   });
 
   it('does not open a file that a review names outside the project', async () => {

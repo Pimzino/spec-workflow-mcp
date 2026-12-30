@@ -339,11 +339,11 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     });
   }
 
-  /** Keeps the comments of a review that is not decided yet. An editor saves them as they are written. */
-  async saveComments(id: string, comments: ApprovalComment[]): Promise<void> {
+  /** Changes the comments of a review that is not decided yet. Another window may have added some in the meantime. */
+  async changeComments(id: string, change: (current: ApprovalComment[]) => ApprovalComment[]): Promise<void> {
     await this.changeApproval(id, async approval => {
       if (approval.status !== 'pending') throw new UserError('This review already has a decision', 409);
-      approval.comments = comments;
+      approval.comments = change(approval.comments ?? []);
     });
   }
 

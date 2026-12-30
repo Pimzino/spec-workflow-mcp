@@ -28,12 +28,55 @@ test('opens every view and shows what is in the project', async ({ editor: { vie
 test('approves a review in the side bar and takes it back', async ({ editor: { page, view }, workspace }) => {
   await view.getByRole('tab', { name: 'Reviews: 3' }).click();
   await view.getByRole('button', { name: 'Approve: Order tracking: requirements' }).click();
+  // Nobody has read it here, so it asks
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Not on screen here in its current version');
+  await dialog.getByRole('button', { name: 'Approve' }).click();
   await expect(view.getByRole('tab', { name: 'Reviews: 2' })).toBeVisible();
   expect(await workspace.stored('order-tracking', 'approval_1_order')).toMatchObject({ status: 'approved', response: 'Approved in VS Code' });
   const message = page.locator('.notification-list-item').filter({ hasText: 'Approved: Order tracking: requirements' });
   await message.getByRole('button', { name: 'Undo' }).click();
   await expect(view.getByRole('tab', { name: 'Reviews: 3' })).toBeVisible();
   expect(await workspace.stored('order-tracking', 'approval_1_order')).toMatchObject({ status: 'pending' });
+});
+
+test('a double click approves one review, and an open one without a question', async ({ editor: { page, view }, workspace }) => {
+  await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+  await view.getByRole('button', { name: /^Steering: product direction/ }).click();
+  await expect(page.getByRole('tab', { name: /product\.md/ })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await view.getByRole('button', { name: 'Approve: Steering: product direction' }).dblclick();
+  await expect(view.getByRole('tab', { name: 'Reviews: 2' })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect((await workspace.stored('steering', 'approval_3_product')).status).toBe('approved');
+  expect((await workspace.stored('gift-cards', 'approval_2_gift')).status).toBe('pending');
+});
+
+test('does not decide about a text that changed while it asked', async ({ editor: { page, view }, workspace }) => {
+  await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+  await view.getByRole('button', { name: 'Reject: Gift cards: design' }).click();
+  const input = page.locator('.quick-input-widget input').first();
+  await input.fill('Too simple');
+  await workspace.write('specs/gift-cards/design.md', '# Another design\n');
+  await input.press('Enter');
+  await expect(page.locator('.notification-list-item')).toContainText('The document has changed');
+  expect((await workspace.stored('gift-cards', 'approval_2_gift')).status).toBe('pending');
+});
+
+test('a comment keeps its text when the agent changes the file meanwhile', async ({ editor: { page, view, command }, workspace }) => {
+  await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+  await view.getByRole('button', { name: /^Gift cards: design/ }).click();
+  await page.locator('.monaco-editor .view-line').filter({ hasText: 'never expires' }).click();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+End');
+  await command('Spec Workflow: Add Comment');
+  await expect(page.locator('.review-widget .monaco-editor.focused')).toBeVisible();
+  await page.keyboard.type('Codes must expire');
+  await workspace.write('specs/gift-cards/design.md', '# Design: Gift cards\n\nA new paragraph.\n\nAnd one more.\n\nThe code never expires.\n');
+  await expect(page.locator('.monaco-editor .view-line').filter({ hasText: 'And one more' })).toBeVisible();
+  await page.locator('.review-widget').getByRole('button', { name: 'Add Comment' }).click();
+  await expect.poll(async () => (await workspace.stored('gift-cards', 'approval_2_gift')).comments).toMatchObject([{ selectedText: 'The code never expires.', comment: 'Codes must expire', lineNumber: 7 }]);
 });
 
 test('comments on a document and asks for changes', async ({ editor: { page, view, command }, workspace }) => {

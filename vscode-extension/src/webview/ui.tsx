@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
+import { Component, type ComponentProps, type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SpecSummary } from '../shared/protocol';
 import { specStatus } from '../../../src/dashboard_frontend/src/api/phases';
@@ -10,9 +10,10 @@ export function Icon({ name }: { name: string }) {
 }
 
 /** A button with only an icon. The label is the tooltip and what a screen reader says. */
-export function IconButton({ icon, label, ...rest }: { icon: string; label: string } & ComponentProps<'button'>) {
+export function IconButton({ icon, label, onClick, ...rest }: { icon: string; label: string } & ComponentProps<'button'>) {
   return (
-    <button type="button" title={label} aria-label={label} {...rest} className={`icon-button ${rest.className ?? ''}`}>
+    // After a decision the list moves up. The second half of a double click would hit the next entry.
+    <button type="button" title={label} aria-label={label} {...rest} onKeyDown={(e) => e.repeat && e.preventDefault()} onClick={(e) => e.detail < 2 && onClick?.(e)} className={`icon-button ${rest.className ?? ''}`}>
       <Icon name={icon} />
     </button>
   );
@@ -39,6 +40,34 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
       <p>{title}</p>
       {children && <p className="quiet">{children}</p>}
     </div>
+  );
+}
+
+export class ErrorBoundary extends Component<{ children: ReactNode; message: string }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? <Empty title={this.props.message} /> : this.props.children;
+  }
+}
+
+/** Shows a first part of a long list. */
+export function Long<T>({ items, children }: { items: T[]; children: (item: T, index: number) => ReactNode }) {
+  const { t } = useTranslation();
+  const [all, setAll] = useState(false);
+  return (
+    <>
+      {(all ? items : items.slice(0, 50)).map(children)}
+      {!all && items.length > 50 && (
+        <dd>
+          <button type="button" className="link" onClick={() => setAll(true)}>
+            {t('ui.showAll', { count: items.length })}
+          </button>
+        </dd>
+      )}
+    </>
   );
 }
 

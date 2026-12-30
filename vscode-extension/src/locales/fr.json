@@ -32,6 +32,7 @@
     "changesRequested": "Modifications demandées : {{name}}",
     "rejected": "Rejeté : {{name}}",
     "required": "Écrivez un texte pour l’agent.",
+    "unread": "Pas encore affiché ici dans sa version actuelle :",
     "notInReview": "Ce fichier n’a pas de relecture en attente.",
     "fileMissing": "Le fichier n’existe plus.",
     "failed": "Cela n’a pas fonctionné. Le journal contient les détails.",

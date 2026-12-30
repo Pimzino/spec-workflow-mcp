@@ -43,7 +43,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       case 'open-review':
         return editor.open(message.id);
       case 'decide':
-        return decide(session, message.ids, message.decision);
+        return decide(session, message.ids, message.decision, editor.hasSeen);
       case 'set-task-status':
         return session.run(async (project) => {
           let reason: string | undefined;
