@@ -128,6 +128,21 @@ describe('the version of a document', () => {
     expect(await fs.readFile(path(), 'utf-8')).toBe('# Agent');
   });
 
+  it.skipIf(process.platform === 'win32')('is checked on the file that is replaced, also when a link moves meanwhile', async () => {
+    await dashboard.write('specs/demo/a.md', '# One');
+    await dashboard.write('specs/demo/b.md', '# One');
+    await fs.rm(path());
+    await fs.symlink('a.md', path());
+    const { version } = await open();
+    whileSaving(async () => {
+      await dashboard.write('specs/demo/a.md', '# Agent');
+      await fs.rm(path());
+      await fs.symlink('b.md', path());
+    });
+    expect((await put('specs/demo/design', { content: 'mine', version })).status).toBe(409);
+    expect(await fs.readFile(dashboard.workflowPath('specs/demo/a.md'), 'utf-8')).toBe('# Agent');
+  });
+
   it.each(['version', 'lastModified'] as const)('is checked again right before the file is replaced: %s', async field => {
     await fs.utimes(path(), new Date(0), new Date(0));
     const opened = await open();
