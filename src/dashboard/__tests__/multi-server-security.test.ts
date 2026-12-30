@@ -119,7 +119,7 @@ describe('spec names', () => {
   });
 });
 
-describe.skipIf(process.platform === 'win32')('symlinks out of the project', () => {
+describe('symlinks out of the project', () => {
   it('are neither read nor written', async () => {
     const link = join(project, '.spec-workflow', 'specs', 'demo', 'requirements.md');
     await fs.rm(link);

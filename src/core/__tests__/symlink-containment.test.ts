@@ -52,19 +52,19 @@ afterEach(async () => {
   await fs.rm(temp, { recursive: true, force: true });
 });
 
-describe.skipIf(process.platform === 'win32')('a project with symlinks that lead outside', () => {
+describe('a project with symlinks that lead outside', () => {
   let before: Record<string, string>;
   beforeEach(async () => { before = await contents(outside); });
   afterEach(async () => { expect(await contents(outside)).toEqual(before); });
 
   it('does not create folders there', async () => {
-    await fs.symlink(outside, join(workflow, 'link'));
+    await fs.symlink(outside, join(workflow, 'link'), 'junction');
     await expect(PathUtils.ensureDirWithinBases(join(workflow, 'link', 'new', 'deep'), [project])).rejects.toThrow('Path traversal');
   });
 
   it('does not read or write implementation logs there', async () => {
     const spec = join(workflow, 'specs', 'demo');
-    await fs.symlink(outside, join(spec, 'Implementation Logs'));
+    await fs.symlink(outside, join(spec, 'Implementation Logs'), 'junction');
     const manager = new ImplementationLogManager(spec);
     await expect(manager.addLogEntry(logEntry)).rejects.toThrow('Path traversal');
     await expect(manager.getAllLogs()).rejects.toThrow('Path traversal');
@@ -73,7 +73,7 @@ describe.skipIf(process.platform === 'win32')('a project with symlinks that lead
   it('does not write snapshots there', async () => {
     const storage = new ApprovalStorage(project);
     await fs.mkdir(join(workflow, 'approvals', 'demo', '.snapshots'), { recursive: true });
-    await fs.symlink(outside, join(workflow, 'approvals', 'demo', '.snapshots', 'requirements.md'));
+    await fs.symlink(outside, join(workflow, 'approvals', 'demo', '.snapshots', 'requirements.md'), 'junction');
     const id = await storage.createApproval('t', '.spec-workflow/specs/demo/requirements.md', 'spec', 'demo');
     await expect(storage.captureSnapshot(id, 'manual')).rejects.toThrow('Path traversal');
   });
@@ -82,7 +82,7 @@ describe.skipIf(process.platform === 'win32')('a project with symlinks that lead
     const link = join(workflow, folder);
     await fs.rm(link, { recursive: true, force: true });
     await fs.mkdir(join(link, '..'), { recursive: true });
-    await fs.symlink(outside, link);
+    await fs.symlink(outside, link, 'junction');
 
     vi.useFakeTimers({ now: Date.now() + 40 * 24 * 60 * 60 * 1000, toFake: ['Date'] });
     const context = { projectId: 'p', projectPath: project, parser: new SpecParser(project), approvalStorage: new ApprovalStorage(project) };
@@ -94,7 +94,7 @@ describe.skipIf(process.platform === 'win32')('a project with symlinks that lead
 
   it('does not archive there', async () => {
     await fs.mkdir(join(workflow, 'archive'));
-    await fs.symlink(outside, join(workflow, 'archive', 'specs'));
+    await fs.symlink(outside, join(workflow, 'archive', 'specs'), 'junction');
     await expect(new SpecArchiveService(project).archiveSpec('demo')).rejects.toThrow('Path traversal');
     expect(await fs.readdir(join(workflow, 'specs'))).toEqual(['demo']);
   });
@@ -102,7 +102,7 @@ describe.skipIf(process.platform === 'win32')('a project with symlinks that lead
   it.each(['approvals', 'archive', 'specs', 'steering', 'templates', 'user-templates'])('still starts when %s is a link, and names it', async folder => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     await fs.rm(join(workflow, folder), { recursive: true, force: true });
-    await fs.symlink(outside, join(workflow, folder));
+    await fs.symlink(outside, join(workflow, folder), 'junction');
 
     await new WorkspaceInitializer(project, '1.0.0').initializeWorkspace();
     expect(log.mock.calls.flat().join('\n')).toContain(`Skipping ${join(workflow, folder)}`);
@@ -112,7 +112,7 @@ describe.skipIf(process.platform === 'win32')('a project with symlinks that lead
 
   it('keeps a project in the dashboard when approvals is a link', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    await fs.symlink(outside, join(workflow, 'approvals'));
+    await fs.symlink(outside, join(workflow, 'approvals'), 'junction');
     const projectId = await new ProjectRegistry().registerProject(project, process.pid);
     const manager = new ProjectManager();
     await manager.initialize();
@@ -129,7 +129,7 @@ describe.skipIf(process.platform === 'win32')('a project with symlinks that lead
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await fs.mkdir(join(workflow, 'templates'));
     await fs.symlink(join(outside, 'thesis', 'work.txt'), join(workflow, 'templates', 'design-template.md'));
-    await fs.symlink(outside, join(workflow, 'specs', 'demo', 'Implementation Logs'));
+    await fs.symlink(outside, join(workflow, 'specs', 'demo', 'Implementation Logs'), 'junction');
     await fs.writeFile(join(workflow, 'specs', 'demo', 'implementation-log.json'), JSON.stringify({ entries: [{ ...logEntry, id: '../../../x' }] }));
     await new WorkspaceInitializer(project, '1.0.0').initializeWorkspace();
     expect(await fs.readFile(join(workflow, 'templates', 'tasks-template.md'), 'utf-8')).toContain('Task');
@@ -137,11 +137,11 @@ describe.skipIf(process.platform === 'win32')('a project with symlinks that lead
   });
 });
 
-describe.skipIf(process.platform === 'win32')('a project whose .spec-workflow is a symlink to a shared folder', () => {
+describe('a project whose .spec-workflow is a symlink to a shared folder', () => {
   it('works as before', async () => {
     const shared = join(temp, 'shared');
     await fs.rename(workflow, shared);
-    await fs.symlink(shared, workflow);
+    await fs.symlink(shared, workflow, 'junction');
     await new WorkspaceInitializer(project, '1.0.0').initializeWorkspace();
 
     const storage = new ApprovalStorage(project);

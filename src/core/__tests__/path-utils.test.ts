@@ -463,6 +463,7 @@ describe('PathUtils root prefix edge case', () => {
   });
 });
 
+// These are Unix folders. Windows has its own list
 describe.skipIf(process.platform === 'win32')('validateProjectPath system directories', () => {
   it.each(['/etc', '/usr/lib', '/proc/self', '/var/log'])('blocks %s', async path => {
     await expect(validateProjectPath(path)).rejects.toThrow('system directory');
@@ -470,5 +471,15 @@ describe.skipIf(process.platform === 'win32')('validateProjectPath system direct
 
   it.each(['/var/home/user/project-x', '/var/www/project-x', '/etcetera/project-x'])('does not treat %s as a system directory', async path => {
     await expect(validateProjectPath(path)).rejects.toThrow('does not exist');
+  });
+});
+
+describe.runIf(process.platform === 'win32')('validateProjectPath system directories on Windows', () => {
+  it.each(['C:\\Windows', 'c:/windows/system32', 'C:\\Program Files\\nodejs'])('blocks %s', async path => {
+    await expect(validateProjectPath(path)).rejects.toThrow('system directory');
+  });
+
+  it('does not treat a longer name as a system directory', async () => {
+    await expect(validateProjectPath('C:\\WindowsProjects\\x')).rejects.toThrow('does not exist');
   });
 });
