@@ -327,6 +327,7 @@ describe('security-utils', () => {
 
       expect(mockReply.header).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
       expect(mockReply.header).toHaveBeenCalledWith('X-Frame-Options', 'DENY');
+      expect(mockReply.header).toHaveBeenCalledWith('Cross-Origin-Resource-Policy', 'same-origin');
       expect(mockReply.header).toHaveBeenCalledWith('X-XSS-Protection', '1; mode=block');
       expect(mockReply.header).toHaveBeenCalledWith('Referrer-Policy', 'strict-origin-when-cross-origin');
       expect(mockReply.header).toHaveBeenCalledWith('Content-Security-Policy', expect.any(String));
