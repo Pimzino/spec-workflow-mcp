@@ -69,14 +69,7 @@ The browser tests start their own dashboards with their own projects. Install th
 
 CI runs these on every pull request, see `.github/workflows/ci.yml`. The unit tests run on Linux, Windows and macOS. CI also [tests the Docker image](../containers/README.md#test-the-image).
 
-For the extension:
-
-```bash
-cd vscode-extension
-npm ci
-npm run compile
-npm run test:unit
-```
+The [README of the extension](../vscode-extension/README.md#development) says how to build and test the extension.
 
 ## How the code is organised
 
@@ -142,7 +135,15 @@ A React app, built with Vite and Tailwind. It loads nothing from other websites.
 
 ### VS Code extension
 
-A separate npm project with its own version and changelog. `src/extension` runs in VS Code and reads `.spec-workflow` directly. `src/webview` is the React sidebar. The extension does not use the dashboard server.
+A separate npm project with its own version and changelog. It does not need a running dashboard. It reads and writes files with the same code as the dashboard server, so a change in `src/core` or `src/dashboard` can also change the extension.
+
+| Folder in `vscode-extension` | Contents |
+| --- | --- |
+| `src/host/` | Runs in VS Code: files, comments and decisions in the editor |
+| `src/webview/` | The view in the side bar, a React app |
+| `src/shared/` | Messages between the two |
+| `src/locales/` | Texts that the dashboard does not have |
+| `test/`, `e2e/` | Unit tests, and tests of the packed extension in a real VS Code |
 
 ## Add a tool
 
@@ -198,7 +199,7 @@ Use `project.path` to open files. Use `project.agentPath` in answers, because th
 
 ## Add or change a translation
 
-The dashboard and the extension have 11 languages. Their files are in `src/dashboard_frontend/src/locales` and `vscode-extension/src/webview/locales`. The MCP server speaks English only.
+The dashboard and the extension have 11 languages. The extension uses the texts of the dashboard in `src/dashboard_frontend/src/locales` and adds its own in `vscode-extension/src/locales`. The names of its commands and settings are in `vscode-extension/package.nls.*.json`. The MCP server speaks English only.
 
 **Add a text:** add the key to `en.json`, then to the ten other files. Use it with `t('section.key')`. Keep placeholders such as `{{count}}` unchanged. Then run:
 
@@ -206,7 +207,7 @@ The dashboard and the extension have 11 languages. Their files are in `src/dashb
 npm run validate:i18n
 ```
 
-**Add a language:** copy `en.json` in both folders, translate it, and add the code to the list in `src/dashboard_frontend/src/i18n.ts`, `vscode-extension/src/webview/i18n.ts` and `scripts/validate-i18n.js`.
+**Add a language:** copy `en.json` in both folders, translate it, and add the code to the list in `src/dashboard_frontend/src/i18n.ts`, `vscode-extension/src/locales/own.ts`, `dashboard.ts` next to it, and `scripts/validate-i18n.js`.
 
 ## Write documentation
 
