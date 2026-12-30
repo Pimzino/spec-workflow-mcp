@@ -16,7 +16,9 @@
       "task": "Tarefa",
       "lines": "Linhas adicionadas",
       "files": "Arquivos alterados"
-    }
+    },
+    "edited": "Editado {{time}}",
+    "steeringPrompt": "Para os documentos que faltam, dê este prompt ao seu agente:"
   },
   "folder": {
     "none": "Ainda não há especificações nesta pasta",
@@ -34,10 +36,16 @@
     "changesRequested": "Alterações pedidas: {{name}}",
     "rejected": "Rejeitado: {{name}}",
     "required": "Escreva um texto para o agente.",
+    "unreadOne": "Você ainda não abriu a versão atual aqui.",
     "unread": "Ainda não foi exibido aqui na versão atual:",
+    "approveQuestion": "Aprovar \"{{name}}\"?",
+    "approveAnyway": "Aprovar mesmo assim",
+    "line": "Linha {{line}}",
     "notInReview": "Este arquivo não tem revisão pendente.",
     "fileMissing": "O arquivo não existe mais.",
     "failed": "Não funcionou. O registro tem os detalhes.",
-    "showLog": "Mostrar registro"
+    "showLog": "Mostrar registro",
+    "textGone": "O texto comentado não está mais no documento. O comentário foi salvo com o texto antigo.",
+    "whichLine": "O documento mudou enquanto você escrevia. A qual linha seu comentário se refere?"
   }
 }

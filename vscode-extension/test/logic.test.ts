@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { locate, readComments } from '../src/host/comments';
 import { chooseLanguage, createTexts, LANGUAGES } from '../src/host/i18n';
+import { type Edit, possibleLines } from '../src/host/drafts';
 import { findNews } from '../src/host/news';
 import { plainText } from '../src/host/plain';
 import { parseMessage, type ProjectState, type Review } from '../src/shared/protocol';
@@ -42,6 +43,30 @@ describe('texts from files', () => {
       if (!file.endsWith('messages.ts')) expect(code, file).not.toMatch(/window\.show(?:\w+Message|InputBox)/);
       expect(code, file).not.toMatch(/isTrusted|supportHtml|appendMarkdown|dangerouslySetInnerHTML|innerHTML/);
     }
+  });
+});
+
+describe('a comment field that the plus sign opened', () => {
+  const text = 'one\ntwo\nthree\nfour\nfive';
+  const draft = (...edits: Edit[]) => ({ path: '', text, edits });
+  const found = (edits: Edit[], start: number, end: number) => possibleLines(draft(...edits), start, end).map((line) => text.slice(line.start, line.end));
+
+  it('knows its line when text above or below changes', () => {
+    expect(found([], 4, 7)).toEqual(['two']);
+    expect(found([{ offset: 0, removed: 0, added: 10 }], 24, 28)).toEqual(['four']);
+    expect(found([{ offset: 8, removed: 0, added: 5 }], 13, 18)).toEqual(['three']); // directly above
+    expect(found([{ offset: 14, removed: 9, added: 0 }], 4, 7)).toEqual(['two']);
+    expect(found([{ offset: 4, removed: 4, added: 0 }, { offset: 0, removed: 0, added: 3 }], 13, 17)).toEqual(['four']);
+  });
+  it('knows its line when only that line was replaced', () => {
+    const last = { path: '', text: 'one\n\ntwo\n', edits: [{ offset: 5, removed: 4, added: 9 }] };
+    expect(possibleLines(last, 14, 14)).toEqual([{ start: 5, end: 8, number: 3 }]);
+  });
+  it('names every line that is possible after a larger change', () => {
+    expect(found([{ offset: 4, removed: 10, added: 30 }], 34, 38)).toEqual(['two', 'three', 'four']);
+  });
+  it('works with Windows line ends', () => {
+    expect(possibleLines({ path: '', text: 'one\r\ntwo\r\n', edits: [] }, 5, 8)).toEqual([{ start: 5, end: 8, number: 2 }]);
   });
 });
 

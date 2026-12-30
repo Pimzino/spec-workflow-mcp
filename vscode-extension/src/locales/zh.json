@@ -16,7 +16,9 @@
       "task": "任务",
       "lines": "新增行数",
       "files": "更改的文件"
-    }
+    },
+    "edited": "编辑于{{time}}",
+    "steeringPrompt": "缺少的文档，请把这条提示词交给助手："
   },
   "folder": {
     "none": "此文件夹中还没有规格",
@@ -34,10 +36,16 @@
     "changesRequested": "已要求修改：{{name}}",
     "rejected": "已拒绝：{{name}}",
     "required": "请写一段给助手的文字。",
+    "unreadOne": "你还没有在此处打开当前版本。",
     "unread": "此处尚未显示过当前版本：",
+    "approveQuestion": "批准“{{name}}”？",
+    "approveAnyway": "仍然批准",
+    "line": "第 {{line}} 行",
     "notInReview": "此文件没有待处理的审阅。",
     "fileMissing": "文件已不存在。",
     "failed": "操作失败。详情请查看日志。",
-    "showLog": "显示日志"
+    "showLog": "显示日志",
+    "textGone": "你评论的文字已不在文档中。评论已与原文一起保存。",
+    "whichLine": "你输入时文档发生了更改。你的评论针对哪一行？"
   }
 }

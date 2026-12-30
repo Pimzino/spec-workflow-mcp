@@ -16,7 +16,9 @@
       "task": "Attività",
       "lines": "Righe aggiunte",
       "files": "File modificati"
-    }
+    },
+    "edited": "Modificato {{time}}",
+    "steeringPrompt": "Per i documenti mancanti, dai questo prompt al tuo agente:"
   },
   "folder": {
     "none": "Non ci sono ancora specifiche in questa cartella",
@@ -34,10 +36,16 @@
     "changesRequested": "Modifiche richieste: {{name}}",
     "rejected": "Rifiutato: {{name}}",
     "required": "Scrivi un testo per l’agente.",
+    "unreadOne": "Non hai ancora aperto qui la versione attuale.",
     "unread": "Non ancora mostrato qui nella versione attuale:",
+    "approveQuestion": "Approvare «{{name}}»?",
+    "approveAnyway": "Approva comunque",
+    "line": "Riga {{line}}",
     "notInReview": "Questo file non ha revisioni in attesa.",
     "fileMissing": "Il file non esiste più.",
     "failed": "Non ha funzionato. I dettagli sono nel registro.",
-    "showLog": "Mostra registro"
+    "showLog": "Mostra registro",
+    "textGone": "Il testo commentato non è più nel documento. Il commento è salvato con il testo precedente.",
+    "whichLine": "Il documento è cambiato mentre scrivevi. A quale riga si riferisce il tuo commento?"
   }
 }

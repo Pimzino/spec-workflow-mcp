@@ -16,7 +16,9 @@
       "task": "Task",
       "lines": "Lines added",
       "files": "Files changed"
-    }
+    },
+    "edited": "Edited {{time}}",
+    "steeringPrompt": "For the missing documents, give your agent this prompt:"
   },
   "folder": {
     "none": "No specs in this folder yet",
@@ -34,10 +36,16 @@
     "changesRequested": "Changes requested: {{name}}",
     "rejected": "Rejected: {{name}}",
     "required": "Write a text for the agent.",
+    "unreadOne": "You have not opened the current version here.",
     "unread": "You have not opened the current version here:",
+    "approveQuestion": "Approve \"{{name}}\"?",
+    "approveAnyway": "Approve anyway",
+    "line": "Line {{line}}",
     "notInReview": "This file has no pending review.",
     "fileMissing": "The file does not exist any more.",
     "failed": "That did not work. The log has the details.",
-    "showLog": "Show log"
+    "showLog": "Show log",
+    "textGone": "The text you commented on is no longer in the document. The comment is saved with the old text.",
+    "whichLine": "The document changed while you were typing. Which line is your comment about?"
   }
 }

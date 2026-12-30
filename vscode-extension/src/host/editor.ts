@@ -3,7 +3,8 @@ import * as vscode from 'vscode';
 import type { Decision } from '../shared/protocol';
 import { type Selection, select } from '../../../src/dashboard_frontend/src/lib/anchor';
 import { type ReviewComment, locate } from './comments';
-import { ask, showInfo } from './messages';
+import { type Draft, type Line, possibleLines } from './drafts';
+import { ask, showInfo, showWarning } from './messages';
 import { decide, type Reader } from './reviews';
 import type { Session } from './session';
 
@@ -59,8 +60,11 @@ export class ReviewEditor implements Reader, vscode.Disposable {
   private readonly reviews = new Map<string, OpenReview>();
   /** The text of each review that was last on screen. */
   private readonly seen = new Map<string, string>();
-  /** What was selected when the comment field was opened. The agent may change the file while somebody types. */
-  private pending?: { path: string; start: vscode.Position; selection: Selection };
+  /** The open comment fields, by the address of their editor. The agent may change the file while somebody types. */
+  private readonly drafts = new Map<string, Draft>();
+  /** What was selected when the comment field that opens next was asked for. */
+  private starting?: Selection;
+  private readonly lensesChanged = new vscode.EventEmitter<void>();
   private last?: vscode.TextEditor;
   private timer?: NodeJS.Timeout;
   private updates = 0;
@@ -74,13 +78,16 @@ export class ReviewEditor implements Reader, vscode.Disposable {
       this.controller,
       this.highlight,
       session.onDidChange(() => void this.update()),
-      vscode.workspace.onDidOpenTextDocument(() => void this.update()),
+      this.lensesChanged,
+      vscode.languages.registerCodeLensProvider({ scheme: 'file' }, { onDidChangeCodeLenses: this.lensesChanged.event, provideCodeLenses: (document) => this.lenses(document) }),
+      vscode.workspace.onDidOpenTextDocument((document) => (document.uri.scheme === 'comment' ? this.noteDraft(document) : void this.update())),
+      vscode.workspace.onDidCloseTextDocument((document) => void this.drafts.delete(document.uri.toString())),
       vscode.window.onDidChangeActiveTextEditor(() => this.show()),
       vscode.window.onDidChangeVisibleTextEditors(() => this.show()),
-      vscode.workspace.onDidChangeTextDocument(({ document }) => this.follow(document)),
-      command('approveFromEditor', () => this.decideHere('approve')),
-      command('rejectFromEditor', () => this.decideHere('reject')),
-      command('requestRevisionFromEditor', () => this.decideHere('needs-revision')),
+      vscode.workspace.onDidChangeTextDocument(({ document, contentChanges }) => this.follow(document, contentChanges)),
+      command('approveFromEditor', (uri) => this.decideHere('approve', uri)),
+      command('rejectFromEditor', (uri) => this.decideHere('reject', uri)),
+      command('requestRevisionFromEditor', (uri) => this.decideHere('needs-revision', uri)),
       command('showApprovalActions', () => this.chooseAction()),
       command('addCommentToSelection', () => this.startComment()),
       command('saveComment', (reply: unknown) => isReply(reply) && this.add(reply)),
@@ -96,6 +103,27 @@ export class ReviewEditor implements Reader, vscode.Disposable {
     this.controller.commentingRangeProvider = {
       provideCommentingRanges: (document) => (this.find(document) ? [new vscode.Range(0, 0, Math.max(0, document.lineCount - 1), 0)] : []),
     };
+  }
+
+  /** The decisions, as links above the first line of a document under review. */
+  private lenses(document: vscode.TextDocument): vscode.CodeLens[] {
+    const review = this.find(document);
+    if (!review) return [];
+    const { t } = this.session;
+    const { length } = review.comments;
+    const top = new vscode.Range(0, 0, 0, 0);
+    const lens = (title: string, command: string) => new vscode.CodeLens(top, { title, command: `spec-workflow.${command}`, arguments: [document.uri] });
+    return [
+      lens(t('review.approve'), 'approveFromEditor'),
+      lens(`${t('review.requestChanges')}${length ? ` (${length})` : ''}`, 'requestRevisionFromEditor'),
+      lens(t('review.reject'), 'rejectFromEditor'),
+    ];
+  }
+
+  private noteDraft(field: vscode.TextDocument): void {
+    const document = this.activeEditor?.document;
+    if (document && this.find(document)) this.drafts.set(field.uri.toString(), { path: key(document.uri.fsPath), text: document.getText(), selection: this.starting, edits: [] });
+    this.starting = undefined;
   }
 
   hasSeen = (id: string, content: string): boolean => this.seen.get(id) === comparable(content);
@@ -151,12 +179,14 @@ export class ReviewEditor implements Reader, vscode.Disposable {
       if (document) this.reviews.set(path, { ...review, threads: review.comments.map((comment) => this.createThread(document, comment)) });
     }
     if ([...this.reviews.keys()].join('\n') !== known) this.allowComments();
+    this.lensesChanged.fire();
     this.show();
   }
 
   private createThread(document: vscode.TextDocument, comment: ReviewComment): vscode.CommentThread {
     const thread = this.controller.createCommentThread(document.uri, rangeOf(document, comment), []);
     thread.collapsibleState = vscode.CommentThreadCollapsibleState.Collapsed;
+    this.place(thread, comment, document);
     this.fill(thread, comment);
     return thread;
   }
@@ -164,16 +194,28 @@ export class ReviewEditor implements Reader, vscode.Disposable {
   private fill(thread: vscode.CommentThread, comment: ReviewComment): void {
     thread.comments = [new Note(comment, { name: this.session.t('review.comment') }, thread)];
     thread.canReply = false;
-    thread.label = this.session.t('review.comment');
+  }
+
+  private place(thread: vscode.CommentThread, comment: ReviewComment, document: vscode.TextDocument): void {
+    const { t } = this.session;
+    const range = rangeOf(document, comment);
+    thread.range = range;
+    if (comment.selectedText && !isPresent(document, comment)) thread.label = t('review.textChanged');
+    else thread.label = comment.selectedText || comment.lineNumber ? t('host.line', { line: range.start.line + 1 }) : t('review.addGeneral');
   }
 
   /** Moves the comments along when the text around them changes. */
-  private follow(document: vscode.TextDocument): void {
+  private follow(document: vscode.TextDocument, changes: readonly vscode.TextDocumentContentChangeEvent[]): void {
     const review = this.find(document);
     if (!review) return;
+    // The changes of one event all refer to the text before it. From the bottom up, none moves another.
+    const edits = changes.map(({ rangeOffset, rangeLength, text }) => ({ offset: rangeOffset, removed: rangeLength, added: text.length })).sort((a, b) => b.offset - a.offset);
+    for (const draft of this.drafts.values()) if (draft.path === key(document.uri.fsPath)) draft.edits.push(...edits);
     review.threads.forEach((thread, i) => {
       const comment = review.comments[i];
-      if (comment) thread.range = rangeOf(document, comment);
+      if (!comment) return;
+      // Not its text: somebody may be editing that
+      this.place(thread, comment, document);
     });
     this.show();
   }
@@ -199,10 +241,13 @@ export class ReviewEditor implements Reader, vscode.Disposable {
     }
   }
 
-  private async decideHere(decision: Decision): Promise<void> {
-    const review = this.active;
+  /** A click above the text names its document. Everything else is about the one in use. */
+  private async decideHere(decision: Decision, uri?: unknown): Promise<void> {
+    const named = uri instanceof vscode.Uri && uri.scheme === 'file' ? this.reviews.get(key(uri.fsPath)) : undefined;
+    const review = named ?? this.active;
     if (review) await decide(this.session, [review.id], decision, this);
-    else this.explain();
+    // The second half of a double click comes after the decision
+    else if (!uri) this.explain();
   }
 
   private explain(): void {
@@ -216,7 +261,7 @@ export class ReviewEditor implements Reader, vscode.Disposable {
     const choice = await vscode.window.showQuickPick(
       [
         { label: `$(check) ${t('review.approve')}`, run: () => this.decideHere('approve') },
-        { label: `$(edit) ${t('review.requestChanges')}`, run: () => this.decideHere('needs-revision') },
+        { label: `$(request-changes) ${t('review.requestChanges')}`, run: () => this.decideHere('needs-revision') },
         { label: `$(close) ${t('review.reject')}`, run: () => this.decideHere('reject') },
         { label: `$(comment) ${t('review.addComment')}`, run: () => this.startComment() },
       ],
@@ -230,7 +275,7 @@ export class ReviewEditor implements Reader, vscode.Disposable {
     if (!editor || !this.active) return this.explain();
     const { document, selection } = editor;
     const range = selection.isEmpty ? document.lineAt(selection.active.line).range : selection;
-    this.pending = { path: key(document.uri.fsPath), start: range.start, selection: select(document.getText(), { start: document.offsetAt(range.start), end: document.offsetAt(range.end) }) };
+    this.starting = select(document.getText(), { start: document.offsetAt(range.start), end: document.offsetAt(range.end) });
     await vscode.commands.executeCommand('workbench.action.addComment');
   }
 
@@ -241,10 +286,17 @@ export class ReviewEditor implements Reader, vscode.Disposable {
     let range = thread.range ?? new vscode.Range(0, 0, 0, 0);
     // The plus sign next to a line number stands for the whole line
     if (range.isEmpty) range = document.lineAt(range.start.line).range;
-    const started = this.pending;
-    this.pending = undefined;
-    const isStarted = started?.path === key(document.uri.fsPath) && started.start.line === range.start.line;
-    const selection = isStarted ? started.selection : select(document.getText(), { start: document.offsetAt(range.start), end: document.offsetAt(range.end) });
+    const path = key(document.uri.fsPath);
+    // The field is still the active editor when its button is pressed
+    const draft = this.drafts.get(vscode.window.activeTextEditor?.document.uri.toString() ?? '') ?? [...this.drafts.values()].findLast((open) => open.path === path);
+    const place = { start: document.offsetAt(range.start), end: document.offsetAt(range.end) };
+    let selection = draft?.selection;
+    if (draft && !selection && draft.edits.length > 0) {
+      const line = await this.chooseLine(draft.text, possibleLines(draft, place.start, place.end));
+      // VS Code has emptied the field by now. Without a line the comment is about the whole document, so its text is not lost.
+      selection = select(draft.text, line ?? { start: 0, end: 0 });
+    }
+    selection ??= select(document.getText(), place);
     const comment: ReviewComment = {
       id: `comment_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
       type: 'general',
@@ -253,15 +305,28 @@ export class ReviewEditor implements Reader, vscode.Disposable {
     };
     if (selection.selectedText.trim()) {
       Object.assign(comment, { type: 'selection', ...selection });
-      const place = locate(comment, document.getText());
-      if (place) Object.assign(comment, { startOffset: place.start, endOffset: place.end });
-      comment.lineNumber = document.positionAt(comment.startOffset!).line + 1;
+      const now = locate(comment, document.getText());
+      if (now) Object.assign(comment, { startOffset: now.start, endOffset: now.end });
+      const lines = (now || !draft ? document.getText() : draft.text).slice(0, comment.startOffset);
+      comment.lineNumber = lines.split('\n').length;
     }
     await this.save(review, (current) => [...current, comment], () => {
+      this.place(thread, comment, document);
       this.fill(thread, comment);
-      thread.range = rangeOf(document, comment);
       review.threads.push(thread);
+      if (comment.selectedText && !isPresent(document, comment)) void showWarning(this.session.t('host.textGone'));
     });
+  }
+
+  /** After a larger change only the person who writes knows which line it was. */
+  private async chooseLine(text: string, lines: Line[]): Promise<Line | undefined> {
+    if (lines.length < 2) return lines[0];
+    const { t } = this.session;
+    const items: (vscode.QuickPickItem & { line?: Line })[] = [
+      ...lines.map((line) => ({ label: t('host.line', { line: line.number }), description: text.slice(line.start, line.end).trim(), line })),
+      { label: t('review.addGeneral') },
+    ];
+    return (await vscode.window.showQuickPick(items, { title: t('review.addComment'), placeHolder: t('host.whichLine'), matchOnDescription: true, ignoreFocusOut: true }))?.line;
   }
 
   private setMode(note: Note, mode: vscode.CommentMode): void {
@@ -307,6 +372,9 @@ export class ReviewEditor implements Reader, vscode.Disposable {
     this.subscriptions.forEach((item) => item.dispose());
   }
 }
+
+/** Whether the text that somebody commented on is still there. */
+const isPresent = (document: vscode.TextDocument, comment: ReviewComment) => locate({ ...comment, lineNumber: undefined }, document.getText()) !== null;
 
 function rangeOf(document: vscode.TextDocument, comment: ReviewComment): vscode.Range {
   const place = locate(comment, document.getText());

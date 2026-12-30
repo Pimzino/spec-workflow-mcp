@@ -16,7 +16,9 @@
       "task": "Tâche",
       "lines": "Lignes ajoutées",
       "files": "Fichiers modifiés"
-    }
+    },
+    "edited": "Modifié {{time}}",
+    "steeringPrompt": "Pour les documents manquants, donnez ce prompt à votre agent :"
   },
   "folder": {
     "none": "Pas encore de spécification dans ce dossier",
@@ -34,10 +36,16 @@
     "changesRequested": "Modifications demandées : {{name}}",
     "rejected": "Rejeté : {{name}}",
     "required": "Écrivez un texte pour l’agent.",
+    "unreadOne": "Vous n’avez pas encore ouvert la version actuelle ici.",
     "unread": "Pas encore affiché ici dans sa version actuelle :",
+    "approveQuestion": "Approuver « {{name}} » ?",
+    "approveAnyway": "Approuver quand même",
+    "line": "Ligne {{line}}",
     "notInReview": "Ce fichier n’a pas de relecture en attente.",
     "fileMissing": "Le fichier n’existe plus.",
     "failed": "Cela n’a pas fonctionné. Le journal contient les détails.",
-    "showLog": "Afficher le journal"
+    "showLog": "Afficher le journal",
+    "textGone": "Le texte commenté n’est plus dans le document. Le commentaire est enregistré avec l’ancien texte.",
+    "whichLine": "Le document a changé pendant que vous écriviez. Quelle ligne votre commentaire concerne-t-il ?"
   }
 }

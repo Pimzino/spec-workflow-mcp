@@ -16,7 +16,9 @@
       "task": "Aufgabe",
       "lines": "Hinzugefügte Zeilen",
       "files": "Geänderte Dateien"
-    }
+    },
+    "edited": "Bearbeitet {{time}}",
+    "steeringPrompt": "Gib deinem Agenten für die fehlenden Dokumente diesen Prompt:"
   },
   "folder": {
     "none": "In diesem Ordner gibt es noch keine Spezifikationen",
@@ -34,10 +36,16 @@
     "changesRequested": "Änderungen angefordert: {{name}}",
     "rejected": "Abgelehnt: {{name}}",
     "required": "Schreibe einen Text für den Agenten.",
+    "unreadOne": "Du hast die aktuelle Version hier noch nicht geöffnet.",
     "unread": "Hier noch nicht in der aktuellen Version angezeigt:",
+    "approveQuestion": "„{{name}}“ genehmigen?",
+    "approveAnyway": "Trotzdem genehmigen",
+    "line": "Zeile {{line}}",
     "notInReview": "Für diese Datei steht kein Review aus.",
     "fileMissing": "Die Datei existiert nicht mehr.",
     "failed": "Das hat nicht funktioniert. Details stehen im Protokoll.",
-    "showLog": "Protokoll anzeigen"
+    "showLog": "Protokoll anzeigen",
+    "textGone": "Der kommentierte Text steht nicht mehr im Dokument. Der Kommentar ist mit dem alten Text gespeichert.",
+    "whichLine": "Das Dokument hat sich geändert, während du geschrieben hast. Zu welcher Zeile gehört dein Kommentar?"
   }
 }
