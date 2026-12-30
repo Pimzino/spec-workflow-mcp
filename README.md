@@ -11,7 +11,7 @@ Spec Workflow is an MCP server that makes your AI coding agent write a plan befo
 
 Spec Workflow is free and maintained by one person.
 
-<!-- UI: screenshot slot. View: an open review of a design document with a Mermaid diagram, "Document" view, one comment on selected text, the three decision buttons visible. 1600x1000, light and dark. Save as docs/images/review-light.png and docs/images/review-dark.png and show them with a <picture> element. -->
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/review.gif" alt="A reader selects a sentence in a requirements document, comments on it, sends the comment to the agent and approves the next document" width="840">
 
 ## How it works
 
@@ -22,7 +22,22 @@ Spec Workflow is free and maintained by one person.
 
 Everything is stored as Markdown in the `.spec-workflow` folder of your project.
 
-See it in use: [review and approval](https://www.youtube.com/watch?v=C-uEa3mfxd0) and [dashboard and specs](https://www.youtube.com/watch?v=g9qfvjLUWf8) (videos, recorded with an older version).
+## The dashboard
+
+The overview shows what waits for you and how far each spec is:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/overview-dark.png">
+  <img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/overview-light.png" alt="Overview page with waiting reviews, the progress of each spec and recent activity" width="840">
+</picture>
+
+The task list follows the agent while it works:
+
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/tasks.gif" alt="Three tasks of a spec change to done one after the other, then the logs show what was built" width="840">
+
+Search finds every spec, document, task and review with Ctrl+K:
+
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/search.gif" alt="Someone opens the search with Ctrl+K, types a few letters and opens a document, then a task" width="840">
 
 ## Install
 

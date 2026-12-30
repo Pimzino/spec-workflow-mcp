@@ -34,9 +34,12 @@ function findLinks(markdown) {
   return [
     ...text.matchAll(/\]\(\s*<?([^\s)>]+)>?(?:\s+["'][^)]*)?\)/g),
     ...text.matchAll(/^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)/gm),
-    ...text.matchAll(/<[a-z][^>]*\s(?:href|src)="([^"]+)"/g)
+    ...text.matchAll(/<[a-z][^>]*\s(?:href|src|srcset)="([^"]+)"/g)
   ].map(match => match[1]);
 }
+
+/** npmjs.com needs full addresses for pictures. They still have to exist here. */
+const OWN_FILES = 'https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/';
 
 /** Returns one message per broken link. */
 function checkFiles(root, files) {
@@ -44,9 +47,10 @@ function checkFiles(root, files) {
   const problems = [];
   for (const file of files) {
     for (const link of findLinks(readFileSync(join(root, file), 'utf8'))) {
-      if (/^([a-z][a-z\d+.-]*:|\/\/)/i.test(link)) continue;
-      const [path, anchor] = link.split('#').map(decodeURIComponent);
-      const target = path ? resolve(root, dirname(file), path) : resolve(root, file);
+      const isOwn = link.startsWith(OWN_FILES);
+      if (!isOwn && /^([a-z][a-z\d+.-]*:|\/\/)/i.test(link)) continue;
+      const [path, anchor] = (isOwn ? link.slice(OWN_FILES.length) : link).split('#').map(decodeURIComponent);
+      const target = path ? resolve(root, isOwn ? '' : dirname(file), path) : resolve(root, file);
       if (relative(root, target).startsWith(`..${sep}`) || !existsSync(target)) {
         problems.push(`${file}: ${link} does not exist`);
       } else if (anchor && target.endsWith('.md') && statSync(target).isFile()) {
