@@ -1,8 +1,9 @@
-import { Prompt, PromptMessage } from '@modelcontextprotocol/sdk/types.js';
+import type { Prompt, PromptMessage } from '@modelcontextprotocol/server';
 import { PromptDefinition } from './types.js';
 import { ToolContext } from '../types.js';
 import { PathUtils } from '../core/path-utils.js';
-import { readFile } from 'fs/promises';
+import { describeProject } from '../tools/project.js';
+import { existsSync } from 'fs';
 import { join } from 'path';
 
 const prompt: Prompt = {
@@ -23,65 +24,30 @@ const prompt: Prompt = {
   ]
 };
 
-async function handler(args: Record<string, any>, context: ToolContext): Promise<PromptMessage[]> {
+async function handler(args: Record<string, string>, context: ToolContext): Promise<PromptMessage[]> {
   const { specName, changes = 'Requirements or design have been updated' } = args;
-  const projectPath = context.projectPath;
 
-  // Try to load existing documents for context
-  let contextInfo = '';
+  let documents: string;
   try {
-    const specDir = PathUtils.getSpecPath(projectPath, specName);
-
-    // Check what documents exist
-    let hasRequirements = false;
-    let hasDesign = false;
-    let hasTasks = false;
-
-    try {
-      await readFile(join(specDir, 'requirements.md'), 'utf-8');
-      hasRequirements = true;
-    } catch (error) {
-      // File doesn't exist
-    }
-
-    try {
-      await readFile(join(specDir, 'design.md'), 'utf-8');
-      hasDesign = true;
-    } catch (error) {
-      // File doesn't exist
-    }
-
-    try {
-      await readFile(join(specDir, 'tasks.md'), 'utf-8');
-      hasTasks = true;
-    } catch (error) {
-      // File doesn't exist
-    }
-
-    contextInfo = `
-## Current Spec Status for "${specName}"
-- Requirements.md exists: ${hasRequirements ? 'Yes' : 'No'}
-- Design.md exists: ${hasDesign ? 'Yes' : 'No'}
-- Tasks.md exists: ${hasTasks ? 'Yes' : 'No'}
-
-## Reported Changes
-${changes}
-`;
-  } catch (error) {
-    contextInfo = `
-## Spec: "${specName}"
-Unable to check existing documents. Ensure the spec exists at the correct path.
-
-## Reported Changes
-${changes}
-`;
+    const specDir = PathUtils.getSpecPath(context.projectPath, specName);
+    documents = ['requirements.md', 'design.md', 'tasks.md']
+      .map(name => `- ${name} exists: ${existsSync(join(specDir, name)) ? 'Yes' : 'No'}`)
+      .join('\n');
+  } catch {
+    documents = 'Unable to check existing documents. Ensure the spec exists at the correct path.';
   }
 
   const content = `# Task Refresh Instructions
 
-${contextInfo}
+## Current Spec Status for "${specName}"
+${documents}
+
+## Reported Changes
+${changes}
 
 ## Context
+${describeProject(context)}
+
 You are refreshing the task list for specification "${specName}" because requirements or design have changed during implementation. Your goal is to ensure the task list accurately reflects what needs to be done to bridge the gap between current implementation and the updated requirements/design.
 
 ## CRITICAL: Source of Truth
@@ -203,8 +169,9 @@ This ensures the application remains functional throughout the transition.
 4. Perform Pass 2: Identify gaps in task coverage
 5. Determine if changes are needed
 6. If changes needed, build updated task list with proper validation
-7. Use create-spec-doc tool to save the updated tasks.md
-8. Report what changes were made and why
+7. Save the updated list to .spec-workflow/specs/${specName}/tasks.md
+8. Request approval using approvals tool with action:'request'
+9. Report what changes were made and why
 
 ## Example Analysis Output
 
@@ -224,7 +191,8 @@ The tasks.md has been updated to reflect current requirements while preserving a
       role: 'user',
       content: { type: 'text', text: content }
     }
-  ];}
+  ];
+}
 
 export const refreshTasksPrompt: PromptDefinition = {
   prompt,

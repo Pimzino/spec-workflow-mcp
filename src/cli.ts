@@ -10,13 +10,13 @@ try {
 } catch (error) {
   const version = process.versions.node;
   if (Number.parseInt(version, 10) >= 26) throw error;
-  explain(`Spec Workflow needs Node.js 26 or newer, but this is ${version}. Update Node.js from https://nodejs.org, then restart your AI tool.`);
+  explain(`Spec Workflow needs Node.js 26 or newer, but this is ${version}. Update Node.js from https://nodejs.org, then restart your AI tool.`, error);
 }
 
-function explain(message: string): void {
+function explain(message: string, error: unknown): void {
   // Old versions report the failed import a second time, which would end the process before the answer is sent
   process.on('uncaughtException', () => {});
-  console.error(message);
+  console.error(`${message}\n`, error);
   process.exitCode = 1;
   if (args.includes('--dashboard') || process.stdin.isTTY) return;
 

@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 
 import { SpecWorkflowMCPServer } from './server.js';
-import { MultiProjectDashboardServer } from './dashboard/multi-server.js';
 import { DashboardSessionManager } from './core/dashboard-session.js';
 import { homedir } from 'os';
 import { resolveGitRoot, resolveGitWorkspaceRoot } from './core/git-utils.js';
+import { PathUtils } from './core/path-utils.js';
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
+import { parseArgs } from 'util';
 import { realpathSync } from 'fs';
 
 // Default dashboard port
@@ -96,125 +97,159 @@ function expandTildePath(path: string): string {
   return path;
 }
 
-export function parseArguments(args: string[]): {
-  workspacePath: string;
-  workflowRootPath: string;
-  expandedPath: string;
-  isDashboardMode: boolean;
-  noSharedWorktreeSpecs: boolean;
-  port?: number;
-  lang?: string;
-  noOpen?: boolean;
-} {
-  const isDashboardMode = args.includes('--dashboard');
-  const noOpen = args.includes('--no-open');
-  const noSharedWorktreeSpecs = args.includes('--no-shared-worktree-specs');
-  let customPort: number | undefined;
-
-  // Check for invalid flags
-  const validFlags = ['--dashboard', '--port', '--help', '-h', '--no-open', '--no-shared-worktree-specs'];
-  for (const arg of args) {
-    if (arg.startsWith('--') && !arg.includes('=')) {
-      if (!validFlags.includes(arg)) {
-        throw new Error(`Unknown option: ${arg}\nUse --help to see available options.`);
-      }
-    } else if (arg.startsWith('--') && arg.includes('=')) {
-      const flagName = arg.split('=')[0];
-      if (!validFlags.includes(flagName)) {
-        throw new Error(`Unknown option: ${flagName}\nUse --help to see available options.`);
-      }
-    }
+function parsePort(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  if (!value) {
+    throw new Error('--port parameter requires a value (e.g., --port 3000)');
   }
 
-  // Parse --port parameter (supports --port 3000 and --port=3000 formats)
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
+  const port = parseInt(value, 10);
+  if (isNaN(port)) {
+    throw new Error(`Invalid port number: ${value}. Port must be a number.`);
+  }
+  if (port < 1024 || port > 65535) {
+    throw new Error(`Port ${port} is out of range. Port must be between 1024 and 65535.`);
+  }
+  return port;
+}
 
-    if (arg.startsWith('--port=')) {
-      // Handle --port=3000 format
-      const portStr = arg.split('=')[1];
-      if (portStr) {
-        const parsed = parseInt(portStr, 10);
-        if (isNaN(parsed)) {
-          throw new Error(`Invalid port number: ${portStr}. Port must be a number.`);
-        }
-        if (parsed < 1024 || parsed > 65535) {
-          throw new Error(`Port ${parsed} is out of range. Port must be between 1024 and 65535.`);
-        }
-        customPort = parsed;
-      } else {
-        throw new Error('--port parameter requires a value (e.g., --port=3000)');
+function parseFlags(args: string[]) {
+  try {
+    return parseArgs({
+      args,
+      allowPositionals: true,
+      options: {
+        dashboard: { type: 'boolean', default: false },
+        port: { type: 'string' },
+        'no-open': { type: 'boolean', default: false },
+        'no-shared-worktree-specs': { type: 'boolean', default: false }
       }
-    } else if (arg === '--port' && i + 1 < args.length) {
-      // Handle --port 3000 format
-      const portStr = args[i + 1];
-      const parsed = parseInt(portStr, 10);
-      if (isNaN(parsed)) {
-        throw new Error(`Invalid port number: ${portStr}. Port must be a number.`);
-      }
-      if (parsed < 1024 || parsed > 65535) {
-        throw new Error(`Port ${parsed} is out of range. Port must be between 1024 and 65535.`);
-      }
-      customPort = parsed;
-      i++; // Skip the next argument as it's the port value
-    } else if (arg === '--port') {
-      throw new Error('--port parameter requires a value (e.g., --port 3000)');
-    }
+    });
+  } catch (error) {
+    throw new Error(`${(error as Error).message}\nUse --help to see available options.`);
+  }
+}
+
+export function parseArguments(args: string[]) {
+  const { values, positionals } = parseFlags(args);
+  const isDashboardMode = values.dashboard;
+  const noSharedWorktreeSpecs = values['no-shared-worktree-specs'];
+  const port = parsePort(values.port);
+
+  // Agents receive these paths, so they must be absolute
+  const projectPath = resolve(PathUtils.translatePath(expandTildePath(positionals[0] || process.cwd())));
+  const workspacePath = resolve(resolveGitWorkspaceRoot(projectPath));
+  const workflowRootPath = noSharedWorktreeSpecs ? workspacePath : resolve(resolveGitRoot(workspacePath));
+
+  if (!positionals[0] && !isDashboardMode) {
+    console.error(`Warning: No project path specified, using current directory: ${workspacePath}`);
+    console.error('Consider specifying an explicit path for better clarity.');
   }
 
-  // Get project path (filter out flags and their values)
-  const filteredArgs = args.filter((arg, index) => {
-    if (arg === '--dashboard') return false;
-    if (arg.startsWith('--port=')) return false;
-    if (arg === '--port') return false;
-    if (arg === '--no-open') return false;
-    if (arg === '--no-shared-worktree-specs') return false;
-    // Check if this arg is a value following --port
-    if (index > 0 && args[index - 1] === '--port') return false;
-    return true;
+  return { workspacePath, workflowRootPath, isDashboardMode, noSharedWorktreeSpecs, port, noOpen: values['no-open'] };
+}
+
+/** Read a true/false environment variable. Any other value counts as not set. */
+function envFlag(name: string): boolean | undefined {
+  const value = process.env[name]?.toLowerCase();
+  return value === 'true' ? true : value === 'false' ? false : undefined;
+}
+
+async function createDashboardServer(port: number, autoOpen: boolean) {
+  // Loaded here so MCP servers start without the web server code
+  const { MultiProjectDashboardServer } = await import('./dashboard/multi-server.js');
+  const rateLimitEnabled = envFlag('SPEC_WORKFLOW_RATE_LIMIT_ENABLED');
+  const corsEnabled = envFlag('SPEC_WORKFLOW_CORS_ENABLED');
+
+  try {
+    return new MultiProjectDashboardServer({
+      autoOpen,
+      port,
+      bindAddress: process.env.SPEC_WORKFLOW_BIND_ADDRESS || undefined,
+      allowExternalAccess: envFlag('SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS'),
+      // The dashboard merges these over its defaults, so an unset flag must be absent
+      security: {
+        ...(rateLimitEnabled !== undefined && { rateLimitEnabled }),
+        ...(corsEnabled !== undefined && { corsEnabled })
+      }
+    });
+  } catch (error: any) {
+    if (error.message.includes('SECURITY ERROR') || error.message.includes('non-localhost')) {
+      throw new Error(`${error.message}
+
+To fix this, either:
+  1. Use localhost binding (secure):
+     export SPEC_WORKFLOW_BIND_ADDRESS=127.0.0.1
+
+  2. Explicitly allow external access (insecure):
+     export SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS=true
+`);
+    }
+    throw error;
+  }
+}
+
+function stopOnSignal(stop: () => Promise<void>) {
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.on(signal, async () => {
+      await stop();
+      process.exit(0);
+    });
+  }
+}
+
+async function runDashboard(port: number | undefined, noOpen: boolean) {
+  const existingSession = await new DashboardSessionManager().getDashboardSession();
+  if (existingSession) {
+    throw new Error(`Dashboard is already running at: ${existingSession.url}
+
+You can:
+  1. Use the existing dashboard at: ${existingSession.url}
+  2. Stop it first (Ctrl+C or kill ${existingSession.pid}), then start a new one
+
+Note: Only one dashboard instance is needed for all your projects.`);
+  }
+
+  console.error('Starting Unified Multi-Project Dashboard');
+  console.error(port ? `Using custom port: ${port}` : `Using default port: ${DEFAULT_DASHBOARD_PORT}`);
+  if (noOpen) {
+    console.error('Browser auto-open disabled (--no-open)');
+  }
+
+  const dashboard = await createDashboardServer(port ?? DEFAULT_DASHBOARD_PORT, !noOpen);
+  const url = await dashboard.start().catch((error: Error) => {
+    throw new Error(`Failed to start dashboard: ${error.message}`);
   });
+  console.error(`Dashboard started at: ${url}`);
+  console.error('Projects will automatically appear as MCP servers register.');
+  console.error('Press Ctrl+C to stop the dashboard');
 
-  // For dashboard-only mode, use cwd as default (dashboard doesn't need it)
-  const rawProjectPath = filteredArgs[0] || process.cwd();
-  const expandedPath = expandTildePath(rawProjectPath);
-  const workspacePath = resolveGitWorkspaceRoot(expandedPath);
-  const workflowRootPath = noSharedWorktreeSpecs ? workspacePath : resolveGitRoot(workspacePath);
+  stopOnSignal(async () => {
+    console.error('\nShutting down dashboard...');
+    await dashboard.stop();
+  });
+}
 
-  // Warn if no explicit path was provided and we're using cwd (but only for MCP server mode)
-  if (!filteredArgs[0] && !isDashboardMode) {
-    console.warn(`Warning: No project path specified, using current directory: ${workspacePath}`);
-    console.warn('Consider specifying an explicit path for better clarity.');
-  }
+async function runMcpServer(workflowRootPath: string, workspacePath: string) {
+  console.error(`Starting Spec Workflow MCP Server for project: ${workflowRootPath}`);
+  console.error(`Workspace path: ${workspacePath}`);
+  console.error(`Working directory: ${process.cwd()}`);
 
-  return {
-    workspacePath,
-    workflowRootPath,
-    expandedPath,
-    isDashboardMode,
-    noSharedWorktreeSpecs,
-    port: customPort,
-    lang: undefined,
-    noOpen
-  };
+  const server = new SpecWorkflowMCPServer(workflowRootPath, workspacePath);
+  stopOnSignal(() => server.stop());
+  await server.start();
 }
 
 export async function main() {
   try {
     const args = process.argv.slice(2);
-
-    // Check for help flag
     if (args.includes('--help') || args.includes('-h')) {
       showHelp();
-      process.exit(0);
+      return;
     }
 
-    // Parse command-line arguments
-    const cliArgs = parseArguments(args);
-    const workspacePath = cliArgs.workspacePath;
-    const workflowRootPath = cliArgs.workflowRootPath;
-    const noSharedWorktreeSpecs = cliArgs.noSharedWorktreeSpecs;
+    const { workspacePath, workflowRootPath, isDashboardMode, noSharedWorktreeSpecs, port, noOpen } = parseArguments(args);
 
-    // Log worktree details when workspace and shared workflow roots differ
     if (workspacePath !== workflowRootPath) {
       console.error('Git worktree detected.');
       console.error(`workspacePath=${workspacePath}`);
@@ -224,170 +259,15 @@ export async function main() {
       console.error(`workspacePath=${workspacePath}`);
     }
 
-    // Apply configuration from CLI args
-    const isDashboardMode = cliArgs.isDashboardMode || false;
-    const port = cliArgs.port;
-    const lang = cliArgs.lang;
-    const noOpen = cliArgs.noOpen || false;
-
     if (isDashboardMode) {
-      // Check if a dashboard is already running (always check, regardless of port)
-      const sessionManager = new DashboardSessionManager();
-      const existingSession = await sessionManager.getDashboardSession();
-
-      if (existingSession) {
-        console.error(`Dashboard is already running at: ${existingSession.url}`);
-        console.error('');
-        console.error('You can:');
-        console.error(`  1. Use the existing dashboard at: ${existingSession.url}`);
-        console.error(`  2. Stop it first (Ctrl+C or kill ${existingSession.pid}), then start a new one`);
-        console.error('');
-        console.error('Note: Only one dashboard instance is needed for all your projects.');
-        process.exit(1);
-      }
-
-      // Use specified port or default
-      const dashboardPort = port || DEFAULT_DASHBOARD_PORT;
-
-      // Dashboard only mode - use new multi-project dashboard
-      console.error(`Starting Unified Multi-Project Dashboard`);
-      if (port) {
-        console.error(`Using custom port: ${port}`);
-      } else {
-        console.error(`Using default port: ${DEFAULT_DASHBOARD_PORT}`);
-      }
-      if (noOpen) {
-        console.error(`Browser auto-open disabled (--no-open)`);
-      }
-
-      // Load configuration from environment variables
-      let bindAddress: string | undefined;
-      let allowExternalAccess: boolean | undefined;
-      const securityConfig: any = {};
-      
-      // Network binding configuration
-      if (process.env.SPEC_WORKFLOW_BIND_ADDRESS) {
-        bindAddress = process.env.SPEC_WORKFLOW_BIND_ADDRESS;
-      }
-      
-      // External access opt-in (only override if explicitly set to true or false)
-      if (process.env.SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS !== undefined) {
-        const allowExternal = process.env.SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS.toLowerCase();
-        if (allowExternal === 'true') {
-          allowExternalAccess = true;
-        } else if (allowExternal === 'false') {
-          allowExternalAccess = false;
-        }
-        // If invalid value, ignore and use default
-      }
-      
-      // Security features configuration
-      
-      // Rate limiting toggle (only override if explicitly set to true or false)
-      if (process.env.SPEC_WORKFLOW_RATE_LIMIT_ENABLED !== undefined) {
-        const rateLimitEnabled = process.env.SPEC_WORKFLOW_RATE_LIMIT_ENABLED.toLowerCase();
-        if (rateLimitEnabled === 'true') {
-          securityConfig.rateLimitEnabled = true;
-        } else if (rateLimitEnabled === 'false') {
-          securityConfig.rateLimitEnabled = false;
-        }
-        // If invalid value, ignore and use default
-      }
-      
-      // CORS toggle (only override if explicitly set to true or false)
-      if (process.env.SPEC_WORKFLOW_CORS_ENABLED !== undefined) {
-        const corsEnabled = process.env.SPEC_WORKFLOW_CORS_ENABLED.toLowerCase();
-        if (corsEnabled === 'true') {
-          securityConfig.corsEnabled = true;
-        } else if (corsEnabled === 'false') {
-          securityConfig.corsEnabled = false;
-        }
-        // If invalid value, ignore and use default
-      }
-
-      // Create dashboard server (network binding validation happens in constructor)
-      let dashboardServer: MultiProjectDashboardServer;
-      try {
-        dashboardServer = new MultiProjectDashboardServer({
-          autoOpen: !noOpen,
-          port: dashboardPort,
-          bindAddress,
-          allowExternalAccess,
-          security: securityConfig
-        });
-      } catch (error: any) {
-        // Provide user-friendly error message with environment variable names
-        if (error.message.includes('SECURITY ERROR') || error.message.includes('non-localhost')) {
-          console.error('');
-          console.error('❌ Security Configuration Error:');
-          console.error(error.message);
-          console.error('');
-          console.error('To fix this, either:');
-          console.error('  1. Use localhost binding (secure):');
-          console.error('     export SPEC_WORKFLOW_BIND_ADDRESS=127.0.0.1');
-          console.error('');
-          console.error('  2. Explicitly allow external access (insecure):');
-          console.error('     export SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS=true');
-          console.error('');
-          process.exit(1);
-        }
-        throw error; // Re-throw other errors
-      }
-
-      try {
-        const dashboardUrl = await dashboardServer.start();
-        console.error(`Dashboard started at: ${dashboardUrl}`);
-        console.error('Projects will automatically appear as MCP servers register.');
-        console.error('Press Ctrl+C to stop the dashboard');
-      } catch (error: any) {
-        console.error(`Failed to start dashboard: ${error.message}`);
-        process.exit(1);
-      }
-
-      // Handle graceful shutdown
-      const shutdown = async () => {
-        console.error('\nShutting down dashboard...');
-        await dashboardServer.stop();
-        process.exit(0);
-      };
-
-      process.on('SIGINT', shutdown);
-      process.on('SIGTERM', shutdown);
-
+      await runDashboard(port, noOpen);
     } else {
-      // MCP server mode
-      console.error(`Starting Spec Workflow MCP Server for project: ${workflowRootPath}`);
-      console.error(`Workspace path: ${workspacePath}`);
-      console.error(`Working directory: ${process.cwd()}`);
-
-      const server = new SpecWorkflowMCPServer();
-
-      await server.initialize(workflowRootPath, workspacePath, lang);
-
-      // Handle graceful shutdown
-      process.on('SIGINT', async () => {
-        await server.stop();
-        process.exit(0);
-      });
-
-      process.on('SIGTERM', async () => {
-        await server.stop();
-        process.exit(0);
-      });
+      await runMcpServer(workflowRootPath, workspacePath);
     }
-
   } catch (error: any) {
     console.error('Error:', error.message);
-
-    // Provide additional context for common path-related issues
-    if (error.message.includes('ENOENT') || error.message.includes('path') || error.message.includes('directory')) {
-      console.error('\nProject path troubleshooting:');
-      console.error('- Verify the project path exists and is accessible');
-      console.error('- For Claude CLI users, ensure you used: claude mcp add spec-workflow npx -y @pimzino/spec-workflow-mcp@latest -- /path/to/your/project');
-      console.error('- Check that the path doesn\'t contain special characters that need escaping');
-      console.error(`- Current working directory: ${process.cwd()}`);
-    }
-
+    // A dependency of the dashboard cannot load on this Node.js version. cli.ts explains that.
+    if (error.code === 'ERR_REQUIRE_ESM') throw error;
     process.exit(1);
   }
 }
@@ -406,5 +286,5 @@ const entrypoint = resolveEntrypoint(process.argv[1]);
 const currentFile = resolveEntrypoint(fileURLToPath(import.meta.url));
 
 if (entrypoint && currentFile && currentFile === entrypoint) {
-  main().catch(() => process.exit(1));
+  main();
 }

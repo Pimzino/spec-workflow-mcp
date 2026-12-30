@@ -306,31 +306,6 @@ netstat -an | findstr :3000  # Windows
 
 ## 設定の問題
 
-### 設定ファイルが読み込まれない
-
-**エラー**: config.tomlの設定が適用されない
-
-**解決策**:
-1. TOML構文を確認:
-   ```bash
-   # TOMLバリデーターをインストール
-   npm install -g @iarna/toml
-   toml .spec-workflow/config.toml
-   ```
-2. ファイルの場所を確認:
-   - デフォルト: `.spec-workflow/config.toml`
-   - カスタム: `--config`フラグを使用
-3. 構文エラーがないことを確認:
-   ```toml
-   # 正しい
-   port = 3000
-   lang = "en"
-
-   # 間違い
-   port: 3000  # =を使用すべき、:ではない
-   lang = en   # 引用符が必要
-   ```
-
 ### コマンドライン引数が機能しない
 
 **エラー**: `--port`などのフラグが無視される
@@ -362,17 +337,11 @@ netstat -an | findstr :3000  # Windows
    top  # macOS/Linux
    taskmgr  # Windows
    ```
-2. 大規模プロジェクトでファイルウォッチャーを減らす:
-   ```toml
-   # config.toml
-   [watcher]
-   enabled = false
-   ```
-3. 古い承認レコードをクリア:
+2. 古い承認レコードをクリア:
    ```bash
    rm -rf .spec-workflow/approval/completed/*
    ```
-4. すべてをリストする代わりに特定の仕様名を使用
+3. すべてをリストする代わりに特定の仕様名を使用
 
 ### メモリ使用量が多い
 
@@ -481,7 +450,6 @@ sudo yum groupinstall "Development Tools"
 
 3. **設定**:
    - MCPクライアント設定
-   - config.tomlの内容
    - 使用したコマンドライン
 
 4. **再現手順**:

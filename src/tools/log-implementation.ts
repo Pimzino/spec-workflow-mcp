@@ -1,8 +1,11 @@
-import { Tool } from '@modelcontextprotocol/sdk/types.js';
+import type { Tool } from '@modelcontextprotocol/server';
 import { ToolContext, ToolResponse, ImplementationLogEntry } from '../types.js';
 import { PathUtils } from '../core/path-utils.js';
 import { ImplementationLogManager } from '../dashboard/implementation-log-manager.js';
 import { parseTasksFromMarkdown } from '../core/task-parser.js';
+import { readFile } from 'fs/promises';
+import { join } from 'path';
+import { resolveProject } from './project.js';
 
 export const logImplementationTool: Tool = {
   name: 'log-implementation',
@@ -298,44 +301,24 @@ export async function logImplementationHandler(
     specName,
     taskId,
     summary,
-    filesModified = [],
-    filesCreated = [],
+    filesModified,
+    filesCreated,
     statistics,
     artifacts
   } = args;
-  
-  // Use context projectPath as default, allow override via args
-  const projectPath = args.projectPath || context.projectPath;
-  
-  if (!projectPath) {
-    return {
-      success: false,
-      message: 'Project path is required but not provided in context or arguments'
-    };
-  }
 
   try {
-    // Validate artifacts is provided
-    if (!artifacts) {
-      return {
-        success: false,
-        message: 'Artifacts field is REQUIRED. See tool description for detailed artifact format and examples.',
-        nextSteps: [
-          'Review the log-implementation tool description for artifact structure',
-          'Document all API endpoints, components, functions, classes, and integrations',
-          'Provide structured artifact data before calling this tool',
-          'Ensure artifacts contains at least one of: apiEndpoints, components, functions, classes, or integrations'
-        ]
-      };
-    }
-
     // Validate task exists
-    const specTasksPath = PathUtils.getSpecPath(projectPath, specName);
-    const tasksFile = `${specTasksPath}/tasks.md`;
+    const project = resolveProject(context, args.projectPath);
+    const specPath = PathUtils.getSpecPath(project.path, specName);
+    const agentTasksFile = `${project.agentWorkflowRoot}/specs/${specName}/tasks.md`;
 
     try {
-      const { promises: fs } = await import('fs');
-      const tasksContent = await fs.readFile(tasksFile, 'utf-8');
+      const tasksFile = await PathUtils.resolveRealPathWithinBases(
+        join(specPath, 'tasks.md'),
+        PathUtils.getProjectBases(project.path)
+      );
+      const tasksContent = await readFile(tasksFile, 'utf-8');
       const parseResult = parseTasksFromMarkdown(tasksContent);
       const taskExists = parseResult.tasks.some(t => t.id === taskId);
 
@@ -344,9 +327,8 @@ export async function logImplementationHandler(
           success: false,
           message: `Task '${taskId}' not found in specification '${specName}'`,
           nextSteps: [
-            `Check the task ID in .spec-workflow/specs/${specName}/tasks.md`,
-            'Verify the spec name is correct',
-            'Use spec-status to see available tasks'
+            `Check the task ID in ${agentTasksFile}`,
+            'Verify the spec name is correct'
           ]
         };
       }
@@ -355,7 +337,7 @@ export async function logImplementationHandler(
         success: false,
         message: `Failed to validate task: ${parseError instanceof Error ? parseError.message : String(parseError)}`,
         nextSteps: [
-          `Check that .spec-workflow/specs/${specName}/tasks.md exists`,
+          `Check that ${agentTasksFile} exists`,
           'Verify the tasks file is valid markdown',
           'Use spec-status to diagnose issues'
         ]
@@ -363,18 +345,18 @@ export async function logImplementationHandler(
     }
 
     // Create log entry
-    const logManager = new ImplementationLogManager(specTasksPath);
+    const logManager = new ImplementationLogManager(specPath);
 
     const logEntry: Omit<ImplementationLogEntry, 'id'> = {
       taskId,
       timestamp: new Date().toISOString(),
       summary,
-      filesModified: filesModified || [],
-      filesCreated: filesCreated || [],
+      filesModified,
+      filesCreated,
       statistics: {
-        linesAdded: statistics.linesAdded || 0,
-        linesRemoved: statistics.linesRemoved || 0,
-        filesChanged: (filesModified?.length || 0) + (filesCreated?.length || 0)
+        linesAdded: statistics.linesAdded,
+        linesRemoved: statistics.linesRemoved,
+        filesChanged: filesModified.length + filesCreated.length
       },
       artifacts
     };
@@ -391,16 +373,16 @@ export async function logImplementationHandler(
         entryId: createdEntry.id,
         entry: createdEntry,
         taskStats,
-        dashboardUrl: `${context.dashboardUrl}/logs?spec=${encodeURIComponent(specName)}&task=${taskId}`
+        dashboardUrl: context.dashboardUrl && `${context.dashboardUrl}/logs?spec=${encodeURIComponent(specName)}&task=${encodeURIComponent(taskId)}`
       },
       nextSteps: [
-        'Mark task as completed in tasks.md by changing [-] to [x]',
+        `Mark the task as completed in ${agentTasksFile} by changing [-] to [x]`,
         'View implementation log in dashboard under Logs tab',
         'Continue with next pending task'
       ],
       projectContext: {
-        projectPath,
-        workflowRoot: PathUtils.getWorkflowRoot(projectPath),
+        projectPath: project.agentPath,
+        workflowRoot: project.agentWorkflowRoot,
         specName,
         dashboardUrl: context.dashboardUrl
       }

@@ -1,5 +1,6 @@
-import { Tool } from '@modelcontextprotocol/sdk/types.js';
+import type { Tool } from '@modelcontextprotocol/server';
 import { ToolContext, ToolResponse } from '../types.js';
+import { resolveProject, START_DASHBOARD } from './project.js';
 
 export const steeringGuideTool: Tool = {
   name: 'steering-guide',
@@ -9,8 +10,8 @@ export const steeringGuideTool: Tool = {
 Call ONLY when user explicitly requests steering document creation or asks about project architecture docs. Not part of standard spec workflow. Provides templates and guidance for product.md, tech.md, and structure.md creation. Its important that you follow this workflow exactly to avoid errors.`,
   inputSchema: {
     type: 'object',
-    properties: {},
-    additionalProperties: false
+    // Extra properties stay allowed: some clients send a placeholder argument to tools without parameters
+    properties: {}
   },
   annotations: {
     title: 'Steering Guide',
@@ -19,11 +20,13 @@ Call ONLY when user explicitly requests steering document creation or asks about
 };
 
 export async function steeringGuideHandler(args: any, context: ToolContext): Promise<ToolResponse> {
+  const { agentWorkflowRoot } = resolveProject(context);
+
   return {
     success: true,
     message: 'Steering workflow guide loaded - follow this workflow exactly to avoid errors',
     data: {
-      guide: getSteeringGuide(),
+      guide: getSteeringGuide(agentWorkflowRoot),
       dashboardUrl: context.dashboardUrl
     },
     nextSteps: [
@@ -31,17 +34,23 @@ export async function steeringGuideHandler(args: any, context: ToolContext): Pro
       'Create product.md first',
       'Then tech.md and structure.md',
       'Reference in future specs',
-      context.dashboardUrl ? `Dashboard: ${context.dashboardUrl}` : 'Start the dashboard with: spec-workflow-mcp --dashboard'
+      context.dashboardUrl ? `Dashboard: ${context.dashboardUrl}` : `Ask the user to start the dashboard with: ${START_DASHBOARD}`
     ]
   };
 }
 
-function getSteeringGuide(): string {
+function getSteeringGuide(workflowRoot: string): string {
   return `# Steering Workflow
 
 ## Overview
 
 Create project-level guidance documents when explicitly requested. Steering docs establish vision, architecture, and conventions for established codebases. Its important that you follow this workflow exactly to avoid errors.
+
+## Workflow Folder
+
+\`${workflowRoot}\`
+
+Every \`.spec-workflow/\` path in this guide is inside this folder. Use the full path when you read or write these files, because your working directory can be a different folder, for example a git worktree. Source code stays in your working directory.
 
 ## Workflow Diagram
 

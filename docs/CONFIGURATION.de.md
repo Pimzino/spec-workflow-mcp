@@ -133,157 +133,6 @@ Um einen anderen Port zu verwenden:
   spec-workflow-mcp --dashboard --port 8080
 ```
 
-## Konfigurationsdatei (Veraltet)
-
-### Standardspeicherort
-
-Der Server sucht die Konfiguration unter: `<projekt-dir>/.spec-workflow/config.toml`
-
-### Dateiformat
-
-Die Konfiguration verwendet das TOML-Format. Hier ist ein vollständiges Beispiel:
-
-```toml
-# Projektverzeichnis (standardmäßig aktuelles Verzeichnis)
-projectDir = "/pfad/zu/ihrem/projekt"
-
-# Dashboard-Port (1024-65535)
-port = 3456
-
-# Nur-Dashboard-Modus ausführen
-dashboardOnly = false
-
-# Oberflächensprache
-# Optionen: en, ja, zh, es, pt, de, fr, ru, it, ko, ar
-lang = "de"
-
-# Sound-Benachrichtigungen (nur VSCode-Extension)
-[notifications]
-enabled = true
-volume = 0.5
-
-# Erweiterte Einstellungen
-[advanced]
-# WebSocket-Wiederverbindungsversuche
-maxReconnectAttempts = 10
-
-# Datei-Watcher-Einstellungen
-[watcher]
-enabled = true
-debounceMs = 300
-```
-
-### Konfigurationsoptionen
-
-#### Grundeinstellungen
-
-| Option | Typ | Standard | Beschreibung |
-|--------|-----|----------|--------------|
-| `projectDir` | string | Aktuelles Verzeichnis | Projektverzeichnispfad |
-| `port` | number | Ephemeral | Dashboard-Port (1024-65535) |
-| `dashboardOnly` | boolean | false | Dashboard ohne MCP-Server ausführen |
-| `lang` | string | "en" | Oberflächensprache |
-
-> **Hinweis**: Die Option `autoStartDashboard` wurde in v2.0.0 entfernt. Das Dashboard verwendet jetzt einen einheitlichen Mehrprojekt-Modus, der über das `--dashboard` Flag zugänglich ist.
-
-#### Sprachoptionen
-
-- `en` - English
-- `ja` - Japanese (日本語)
-- `zh` - Chinese (中文)
-- `es` - Spanish (Español)
-- `pt` - Portuguese (Português)
-- `de` - German (Deutsch)
-- `fr` - French (Français)
-- `ru` - Russian (Русский)
-- `it` - Italian (Italiano)
-- `ko` - Korean (한국어)
-- `ar` - Arabic (العربية)
-
-### Eine benutzerdefinierte Konfiguration erstellen
-
-1. Die Beispielkonfiguration kopieren:
-```bash
-cp .spec-workflow/config.example.toml .spec-workflow/config.toml
-```
-
-2. Die Konfiguration bearbeiten:
-```toml
-# Meine Projektkonfiguration
-projectDir = "/Users/meinname/projects/meineapp"
-port = 3000
-lang = "de"
-```
-
-3. Die Konfiguration verwenden:
-```bash
-# Verwendet automatisch .spec-workflow/config.toml
-npx -y @pimzino/spec-workflow-mcp@latest
-
-# Oder explizit angeben
-npx -y @pimzino/spec-workflow-mcp@latest --config .spec-workflow/config.toml
-```
-
-## Konfigurationspriorität
-
-Konfigurationswerte werden in dieser Reihenfolge angewendet (höchste bis niedrigste Priorität):
-
-1. **Befehlszeilenargumente** - Haben immer Vorrang
-2. **Benutzerdefinierte Konfigurationsdatei** - Mit `--config` angegeben
-3. **Standard-Konfigurationsdatei** - `.spec-workflow/config.toml`
-4. **Eingebaute Standards** - Fallback-Werte
-
-### Beispiel-Priorität
-
-```toml
-# config.toml
-port = 3000
-```
-
-```bash
-# Befehlszeilenargument überschreibt Konfigurationsdatei
-npx -y @pimzino/spec-workflow-mcp@latest --config config.toml --port 4000
-# Ergebnis: port = 4000 (CLI gewinnt)
-```
-
-## Umgebungsspezifische Konfigurationen
-
-### Entwicklungskonfiguration
-
-```toml
-# dev-config.toml
-projectDir = "./src"
-port = 3000
-lang = "de"
-
-[advanced]
-debugMode = true
-verboseLogging = true
-```
-
-Verwendung:
-```bash
-npx -y @pimzino/spec-workflow-mcp@latest --config dev-config.toml
-```
-
-### Produktionskonfiguration
-
-```toml
-# prod-config.toml
-projectDir = "/var/app"
-port = 8080
-lang = "de"
-
-[advanced]
-debugMode = false
-verboseLogging = false
-```
-
-Verwendung:
-```bash
-npx -y @pimzino/spec-workflow-mcp@latest --config prod-config.toml
-```
-
 ## Port-Konfiguration
 
 ### Gültiger Port-Bereich
@@ -317,39 +166,6 @@ Wenn ein Port bereits verwendet wird:
    - Den Prozess beenden, der den Port verwendet
    - `--port` weglassen, um einen ephemeren Port zu verwenden
 
-## Mehrprojekt-Setup
-
-### Separate Konfigurationen
-
-Erstellen Sie projektspezifische Konfigurationen:
-
-```bash
-# Projekt A
-projekt-a/
-  .spec-workflow/
-    config.toml  # port = 3000
-
-# Projekt B
-projekt-b/
-  .spec-workflow/
-    config.toml  # port = 3001
-```
-
-### Gemeinsame Konfiguration
-
-Verwenden Sie eine gemeinsame Konfiguration mit Überschreibungen:
-
-```bash
-# Gemeinsame Basiskonfiguration
-~/configs/spec-workflow-base.toml
-
-# Projektspezifische Überschreibungen
-npx -y @pimzino/spec-workflow-mcp@latest \
-  --config ~/configs/spec-workflow-base.toml \
-  --port 3000 \
-  /pfad/zu/projekt-a
-```
-
 ## VSCode Extension-Konfiguration
 
 Die VSCode Extension hat eigene Einstellungen:
@@ -364,45 +180,17 @@ Die VSCode Extension hat eigene Einstellungen:
 
 ## Fehlerbehebung bei der Konfiguration
 
-### Konfiguration lädt nicht
-
-1. **Dateispeicherort überprüfen:**
-   ```bash
-   ls -la .spec-workflow/config.toml
-   ```
-
-2. **TOML-Syntax validieren:**
-   ```bash
-   # TOML CLI-Tool installieren
-   npm install -g @iarna/toml
-
-   # Validieren
-   toml .spec-workflow/config.toml
-   ```
-
-3. **Berechtigungen überprüfen:**
-   ```bash
-   # Sicherstellen, dass die Datei lesbar ist
-   chmod 644 .spec-workflow/config.toml
-   ```
-
 ### Häufige Probleme
 
 | Problem | Lösung |
 |---------|--------|
 | Port bereits verwendet | Anderen Port verwenden oder für ephemeren Port weglassen |
-| Konfigurationsdatei nicht gefunden | Pfad überprüfen und absoluten Pfad verwenden falls nötig |
-| Ungültige TOML-Syntax | Mit TOML-Linter validieren |
-| Einstellungen werden nicht angewendet | Konfigurationspriorität überprüfen |
 
 ## Best Practices
 
-1. **Versionskontrolle verwenden** für Konfigurationsdateien
-2. **Benutzerdefinierte Einstellungen dokumentieren** in Ihrer Projekt-README
-3. **Ephemere Ports verwenden** in der Entwicklung
-4. **Sensible Daten fernhalten** aus Konfigurationsdateien
-5. **Umgebungsspezifische Konfigurationen erstellen**
-6. **Konfigurationsänderungen testen** vor dem Deployment
+1. **Benutzerdefinierte Einstellungen dokumentieren** in Ihrer Projekt-README
+2. **Ephemere Ports verwenden** in der Entwicklung
+3. **Konfigurationsänderungen testen** vor dem Deployment
 
 ## Verwandte Dokumentation
 

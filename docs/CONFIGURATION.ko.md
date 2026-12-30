@@ -133,157 +133,6 @@ SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-m
   spec-workflow-mcp --dashboard --port 8080
 ```
 
-## 구성 파일 (사용 중단됨)
-
-### 기본 위치
-
-서버는 다음 위치에서 구성을 찾습니다: `<project-dir>/.spec-workflow/config.toml`
-
-### 파일 형식
-
-구성은 TOML 형식을 사용합니다. 완전한 예제:
-
-```toml
-# 프로젝트 디렉터리 (기본값은 현재 디렉터리)
-projectDir = "/path/to/your/project"
-
-# 대시보드 포트 (1024-65535)
-port = 3456
-
-# 대시보드 전용 모드 실행
-dashboardOnly = false
-
-# 인터페이스 언어
-# 옵션: en, ja, zh, es, pt, de, fr, ru, it, ko, ar
-lang = "en"
-
-# 사운드 알림 (VSCode 확장 프로그램만)
-[notifications]
-enabled = true
-volume = 0.5
-
-# 고급 설정
-[advanced]
-# WebSocket 재연결 시도
-maxReconnectAttempts = 10
-
-# 파일 감시자 설정
-[watcher]
-enabled = true
-debounceMs = 300
-```
-
-### 구성 옵션
-
-#### 기본 설정
-
-| 옵션 | 유형 | 기본값 | 설명 |
-|--------|------|---------|-------------|
-| `projectDir` | string | 현재 디렉터리 | 프로젝트 디렉터리 경로 |
-| `port` | number | 임시 | 대시보드 포트 (1024-65535) |
-| `dashboardOnly` | boolean | false | MCP 서버 없이 대시보드 실행 |
-| `lang` | string | "en" | 인터페이스 언어 |
-
-> **참고**: `autoStartDashboard` 옵션은 v2.0.0에서 제거되었습니다. 대시보드는 이제 `--dashboard` 플래그를 통해 액세스할 수 있는 통합 다중 프로젝트 모드를 사용합니다.
-
-#### 언어 옵션
-
-- `en` - English
-- `ja` - Japanese (日本語)
-- `zh` - Chinese (中文)
-- `es` - Spanish (Español)
-- `pt` - Portuguese (Português)
-- `de` - German (Deutsch)
-- `fr` - French (Français)
-- `ru` - Russian (Русский)
-- `it` - Italian (Italiano)
-- `ko` - Korean (한국어)
-- `ar` - Arabic (العربية)
-
-### 사용자 지정 구성 생성
-
-1. 예제 구성 복사:
-```bash
-cp .spec-workflow/config.example.toml .spec-workflow/config.toml
-```
-
-2. 구성 편집:
-```toml
-# 내 프로젝트 구성
-projectDir = "/Users/myname/projects/myapp"
-port = 3000
-lang = "en"
-```
-
-3. 구성 사용:
-```bash
-# .spec-workflow/config.toml 자동 사용
-npx -y @pimzino/spec-workflow-mcp@latest
-
-# 또는 명시적으로 지정
-npx -y @pimzino/spec-workflow-mcp@latest --config .spec-workflow/config.toml
-```
-
-## 구성 우선순위
-
-구성 값은 다음 순서로 적용됩니다 (우선순위가 높은 것부터):
-
-1. **명령줄 인수** - 항상 우선
-2. **사용자 지정 구성 파일** - `--config`로 지정
-3. **기본 구성 파일** - `.spec-workflow/config.toml`
-4. **내장 기본값** - 폴백 값
-
-### 예제 우선순위
-
-```toml
-# config.toml
-port = 3000
-```
-
-```bash
-# 명령줄 인수가 구성 파일 재정의
-npx -y @pimzino/spec-workflow-mcp@latest --config config.toml --port 4000
-# 결과: port = 4000 (CLI 승리)
-```
-
-## 환경별 구성
-
-### 개발 구성
-
-```toml
-# dev-config.toml
-projectDir = "./src"
-port = 3000
-lang = "en"
-
-[advanced]
-debugMode = true
-verboseLogging = true
-```
-
-사용법:
-```bash
-npx -y @pimzino/spec-workflow-mcp@latest --config dev-config.toml
-```
-
-### 프로덕션 구성
-
-```toml
-# prod-config.toml
-projectDir = "/var/app"
-port = 8080
-lang = "en"
-
-[advanced]
-debugMode = false
-verboseLogging = false
-```
-
-사용법:
-```bash
-npx -y @pimzino/spec-workflow-mcp@latest --config prod-config.toml
-```
-
 ## 포트 구성
 
 ### 유효한 포트 범위
@@ -317,39 +166,6 @@ npx -y @pimzino/spec-workflow-mcp@latest --config prod-config.toml
    - 포트를 사용하는 프로세스 종료
    - `--port`를 생략하여 임시 포트 사용
 
-## 다중 프로젝트 설정
-
-### 별도 구성
-
-프로젝트별 구성 생성:
-
-```bash
-# 프로젝트 A
-project-a/
-  .spec-workflow/
-    config.toml  # port = 3000
-
-# 프로젝트 B
-project-b/
-  .spec-workflow/
-    config.toml  # port = 3001
-```
-
-### 공유 구성
-
-재정의가 있는 공유 구성 사용:
-
-```bash
-# 공유 기본 구성
-~/configs/spec-workflow-base.toml
-
-# 프로젝트별 재정의
-npx -y @pimzino/spec-workflow-mcp@latest \
-  --config ~/configs/spec-workflow-base.toml \
-  --port 3000 \
-  /path/to/project-a
-```
-
 ## VSCode 확장 프로그램 구성
 
 VSCode 확장 프로그램에는 자체 설정이 있습니다:
@@ -364,45 +180,17 @@ VSCode 확장 프로그램에는 자체 설정이 있습니다:
 
 ## 구성 문제 해결
 
-### 구성이 로드되지 않음
-
-1. **파일 위치 확인:**
-   ```bash
-   ls -la .spec-workflow/config.toml
-   ```
-
-2. **TOML 구문 검증:**
-   ```bash
-   # TOML CLI 도구 설치
-   npm install -g @iarna/toml
-
-   # 검증
-   toml .spec-workflow/config.toml
-   ```
-
-3. **권한 확인:**
-   ```bash
-   # 파일이 읽기 가능한지 확인
-   chmod 644 .spec-workflow/config.toml
-   ```
-
 ### 일반적인 문제
 
 | 문제 | 해결책 |
 |-------|----------|
 | 포트가 이미 사용 중 | 다른 포트 사용 또는 임시 포트 사용을 위해 생략 |
-| 구성 파일을 찾을 수 없음 | 경로 확인 및 필요한 경우 절대 경로 사용 |
-| 잘못된 TOML 구문 | TOML 린터로 검증 |
-| 설정이 적용되지 않음 | 구성 우선순위 확인 |
 
 ## 모범 사례
 
-1. 구성 파일에 **버전 제어 사용**
-2. 프로젝트 README에 **사용자 지정 설정 문서화**
-3. 개발에서 **임시 포트 사용**
-4. 구성 파일에서 **민감한 데이터 제외**
-5. **환경별** 구성 생성
-6. 배포 전 **구성 변경 사항 테스트**
+1. 프로젝트 README에 **사용자 지정 설정 문서화**
+2. 개발에서 **임시 포트 사용**
+3. 배포 전 **구성 변경 사항 테스트**
 
 ## 관련 문서
 

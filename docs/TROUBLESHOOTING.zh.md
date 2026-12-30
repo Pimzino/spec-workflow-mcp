@@ -306,31 +306,6 @@ netstat -an | findstr :3000  # Windows
 
 ## 配置问题
 
-### 配置文件未加载
-
-**错误**：config.toml 中的设置未被应用
-
-**解决方案**：
-1. 验证 TOML 语法：
-   ```bash
-   # 安装 TOML 验证器
-   npm install -g @iarna/toml
-   toml .spec-workflow/config.toml
-   ```
-2. 检查文件位置：
-   - 默认：`.spec-workflow/config.toml`
-   - 自定义：使用 `--config` 标志
-3. 确保没有语法错误：
-   ```toml
-   # 正确
-   port = 3000
-   lang = "en"
-
-   # 错误
-   port: 3000  # 应使用 = 而不是 :
-   lang = en   # 应有引号
-   ```
-
 ### 命令行参数不起作用
 
 **错误**：像 `--port` 这样的标志被忽略
@@ -362,17 +337,11 @@ netstat -an | findstr :3000  # Windows
    top  # macOS/Linux
    taskmgr  # Windows
    ```
-2. 在大型项目中减少文件监视器：
-   ```toml
-   # config.toml
-   [watcher]
-   enabled = false
-   ```
-3. 清除旧的审批记录：
+2. 清除旧的审批记录：
    ```bash
    rm -rf .spec-workflow/approval/completed/*
    ```
-4. 使用特定规格名称而不是列出所有
+3. 使用特定规格名称而不是列出所有
 
 ### 高内存使用
 
@@ -481,7 +450,6 @@ sudo yum groupinstall "Development Tools"
 
 3. **配置**：
    - MCP 客户端配置
-   - config.toml 内容
    - 使用的命令行
 
 4. **重现步骤**：

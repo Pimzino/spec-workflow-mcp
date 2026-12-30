@@ -14,7 +14,7 @@ Only the newest release on npm and in the extension marketplaces gets security f
 
 ## What the dashboard protects against
 
-The dashboard is made for one person on their own computer.
+The dashboard is made for one person on their own computer. This section describes version 3.0.0 and newer.
 
 - It listens on `127.0.0.1` only, unless you change that.
 - It rejects requests from other websites and for unknown host names.
