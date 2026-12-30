@@ -10,16 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 This is a security release. Please update. Versions 2.2.6 and 2.2.7 were never published to npm, so this release also brings their changes.
 
 ### Before you update
-- **Node.js 26 LTS or newer is required.** Docker images use it too.
+- **Node.js 26 LTS or newer is required.** Docker images use it too. If you start the server with `@latest`, you get this version at the next start. If it cannot run on your Node.js version, it now says so instead of only closing the connection.
 - The dashboard only answers on `localhost`, IP addresses and names listed in `SPEC_WORKFLOW_ALLOWED_HOSTS`. Set this variable if you use a reverse proxy or a LAN host name.
-- Folders inside `.spec-workflow`, such as `specs` or `approvals`, may no longer be links to a place outside the project. They are skipped with a message. To share specs, link the whole `.spec-workflow` folder or set `SPEC_WORKFLOW_SHARED_ROOT`.
+- Folders and documents inside `.spec-workflow` may no longer be links to a place outside the project. A linked document appears empty. A linked folder directly inside `.spec-workflow`, such as `specs` or `approvals`, is skipped with a message. To share specs, link the whole `.spec-workflow` folder or set `SPEC_WORKFLOW_SHARED_ROOT`.
 
 ### Security
-- Hardened request and file path validation in the dashboard and at server start. Thanks to @andesyteoss for reporting part of this (#231).
+- Hardened request and file path validation in the dashboard and at server start. Thanks to @andesyteoss for reporting part of this.
 - Upgraded every package with a known vulnerability. `npm audit` now reports none.
 - npm releases are built and signed on GitHub, so you can check where a package comes from.
 
 ### Changed
+- Links inside Mermaid diagrams can no longer be clicked.
 - Much smaller install: about 300 packages and 68 MB, down from about 650 packages and 350 MB.
 - Cleanup jobs with an invalid age, type or schedule are rejected and never run.
 
