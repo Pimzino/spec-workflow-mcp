@@ -1,0 +1,40 @@
+{
+  "list": {
+    "views": "视图",
+    "logs": "日志",
+    "chooseSpec": "选择规格",
+    "allSpecs": "所有规格",
+    "allTasks": "所有任务",
+    "select": "选择",
+    "openReview": "在编辑器中打开",
+    "sort": "排序方式",
+    "sorts": {
+      "newest": "最新的在前",
+      "oldest": "最早的在前",
+      "task": "任务",
+      "lines": "新增行数",
+      "files": "更改的文件"
+    }
+  },
+  "folder": {
+    "none": "此文件夹中还没有规格",
+    "noneHint": "编码代理写出第一份规格后，就会显示在这里。如果规格在其他文件夹中，请选择该文件夹。",
+    "choose": "选择文件夹",
+    "reset": "使用工作区文件夹"
+  },
+  "host": {
+    "newReview": "请求审阅：{{name}}",
+    "newReviews": "新的审阅：{{count}}",
+    "openReview": "打开审阅",
+    "showReviews": "显示审阅",
+    "documents": "文档：{{count}}",
+    "approved": "已批准：{{name}}",
+    "changesRequested": "已要求修改：{{name}}",
+    "rejected": "已拒绝：{{name}}",
+    "required": "请写一段给代理的文字。",
+    "notInReview": "此文件没有待处理的审阅。",
+    "fileMissing": "文件已不存在。",
+    "failed": "操作失败。详情请查看日志。",
+    "showLog": "显示日志"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "list": {
+    "views": "보기",
+    "logs": "로그",
+    "chooseSpec": "스펙 선택",
+    "allSpecs": "모든 스펙",
+    "allTasks": "모든 작업",
+    "select": "선택",
+    "openReview": "에디터에서 열기",
+    "sort": "정렬 기준",
+    "sorts": {
+      "newest": "최신순",
+      "oldest": "오래된순",
+      "task": "작업",
+      "lines": "추가된 줄",
+      "files": "변경된 파일"
+    }
+  },
+  "folder": {
+    "none": "이 폴더에는 아직 스펙이 없습니다",
+    "noneHint": "코딩 에이전트가 첫 스펙을 작성하면 여기에 표시됩니다. 다른 폴더에 있다면 그 폴더를 선택하세요.",
+    "choose": "폴더 선택",
+    "reset": "작업 영역 폴더 사용"
+  },
+  "host": {
+    "newReview": "리뷰 요청: {{name}}",
+    "newReviews": "새 리뷰: {{count}}",
+    "openReview": "리뷰 열기",
+    "showReviews": "리뷰 보기",
+    "documents": "문서: {{count}}",
+    "approved": "승인됨: {{name}}",
+    "changesRequested": "수정 요청됨: {{name}}",
+    "rejected": "거부됨: {{name}}",
+    "required": "에이전트에게 전할 내용을 입력하세요.",
+    "notInReview": "이 파일에는 대기 중인 리뷰가 없습니다.",
+    "fileMissing": "파일이 더 이상 없습니다.",
+    "failed": "작업에 실패했습니다. 자세한 내용은 로그에 있습니다.",
+    "showLog": "로그 보기"
+  }
+}

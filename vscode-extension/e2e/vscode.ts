@@ -1,0 +1,98 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { cp, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { _electron, test as base, expect, type ElectronApplication, type FrameLocator, type Page } from '@playwright/test';
+import { downloadAndUnzipVSCode, resolveCliArgsFromVSCodeExecutablePath } from '@vscode/test-electron';
+import { Workspace } from './seed';
+
+export { expect };
+
+/** Quiet, the same on every computer, and with dialogs that a test can click. */
+const SETTINGS = {
+  'workbench.secondarySideBar.defaultVisibility': 'hidden',
+  'workbench.startupEditor': 'none',
+  'window.dialogStyle': 'custom',
+  'files.simpleDialog.enable': true,
+  'telemetry.telemetryLevel': 'off',
+  'update.mode': 'none',
+  'extensions.autoCheckUpdates': false,
+  'extensions.ignoreRecommendations': true,
+  'chat.disableAIFeatures': true,
+  'security.workspace.trust.enabled': false,
+};
+
+export interface Editor {
+  app: ElectronApplication;
+  page: Page;
+  /** The page inside the view of the extension. */
+  view: FrameLocator;
+  command(title: string): Promise<void>;
+  problems: string[];
+}
+
+interface Options {
+  settings: Record<string, unknown>;
+}
+
+export const test = base.extend<Options & { workspace: Workspace; editor: Editor }, { installed: { executable: string; extensions: string } }>({
+  settings: [{}, { option: true }],
+  installed: [
+    async ({}, use) => {
+      const vsix = process.env.VSIX;
+      if (!vsix || !existsSync(vsix)) throw new Error('Set VSIX to the packed extension. The README of the repository says how to pack it.');
+      const executable = await downloadAndUnzipVSCode({ version: process.env.VSCODE_VERSION ?? 'stable', cachePath: process.env.VSCODE_CACHE ?? join(tmpdir(), 'vscode-test') });
+      const root = await mkdtemp(join(tmpdir(), 'swm-vscode-'));
+      const extensions = join(root, 'extensions');
+      const [cli, ...args] = resolveCliArgsFromVSCodeExecutablePath(executable, { reuseMachineInstall: true });
+      const result = spawnSync(cli!, [...args, '--extensions-dir', extensions, '--user-data-dir', join(root, 'user'), '--install-extension', vsix], { encoding: 'utf8', shell: process.platform === 'win32' });
+      if (result.status !== 0) throw new Error(`Could not install ${vsix}:\n${result.stdout}${result.stderr}`);
+      await use({ executable, extensions });
+      await rm(root, { recursive: true, force: true, maxRetries: 5 });
+    },
+    { scope: 'worker', timeout: 300_000 },
+  ],
+  workspace: async ({ settings }, use) => {
+    const root = await realpath(await mkdtemp(join(tmpdir(), 'swm-ws-')));
+    const workspace = new Workspace(join(root, 'shop'));
+    // With another folder in the settings, the workspace folder itself stays empty
+    const elsewhere = 'specWorkflow.workflowRoot' in settings;
+    await mkdir(workspace.folder);
+    await (elsewhere ? new Workspace(join(root, 'other')) : workspace).seed();
+    await use(workspace);
+    await rm(root, { recursive: true, force: true, maxRetries: 5 });
+  },
+  editor: async ({ installed, workspace, settings }, use) => {
+    const root = await mkdtemp(join(tmpdir(), 'swm-user-'));
+    await mkdir(join(root, 'user', 'User'), { recursive: true });
+    await writeFile(join(root, 'user', 'User', 'settings.json'), JSON.stringify({ ...SETTINGS, ...settings }));
+    // A test may change the list of extensions
+    await cp(installed.extensions, join(root, 'extensions'), { recursive: true });
+    const { ELECTRON_RUN_AS_NODE: _unused, ...env } = process.env;
+    const app = await _electron.launch({
+      executablePath: installed.executable,
+      args: ['--no-sandbox', '--disable-gpu', '--skip-welcome', '--skip-release-notes', '--disable-updates', `--user-data-dir=${join(root, 'user')}`, `--extensions-dir=${join(root, 'extensions')}`, workspace.folder],
+      env: env as Record<string, string>,
+    });
+    const page = await app.firstWindow();
+    const problems: string[] = [];
+    page.on('console', (message) => {
+      if (/Content Security Policy|spec-workflow.*(?:error|failed)/i.test(message.text()) && !/vscode-file:\/\/vscode-app\/.*(?:sandbox|img)/.test(message.text())) problems.push(message.text());
+    });
+    page.on('pageerror', (error) => problems.push(error.message));
+    await page.locator('.monaco-workbench').waitFor();
+    const view = page.frameLocator('iframe.webview.ready').frameLocator('#active-frame');
+    const command = async (title: string) => {
+      await page.keyboard.press('F1');
+      const input = page.locator('.quick-input-widget input').first();
+      await input.fill(`>${title}`);
+      await page.locator('.quick-input-list .monaco-list-row').filter({ hasText: title }).first().click();
+    };
+    await page.getByRole('tab', { name: 'Spec Workflow' }).first().click();
+    await view.getByRole('tab').first().waitFor();
+    await use({ app, page, view, command, problems });
+    await app.close();
+    await rm(root, { recursive: true, force: true, maxRetries: 5 });
+  },
+});

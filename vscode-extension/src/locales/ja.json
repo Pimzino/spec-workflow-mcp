@@ -1,0 +1,40 @@
+{
+  "list": {
+    "views": "ビュー",
+    "logs": "ログ",
+    "chooseSpec": "仕様を選択",
+    "allSpecs": "すべての仕様",
+    "allTasks": "すべてのタスク",
+    "select": "選択",
+    "openReview": "エディターで開く",
+    "sort": "並べ替え",
+    "sorts": {
+      "newest": "新しい順",
+      "oldest": "古い順",
+      "task": "タスク",
+      "lines": "追加された行",
+      "files": "変更されたファイル"
+    }
+  },
+  "folder": {
+    "none": "このフォルダーにはまだ仕様がありません",
+    "noneHint": "コーディングエージェントが最初の仕様を書くと、ここに表示されます。別のフォルダーにある場合は選択してください。",
+    "choose": "フォルダーを選択",
+    "reset": "ワークスペースフォルダーを使用"
+  },
+  "host": {
+    "newReview": "レビューの依頼: {{name}}",
+    "newReviews": "新しいレビュー: {{count}}",
+    "openReview": "レビューを開く",
+    "showReviews": "レビューを表示",
+    "documents": "ドキュメント: {{count}}",
+    "approved": "承認しました: {{name}}",
+    "changesRequested": "修正を依頼しました: {{name}}",
+    "rejected": "却下しました: {{name}}",
+    "required": "エージェントへの文章を入力してください。",
+    "notInReview": "このファイルに待機中のレビューはありません。",
+    "fileMissing": "ファイルはもう存在しません。",
+    "failed": "うまくいきませんでした。詳細はログにあります。",
+    "showLog": "ログを表示"
+  }
+}

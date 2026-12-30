@@ -1,0 +1,40 @@
+{
+  "list": {
+    "views": "Views",
+    "logs": "Logs",
+    "chooseSpec": "Choose a spec",
+    "allSpecs": "All specs",
+    "allTasks": "All tasks",
+    "select": "Select",
+    "openReview": "Open in the editor",
+    "sort": "Sort by",
+    "sorts": {
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "task": "Task",
+      "lines": "Lines added",
+      "files": "Files changed"
+    }
+  },
+  "folder": {
+    "none": "No specs in this folder yet",
+    "noneHint": "Specs appear here as soon as your coding agent writes the first one. If they are in another folder, choose it.",
+    "choose": "Choose folder",
+    "reset": "Use workspace folder"
+  },
+  "host": {
+    "newReview": "Review requested: {{name}}",
+    "newReviews": "New reviews: {{count}}",
+    "openReview": "Open review",
+    "showReviews": "Show reviews",
+    "documents": "Documents: {{count}}",
+    "approved": "Approved: {{name}}",
+    "changesRequested": "Changes requested: {{name}}",
+    "rejected": "Rejected: {{name}}",
+    "required": "Write a text for the agent.",
+    "notInReview": "This file has no pending review.",
+    "fileMissing": "The file does not exist any more.",
+    "failed": "That did not work. The log has the details.",
+    "showLog": "Show log"
+  }
+}

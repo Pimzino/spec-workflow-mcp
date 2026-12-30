@@ -1,0 +1,40 @@
+{
+  "list": {
+    "views": "Vues",
+    "logs": "Journaux",
+    "chooseSpec": "Choisir une spécification",
+    "allSpecs": "Toutes les spécifications",
+    "allTasks": "Toutes les tâches",
+    "select": "Sélectionner",
+    "openReview": "Ouvrir dans l’éditeur",
+    "sort": "Trier par",
+    "sorts": {
+      "newest": "Plus récents d’abord",
+      "oldest": "Plus anciens d’abord",
+      "task": "Tâche",
+      "lines": "Lignes ajoutées",
+      "files": "Fichiers modifiés"
+    }
+  },
+  "folder": {
+    "none": "Pas encore de spécification dans ce dossier",
+    "noneHint": "Les spécifications apparaissent ici dès que votre agent écrit la première. Si elles sont dans un autre dossier, choisissez-le.",
+    "choose": "Choisir un dossier",
+    "reset": "Utiliser le dossier de l’espace de travail"
+  },
+  "host": {
+    "newReview": "Relecture demandée : {{name}}",
+    "newReviews": "Nouvelles relectures : {{count}}",
+    "openReview": "Ouvrir la relecture",
+    "showReviews": "Afficher les relectures",
+    "documents": "Documents : {{count}}",
+    "approved": "Approuvé : {{name}}",
+    "changesRequested": "Modifications demandées : {{name}}",
+    "rejected": "Rejeté : {{name}}",
+    "required": "Écrivez un texte pour l’agent.",
+    "notInReview": "Ce fichier n’a pas de relecture en attente.",
+    "fileMissing": "Le fichier n’existe plus.",
+    "failed": "Cela n’a pas fonctionné. Le journal contient les détails.",
+    "showLog": "Afficher le journal"
+  }
+}

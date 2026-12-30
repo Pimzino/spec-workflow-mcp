@@ -1,0 +1,40 @@
+{
+  "list": {
+    "views": "Ansichten",
+    "logs": "Protokolle",
+    "chooseSpec": "Spezifikation wählen",
+    "allSpecs": "Alle Spezifikationen",
+    "allTasks": "Alle Aufgaben",
+    "select": "Auswählen",
+    "openReview": "Im Editor öffnen",
+    "sort": "Sortieren nach",
+    "sorts": {
+      "newest": "Neueste zuerst",
+      "oldest": "Älteste zuerst",
+      "task": "Aufgabe",
+      "lines": "Hinzugefügte Zeilen",
+      "files": "Geänderte Dateien"
+    }
+  },
+  "folder": {
+    "none": "In diesem Ordner gibt es noch keine Spezifikationen",
+    "noneHint": "Spezifikationen erscheinen hier, sobald dein Coding-Agent die erste schreibt. Wenn sie in einem anderen Ordner liegen, wähle ihn aus.",
+    "choose": "Ordner wählen",
+    "reset": "Ordner des Arbeitsbereichs verwenden"
+  },
+  "host": {
+    "newReview": "Review angefordert: {{name}}",
+    "newReviews": "Neue Reviews: {{count}}",
+    "openReview": "Review öffnen",
+    "showReviews": "Reviews anzeigen",
+    "documents": "Dokumente: {{count}}",
+    "approved": "Genehmigt: {{name}}",
+    "changesRequested": "Änderungen angefordert: {{name}}",
+    "rejected": "Abgelehnt: {{name}}",
+    "required": "Schreibe einen Text für den Agenten.",
+    "notInReview": "Für diese Datei steht kein Review aus.",
+    "fileMissing": "Die Datei existiert nicht mehr.",
+    "failed": "Das hat nicht funktioniert. Details stehen im Protokoll.",
+    "showLog": "Protokoll anzeigen"
+  }
+}

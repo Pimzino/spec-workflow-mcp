@@ -1,0 +1,40 @@
+{
+  "list": {
+    "views": "Viste",
+    "logs": "Registri",
+    "chooseSpec": "Scegli una specifica",
+    "allSpecs": "Tutte le specifiche",
+    "allTasks": "Tutte le attività",
+    "select": "Seleziona",
+    "openReview": "Apri nell’editor",
+    "sort": "Ordina per",
+    "sorts": {
+      "newest": "Prima i più recenti",
+      "oldest": "Prima i meno recenti",
+      "task": "Attività",
+      "lines": "Righe aggiunte",
+      "files": "File modificati"
+    }
+  },
+  "folder": {
+    "none": "Non ci sono ancora specifiche in questa cartella",
+    "noneHint": "Le specifiche appaiono qui appena il tuo agente scrive la prima. Se sono in un’altra cartella, sceglila.",
+    "choose": "Scegli cartella",
+    "reset": "Usa la cartella dell’area di lavoro"
+  },
+  "host": {
+    "newReview": "Revisione richiesta: {{name}}",
+    "newReviews": "Nuove revisioni: {{count}}",
+    "openReview": "Apri revisione",
+    "showReviews": "Mostra revisioni",
+    "documents": "Documenti: {{count}}",
+    "approved": "Approvato: {{name}}",
+    "changesRequested": "Modifiche richieste: {{name}}",
+    "rejected": "Rifiutato: {{name}}",
+    "required": "Scrivi un testo per l’agente.",
+    "notInReview": "Questo file non ha revisioni in attesa.",
+    "fileMissing": "Il file non esiste più.",
+    "failed": "Non ha funzionato. I dettagli sono nel registro.",
+    "showLog": "Mostra registro"
+  }
+}

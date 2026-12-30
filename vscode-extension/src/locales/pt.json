@@ -1,0 +1,40 @@
+{
+  "list": {
+    "views": "Visualizações",
+    "logs": "Registros",
+    "chooseSpec": "Escolha uma especificação",
+    "allSpecs": "Todas as especificações",
+    "allTasks": "Todas as tarefas",
+    "select": "Selecionar",
+    "openReview": "Abrir no editor",
+    "sort": "Ordenar por",
+    "sorts": {
+      "newest": "Mais recentes primeiro",
+      "oldest": "Mais antigos primeiro",
+      "task": "Tarefa",
+      "lines": "Linhas adicionadas",
+      "files": "Arquivos alterados"
+    }
+  },
+  "folder": {
+    "none": "Ainda não há especificações nesta pasta",
+    "noneHint": "As especificações aparecem aqui assim que seu agente escrever a primeira. Se estiverem em outra pasta, escolha-a.",
+    "choose": "Escolher pasta",
+    "reset": "Usar a pasta do workspace"
+  },
+  "host": {
+    "newReview": "Revisão solicitada: {{name}}",
+    "newReviews": "Novas revisões: {{count}}",
+    "openReview": "Abrir revisão",
+    "showReviews": "Mostrar revisões",
+    "documents": "Documentos: {{count}}",
+    "approved": "Aprovado: {{name}}",
+    "changesRequested": "Alterações pedidas: {{name}}",
+    "rejected": "Rejeitado: {{name}}",
+    "required": "Escreva um texto para o agente.",
+    "notInReview": "Este arquivo não tem revisão pendente.",
+    "fileMissing": "O arquivo não existe mais.",
+    "failed": "Não funcionou. O registro tem os detalhes.",
+    "showLog": "Mostrar registro"
+  }
+}
