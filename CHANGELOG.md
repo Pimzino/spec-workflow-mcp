@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - The dashboard only answers on `localhost`, IP addresses and names listed in `SPEC_WORKFLOW_ALLOWED_HOSTS`. Set this variable if you use a reverse proxy or a LAN host name.
 - The dashboard now works when opened through a LAN IP address with external access enabled. Before, every save and live update failed.
+- Folders inside `.spec-workflow`, such as `specs` or `approvals`, may no longer be links to a place outside the project. They are skipped with a message. To share specs, link the whole `.spec-workflow` folder or set `SPEC_WORKFLOW_SHARED_ROOT`.
 - Cleanup jobs with an invalid age, type or schedule are rejected and never run.
 
 ### Fixed

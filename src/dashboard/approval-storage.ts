@@ -145,7 +145,13 @@ export class ApprovalStorage extends EventEmitter {
 
   async start(): Promise<void> {
     // Create the approvals directory (empty) so watcher can establish properly
-    await PathUtils.ensureDirWithinBases(this.approvalsDir, this.bases);
+    try {
+      await PathUtils.ensureDirWithinBases(this.approvalsDir, this.bases);
+    } catch (error) {
+      // The rest of the project still works without approvals
+      console.error(PathUtils.describeRefusedFolder(this.approvalsDir, error));
+      return;
+    }
 
     // Set up file watcher for approval directory and all subdirectories
     // This will catch new directories and files created dynamically
