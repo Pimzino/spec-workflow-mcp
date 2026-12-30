@@ -20,7 +20,8 @@ Version 1.1.8 was never published. This version includes its changes.
 - **Open Spec** opens the current document of the spec here, instead of its folder in a new window.
 - The commands for a review only appear for files that are under review.
 - Reading and writing files follows exactly the rules of the MCP server. Links that lead out of the project are not followed.
-- Approving, rejecting and requesting changes keep a snapshot of the document, so the web dashboard shows the right status.
+- Every decision stores which version of the document it is about, so the web dashboard shows the right status.
+- A review can be rejected even when its document is missing or cannot be read.
 - Texts from documents, reviews and comments are shown as plain text.
 - The language, sound and support buttons moved to the settings and to the menu of the view.
 

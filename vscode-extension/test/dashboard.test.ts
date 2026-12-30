@@ -64,6 +64,10 @@ it('the dashboard knows which text was approved here, also in a copy of the proj
   await cp(workspace.folder, copy, { recursive: true, preserveTimestamps: true });
   expect(await statusInDashboard(copy, 'gift-cards')).toBe('approved');
 
+  // The decision names its text, so it also counts without the snapshot
+  await rm(join(copy, '.spec-workflow', ...snapshots.split('/')), { recursive: true });
+  expect(await statusInDashboard(copy, 'gift-cards')).toBe('approved');
+
   // Another text is not approved
   await new Workspace(copy).write('specs/gift-cards/design.md', '# Another design\n');
   expect(await statusInDashboard(copy, 'gift-cards')).toBe('draft');

@@ -2,6 +2,7 @@ import { promises as fs } from 'fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'path';
 import { SpecArchiveService } from '../../../src/core/archive-service';
 import { readApprovals } from '../../../src/core/approval-files';
+import { NotAFileError } from '../../../src/core/document-file';
 import { UserError } from '../../../src/core/errors';
 import { type ParsedSpec, SpecParser } from '../../../src/core/parser';
 import { PathUtils } from '../../../src/core/path-utils';
@@ -33,6 +34,17 @@ export interface ReviewDocument {
   content: string;
   /** Made from the content, by the server code. */
   version: string;
+}
+
+export interface ReviewRequest {
+  id: string;
+  title: string;
+  comments: ReviewComment[];
+  document: ReviewDocument | null;
+  /** Of the document. Empty when there is none, and missing when nobody can tell. */
+  version: string | undefined;
+  /** Why there is no document. */
+  problem?: UserError;
 }
 
 /** The agent has written another text since the person was asked. */
@@ -140,9 +152,10 @@ export class Project {
     return join(PathUtils.getSteeringPath(this.folder), `${name}.md`);
   }
 
-  /** The path to open. Fails when the file is missing or is a link that leads out of the project. */
+  /** The path to open. Fails when there is no such file, or when it is a link that leads out of the project. */
   private async openable(path: string): Promise<string> {
-    await PathUtils.resolveRealPathWithinBases(path, this.bases);
+    const realPath = await PathUtils.resolveRealPathWithinBases(path, this.bases);
+    if (!(await fs.stat(realPath)).isFile()) throw new NotAFileError(`Not a regular file: ${path}`);
     return path;
   }
 
@@ -186,17 +199,24 @@ export class Project {
     return approval;
   }
 
-  /** A review can outlive its document. It can still be rejected then. */
-  async getRequest(id: string): Promise<{ id: string; title: string; comments: ReviewComment[]; document: ReviewDocument | null }> {
+  /** A review can outlive its document, or the document cannot be read. The request can still be rejected then. */
+  async getRequest(id: string): Promise<ReviewRequest> {
     const approval = await this.getPending(id);
-    const file = await this.storage.readApprovalFile(approval.filePath);
-    const document = file && { path: file.filePath, content: file.content, version: file.version };
-    return { id, title: approval.title, comments: readComments(approval.comments), document };
+    const request = { id, title: approval.title, comments: readComments(approval.comments), document: null };
+    try {
+      const file = await this.storage.readApprovalFile(approval.filePath);
+      if (!file) return { ...request, version: '', problem: new UserError(`File not found in project: ${approval.filePath}`) };
+      const { filePath: path, content, version } = file;
+      return { ...request, version, document: { path, content, version } };
+    } catch (error) {
+      if (!(error instanceof UserError)) throw error;
+      return { ...request, version: undefined, problem: error };
+    }
   }
 
   async getReview(id: string): Promise<{ id: string; title: string; comments: ReviewComment[] } & ReviewDocument> {
-    const { document, ...request } = await this.getRequest(id);
-    if (!document) throw new UserError(`File not found in project: ${(await this.getPending(id)).filePath}`);
+    const { document, problem, ...request } = await this.getRequest(id);
+    if (!document) throw problem;
     return { ...request, ...document };
   }
 
@@ -213,12 +233,15 @@ export class Project {
    * `version` names the text the person decides about. The server code refuses any other text, and keeps a
    * snapshot of exactly this one. That is how the document stays approved in a copy of the project.
    */
-  async decide(id: string, decision: Decision, version: string, note = ''): Promise<Decided> {
-    const { title, comments, document } = await this.getRequest(id);
-    // Only a request can be rejected without its document
-    if (!document && decision !== 'reject') await this.getReview(id);
+  async decide(id: string, decision: Decision, version: ReviewRequest['version'], note = ''): Promise<Decided> {
+    const { title, comments, document, problem } = await this.getRequest(id);
+    if (decision !== 'reject') {
+      if (!document) throw problem;
+      // There was nothing to read when the person was asked
+      if (!version) throw new DocumentChanged(title);
+    }
     const record = (...args: [status: 'approved' | 'rejected' | 'needs-revision', response: string, annotations?: string, comments?: ReviewComment[]]) =>
-      this.storage.updateApproval(id, args[0], args[1], args[2], args[3], version || undefined).catch((error: unknown) => {
+      this.storage.updateApproval(id, args[0], args[1], args[2], args[3], version).catch((error: unknown) => {
         throw error instanceof UserError && error.statusCode === 409 ? new DocumentChanged(title) : error;
       });
     if (decision === 'approve') await record('approved', 'Approved in VS Code', undefined, []);

@@ -63,9 +63,9 @@ export async function decide(session: Session, ids: string[], decision: Decision
       const done: Decided[] = [];
       const changed: string[] = [];
       let problem: unknown;
-      for (const { id, title: name, document } of reviews) {
+      for (const { id, title: name, version } of reviews) {
         try {
-          done.push(await project.decide(id, decision, document?.version ?? '', note));
+          done.push(await project.decide(id, decision, version, note));
         } catch (error) {
           if (error instanceof DocumentChanged) changed.push(name);
           else problem = error;

@@ -1,4 +1,6 @@
-import { mkdtemp, mkdir, readFile, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { chmod, mkdtemp, mkdir, readFile, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -22,7 +24,7 @@ const approval = async (id: string, group: string, file: string, more: object = 
   );
 const stored = async (id: string, group = 'shop-cart') => JSON.parse(await read(`approvals/${group}/${id}.json`));
 
-const decide = async (id: string, decision: Decision, note?: string) => project.decide(id, decision, (await project.getRequest(id)).document?.version ?? '', note);
+const decide = async (id: string, decision: Decision, note?: string) => project.decide(id, decision, (await project.getRequest(id)).version, note);
 
 beforeEach(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), 'swm-ext-')));
@@ -132,6 +134,55 @@ describe('decisions', () => {
     await expect(decide('r1', 'approve')).rejects.toThrow('File not found');
     await decide('r1', 'reject', 'There is no document');
     expect((await stored('r1')).status).toBe('rejected');
+  });
+
+  it('stores the version of the text with every decision, and takes it back', async () => {
+    // Not valid UTF-8: the version is about the bytes of the file, not about what an editor makes of them
+    const bytes = Buffer.from([0xef, 0xbb, 0xbf, 0x23, 0x20, 0xff, 0x0d, 0x0a]);
+    await writeFile(join(folder, '.spec-workflow/specs/shop-cart/requirements.md'), bytes);
+    const documentVersion = createHash('sha256').update(bytes).digest('base64url');
+    for (const decision of ['approve', 'reject', 'needs-revision'] as const) {
+      const decided = await decide('r1', decision, 'Too long');
+      expect(await stored('r1')).toMatchObject({ documentVersion });
+      await project.undo(decided);
+      expect(await stored('r1')).not.toHaveProperty('documentVersion');
+    }
+  });
+
+  const document = () => join(folder, '.spec-workflow/specs/shop-cart/requirements.md');
+  it.each([
+    ['a folder', () => mkdir(document())],
+    ...(process.platform === 'win32' ? [] : [['a pipe', async () => void execFileSync('mkfifo', [document()])] as const]),
+  ] as const)('treats %s in its place as a missing document', async (_, put) => {
+    await rm(document());
+    await put();
+    await expect(project.getReview('r1')).rejects.toThrow('File not found');
+    await expect(project.documentPath({ name: 'shop-cart', archived: false }, 'requirements')).rejects.toThrow('Not a regular file');
+    await expect(decide('r1', 'approve')).rejects.toThrow('File not found');
+    await decide('r1', 'reject', 'There is no document');
+    expect((await stored('r1')).status).toBe('rejected');
+  });
+
+  // An administrator can read every file
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('can reject a request whose document cannot be read, and nothing else', async () => {
+    await chmod(document(), 0);
+    await expect(decide('r1', 'approve')).rejects.toThrow('cannot be read');
+    const { version } = await project.getRequest('r1');
+    await chmod(document(), 0o644);
+    await expect(project.decide('r1', 'approve', version)).rejects.toThrow(DocumentChanged);
+    expect((await stored('r1')).status).toBe('pending');
+    await chmod(document(), 0);
+    await decide('r1', 'reject', 'I cannot read it');
+    expect((await stored('r1')).status).toBe('rejected');
+  });
+
+  it('does not approve a document that appeared after the question', async () => {
+    const text = await read('specs/shop-cart/requirements.md');
+    await rm(document());
+    const { version } = await project.getRequest('r1');
+    await write('specs/shop-cart/requirements.md', text);
+    await expect(project.decide('r1', 'approve', version)).rejects.toThrow(DocumentChanged);
+    expect((await stored('r1')).status).toBe('pending');
   });
 
   it('keeps comments that another window added', async () => {
