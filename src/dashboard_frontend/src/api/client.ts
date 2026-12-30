@@ -91,10 +91,10 @@ export function createClient(projectId: string) {
 
     approvalsAction: (id: string, action: 'approve' | 'reject' | 'needs-revision', body: object) =>
       send('POST', `${approval(id)}/${action}`, body),
-    approvalsActionBatch: (ids: string[], action: 'approve' | 'reject', response?: string) =>
-      send<BatchApprovalResult>('POST', `${base}/approvals/batch/${action}`, { ids, response }),
+    approvalsActionBatch: (ids: string[], action: 'approve' | 'reject', response?: string, versions?: Record<string, string>) =>
+      send<BatchApprovalResult>('POST', `${base}/approvals/batch/${action}`, { ids, response, versions }),
     approvalsUndoBatch: (ids: string[]) => send<BatchApprovalResult>('POST', `${base}/approvals/batch/undo`, { ids }),
-    getApprovalContent: (id: string) => getJson<{ content: string; filePath?: string }>(`${approval(id)}/content`),
+    getApprovalContent: (id: string) => getJson<{ content: string; filePath?: string; version?: string }>(`${approval(id)}/content`),
     getApprovalSnapshots: (id: string) => getJson<DocumentSnapshot[]>(`${approval(id)}/snapshots`),
     getApprovalDiff: (id: string, from: number, to: number | 'current' = 'current') =>
       getJson<DiffResult>(`${approval(id)}/diff?from=${from}&to=${to}`),

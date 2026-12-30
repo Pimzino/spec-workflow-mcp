@@ -8,6 +8,7 @@ import type { Approval, DocumentSnapshot } from '../../api/types';
 interface Loaded {
   content: string;
   filePath?: string;
+  version?: string;
   snapshots: DocumentSnapshot[];
 }
 
@@ -31,7 +32,7 @@ export function useReview(id: string) {
   const load = useCallback(async () => {
     try {
       const [file, snapshots] = await Promise.all([getApprovalContent(id), getApprovalSnapshots(id).catch(() => [])]);
-      show({ content: file.content, filePath: file.filePath, snapshots });
+      show({ ...file, snapshots });
       setError(undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

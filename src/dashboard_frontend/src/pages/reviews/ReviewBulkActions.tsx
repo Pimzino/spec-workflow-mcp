@@ -9,6 +9,7 @@ import { Dialog } from '../../ui/Dialog';
 import { Field, Textarea } from '../../ui/Field';
 import type { Approval, ReviewComment } from '../../api/types';
 import { readUnsent, replaceUnsent } from '../review/comments';
+import { seenVersion } from '../review/useSeen';
 
 type Action = 'approve' | 'reject';
 
@@ -39,7 +40,10 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
   };
   const run = async ({ action, reviews: chosen, unsent }: Asking) => {
     setBusy(true);
-    const result = await approvalsActionBatch(chosen.map((review) => review.id), action, reason.trim() || 'Batch approved via dashboard');
+    // What was read counts. For a document that was not opened, it is the one the list was about.
+    const versions: Record<string, string> = {};
+    for (const { id, version = '' } of chosen) if (seenVersion(id) ?? version) versions[id] = seenVersion(id) ?? version;
+    const result = await approvalsActionBatch(chosen.map((review) => review.id), action, reason.trim() || 'Batch approved via dashboard', versions);
     setBusy(false);
     setAsking(null);
     if (!result.ok || !result.data) return toast({ tone: 'error', message: t('review.sendFailed'), detail: result.error });
@@ -48,7 +52,7 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
     toast({
       tone: failed.length ? 'error' : action === 'approve' ? 'success' : 'info',
       message: t(action === 'approve' ? 'reviews.batch.approved' : 'reviews.batch.rejected', { count: succeeded.length }),
-      detail: failed.length ? t('reviews.batch.failed', { count: failed.length }) : currentProject?.instances.length ? undefined : t('review.agentLater'),
+      detail: failed.length ? [t('reviews.batch.failed', { count: failed.length }), ...(failed.some((f) => f.changed) ? [t('review.changed')] : [])].join(' · ') : currentProject?.instances.length ? undefined : t('review.agentLater'),
       action: succeeded.length ? { label: t('ui.undo'), run: () => void undo(succeeded, new Map([...unsent].filter(([id]) => succeeded.includes(id)))) } : undefined,
     });
     onDone();

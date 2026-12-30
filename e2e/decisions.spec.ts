@@ -67,6 +67,55 @@ test('does not approve a text that changed without being shown', async ({ page, 
   await expect.poll(async () => (await dashboard.approval('shop', 'steering')).status).toBe('approved');
 });
 
+test.describe('the file changes on the way to the server', () => {
+  // The browser logs the refusal
+  test.use({ allowErrors: [/409/] });
+  test('does not approve a text that changes after the last look at the file', async ({ page, dashboard }) => {
+    await page.routeWebSocket(/./, () => undefined);
+    await openOldest(page);
+    await page.route('**/approvals/*/approve', async (route) => {
+      await dashboard.write('shop', 'steering/product.md', '# Product\n\nAcme sells cars now.\n');
+      await route.continue();
+    }, { times: 1 });
+    await page.getByRole('button', { name: 'Approve' }).click();
+    await expect(page.getByText('The document has changed')).toBeVisible();
+    await expect(page.getByText('Acme sells cars now.')).toBeVisible();
+    await expect(title(page, 'Product steering document')).toBeVisible();
+    expect((await dashboard.approval('shop', 'steering')).status).toBe('pending');
+    await expect(page.getByRole('button', { name: 'Approve' })).toBeEnabled();
+    await page.getByRole('button', { name: 'Approve' }).click();
+    await expect.poll(async () => (await dashboard.approval('shop', 'steering')).status).toBe('approved');
+  });
+});
+
+test('a list decision leaves out what changed since it was read', async ({ page, dashboard }) => {
+  await page.routeWebSocket(/./, () => undefined);
+  await openOldest(page);
+  await page.waitForTimeout(1000);
+  await page.getByRole('link', { name: 'Reviews', exact: true }).first().click();
+  await dashboard.write('shop', 'steering/product.md', '# Product\n\nAcme sells cars now.\n');
+  const approveAll = async (count: number) => {
+    await page.getByRole('checkbox', { name: 'Select all rows' }).check();
+    await page.getByRole('group', { name: 'Selected rows' }).getByRole('button', { name: 'Approve' }).click();
+    await page.getByRole('dialog', { name: `Approve the selected documents (${count})?` }).getByRole('button', { name: 'Approve' }).click();
+  };
+  await approveAll(3);
+  await expect(page.getByText('Documents approved: 2')).toBeVisible();
+  await expect(page.getByText('The document has changed')).toBeVisible();
+  expect(await statuses(dashboard)).toEqual(['pending', 'approved', 'approved']);
+  // The new text has not been read yet, so asking again does not help
+  await approveAll(1);
+  await expect(page.getByText('Documents approved: 0')).toBeVisible();
+  expect((await dashboard.approval('shop', 'steering')).status).toBe('pending');
+
+  await page.getByRole('link', { name: 'Open oldest review' }).click();
+  await expect(page.getByText('Acme sells cars now.')).toBeVisible();
+  await page.waitForTimeout(1000);
+  await page.getByRole('link', { name: 'Reviews', exact: true }).first().click();
+  await approveAll(1);
+  await expect.poll(() => statuses(dashboard)).toEqual(['approved', 'approved', 'approved']);
+});
+
 test('a review of a steering document follows its file', async ({ page, dashboard }) => {
   await openOldest(page);
   await dashboard.write('shop', 'steering/product.md', '# Product\n\nAcme sells cars now.\n');

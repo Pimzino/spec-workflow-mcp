@@ -187,7 +187,9 @@ describe('approvals', () => {
   it('lists only pending ones and shows their content', async () => {
     await dashboard.writeApproval('done', { status: 'approved' });
     expect((await get(`${base}/approvals`)).body).toMatchObject([{ id: 'one', status: 'pending' }]);
-    expect((await get(`${base}/approvals/one/content`)).body).toEqual({ content: '# Demo\n', filePath: dashboard.workflowPath('specs/demo/requirements.md') });
+    expect((await get(`${base}/approvals/one/content`)).body).toEqual({
+      content: '# Demo\n', filePath: dashboard.workflowPath('specs/demo/requirements.md'), version: expect.any(String)
+    });
     expect(await get(`${base}/approvals/none/content`)).toMatchObject({ status: 404, body: { error: 'Approval not found or no file path' } });
   });
 

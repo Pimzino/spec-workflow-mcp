@@ -50,6 +50,7 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 - The highlight colour picker for comments and the rich text editor.
 
 ### Fixed
+- A decision on a review applies only to the text you have read. If an agent changes the document in the same moment, nothing is recorded and the new text is shown.
 - Agents can send any valid Markdown for approval. Text such as `<5%`, `{x}`, `Promise<T>` or an HTML comment was refused before.
 - One damaged approval, log folder or document version no longer hides the others.
 - Saving in the editor notices when an agent changed the document a moment before, and never brings back a spec that was archived or removed.

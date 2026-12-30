@@ -4,7 +4,7 @@ import { join, isAbsolute, resolve, basename } from 'path';
 import { diffLines, Change } from 'diff';
 import { areComments, FileSnapshotMetadata, hasKnownStatus, isApprovalRecord, readSnapshotMetadata } from '../core/approval-files.js';
 import { runExclusive, writeFileAtomic } from '../core/atomic-file.js';
-import { readDocumentFile } from '../core/document-file.js';
+import { type DocumentFile, readDocumentFile } from '../core/document-file.js';
 import { hasCode, UserError } from '../core/errors.js';
 import { isRecord } from '../core/json-file.js';
 import { PathUtils } from '../core/path-utils.js';
@@ -313,17 +313,26 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     });
   }
 
+  /**
+   * Records a decision. `version` names the text the person has read. When the document is another one by now,
+   * nothing changes. The snapshot is made from the text that was checked, not from a second look at the file.
+   */
   async updateApproval(
     id: string,
     status: 'approved' | 'rejected' | 'needs-revision',
     response?: string,
     annotations?: string,
-    comments?: ApprovalComment[]
+    comments?: ApprovalComment[],
+    version?: string
   ): Promise<void> {
     await this.changeApproval(id, async approval => {
+      const document = await this.readApprovalFile(approval.filePath);
+      if (document && version !== undefined && document.version !== version) {
+        throw new UserError('The document changed after you read it', 409);
+      }
       try {
         if (status === 'rejected') await this.revokeSnapshots(approval);
-        else await this.takeSnapshot(approval, status === 'approved' ? 'approved' : 'revision_requested');
+        else await this.takeSnapshot(approval, status === 'approved' ? 'approved' : 'revision_requested', document);
       } catch (error) {
         console.warn(`Failed to record the snapshot for approval ${id}:`, error);
       }
@@ -351,11 +360,13 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     });
   }
 
-  async getAllPendingApprovals(): Promise<ApprovalRequest[]> {
-    const allApprovals = await this.getAllApprovals();
-    return allApprovals.filter(approval =>
-      approval.status === 'pending'
-    );
+  /** With the version of each document, so that a decision from a list can name what it is about. */
+  async getAllPendingApprovals(): Promise<(ApprovalRequest & { version?: string })[]> {
+    const pending = (await this.getAllApprovals()).filter(approval => approval.status === 'pending');
+    return Promise.all(pending.map(async approval => {
+      const document = await this.readApprovalFile(approval.filePath);
+      return document ? { ...approval, version: document.version } : approval;
+    }));
   }
 
   /** Newest first. Files that are not a valid approval are left out. */
@@ -411,7 +422,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     await runExclusive(this.approvalsDir, async () => {
       const approval = await this.getApproval(approvalId);
       if (!approval) throw new UserError(`Approval ${approvalId} not found`, 404);
-      await this.takeSnapshot(approval, trigger);
+      await this.takeSnapshot(approval, trigger, await this.readApprovalFile(approval.filePath));
     });
   }
 
@@ -432,14 +443,13 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     await this.writeJson(metadataPath, metadata);
   }
 
-  private async takeSnapshot(approval: ApprovalRequest, trigger: DocumentSnapshot['trigger']): Promise<void> {
-    // Read current file content (workspace first, workflow root fallback)
-    const filePath = await this.resolveExistingFilePath(approval.filePath);
-    if (!filePath) {
-      throw new UserError(`File not found in project: ${approval.filePath}`, 404);
-    }
-
-    const { content, modifiedAt } = await readDocumentFile(filePath);
+  private async takeSnapshot(
+    approval: ApprovalRequest,
+    trigger: DocumentSnapshot['trigger'],
+    document: DocumentFile | null
+  ): Promise<void> {
+    if (!document) throw new UserError(`File not found in project: ${approval.filePath}`, 404);
+    const { content, modifiedAt } = document;
     const snapshotsDir = await PathUtils.ensureDirWithinBases(this.getSnapshotsDir(approval), this.bases);
 
     // Load or create metadata
@@ -540,7 +550,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
    * Read the file under review. Older approvals may hold an absolute path or a path relative
    * to .spec-workflow. Both still work, but only for files inside the project.
    */
-  async readApprovalFile(filePath: string): Promise<{ content: string; filePath: string } | null> {
+  async readApprovalFile(filePath: string): Promise<DocumentFile & { filePath: string } | null> {
     const candidates = isAbsolute(filePath)
       ? [filePath]
       : this.bases.map(base => resolve(base, filePath));
@@ -548,7 +558,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     for (const candidate of new Set(candidates)) {
       try {
         const realPath = await PathUtils.resolveRealPathWithinBases(candidate, this.bases);
-        return { content: await fs.readFile(realPath, 'utf-8'), filePath: candidate };
+        return { ...await readDocumentFile(realPath), filePath: candidate };
       } catch {
         // Try next candidate
       }

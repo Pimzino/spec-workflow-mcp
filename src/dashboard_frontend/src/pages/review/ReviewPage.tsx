@@ -25,7 +25,7 @@ import { ReviewDocument } from './ReviewDocument';
 import { ReviewQueue } from './ReviewQueue';
 import { useDecision } from './useDecision';
 import { useReview } from './useReview';
-import { useSeen } from './useSeen';
+import { useRememberVersion, useSeen } from './useSeen';
 import { useChangeCount, useVersions } from './versions';
 
 type View = 'document' | 'markdown' | 'side' | 'changes';
@@ -42,7 +42,8 @@ export default function ReviewPage({ id }: { id: string }) {
   const change = useChangeCount(versions.base, content);
   const { notes, unsent, drafts, setDraft, save, remove } = useComments(id, content);
   const seen = useSeen(ready ? content : undefined);
-  const decision = useDecision({ approval, unsent, seen, isCurrent });
+  useRememberVersion(id, data?.version, seen);
+  const decision = useDecision({ approval, version: data?.version, unsent, seen, isCurrent });
   const draft = drafts[NEW];
   const draftRange = useMemo(() => (draft?.selection ? find(draft.selection, content) : null), [draft?.selection, content]);
   const [discarding, setDiscarding] = useState<string | null>(null);

@@ -30,6 +30,8 @@ export interface Approval {
   createdAt?: string;
   category?: 'spec' | 'steering';
   categoryName?: string;
+  /** Names the text of the document when the list was sent. */
+  version?: string;
 }
 
 export interface SteeringStatus {
@@ -87,7 +89,8 @@ export interface BatchApprovalResult {
   success: boolean;
   total: number;
   succeeded: string[];
-  failed: { id: string; error: string }[];
+  /** `changed`: the document is no longer the one the decision was about. */
+  failed: { id: string; error: string; changed?: true }[];
 }
 
 export type TaskStatus = 'pending' | 'in-progress' | 'completed' | 'blocked';

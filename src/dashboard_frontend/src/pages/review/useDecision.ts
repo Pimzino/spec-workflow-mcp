@@ -13,6 +13,8 @@ export type Decision = 'approve' | 'needs-revision' | 'reject';
 
 interface Options {
   approval: Approval | undefined;
+  /** Names the text on screen. The server decides about that text only. */
+  version: string | undefined;
   /** Everything the person wrote and did not send yet. */
   unsent: ReviewComment[];
   /** The text on screen has been there long enough to be read. */
@@ -22,7 +24,7 @@ interface Options {
 }
 
 /** Sends the decision, says what happened, offers an undo and moves on to the next waiting review. */
-export function useDecision({ approval, unsent, seen, isCurrent }: Options) {
+export function useDecision({ approval, version, unsent, seen, isCurrent }: Options) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { approvals, approvalsAction, approvalsUndoBatch, reloadAll } = useApi();
@@ -60,7 +62,9 @@ export function useDecision({ approval, unsent, seen, isCurrent }: Options) {
     try {
       // The live update may be late or lost. The page then shows the new text and says so.
       if (!(await isCurrent())) return false;
-      const result = await approvalsAction(id, decision, body);
+      const result = await approvalsAction(id, decision, { ...body, version });
+      // It can still change on the way to the server
+      if (result.status === 409 && !(await isCurrent())) return false;
       if (!result.ok) {
         toast({ tone: 'error', message: t('review.sendFailed'), detail: result.error });
         return false;
