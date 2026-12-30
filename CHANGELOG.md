@@ -5,21 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.0.0] - 2026-12-30
+
+This is a security release. Please update. Versions 2.2.6 and 2.2.7 were never published to npm, so this release also brings their changes.
+
+### Before you update
+- **Node.js 26 LTS or newer is required.** Docker images use it too.
+- The dashboard only answers on `localhost`, IP addresses and names listed in `SPEC_WORKFLOW_ALLOWED_HOSTS`. Set this variable if you use a reverse proxy or a LAN host name.
+- Folders inside `.spec-workflow`, such as `specs` or `approvals`, may no longer be links to a place outside the project. They are skipped with a message. To share specs, link the whole `.spec-workflow` folder or set `SPEC_WORKFLOW_SHARED_ROOT`.
 
 ### Security
-- Hardened request and file path validation in the dashboard. Update when the next release is out.
+- Hardened request and file path validation in the dashboard and at server start. Thanks to @andesyteoss for reporting part of this (#231).
 - Upgraded every package with a known vulnerability. `npm audit` now reports none.
+- npm releases are built and signed on GitHub, so you can check where a package comes from.
 
 ### Changed
-- The dashboard only answers on `localhost`, IP addresses and names listed in `SPEC_WORKFLOW_ALLOWED_HOSTS`. Set this variable if you use a reverse proxy or a LAN host name.
-- The dashboard now works when opened through a LAN IP address with external access enabled. Before, every save and live update failed.
-- **Node.js 26 LTS or newer is now required.** Docker images use it too.
-- Much smaller install: about 300 packages and 68 MB, down from about 650 packages and 350 MB. Dashboard libraries are bundled, so they are no longer installed twice.
-- Folders inside `.spec-workflow`, such as `specs` or `approvals`, may no longer be links to a place outside the project. They are skipped with a message. To share specs, link the whole `.spec-workflow` folder or set `SPEC_WORKFLOW_SHARED_ROOT`.
+- Much smaller install: about 300 packages and 68 MB, down from about 650 packages and 350 MB.
 - Cleanup jobs with an invalid age, type or schedule are rejected and never run.
 
 ### Fixed
+- The dashboard works when opened through a LAN IP address with external access enabled. Before, every save and live update failed.
 - Projects under `/var`, such as `/var/www` or `/var/home` on Fedora Atomic, are no longer refused.
 
 ## [2.2.7] - 2026-05-04
