@@ -80,7 +80,8 @@
     "retry": "再試行",
     "loading": "読み込み中",
     "loadFailed": "このページを読み込めませんでした",
-    "crashed": "問題が発生しました"
+    "crashed": "問題が発生しました",
+    "showAll": "すべて表示 ({{count}})"
   },
   "status": {
     "missing": "未着手",
@@ -219,7 +220,7 @@
     "sendFailed": "決定を保存できませんでした",
     "undoFailed": "元に戻せませんでした",
     "changesDialog": {
-      "withComments": "エージェントはコメント ({{count}}) を受け取り、ドキュメントを修正します。",
+      "withComments_other": "エージェントは {{count}} 件のコメントを受け取り、ドキュメントを修正します。",
       "noComments": "エージェントはこのメモを受け取り、ドキュメントを修正します。",
       "optionalNote": "メモ (任意)",
       "send": "エージェントに送信"
@@ -243,7 +244,9 @@
     "changesSince": "バージョン {{version}} から",
     "compare": "比較",
     "noComments": "コメントなし",
-    "agentLater": "接続中のエージェントはありません。次に実行されたときに反映されます。"
+    "agentLater": "接続中のエージェントはありません。次に実行されたときに反映されます。",
+    "changed": "ドキュメントが変更されました。決定する前に新しい版を読んでください。",
+    "commentsLost": "未送信のコメント: {{count}}。この決定により破棄されます。"
   },
   "diff": {
     "from": "古いバージョン",
@@ -271,7 +274,8 @@
     "diagram": "図",
     "diagramFailed": "この図には誤りがあるため、ソースを表示しています。",
     "remoteImage": "別サイトの画像: {{name}}",
-    "missingImage": "画像が見つかりません: {{name}}"
+    "missingImage": "画像が見つかりません: {{name}}",
+    "failed": "このドキュメントは書式付きで表示できません。これは元のテキストです。"
   },
   "notify": {
     "region": "メッセージ",
@@ -284,7 +288,7 @@
     "review": "レビュー依頼: {{title}}",
     "taskStarted": "{{spec}}: {{task}} を開始",
     "taskDone": "{{spec}}: {{total}} 件中 {{completed}} 件のタスクが完了",
-    "specDone": "{{spec}}: 全 {{total}} 件のタスクが完了しました",
+    "specDone": "{{spec}}: すべてのタスクが完了しました",
     "rateLimit": "リクエストが多すぎます。{{seconds}} 秒後に再試行します。"
   },
   "prefs": {
@@ -427,7 +431,8 @@
     "openReview": "レビューを開く",
     "created": "作成日時",
     "missingHint": "このドキュメントはエージェントが書きます。指示の例:",
-    "prompt": "仕様 {{name}} の {{doc}} ドキュメントを書いて"
+    "prompt": "仕様 {{name}} の {{doc}} ドキュメントを書いて",
+    "gone": "この仕様はアーカイブまたは削除されました。入力した文章は残っていますが、今は保存できません。"
   },
   "tasks": {
     "facts": "{{total}} 件中 {{done}} 件完了、{{blocked}} 件ブロック中",

@@ -82,7 +82,8 @@
     "retry": "Réessayer",
     "loading": "Chargement",
     "loadFailed": "Impossible de charger cette page",
-    "crashed": "Un problème est survenu"
+    "crashed": "Un problème est survenu",
+    "showAll": "Tout afficher ({{count}})"
   },
   "status": {
     "missing": "Pas commencé",
@@ -154,7 +155,7 @@
     }
   },
   "reviews": {
-    "facts": "{{count}} en attente, la plus ancienne {{age}}",
+    "facts": "En attente : {{count}}, la plus ancienne {{age}}",
     "none": "Aucune relecture en attente",
     "openOldest": "Ouvrir la plus ancienne",
     "search": "Rechercher des relectures",
@@ -221,7 +222,9 @@
     "sendFailed": "Votre décision n’a pas été enregistrée",
     "undoFailed": "L’annulation a échoué",
     "changesDialog": {
-      "withComments": "L’agent reçoit les commentaires ({{count}}) et révise le document.",
+      "withComments_one": "L’agent reçoit {{count}} commentaire et révise le document.",
+      "withComments_many": "L’agent reçoit {{count}} de commentaires et révise le document.",
+      "withComments_other": "L’agent reçoit {{count}} commentaires et révise le document.",
       "noComments": "L’agent reçoit cette note et révise le document.",
       "optionalNote": "Note (facultatif)",
       "send": "Envoyer à l’agent"
@@ -245,7 +248,9 @@
     "changesSince": "Depuis la version {{version}}",
     "compare": "Comparer",
     "noComments": "Aucun commentaire",
-    "agentLater": "Aucun agent n’est connecté. Il en tiendra compte à sa prochaine exécution."
+    "agentLater": "Aucun agent n’est connecté. Il en tiendra compte à sa prochaine exécution.",
+    "changed": "Le document a changé. Lisez la nouvelle version avant de décider.",
+    "commentsLost": "Commentaires non envoyés : {{count}}. Cette décision les supprime."
   },
   "diff": {
     "from": "Ancienne version",
@@ -277,7 +282,8 @@
     "diagram": "Schéma",
     "diagramFailed": "Ce schéma contient une erreur, voici donc sa source.",
     "remoteImage": "Image sur un autre site : {{name}}",
-    "missingImage": "Image introuvable : {{name}}"
+    "missingImage": "Image introuvable : {{name}}",
+    "failed": "Ce document ne peut pas être affiché avec sa mise en forme. Voici son texte source."
   },
   "notify": {
     "region": "Messages",
@@ -289,8 +295,8 @@
     "openTasks": "Voir les tâches",
     "review": "Relecture demandée : {{title}}",
     "taskStarted": "{{spec}} : {{task}} commencée",
-    "taskDone": "{{spec}} : {{completed}} tâches terminées sur {{total}}",
-    "specDone": "{{spec}} : les {{total}} tâches sont terminées",
+    "taskDone": "{{spec}} : tâches terminées : {{completed}} sur {{total}}",
+    "specDone": "{{spec}} : toutes les tâches sont terminées",
     "rateLimit": "Trop de requêtes. Nouvel essai dans {{seconds}} s."
   },
   "prefs": {
@@ -394,7 +400,7 @@
     "clearSelection": "Effacer la sélection"
   },
   "specs": {
-    "facts": "{{count}} actives, {{progress}} en cours, {{review}} en attente de relecture, {{done}} terminées",
+    "facts": "Actives : {{count}}, en cours : {{progress}}, en attente de relecture : {{review}}, terminées : {{done}}",
     "views": "Spécifications",
     "active": "Actives",
     "archived": "Archivé",
@@ -433,10 +439,11 @@
     "openReview": "Ouvrir la relecture",
     "created": "Créée",
     "missingHint": "L’agent rédige ce document. Exemple de consigne :",
-    "prompt": "Rédige le document {{doc}} de la spécification {{name}}"
+    "prompt": "Rédige le document {{doc}} de la spécification {{name}}",
+    "gone": "Cette spécification a été archivée ou supprimée. Votre texte est toujours là, mais il ne peut pas être enregistré pour le moment."
   },
   "tasks": {
-    "facts": "{{done}} terminées sur {{total}}, {{blocked}} bloquées",
+    "facts": "Terminées : {{done}} sur {{total}}, bloquées : {{blocked}}",
     "search": "Rechercher des tâches",
     "none": "Aucune tâche",
     "noneHint": "Les tâches apparaissent quand une spécification est découpée en tâches.",
@@ -504,7 +511,7 @@
     "private": "Privé"
   },
   "steering": {
-    "facts": "{{done}} documents rédigés sur {{total}}",
+    "facts": "Documents rédigés : {{done}} sur {{total}}",
     "create": "Rédiger le document",
     "prompt": "Crée les documents de directives de ce projet",
     "product": {
