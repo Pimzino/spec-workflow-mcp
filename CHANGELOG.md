@@ -9,10 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 - Hardened request and file path validation in the dashboard. Update when the next release is out.
+- Upgraded every package with a known vulnerability. `npm audit` now reports none.
 
 ### Changed
 - The dashboard only answers on `localhost`, IP addresses and names listed in `SPEC_WORKFLOW_ALLOWED_HOSTS`. Set this variable if you use a reverse proxy or a LAN host name.
 - The dashboard now works when opened through a LAN IP address with external access enabled. Before, every save and live update failed.
+- Much smaller install: about 300 packages and 68 MB, down from about 650 packages and 350 MB. Dashboard libraries are bundled, so they are no longer installed twice.
 - Cleanup jobs with an invalid age, type or schedule are rejected and never run.
 
 ### Fixed
