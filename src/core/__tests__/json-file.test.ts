@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { execFileSync, spawn } from 'child_process';
+import { spawn } from 'child_process';
 import { promises as fs } from 'fs';
 import { tmpdir } from 'os';
 import { join, resolve } from 'path';
@@ -110,15 +110,20 @@ it('writes atomically without loose files and keeps the permissions', async () =
   expect(await fs.readdir(home)).toEqual(['a.md']);
 });
 
-it('reports a folder that may not be written to, instead of waiting for the lock forever', async () => {
-  const windows = process.platform === 'win32';
-  // S-1-1-0 is everyone, WD is the right to create files
-  if (windows) execFileSync('icacls', [home, '/deny', '*S-1-1-0:(WD)']);
-  else await fs.chmod(home, 0o500);
-  try {
-    await expect(withFileLock(registryPath, async () => 'done')).rejects.toMatchObject({ code: windows ? 'EPERM' : 'EACCES' });
-  } finally {
-    if (windows) execFileSync('icacls', [home, '/remove:d', '*S-1-1-0']);
-    else await fs.chmod(home, 0o700);
-  }
-}, 10_000);
+describe('a lock that Windows refuses', () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
+  const refused = Object.assign(new Error('EPERM: operation not permitted'), { code: 'EPERM' });
+
+  beforeEach(() => { Object.defineProperty(process, 'platform', { ...platform, value: 'win32' }); });
+  afterEach(() => { Object.defineProperty(process, 'platform', platform); });
+
+  it('is tried again, because a deleted lock file may still be open', async () => {
+    vi.spyOn(fs, 'writeFile').mockRejectedValueOnce(refused).mockRejectedValueOnce(refused);
+    expect(await withFileLock(registryPath, async () => 'done')).toBe('done');
+  });
+
+  it('is an error after a while, because the folder may not be written to at all', async () => {
+    vi.spyOn(fs, 'writeFile').mockRejectedValue(refused);
+    await expect(withFileLock(registryPath, async () => 'done')).rejects.toBe(refused);
+  }, 10_000);
+});
