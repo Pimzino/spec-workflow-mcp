@@ -59,10 +59,10 @@
     "@fastify/websocket": "^11.3.8",
     "@modelcontextprotocol/server": "^2.6.0",
     "chokidar": "^6.0.1",
-    "diff": "^5.2.0",
+    "diff": "^9.0.0",
     "fastify": "^5.12.10",
     "node-cron": "^4.2.1",
-    "open": "^8.4.2",
+    "open": "^11.0.4",
     "ws": "^8.23.4"
   },
   "devDependencies": {
@@ -73,14 +73,14 @@
     "@modelcontextprotocol/client": "^2.6.0",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/diff": "^5.2.3",
+    "@types/diff": "^8.0.0",
     "@types/hast": "^3.0.5",
-    "@types/node": "^22.18.1",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/ws": "^8.5.13",
-    "@vitejs/plugin-react": "^4.3.3",
-    "@vitest/coverage-v8": "^4.1.11",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "clsx": "^2.1.1",
     "hast-util-to-jsx-runtime": "^2.3.7",
     "i18next": "^27.2.17",
@@ -96,9 +96,9 @@
     "tailwind-merge": "^3.3.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.7.0",
-    "typescript": "^5.7.2",
-    "vite": "^7.3.8",
-    "vitest": "^4.1.11"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=26"
