@@ -132,6 +132,12 @@ describe('unusual documents', () => {
     ['another kind of number', `1. a\n${'2) x\n'.repeat(4000)}`],
     ['bullets that are too far in', `- a\n${'          - x\n'.repeat(4000)}`],
     ['a quote that never ends', `> a\r\n${'x\r\n'.repeat(4000)}`],
+    ['many long list items', `- a\n${'x\n'.repeat(990)}`.repeat(20)],
+    ['a long list item after code', `\`\`\`\nx\n\`\`\`\n- a\n${'x\n'.repeat(4000)}`],
+    ['a code mark inside HTML', `<!--\n\`\`\`\n-->\n\n- a\n${'x\n'.repeat(4000)}`],
+    ['a code mark inside an indented block', ` ~~~\n\`\`\`js\n~~~\n- a\n${'x\n'.repeat(4000)}`],
+    ['a code block that ends', `~~~\u2028\n~~~\n- a\n${'x\n'.repeat(4000)}`],
+    ['a code mark inside a list item', `- a\n  \`\`\`\n\n- a\n${'x\n'.repeat(4000)}`],
     ['a very wide table', `${'|a'.repeat(3000)}|\n`],
   ])('shows the source of a document with %s, with its comments', (_name, content) => {
     const source = `# Title\n\nCommented words\n\n${content}`;
@@ -172,6 +178,8 @@ describe('unusual documents', () => {
     expect(isTooComplex(Array.from({ length: 3000 }, (_, i) => `${i + 1}. Step\n   goes on\n`).join(''))).toBe(false);
     expect(isTooComplex(Array.from({ length: 3000 }, (_, i) => `${'  '.repeat(i % 5)}- Item\n`).join(''))).toBe(false);
     expect(isTooComplex(`\`\`\`json\n${'  "a": 1,\n'.repeat(900)}\`\`\`\n`.repeat(3))).toBe(false);
+    expect(isTooComplex(`\`\`\`\`sql\n${'| x |\n'.repeat(9000)}\`\`\`\n${'- x\n'.repeat(9)}\`\`\`\`\n`)).toBe(false);
+    expect(isTooComplex(`~~~\n${'x\n'.repeat(9000)}~~~~\nText\n`)).toBe(false);
     expect(isTooComplex(`${'A wrapped line of an ordinary paragraph.\n'.repeat(60)}\n`.repeat(100))).toBe(false);
     // A list right below a table, and prompts with separators, are not cells
     expect(isTooComplex(`${table(12, 3)}${'- [ ] 1. Task\n'.repeat(900)}`)).toBe(false);
