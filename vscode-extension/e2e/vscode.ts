@@ -87,7 +87,7 @@ export const test = base.extend<Options & { workspace: Workspace; editor: Editor
     const view = page.frameLocator('iframe.webview.ready').frameLocator('#active-frame');
     const command = async (title: string) => {
       await page.keyboard.press('F1');
-      const input = page.locator('.quick-input-widget input').first();
+      const input = page.locator('.quick-input-widget .quick-input-box input').first();
       await input.fill(`>${title}`);
       await page.locator('.quick-input-list .monaco-list-row').filter({ hasText: title }).first().click();
     };

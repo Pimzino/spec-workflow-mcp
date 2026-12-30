@@ -57,7 +57,7 @@ test('a double click approves one review, and an open one without a question', a
 test('does not decide about a text that changed while it asked', async ({ editor: { page, view }, workspace }) => {
   await view.getByRole('tab', { name: 'Reviews: 3' }).click();
   await view.getByRole('button', { name: 'Reject: Gift cards: design' }).click();
-  const input = page.locator('.quick-input-widget input').first();
+  const input = page.locator('.quick-input-widget .quick-input-box input').first();
   await input.fill('Too simple');
   await workspace.write('specs/gift-cards/design.md', '# Another design\n');
   await input.press('Enter');
@@ -134,7 +134,7 @@ test('decides several reviews at once', async ({ editor: { page, view }, workspa
   await view.getByRole('checkbox', { name: 'Select Gift cards: design' }).check();
   await view.getByRole('checkbox', { name: 'Select Order tracking: requirements' }).check();
   await view.getByRole('button', { name: 'Reject' }).click();
-  const input = page.locator('.quick-input-widget input').first();
+  const input = page.locator('.quick-input-widget .quick-input-box input').first();
   await input.press('Enter');
   await expect(page.locator('.quick-input-widget')).toContainText('Write a text for the agent.');
   await input.fill('The scope changed');
@@ -154,7 +154,7 @@ test('changes a task, blocks one with a reason and copies a prompt', async ({ ed
   expect(await workspace.read(file)).toContain('- [x] 2. Build the payment form');
   // A task without details can be changed as well
   await view.getByRole('combobox', { name: 'Status of task 4: To do' }).selectOption('blocked');
-  const input = page.locator('.quick-input-widget input').first();
+  const input = page.locator('.quick-input-widget .quick-input-box input').first();
   await input.press('Escape');
   await expect(view.getByRole('combobox', { name: 'Status of task 4: To do' })).toHaveValue('pending');
   await view.getByRole('combobox', { name: 'Status of task 4: To do' }).selectOption('blocked');
