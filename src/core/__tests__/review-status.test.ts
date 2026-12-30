@@ -61,6 +61,8 @@ describe('review status', () => {
     expect(await status()).toBe('changes-requested');
     const later = new Date(Date.now() + 5000);
     await fs.utimes(join(project, specFile('design')), later, later);
+    expect(await status()).toBe('changes-requested');
+    await write('design', '# Design 2\n');
     expect(await status()).toBe('draft');
   });
 
@@ -105,7 +107,7 @@ describe('review status', () => {
     const dir = join(project, '.spec-workflow', 'approvals', 'demo');
     await fs.mkdir(dir, { recursive: true });
     const now = new Date(Date.now() + 1000).toISOString();
-    await fs.writeFile(join(dir, 'a.json'), JSON.stringify({ id: 'a', filePath: `specs\\demo\\design.md`, status: 'approved', createdAt: now, respondedAt: now }));
+    await fs.writeFile(join(dir, 'a.json'), JSON.stringify({ id: 'a', title: 'a', filePath: `specs\\demo\\design.md`, status: 'approved', createdAt: now, respondedAt: now }));
     expect(await status()).toBe('approved');
   });
 });

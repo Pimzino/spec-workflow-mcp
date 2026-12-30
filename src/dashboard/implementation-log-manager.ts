@@ -1,6 +1,7 @@
 import { promises as fs } from 'fs';
 import { join, resolve } from 'path';
 import { writeFileAtomic } from '../core/atomic-file.js';
+import { readProjectText } from '../core/document-file.js';
 import { hasCode } from '../core/errors.js';
 import { PathUtils } from '../core/path-utils.js';
 import { ImplementationLog, ImplementationLogEntry } from '../types.js';
@@ -15,7 +16,8 @@ export class ImplementationLogManager {
   private logsDir: string;
   private bases: string[];
 
-  constructor(specPath: string) {
+  /** With skipUnreadable, a log folder that is a file or leads outside counts as empty instead of failing. */
+  constructor(specPath: string, private readonly options: { skipUnreadable?: boolean } = {}) {
     this.logsDir = join(specPath, 'Implementation Logs');
     // specPath is <project>/.spec-workflow/specs/<name>
     this.bases = PathUtils.getProjectBases(resolve(specPath, '..', '..', '..'));
@@ -73,9 +75,8 @@ export class ImplementationLogManager {
 
       // Helper function to convert string values to appropriate types
       const convertValue = (key: string, value: string): string | boolean => {
-        // Convert Yes/No to boolean
-        if (value === 'Yes' || value === 'yes') return true;
-        if (value === 'No' || value === 'no') return false;
+        // Only here Yes and No are an answer. In a text they are text.
+        if (key === 'isExported') return value.toLowerCase() === 'yes';
 
         // Handle N/A as empty string
         if (value === 'N/A' || value === 'n/a') return '';
@@ -243,13 +244,16 @@ export class ImplementationLogManager {
     try {
       files = await fs.readdir(await PathUtils.resolveRealPathWithinBases(this.logsDir, this.bases));
     } catch (error) {
-      if (!hasCode(error, 'ENOENT')) throw error;
+      if (!hasCode(error, 'ENOENT')) {
+        if (!this.options.skipUnreadable) throw error;
+        console.error(`Skipping the logs in ${this.logsDir}:`, error);
+      }
     }
 
     for (const file of files.filter(name => name.endsWith('.md'))) {
       try {
         const filePath = await PathUtils.resolveRealPathWithinBases(join(this.logsDir, file), this.bases);
-        const entry = this.parseMarkdownContent(await fs.readFile(filePath, 'utf-8'));
+        const entry = this.parseMarkdownContent(await readProjectText(filePath));
         if (entry) entries.push(entry);
       } catch (error) {
         console.error(`Error reading log file ${file}:`, error);

@@ -1,47 +1,77 @@
-import { promises as fs } from 'fs';
 import { dirname } from 'path';
+import { setTimeout as delay } from 'timers/promises';
 import { runExclusive, writeFileAtomic } from '../core/atomic-file.js';
+import { getVersion, readDocumentFile } from '../core/document-file.js';
 import { hasCode, UserError } from '../core/errors.js';
 import { PathUtils } from '../core/path-utils.js';
 import type { ProjectContext } from './project-manager.js';
+
+/** What a person or a request started from. `version` is exact, `lastModified` is for clients that do not know it. */
+export interface DocumentState {
+  lastModified: string;
+  version: string;
+}
 
 export function getProjectBases(project: ProjectContext): string[] {
   return PathUtils.getProjectBases(project.projectPath, project.workspacePath);
 }
 
 /** Read a project document. Refuses symlinks that lead out of the project. */
-export async function readProjectFile(project: ProjectContext, filePath: string): Promise<{ content: string; lastModified: string }> {
+export async function readProjectFile(project: ProjectContext, filePath: string): Promise<{ content: string } & DocumentState> {
   const realPath = await PathUtils.resolveRealPathWithinBases(filePath, getProjectBases(project));
-  const [content, stats] = await Promise.all([fs.readFile(realPath, 'utf-8'), fs.stat(realPath)]);
-  return { content, lastModified: stats.mtime.toISOString() };
-}
-
-export async function writeProjectFile(project: ProjectContext, filePath: string, content: string): Promise<void> {
-  const bases = getProjectBases(project);
-  await PathUtils.ensureDirWithinBases(dirname(filePath), bases);
-  await writeFileAtomic(await PathUtils.resolveWritePathWithinBases(filePath, bases), content);
+  const { content, modifiedAt, version } = await readDocumentFile(realPath);
+  return { content, lastModified: modifiedAt.toISOString(), version };
 }
 
 /**
- * Save a document that a person edited. `lastModified` is the version they started from. When the file
- * changed since then, nothing is written, so the work of an agent is never overwritten by accident.
+ * Replaces a document, unless it is no longer the one the new text is based on. That is checked at the last
+ * moment, so the work of an agent is not overwritten by accident. Returns the state of exactly this text.
  */
-export async function saveDocument(
+export async function writeProjectFile(
   project: ProjectContext,
   filePath: string,
-  { content, lastModified }: { content: string; lastModified?: string }
-): Promise<string> {
-  return runExclusive(filePath, async () => {
-    if (lastModified !== undefined) {
-      const current = await readProjectFile(project, filePath).catch(error => {
-        if (hasCode(error, 'ENOENT')) return null;
-        throw error;
-      });
-      if (current && current.lastModified !== lastModified) {
-        throw new UserError('The file changed on disk after you opened it', 409);
-      }
+  content: string,
+  expected: Partial<DocumentState> = {}
+): Promise<DocumentState> {
+  const realPath = await PathUtils.resolveWritePathWithinBases(filePath, getProjectBases(project));
+  const modifiedAt = await writeFileAtomic(realPath, content, async () => {
+    if (expected.version === undefined && expected.lastModified === undefined) return;
+    const read = () => readProjectFile(project, filePath).catch(error => {
+      if (hasCode(error, 'ENOENT')) return null;
+      throw error;
+    });
+    let current = await read();
+    // Windows says for a moment that a file is gone while an agent replaces it. An empty version expects no file.
+    for (let attempt = 1; !current && expected.version !== '' && attempt <= 3; attempt++) {
+      await delay(20);
+      current = await read();
     }
-    await writeProjectFile(project, filePath, content);
-    return (await readProjectFile(project, filePath)).lastModified;
+    const isSame = !current ||
+      (expected.version !== undefined ? current.version === expected.version : current.lastModified === expected.lastModified);
+    if (!isSame) throw new UserError('The file changed on disk after you opened it', 409);
+  });
+  return { lastModified: modifiedAt.toISOString(), version: getVersion(content) };
+}
+
+/** Save a spec document that a person edited. The spec must still be there: saving never brings one back. */
+export function saveSpecDocument(
+  project: ProjectContext,
+  filePath: string,
+  { content, ...expected }: { content: string } & Partial<DocumentState>
+): Promise<DocumentState> {
+  return runExclusive(filePath, () => writeProjectFile(project, filePath, content, expected)).catch(error => {
+    if (!hasCode(error, 'ENOENT')) throw error;
+    throw new UserError('This spec was archived or removed. Nothing was saved.', 404);
+  });
+}
+
+export function saveSteeringDocument(
+  project: ProjectContext,
+  filePath: string,
+  { content, ...expected }: { content: string } & Partial<DocumentState>
+): Promise<DocumentState> {
+  return runExclusive(filePath, async () => {
+    await PathUtils.ensureDirWithinBases(dirname(filePath), getProjectBases(project));
+    return writeProjectFile(project, filePath, content, expected);
   });
 }

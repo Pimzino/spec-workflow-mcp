@@ -3,7 +3,9 @@ import type {
   Approval,
   BatchApprovalResult,
   DiffResult,
+  DocumentState,
   DocumentSnapshot,
+  DocumentVersion,
   LogEntries,
   ProjectInfo,
   ProjectTask,
@@ -35,9 +37,15 @@ export async function request(url: string, init?: RequestInit): Promise<Response
   }
 }
 
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 export async function getJson<T>(url: string): Promise<T> {
   const res = await request(url);
-  if (!res.ok) throw new Error(await readError(res));
+  if (!res.ok) throw new ApiError(await readError(res), res.status);
   return (await res.json()) as T;
 }
 
@@ -71,13 +79,14 @@ export function createClient(projectId: string) {
 
     getAllSpecDocuments: (name: string) => getJson<Record<string, StoredDocument>>(`${spec(name)}/all`),
     getAllArchivedSpecDocuments: (name: string) => getJson<Record<string, StoredDocument>>(`${spec(name)}/all/archived`),
-    // `lastModified` is the version the text started from. The server refuses with 409 when the file moved on.
-    saveSpecDocument: (name: string, doc: string, content: string, lastModified?: string) =>
-      send<{ lastModified?: string }>('PUT', `${spec(name)}/${seg(doc)}`, { content, lastModified }),
+    // `version` is the one the text started from, and empty for a new file. The server refuses with 409 when the file moved on.
+    saveSpecDocument: (name: string, doc: string, content: string, version: string) =>
+      send<DocumentState>('PUT', `${spec(name)}/${seg(doc)}`, { content, version }),
     archiveSpec: (name: string) => send<{ archivedName?: string }>('POST', `${spec(name)}/archive`, {}),
     unarchiveSpec: (name: string) => send<{ archivedName?: string }>('POST', `${spec(name)}/unarchive`, {}),
+    /** `path` is inside the assets folder. The route itself starts at the folder of the spec. */
     assetUrl: (name: string, path: string, archived = false) =>
-      `${spec(name)}/assets/${path.split('/').map(seg).join('/')}${archived ? '?archived=true' : ''}`,
+      `${spec(name)}/assets/assets/${path.split('/').map(seg).join('/')}${archived ? '?archived=true' : ''}`,
 
     getSpecTasksProgress: (name: string) => getJson<{ taskList: SpecTask[] }>(`${spec(name)}/tasks/progress`),
     updateTaskStatus: (name: string, taskId: string, status: TaskStatus, reason?: string) =>
@@ -89,17 +98,17 @@ export function createClient(projectId: string) {
 
     approvalsAction: (id: string, action: 'approve' | 'reject' | 'needs-revision', body: object) =>
       send('POST', `${approval(id)}/${action}`, body),
-    approvalsActionBatch: (ids: string[], action: 'approve' | 'reject', response?: string) =>
-      send<BatchApprovalResult>('POST', `${base}/approvals/batch/${action}`, { ids, response }),
+    approvalsActionBatch: (ids: string[], action: 'approve' | 'reject', response?: string, versions?: Record<string, string>) =>
+      send<BatchApprovalResult>('POST', `${base}/approvals/batch/${action}`, { ids, response, versions }),
     approvalsUndoBatch: (ids: string[]) => send<BatchApprovalResult>('POST', `${base}/approvals/batch/undo`, { ids }),
-    getApprovalContent: (id: string) => getJson<{ content: string; filePath?: string }>(`${approval(id)}/content`),
+    getApprovalContent: (id: string) => getJson<{ content: string; filePath?: string; version?: string }>(`${approval(id)}/content`),
     getApprovalSnapshots: (id: string) => getJson<DocumentSnapshot[]>(`${approval(id)}/snapshots`),
     getApprovalDiff: (id: string, from: number, to: number | 'current' = 'current') =>
       getJson<DiffResult>(`${approval(id)}/diff?from=${from}&to=${to}`),
 
-    getSteeringDocument: (name: string) => getJson<{ content: string; lastModified: string }>(`${base}/steering/${seg(name)}`),
-    saveSteeringDocument: (name: string, content: string, lastModified?: string) =>
-      send<{ lastModified?: string }>('PUT', `${base}/steering/${seg(name)}`, { content, lastModified }),
+    getSteeringDocument: (name: string) => getJson<DocumentVersion>(`${base}/steering/${seg(name)}`),
+    saveSteeringDocument: (name: string, content: string, version: string) =>
+      send<DocumentState>('PUT', `${base}/steering/${seg(name)}`, { content, version }),
     getChangelog: (version: string) => getJson<{ content: string }>(`${base}/changelog/${seg(version)}`),
   };
 }

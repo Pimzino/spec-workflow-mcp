@@ -100,9 +100,17 @@ describe('specs', () => {
     expect((await get(`${base}/specs/archived`)).body).toEqual([]);
   });
 
+  it('names specs as a sentence, active and archived', async () => {
+    await dashboard.write('specs/order-tracking_events/design.md', '# x');
+    await dashboard.write('archive/specs/2-ünits--API/design.md', '# x');
+    await dashboard.write('archive/specs/__/design.md', '# x');
+    expect((await get(`${base}/specs`)).body).toMatchObject([{ displayName: 'Demo' }, { name: 'order-tracking_events', displayName: 'Order tracking events' }]);
+    expect((await get(`${base}/specs/archived`)).body.map((spec: { displayName: string }) => spec.displayName).sort()).toEqual(['2 ünits API', '__']);
+  });
+
   it('reads and saves documents', async () => {
     expect((await get(`${base}/specs/demo/all`)).body).toEqual({
-      requirements: { content: '# Demo\n', lastModified: ISO }, design: null, tasks: { content: TASKS, lastModified: ISO }
+      requirements: { content: '# Demo\n', lastModified: ISO, version: expect.any(String) }, design: null, tasks: { content: TASKS, lastModified: ISO, version: expect.any(String) }
     });
     expect(await put(`${base}/specs/demo/design`, { content: '# Design' })).toMatchObject({ status: 200, body: { success: true, message: 'Document saved successfully' } });
     expect((await get(`${base}/specs/demo/all`)).body.design.content).toBe('# Design');
@@ -179,7 +187,9 @@ describe('approvals', () => {
   it('lists only pending ones and shows their content', async () => {
     await dashboard.writeApproval('done', { status: 'approved' });
     expect((await get(`${base}/approvals`)).body).toMatchObject([{ id: 'one', status: 'pending' }]);
-    expect((await get(`${base}/approvals/one/content`)).body).toEqual({ content: '# Demo\n', filePath: dashboard.workflowPath('specs/demo/requirements.md') });
+    expect((await get(`${base}/approvals/one/content`)).body).toEqual({
+      content: '# Demo\n', filePath: dashboard.workflowPath('specs/demo/requirements.md'), version: expect.any(String)
+    });
     expect(await get(`${base}/approvals/none/content`)).toMatchObject({ status: 404, body: { error: 'Approval not found or no file path' } });
   });
 
@@ -229,9 +239,9 @@ describe('approvals', () => {
 
 describe('steering', () => {
   it('reads and saves', async () => {
-    expect((await get(`${base}/steering/tech`)).body).toEqual({ content: '', lastModified: ISO });
+    expect((await get(`${base}/steering/tech`)).body).toEqual({ content: '', lastModified: ISO, version: '' });
     expect(await put(`${base}/steering/tech`, { content: '# Tech' })).toMatchObject({ status: 200, body: { success: true, message: 'Steering document saved successfully' } });
-    expect((await get(`${base}/steering/tech`)).body).toEqual({ content: '# Tech', lastModified: ISO });
+    expect((await get(`${base}/steering/tech`)).body).toEqual({ content: '# Tech', lastModified: ISO, version: expect.any(String) });
     expect((await get(`${base}/steering/other`)).status).toBe(400);
     expect((await put(`${base}/steering/other`, { content: '' })).status).toBe(400);
     expect((await put(`${base}/steering/tech`, {})).status).toBe(400);

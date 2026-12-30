@@ -1,3 +1,4 @@
+import { removeLinks } from '../markdown/Mermaid';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { specSteps } from '../api/phases';
 import type { Approval, SpecSummary } from '../api/types';
@@ -69,6 +70,17 @@ describe('notifications', () => {
     expect(texts({ completed: 2, total: 3, inProgress: '3' })).toEqual(['taskDone', 'taskStarted']);
     expect(texts({ completed: 3, total: 3, inProgress: null })).toEqual(['specDone']);
     expect(texts(before)).toEqual([]);
+  });
+});
+
+describe('links in diagrams', () => {
+  it('are taken out of the elements that are on the page', () => {
+    const link = (children: string[]) => ({ childNodes: children, replaceWith: vi.fn() });
+    const links = [link(['shape', 'label']), link([])];
+    const root = { querySelectorAll: vi.fn(() => links) };
+    removeLinks(root as unknown as ParentNode);
+    expect(root.querySelectorAll).toHaveBeenCalledWith('a');
+    expect(links.map((l) => l.replaceWith.mock.calls)).toEqual([[['shape', 'label']], [[]]]);
   });
 });
 

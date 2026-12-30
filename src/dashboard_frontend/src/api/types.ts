@@ -30,6 +30,9 @@ export interface Approval {
   createdAt?: string;
   category?: 'spec' | 'steering';
   categoryName?: string;
+  /** Names the text of the document when the list was sent. Empty without a document, null when it is unknown. */
+  version?: string | null;
+  unknown?: 'too-large' | 'unreadable';
 }
 
 export interface SteeringStatus {
@@ -87,7 +90,7 @@ export interface BatchApprovalResult {
   success: boolean;
   total: number;
   succeeded: string[];
-  failed: { id: string; error: string }[];
+  failed: { id: string; error: string; reason?: 'changed' | 'missing' | 'unreadable' | 'unknown' }[];
 }
 
 export type TaskStatus = 'pending' | 'in-progress' | 'completed' | 'blocked';
@@ -138,7 +141,13 @@ export interface TaskStatusEvent {
   inProgress: string | null;
 }
 
-export type StoredDocument = { content: string; lastModified: string } | null;
+/** `version` is made from the content. Two changes can carry the same time, so only the version tells them apart. */
+export interface DocumentState {
+  lastModified: string;
+  version: string;
+}
+export type DocumentVersion = { content: string } & DocumentState;
+export type StoredDocument = DocumentVersion | null;
 
 export interface Result<T = unknown> {
   ok: boolean;

@@ -80,7 +80,8 @@
     "retry": "다시 시도",
     "loading": "불러오는 중",
     "loadFailed": "이 페이지를 불러오지 못했습니다",
-    "crashed": "문제가 발생했습니다"
+    "crashed": "문제가 발생했습니다",
+    "showAll": "모두 보기 ({{count}})"
   },
   "status": {
     "missing": "시작 전",
@@ -177,7 +178,11 @@
       "failed": "저장되지 않음: {{count}}",
       "approveTitle": "선택한 문서({{count}})를 승인할까요?",
       "approveBody": "에이전트가 이 문서들의 작업을 계속합니다.",
-      "rejectTitle": "선택한 문서({{count}})를 거부할까요?"
+      "rejectTitle": "선택한 문서({{count}})를 거부할까요?",
+      "changed": "이 목록을 불러온 후 문서가 변경되었습니다. 확인한 후 다시 시도해 주세요.",
+      "withoutDocument": "다음 항목에는 문서가 없습니다. 요청만 승인됩니다:",
+      "tooLarge": "결정하려면 다음 항목을 여세요. 문서가 목록에서 처리하기에 너무 큽니다:",
+      "unreadable": "다음 항목은 문서를 읽을 수 없어 지금 승인할 수 없습니다:"
     }
   },
   "review": {
@@ -192,6 +197,8 @@
     },
     "showChanges": "변경 사항 보기",
     "closed": "결정된 리뷰입니다. 문서는 읽기 전용입니다.",
+    "unreadable": "지금은 문서를 읽을 수 없습니다. 잠시 후 다시 시도해 주세요.",
+    "missing": "이 경로에 문서가 없습니다. 리뷰를 거부할 수 있습니다.",
     "notFound": "이 리뷰는 존재하지 않습니다",
     "notFoundHint": "이미 결정되었거나 제거되었거나 파일이 삭제되었습니다.",
     "backToList": "리뷰 목록으로",
@@ -219,7 +226,7 @@
     "sendFailed": "결정이 저장되지 않았습니다",
     "undoFailed": "실행 취소하지 못했습니다",
     "changesDialog": {
-      "withComments": "에이전트가 댓글({{count}})을 받아 문서를 수정합니다.",
+      "withComments_other": "에이전트가 댓글 {{count}}개를 받아 문서를 수정합니다.",
       "noComments": "에이전트가 이 메모를 받아 문서를 수정합니다.",
       "optionalNote": "메모(선택)",
       "send": "에이전트에게 보내기"
@@ -243,7 +250,9 @@
     "changesSince": "버전 {{version}} 이후",
     "compare": "비교",
     "noComments": "댓글 없음",
-    "agentLater": "연결된 에이전트가 없습니다. 다음에 실행될 때 처리합니다."
+    "agentLater": "연결된 에이전트가 없습니다. 다음에 실행될 때 처리합니다.",
+    "changed": "문서가 변경되었습니다. 결정하기 전에 새 버전을 읽어 주세요.",
+    "commentsLost": "보내지 않은 댓글: {{count}}. 이 결정으로 삭제됩니다."
   },
   "diff": {
     "from": "이전 버전",
@@ -271,7 +280,8 @@
     "diagram": "다이어그램",
     "diagramFailed": "이 다이어그램에 오류가 있어 원본을 표시합니다.",
     "remoteImage": "다른 사이트의 이미지: {{name}}",
-    "missingImage": "이미지를 찾을 수 없음: {{name}}"
+    "missingImage": "이미지를 찾을 수 없음: {{name}}",
+    "failed": "이 문서는 서식을 적용해 표시할 수 없습니다. 원본 텍스트입니다."
   },
   "notify": {
     "region": "메시지",
@@ -284,7 +294,7 @@
     "review": "리뷰 요청됨: {{title}}",
     "taskStarted": "{{spec}}: {{task}} 시작됨",
     "taskDone": "{{spec}}: 작업 {{total}}개 중 {{completed}}개 완료",
-    "specDone": "{{spec}}: 작업 {{total}}개 모두 완료",
+    "specDone": "{{spec}}: 모든 작업 완료",
     "rateLimit": "요청이 너무 많습니다. {{seconds}}초 후에 다시 시도합니다."
   },
   "prefs": {
@@ -427,7 +437,8 @@
     "openReview": "리뷰 열기",
     "created": "생성 시각",
     "missingHint": "이 문서는 에이전트가 작성합니다. 지시 예시:",
-    "prompt": "스펙 {{name}}의 {{doc}} 문서를 작성해 줘"
+    "prompt": "스펙 {{name}}의 {{doc}} 문서를 작성해 줘",
+    "gone": "이 스펙은 보관되었거나 제거되었습니다. 작성한 내용은 그대로 있지만 지금은 저장할 수 없습니다."
   },
   "tasks": {
     "facts": "{{total}}개 중 {{done}}개 완료, {{blocked}}개 차단됨",

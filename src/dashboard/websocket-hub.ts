@@ -34,10 +34,13 @@ export class WebSocketHub {
     this.heartbeat = setInterval(() => this.checkConnections(), HEARTBEAT_MS).unref();
     projects.on('projects-update', list => this.sendToAll({ type: 'projects-update', data: { projects: list } }));
     projects.on('project-changed', projectId => this.sendInitialStateToAll(projectId));
-    projects.on('spec-change', projectId => this.specsChanged(projectId));
+    projects.on('spec-change', projectId => this.documentsChanged(projectId));
     projects.on('task-update', (projectId, specName) => this.tasksChanged(projectId, specName));
     projects.on('log-update', (projectId, specName) => this.logsChanged(projectId, specName));
-    projects.on('steering-change', (projectId, status) => this.sendToProject(projectId, { type: 'steering-update', data: status }));
+    projects.on('steering-change', (projectId, status) => {
+      this.sendToProject(projectId, { type: 'steering-update', data: status });
+      this.documentsChanged(projectId);
+    });
     projects.on('approval-change', projectId => this.approvalsChanged(projectId));
   }
 
@@ -64,8 +67,8 @@ export class WebSocketHub {
     }
   }
 
-  /** Several files often change together, so the specs are sent once things are quiet. */
-  specsChanged(projectId: string): void {
+  /** Several files often change together, so this waits until things are quiet. Reviews carry the version of their document. */
+  private documentsChanged(projectId: string): void {
     clearTimeout(this.pendingSpecUpdates.get(projectId));
     this.pendingSpecUpdates.set(projectId, setTimeout(() => {
       this.pendingSpecUpdates.delete(projectId);
@@ -73,13 +76,18 @@ export class WebSocketHub {
         specs: await parser.getAllSpecs(),
         archivedSpecs: await parser.getAllArchivedSpecs()
       }));
+      this.sendApprovals(projectId);
     }, SPEC_DEBOUNCE_MS));
   }
 
   approvalsChanged(projectId: string): void {
-    void this.report('approval-update', projectId, ({ approvalStorage }) => approvalStorage.getAllPendingApprovals());
+    this.sendApprovals(projectId);
     // The status of a document depends on its approvals
-    this.specsChanged(projectId);
+    this.documentsChanged(projectId);
+  }
+
+  private sendApprovals(projectId: string): void {
+    void this.report('approval-update', projectId, ({ approvalStorage }) => approvalStorage.getAllPendingApprovals());
   }
 
   tasksChanged(projectId: string, specName: string): void {
@@ -92,7 +100,7 @@ export class WebSocketHub {
   logsChanged(projectId: string, specName: string): void {
     void this.report('implementation-log-update', projectId, async ({ projectPath }) => ({
       specName,
-      entries: await new ImplementationLogManager(PathUtils.getSpecPath(projectPath, specName)).getAllLogs()
+      entries: await new ImplementationLogManager(PathUtils.getSpecPath(projectPath, specName), { skipUnreadable: true }).getAllLogs()
     }));
   }
 

@@ -35,7 +35,6 @@
     "record:media": "tsx scripts/readme-media/record.ts",
     "test:generate-approvals": "node scripts/generate-test-approvals.cjs",
     "prepublishOnly": "npm run build",
-    "validate:mdx": "tsx scripts/validate-mdx.ts",
     "typecheck": "tsc -p src/dashboard_frontend && tsc -p e2e && tsc -p scripts/readme-media"
   },
   "keywords": [
@@ -60,7 +59,6 @@
     "@fastify/cors": "^11.4.3",
     "@fastify/static": "^11.0.0",
     "@fastify/websocket": "^11.3.8",
-    "@mdx-js/mdx": "^3.1.1",
     "@modelcontextprotocol/server": "^2.6.0",
     "chokidar": "^6.0.1",
     "diff": "^5.2.0",

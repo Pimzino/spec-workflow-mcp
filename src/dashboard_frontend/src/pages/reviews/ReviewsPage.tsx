@@ -17,7 +17,7 @@ const rowId = (a: Approval) => a.id;
 
 export default function ReviewsPage() {
   const { t } = useTranslation();
-  const { approvals, loaded, error, reloadAll } = useApi();
+  const { projectId, approvals, loaded, error, reloadAll } = useApi();
   const time = useTime();
   const names = useReviewNames();
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
@@ -32,6 +32,7 @@ export default function ReviewsPage() {
   }, [t, names, waiting]);
   const table = useTable({
     name: 'reviews',
+    projectId,
     rows: waiting,
     rowId,
     columns: useReviewColumns(),
@@ -40,7 +41,7 @@ export default function ReviewsPage() {
     defaultSort: '-age',
   });
   // Only what is still in the list counts. A review that was decided elsewhere drops out by itself.
-  const selected = table.found.filter((a) => picked.has(a.id)).map(rowId);
+  const selected = table.found.filter((a) => picked.has(a.id));
   const oldest = waiting[0];
 
   if (!loaded) return <Page>{error ? <ErrorState title={t('ui.loadFailed')} detail={error} onRetry={reloadAll} /> : <SkeletonRows rows={8} />}</Page>;
@@ -58,7 +59,7 @@ export default function ReviewsPage() {
       ) : (
         <>
           <Toolbar table={table} searchLabel={t('reviews.search')} />
-          <ReviewBulkActions ids={selected} onDone={() => setPicked(new Set())} />
+          <ReviewBulkActions reviews={selected} onDone={() => setPicked(new Set())} />
           <DataTable
             label={t('nav.reviews')}
             columns={table.columns}
@@ -66,7 +67,7 @@ export default function ReviewsPage() {
             rowId={rowId}
             rowHref={reviewHref}
             testId={(a) => `approval-item-${a.id}`}
-            selection={{ ids: new Set(selected), change: setPicked, label: (id) => t('table.select', { name: waiting.find((a) => a.id === id)?.title }) }}
+            selection={{ ids: new Set(selected.map(rowId)), change: setPicked, label: (id) => t('table.select', { name: waiting.find((a) => a.id === id)?.title }) }}
             sort={table.sort}
             onSort={table.setSort}
             compact={table.compact}

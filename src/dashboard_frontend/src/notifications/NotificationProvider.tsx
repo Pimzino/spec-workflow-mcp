@@ -85,7 +85,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const pending = approvals.filter((a) => a.status === 'pending');
     receive(
       pending.map((a) => ({
-        key: `review:${a.id}`,
+        key: `review:${projectId}:${a.id}`,
         projectId,
         text: 'review',
         params: { title: a.title },
@@ -113,7 +113,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const before = tasks.current.get(event.specName);
     const after = { ...event.summary, inProgress: event.inProgress };
     tasks.current.set(event.specName, after);
-    if (!spec || !before || isOwnChange(event.specName)) return;
+    if (!spec || !before || isOwnChange(projectId, event.specName)) return;
     const taskTitle = event.taskList.find((task) => task.id === event.inProgress)?.description;
     receive(
       taskEvents({

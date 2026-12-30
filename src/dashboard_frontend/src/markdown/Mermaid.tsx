@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../app/ThemeProvider';
 import { Skeleton } from '../ui/states';
@@ -8,13 +8,19 @@ const COLORS = {
   dark: { canvas: '#1a1a1a', ink: '#ffffff', edge: '#8a8a8a', line: '#3a3a3a' },
 };
 
-/** Loads Mermaid only when a diagram is on the page. Strict mode sanitises the SVG and disables links and scripts. */
+/** A diagram is a picture. Strict mode checks where a link leads, but leaves the link itself in place. */
+export function removeLinks(root: ParentNode) {
+  for (const link of root.querySelectorAll('a')) link.replaceWith(...link.childNodes);
+}
+
+/** Loads Mermaid only when a diagram is on the page. Strict mode sanitises the SVG and disables scripts. */
 export function Mermaid({ code }: { code: string }) {
   const { t } = useTranslation();
   const { resolved } = useTheme();
   const id = `m${useId().replace(/\W/g, '')}`;
   const [svg, setSvg] = useState('');
   const [error, setError] = useState('');
+  const figure = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let live = true;
@@ -57,6 +63,11 @@ export function Mermaid({ code }: { code: string }) {
     };
   }, [code, id, resolved]);
 
+  // Before the browser paints. The checked picture is never written out and read as HTML a second time.
+  useLayoutEffect(() => {
+    if (figure.current) removeLinks(figure.current);
+  }, [svg, error]);
+
   if (error) {
     return (
       <div className="doc-code">
@@ -66,5 +77,5 @@ export function Mermaid({ code }: { code: string }) {
     );
   }
   if (!svg) return <Skeleton className="h-40 rounded-panel" />;
-  return <div role="img" aria-label={t('markdown.diagram')} className="overflow-x-auto py-2" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <div ref={figure} role="img" aria-label={t('markdown.diagram')} className="overflow-x-auto py-2" dangerouslySetInnerHTML={{ __html: svg }} />;
 }

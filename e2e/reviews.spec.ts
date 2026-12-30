@@ -71,6 +71,8 @@ test('works with the keyboard alone', async ({ page, dashboard }) => {
   const reject = page.getByRole('dialog').getByRole('button', { name: 'Reject' });
   await expect(reject).toBeDisabled();
   await page.keyboard.type('Out of scope');
+  // This script is faster than anybody can read. Nothing can be decided until the document has been on screen for a moment.
+  await expect(reject).toBeEnabled();
   await reject.press('Enter');
   await expect(page.getByText('Rejected: Order tracking requirements')).toBeVisible();
   expect(await dashboard.approval('shop', 'order-tracking')).toMatchObject({ status: 'rejected', response: 'Out of scope' });
@@ -131,4 +133,14 @@ test.describe('a review that is not here', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Refunds requirements' })).toBeVisible();
     await expect(page.getByTestId('project-dropdown-toggle')).toContainText('other');
   });
+});
+
+test('shows Markdown that only looks like HTML or code', async ({ page, dashboard }) => {
+  const lines = ['Answers in <5% of {total} calls', 'Returns Map<string, T> and Promise<T>', 'Before <!-- a note --> after', 'One <b>never closed'];
+  await dashboard.write('shop', 'specs/odd-text/design.md', `# Odd text\n\n${lines.join('\n\n')}\n\n| Limit | Type |\n|---|---|\n| <5% | {x} |\n\nThe **end**\n`);
+  const id = await dashboard.requestApproval('shop', { spec: 'odd-text', doc: 'design', title: 'Odd text', hoursAgo: 1 });
+  await page.goto(`/reviews/${id}`);
+  for (const line of lines) await expect(page.locator('.doc').getByText(line, { exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '<5%' })).toBeVisible();
+  await expect(page.locator('.doc strong')).toHaveText('end');
 });

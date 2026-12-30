@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Compares every language file with en.json: same keys, same placeholders, and the plural forms the language needs.
 import { existsSync, readFileSync } from 'fs';
 import path from 'path';

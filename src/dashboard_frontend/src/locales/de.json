@@ -81,7 +81,8 @@
     "retry": "Erneut versuchen",
     "loading": "Wird geladen",
     "loadFailed": "Diese Seite konnte nicht geladen werden",
-    "crashed": "Etwas ist schiefgelaufen"
+    "crashed": "Etwas ist schiefgelaufen",
+    "showAll": "Alle {{count}} anzeigen"
   },
   "status": {
     "missing": "Nicht begonnen",
@@ -178,7 +179,11 @@
       "failed": "Nicht gespeichert: {{count}}",
       "approveTitle": "Ausgewählte Dokumente genehmigen ({{count}})?",
       "approveBody": "Die Agenten machen mit diesen Dokumenten weiter.",
-      "rejectTitle": "Ausgewählte Dokumente ablehnen ({{count}})?"
+      "rejectTitle": "Ausgewählte Dokumente ablehnen ({{count}})?",
+      "changed": "Ein Dokument hat sich geändert, seit diese Liste geladen wurde. Prüfe es und versuche es noch einmal.",
+      "withoutDocument": "Für diese gibt es kein Dokument. Du genehmigst nur die Anfrage:",
+      "tooLarge": "Öffne diese, um zu entscheiden. Ihre Dokumente sind zu groß für die Liste:",
+      "unreadable": "Diese können gerade nicht genehmigt werden, weil ihre Dokumente nicht gelesen werden können:"
     }
   },
   "review": {
@@ -193,6 +198,8 @@
     },
     "showChanges": "Änderungen anzeigen",
     "closed": "Dieses Review ist entschieden. Das Dokument ist schreibgeschützt.",
+    "unreadable": "Das Dokument kann gerade nicht gelesen werden. Versuche es gleich noch einmal.",
+    "missing": "Unter diesem Pfad gibt es kein Dokument. Du kannst die Prüfung ablehnen.",
     "notFound": "Dieses Review existiert nicht",
     "notFoundHint": "Es wurde entschieden oder entfernt, oder die Datei wurde gelöscht.",
     "backToList": "Zurück zu den Reviews",
@@ -220,7 +227,8 @@
     "sendFailed": "Deine Entscheidung wurde nicht gespeichert",
     "undoFailed": "Rückgängig machen hat nicht geklappt",
     "changesDialog": {
-      "withComments": "Der Agent erhält die Kommentare ({{count}}) und überarbeitet das Dokument.",
+      "withComments_one": "Der Agent erhält {{count}} Kommentar und überarbeitet das Dokument.",
+      "withComments_other": "Der Agent erhält {{count}} Kommentare und überarbeitet das Dokument.",
       "noComments": "Der Agent erhält diese Notiz und überarbeitet das Dokument.",
       "optionalNote": "Notiz (optional)",
       "send": "An Agenten senden"
@@ -244,7 +252,9 @@
     "changesSince": "Seit Version {{version}}",
     "compare": "Vergleichen",
     "noComments": "Keine Kommentare",
-    "agentLater": "Kein Agent ist verbunden. Er übernimmt das beim nächsten Start."
+    "agentLater": "Kein Agent ist verbunden. Er übernimmt das beim nächsten Start.",
+    "changed": "Das Dokument hat sich geändert. Lies die neue Version, bevor du entscheidest.",
+    "commentsLost": "Nicht gesendete Kommentare: {{count}}. Diese Entscheidung verwirft sie."
   },
   "diff": {
     "from": "Ältere Version",
@@ -274,7 +284,8 @@
     "diagram": "Diagramm",
     "diagramFailed": "Dieses Diagramm enthält einen Fehler, hier ist der Quelltext.",
     "remoteImage": "Bild auf einer anderen Website: {{name}}",
-    "missingImage": "Bild nicht gefunden: {{name}}"
+    "missingImage": "Bild nicht gefunden: {{name}}",
+    "failed": "Dieses Dokument lässt sich nicht formatiert anzeigen. Das ist sein Quelltext."
   },
   "notify": {
     "region": "Meldungen",
@@ -287,7 +298,7 @@
     "review": "Review angefordert: {{title}}",
     "taskStarted": "{{spec}}: {{task}} begonnen",
     "taskDone": "{{spec}}: {{completed}} von {{total}} Aufgaben erledigt",
-    "specDone": "{{spec}}: alle {{total}} Aufgaben erledigt",
+    "specDone": "{{spec}}: alle Aufgaben erledigt",
     "rateLimit": "Zu viele Anfragen. Neuer Versuch in {{seconds}} s."
   },
   "prefs": {
@@ -430,7 +441,8 @@
     "openReview": "Review öffnen",
     "created": "Erstellt",
     "missingHint": "Der Agent schreibt dieses Dokument. Beispiel für eine Anweisung:",
-    "prompt": "Schreibe das Dokument {{doc}} für die Spezifikation {{name}}"
+    "prompt": "Schreibe das Dokument {{doc}} für die Spezifikation {{name}}",
+    "gone": "Diese Spezifikation wurde archiviert oder entfernt. Dein Text ist noch hier, kann aber gerade nicht gespeichert werden."
   },
   "tasks": {
     "facts": "{{done}} von {{total}} erledigt, {{blocked}} blockiert",

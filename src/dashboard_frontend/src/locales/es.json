@@ -82,7 +82,8 @@
     "retry": "Reintentar",
     "loading": "Cargando",
     "loadFailed": "No se pudo cargar esta página",
-    "crashed": "Algo salió mal"
+    "crashed": "Algo salió mal",
+    "showAll": "Mostrar todo ({{count}})"
   },
   "status": {
     "missing": "Sin empezar",
@@ -154,7 +155,7 @@
     }
   },
   "reviews": {
-    "facts": "{{count}} pendientes, la más antigua {{age}}",
+    "facts": "Pendientes: {{count}}, la más antigua {{age}}",
     "none": "No hay revisiones pendientes",
     "openOldest": "Abrir la revisión más antigua",
     "search": "Buscar revisiones",
@@ -179,7 +180,11 @@
       "failed": "Sin guardar: {{count}}",
       "approveTitle": "¿Aprobar los documentos seleccionados ({{count}})?",
       "approveBody": "Los agentes continúan con estos documentos.",
-      "rejectTitle": "¿Rechazar los documentos seleccionados ({{count}})?"
+      "rejectTitle": "¿Rechazar los documentos seleccionados ({{count}})?",
+      "changed": "Un documento ha cambiado desde que se cargó esta lista. Revísalo e inténtalo de nuevo.",
+      "withoutDocument": "Para estos no hay ningún documento. Solo apruebas la solicitud:",
+      "tooLarge": "Abre estos para decidir. Sus documentos son demasiado grandes para la lista:",
+      "unreadable": "Estos no se pueden aprobar ahora, porque sus documentos no se pueden leer:"
     }
   },
   "review": {
@@ -194,6 +199,8 @@
     },
     "showChanges": "Ver cambios",
     "closed": "Esta revisión está decidida. El documento es de solo lectura.",
+    "unreadable": "El documento no se puede leer en este momento. Inténtalo de nuevo en un momento.",
+    "missing": "No hay ningún documento en esta ruta. Puedes rechazar la revisión.",
     "notFound": "Esta revisión no existe",
     "notFoundHint": "Se decidió o se eliminó, o se borró el archivo.",
     "backToList": "Volver a las revisiones",
@@ -221,7 +228,9 @@
     "sendFailed": "Tu decisión no se guardó",
     "undoFailed": "No se pudo deshacer",
     "changesDialog": {
-      "withComments": "El agente recibe los comentarios ({{count}}) y revisa el documento.",
+      "withComments_one": "El agente recibe {{count}} comentario y revisa el documento.",
+      "withComments_many": "El agente recibe {{count}} de comentarios y revisa el documento.",
+      "withComments_other": "El agente recibe {{count}} comentarios y revisa el documento.",
       "noComments": "El agente recibe esta nota y revisa el documento.",
       "optionalNote": "Nota (opcional)",
       "send": "Enviar al agente"
@@ -245,7 +254,9 @@
     "changesSince": "Desde la versión {{version}}",
     "compare": "Comparar",
     "noComments": "Sin comentarios",
-    "agentLater": "No hay ningún agente conectado. Lo recogerá la próxima vez que se ejecute."
+    "agentLater": "No hay ningún agente conectado. Lo recogerá la próxima vez que se ejecute.",
+    "changed": "El documento ha cambiado. Lee la nueva versión antes de decidir.",
+    "commentsLost": "Comentarios sin enviar: {{count}}. Esta decisión los descarta."
   },
   "diff": {
     "from": "Versión anterior",
@@ -277,7 +288,8 @@
     "diagram": "Diagrama",
     "diagramFailed": "Este diagrama tiene un error, así que se muestra su código.",
     "remoteImage": "Imagen en otro sitio: {{name}}",
-    "missingImage": "Imagen no encontrada: {{name}}"
+    "missingImage": "Imagen no encontrada: {{name}}",
+    "failed": "Este documento no se puede mostrar con formato. Este es su texto fuente."
   },
   "notify": {
     "region": "Mensajes",
@@ -290,7 +302,7 @@
     "review": "Revisión solicitada: {{title}}",
     "taskStarted": "{{spec}}: {{task}} iniciada",
     "taskDone": "{{spec}}: {{completed}} de {{total}} tareas hechas",
-    "specDone": "{{spec}}: las {{total}} tareas están hechas",
+    "specDone": "{{spec}}: todas las tareas están hechas",
     "rateLimit": "Demasiadas solicitudes. Nuevo intento en {{seconds}} s."
   },
   "prefs": {
@@ -390,11 +402,11 @@
     "next": "Página siguiente",
     "noResults": "Sin resultados con estos filtros",
     "bulk": "Filas seleccionadas",
-    "selected": "{{count}} seleccionadas",
+    "selected": "Seleccionadas: {{count}}",
     "clearSelection": "Quitar selección"
   },
   "specs": {
-    "facts": "{{count}} activas, {{progress}} en curso, {{review}} con revisión pendiente, {{done}} hechas",
+    "facts": "Activas: {{count}}, en curso: {{progress}}, con revisión pendiente: {{review}}, hechas: {{done}}",
     "views": "Especificaciones",
     "active": "Activas",
     "archived": "Archivado",
@@ -433,10 +445,11 @@
     "openReview": "Abrir revisión",
     "created": "Creada",
     "missingHint": "El agente escribe este documento. Ejemplo de instrucción:",
-    "prompt": "Escribe el documento {{doc}} de la especificación {{name}}"
+    "prompt": "Escribe el documento {{doc}} de la especificación {{name}}",
+    "gone": "Esta especificación se archivó o se eliminó. Tu texto sigue aquí, pero ahora no se puede guardar."
   },
   "tasks": {
-    "facts": "{{done}} de {{total}} hechas, {{blocked}} bloqueadas",
+    "facts": "{{done}} de {{total}} hechas, bloqueadas: {{blocked}}",
     "search": "Buscar tareas",
     "none": "Sin tareas",
     "noneHint": "Las tareas aparecen cuando una especificación se divide en tareas.",

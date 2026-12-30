@@ -5,6 +5,7 @@ import { DocumentTextIcon, EllipsisHorizontalIcon, ListBulletIcon, ViewColumnsIc
 import { useApi } from '../../api/ApiProvider';
 import type { ProjectTask, TaskStatus } from '../../api/types';
 import { copyText } from '../../lib/copy';
+import { mayLeave } from '../../lib/unsaved';
 import { useStoredState } from '../../lib/useStoredState';
 import { useNotifications } from '../../notifications/NotificationProvider';
 import { DataTable, FILL } from '../../table/DataTable';
@@ -38,7 +39,7 @@ interface Props {
 /** Tasks as a table or a board, with the details of one task next to it. */
 export function TasksView({ specName, header, document }: Props) {
   const { t } = useTranslation();
-  const { specs, getSpecTasksProgress } = useApi();
+  const { projectId, specs, getSpecTasksProgress } = useApi();
   const { toast } = useNotifications();
   const { tasks: all, error, reload, setStatus } = useTasks();
   const [params, setParams] = useSearchParams();
@@ -99,6 +100,7 @@ export function TasksView({ specName, header, document }: Props) {
   ];
   const table = useTable({
     name: specName ? 'spec-tasks' : 'tasks',
+    projectId,
     rows: tasks ?? NONE,
     rowId: taskKey,
     columns,
@@ -111,7 +113,9 @@ export function TasksView({ specName, header, document }: Props) {
     <SegmentedControl
       label={t('tasks.view')}
       value={view}
-      onChange={setView}
+      onChange={async (next) => {
+        if (await mayLeave()) setView(next);
+      }}
       items={[
         { id: 'list', label: t('tasks.list'), icon: <ListBulletIcon className="md:@max-[42rem]:hidden" /> },
         { id: 'board', label: t('tasks.board'), icon: <ViewColumnsIcon className="md:@max-[42rem]:hidden" /> },
@@ -135,7 +139,8 @@ export function TasksView({ specName, header, document }: Props) {
         {header?.(tasks)}
         {!tasks && (error ? <ErrorState title={t('ui.loadFailed')} detail={error} onRetry={reload} /> : <SkeletonRows rows={8} />)}
         {tasks?.length === 0 && view !== 'document' && <EmptyState title={t('tasks.none')}>{t('tasks.noneHint')}</EmptyState>}
-        {tasks && view === 'document' && (
+        {/* The file is there also when the list could not be read */}
+        {(tasks || document) && view === 'document' && (
           <>
             <div className="mb-3">{switcher}</div>
             {document}

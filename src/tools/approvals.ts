@@ -2,7 +2,8 @@ import type { Tool } from '@modelcontextprotocol/server';
 import { ToolContext, ToolResponse } from '../types.js';
 import { ApprovalStorage } from '../dashboard/approval-storage.js';
 import { validateProjectPath, PathUtils } from '../core/path-utils.js';
-import { readFile } from 'fs/promises';
+import { stat } from 'fs/promises';
+import { readProjectText } from '../core/document-file.js';
 import { resolveProject, START_DASHBOARD, toProjectRelativePath } from './project.js';
 import { validateTasksMarkdown, formatValidationErrors } from '../core/task-validator.js';
 
@@ -195,55 +196,25 @@ async function handleRequestApproval(
     }
     PathUtils.validateSimplePathSegment(args.categoryName, 'categoryName');
 
-    const readDocument = async () =>
-      readFile(
-        await PathUtils.resolveRealPathWithinBases(PathUtils.safeJoin(path, filePath), PathUtils.getProjectBases(path)),
-        'utf-8'
-      );
+    // A request may be about a file that is not there yet, but nobody can review a folder
+    const target = await stat(PathUtils.safeJoin(path, filePath)).catch(() => null);
+    if (target && !target.isFile()) {
+      return { success: false, message: `filePath must name a file, but "${filePath}" names a folder or something else that is not a file. Name the document to review.` };
+    }
 
-    const isMarkdownFile = filePath.toLowerCase().endsWith('.md');
-    let markdownContent: string | undefined;
-
-    if (isMarkdownFile) {
+    let content: string | undefined;
+    if (/\.md$/i.test(filePath)) {
       try {
-        markdownContent = await readDocument();
-      } catch (fileError) {
-        const errorMessage = fileError instanceof Error ? fileError.message : String(fileError);
-        return {
-          success: false,
-          message: `Failed to read markdown file for validation: ${errorMessage}`
-        };
-      }
-
-      // Loaded on first use, because the MDX compiler slows down every server start
-      const { validateMarkdownForMdx, formatMdxValidationIssues } = await import('../core/mdx-validator.js');
-      const mdxValidation = await validateMarkdownForMdx(markdownContent);
-      if (!mdxValidation.valid) {
-        const formattedIssues = formatMdxValidationIssues(mdxValidation.issues);
-
-        return {
-          success: false,
-          message: 'Markdown file has MDX compatibility errors that must be fixed before approval',
-          data: {
-            errorCount: mdxValidation.issues.length,
-            summary: {
-              totalIssues: mdxValidation.issues.length,
-              rules: [...new Set(mdxValidation.issues.map(issue => issue.ruleId))]
-            }
-          },
-          nextSteps: [
-            'Fix MDX compatibility issues listed below',
-            'For literal comparisons (for example "<5%"), use "&lt;5%" or inline code (`<5%`)',
-            'Re-request approval after fixing',
-            ...formattedIssues
-          ]
-        };
+        content = await readProjectText(
+          await PathUtils.resolveRealPathWithinBases(PathUtils.safeJoin(path, filePath), PathUtils.getProjectBases(path))
+        );
+      } catch (error) {
+        return { success: false, message: `Failed to read the document: ${error instanceof Error ? error.message : String(error)}` };
       }
     }
 
     // Validate tasks.md format before allowing approval request
-    if (filePath.endsWith('tasks.md')) {
-      const content = markdownContent ?? await readDocument();
+    if (content !== undefined && filePath.endsWith('tasks.md')) {
       const validationResult = validateTasksMarkdown(content);
 
       if (!validationResult.valid) {

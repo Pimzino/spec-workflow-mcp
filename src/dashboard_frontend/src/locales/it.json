@@ -82,7 +82,8 @@
     "retry": "Riprova",
     "loading": "Caricamento",
     "loadFailed": "Impossibile caricare questa pagina",
-    "crashed": "Qualcosa è andato storto"
+    "crashed": "Qualcosa è andato storto",
+    "showAll": "Mostra tutto ({{count}})"
   },
   "status": {
     "missing": "Non iniziato",
@@ -179,7 +180,11 @@
       "failed": "Non salvati: {{count}}",
       "approveTitle": "Approvare i documenti selezionati ({{count}})?",
       "approveBody": "Gli agenti proseguono con questi documenti.",
-      "rejectTitle": "Rifiutare i documenti selezionati ({{count}})?"
+      "rejectTitle": "Rifiutare i documenti selezionati ({{count}})?",
+      "changed": "Un documento è cambiato da quando questo elenco è stato caricato. Controllalo e riprova.",
+      "withoutDocument": "Per questi non c’è alcun documento. Approvi solo la richiesta:",
+      "tooLarge": "Apri questi per decidere. I loro documenti sono troppo grandi per l’elenco:",
+      "unreadable": "Questi non possono essere approvati ora, perché i loro documenti non possono essere letti:"
     }
   },
   "review": {
@@ -194,6 +199,8 @@
     },
     "showChanges": "Mostra modifiche",
     "closed": "Questa revisione è decisa. Il documento è in sola lettura.",
+    "unreadable": "Al momento il documento non può essere letto. Riprova tra poco.",
+    "missing": "Non c’è alcun documento in questo percorso. Puoi rifiutare la revisione.",
     "notFound": "Questa revisione non esiste",
     "notFoundHint": "È stata decisa o rimossa, oppure il file è stato eliminato.",
     "backToList": "Torna alle revisioni",
@@ -221,7 +228,9 @@
     "sendFailed": "La tua decisione non è stata salvata",
     "undoFailed": "Ripristino non riuscito",
     "changesDialog": {
-      "withComments": "L’agente riceve i commenti ({{count}}) e rivede il documento.",
+      "withComments_one": "L’agente riceve {{count}} commento e rivede il documento.",
+      "withComments_many": "L’agente riceve {{count}} di commenti e rivede il documento.",
+      "withComments_other": "L’agente riceve {{count}} commenti e rivede il documento.",
       "noComments": "L’agente riceve questa nota e rivede il documento.",
       "optionalNote": "Nota (facoltativa)",
       "send": "Invia all’agente"
@@ -245,7 +254,9 @@
     "changesSince": "Dalla versione {{version}}",
     "compare": "Confronta",
     "noComments": "Nessun commento",
-    "agentLater": "Nessun agente è connesso. Se ne occuperà alla prossima esecuzione."
+    "agentLater": "Nessun agente è connesso. Se ne occuperà alla prossima esecuzione.",
+    "changed": "Il documento è cambiato. Leggi la nuova versione prima di decidere.",
+    "commentsLost": "Commenti non inviati: {{count}}. Questa decisione li elimina."
   },
   "diff": {
     "from": "Versione precedente",
@@ -277,7 +288,8 @@
     "diagram": "Diagramma",
     "diagramFailed": "Questo diagramma contiene un errore, quindi ecco il sorgente.",
     "remoteImage": "Immagine su un altro sito: {{name}}",
-    "missingImage": "Immagine non trovata: {{name}}"
+    "missingImage": "Immagine non trovata: {{name}}",
+    "failed": "Questo documento non può essere mostrato con la formattazione. Questo è il testo sorgente."
   },
   "notify": {
     "region": "Messaggi",
@@ -290,7 +302,7 @@
     "review": "Revisione richiesta: {{title}}",
     "taskStarted": "{{spec}}: {{task}} iniziata",
     "taskDone": "{{spec}}: {{completed}} attività su {{total}} completate",
-    "specDone": "{{spec}}: tutte le {{total}} attività sono completate",
+    "specDone": "{{spec}}: tutte le attività sono completate",
     "rateLimit": "Troppe richieste. Nuovo tentativo tra {{seconds}} s."
   },
   "prefs": {
@@ -394,7 +406,7 @@
     "clearSelection": "Deseleziona"
   },
   "specs": {
-    "facts": "{{count}} attive, {{progress}} in corso, {{review}} con revisione in attesa, {{done}} completate",
+    "facts": "Attive: {{count}}, in corso: {{progress}}, con revisione in attesa: {{review}}, completate: {{done}}",
     "views": "Spec",
     "active": "Attive",
     "archived": "Archiviata",
@@ -433,10 +445,11 @@
     "openReview": "Apri revisione",
     "created": "Creata",
     "missingHint": "L’agente scrive questo documento. Esempio di istruzione:",
-    "prompt": "Scrivi il documento {{doc}} per la specifica {{name}}"
+    "prompt": "Scrivi il documento {{doc}} per la specifica {{name}}",
+    "gone": "Questa specifica è stata archiviata o rimossa. Il tuo testo è ancora qui, ma ora non può essere salvato."
   },
   "tasks": {
-    "facts": "{{done}} di {{total}} completate, {{blocked}} bloccate",
+    "facts": "{{done}} di {{total}} completate, bloccate: {{blocked}}",
     "search": "Cerca attività",
     "none": "Nessun task",
     "noneHint": "Le attività appaiono quando una specifica viene suddivisa in attività.",

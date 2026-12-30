@@ -7,7 +7,10 @@ import type { Element } from 'hast';
 import { Button } from '../ui/Button';
 import { CopyButton } from '../ui/CopyButton';
 import { Mermaid } from './Mermaid';
+import { ErrorBoundary } from '../app/ErrorBoundary';
+import { isTooComplex } from './limits';
 import { rehypeSource, type SourceMark } from './sourceMap';
+import { SourceView } from './SourceView';
 import { useLowlight } from './useLowlight';
 
 interface Props {
@@ -26,6 +29,17 @@ function plainText(node: Element | undefined): string {
   return (node?.children ?? [])
     .map((child) => (child.type === 'text' ? child.value : child.type === 'element' ? plainText(child) : ''))
     .join('');
+}
+
+/** The path of an image inside the assets folder. Undefined for one that leads out of it, or has a broken escape. */
+function assetPath(url: string): string | undefined {
+  try {
+    const path = decodeURI(/^(?:\.\/)?assets\/([^?#]+)$/.exec(url)?.[1] ?? '');
+    // decodeURI leaves an escaped slash alone, but nobody needs one in the name of an image
+    return /(?:^|[\\/])\.\.(?:[\\/]|$)|%2f/i.test(path) ? undefined : path;
+  } catch {
+    return undefined;
+  }
 }
 
 type PreProps = { node?: Element; children?: ReactNode; className?: string };
@@ -63,7 +77,7 @@ function Pre({ node, children, commentable, ...rest }: PreProps & { commentable?
  * Renders untrusted markdown. React builds the elements, raw HTML stays visible text, and only safe URL
  * schemes survive. Nothing is loaded from another site: remote images become links.
  */
-export const Markdown = memo(function Markdown({ source, marks = NO_MARKS, assetUrl, commentable }: Props) {
+const Formatted = memo(function Formatted({ source, marks = NO_MARKS, assetUrl, commentable }: Props) {
   const { t } = useTranslation();
   const lowlight = useLowlight(source);
 
@@ -93,8 +107,8 @@ export const Markdown = memo(function Markdown({ source, marks = NO_MARKS, asset
             </a>
           );
         }
-        const local = /^(?:\.\/)?assets\/([^?#]+)$/.exec(url)?.[1];
-        if (local && assetUrl) return <img {...rest} src={assetUrl(decodeURI(local))} alt={alt ?? ''} loading="lazy" />;
+        const local = assetPath(url);
+        if (local && assetUrl) return <img {...rest} src={assetUrl(local)} alt={alt ?? ''} loading="lazy" />;
         return <span className="text-ink-3">{t('markdown.missingImage', { name: alt || url })}</span>;
       },
     }),
@@ -118,3 +132,24 @@ export const Markdown = memo(function Markdown({ source, marks = NO_MARKS, asset
     </ReactMarkdown>
   );
 });
+
+/** A document that cannot be formatted, such as one with thousands of nested quotes, shows its source. It can still be reviewed. */
+export function Markdown(props: Props) {
+  const { t } = useTranslation();
+  const { source, marks = NO_MARKS } = props;
+  const tooComplex = useMemo(() => isTooComplex(source), [source]);
+  const plain = (
+    <>
+      <p role="note" className="mb-4 text-sm text-ink-3">
+        {t('markdown.failed')}
+      </p>
+      <SourceView source={source} marks={marks} />
+    </>
+  );
+  if (tooComplex) return plain;
+  return (
+    <ErrorBoundary resetKey={source} fallback={plain}>
+      <Formatted {...props} />
+    </ErrorBoundary>
+  );
+}

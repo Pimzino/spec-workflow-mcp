@@ -42,10 +42,15 @@ describe('versions', () => {
 describe('errors', () => {
   it('do not show internal details', async () => {
     dashboard = await DashboardHarness.start();
-    await dashboard.write('specs/demo/tasks.md/folder', '');
+    await dashboard.write('specs/demo/tasks.md', '- [ ] 1. First\n');
+    const open = fs.open;
+    vi.spyOn(fs, 'open').mockImplementation(async (...args) => {
+      if (String(args[0]).endsWith('tasks.md')) throw Object.assign(new Error('EIO: /secret/path'), { code: 'EIO' });
+      return open(...args);
+    });
     const reply = await dashboard.send('GET', `${dashboard.base}/specs/demo/tasks/progress`);
     expect(reply).toMatchObject({ status: 500, body: { error: 'Internal server error' } });
-    expect(log.mock.calls.flat().join(' ')).toContain('EISDIR');
+    expect(log.mock.calls.flat().join(' ')).toContain('EIO');
   });
 
   it('have one format, also for bad JSON, unknown addresses and unknown approvals', async () => {

@@ -32,7 +32,8 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 - The dashboard loads nothing from other sites.
 - Automation shows archived and deleted items separately, and marks runs that partly failed.
 - Links inside Mermaid diagrams can no longer be clicked.
-- Much smaller install: about 300 packages and 68 MB, down from about 650 packages and 350 MB.
+- Spec names read as a sentence everywhere: `order-tracking-events` is shown as "Order tracking events".
+- Much smaller install: about 100 packages and 55 MB, down from about 650 packages and 350 MB.
 - Tool answers are compact JSON. Tool arguments are checked, and the agent is told what is wrong.
 - MCP servers start faster.
 - The audit log is in the global folder, with one file per day. You can delete old `audit.log` files from your projects.
@@ -49,6 +50,12 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 - The highlight colour picker for comments and the rich text editor.
 
 ### Fixed
+- Approving can no longer cover a text that nobody read. An approval that names neither the text nor a snapshot of it, such as one made in the VS Code extension or in an older version, shows its document as a draft again after the project is cloned, copied or restored from a backup.
+- A request that names a folder is refused, and a review can be rejected whatever happened to its document.
+- A decision on a review applies only to the text you have read. If an agent changes the document in the same moment, nothing is recorded and the new text is shown.
+- Agents can send any valid Markdown for approval. Text such as `<5%`, `{x}`, `Promise<T>` or an HTML comment was refused before.
+- One damaged approval, log folder or document version no longer hides the others.
+- Saving in the editor notices when an agent changed the document a moment before, and never brings back a spec that was archived or removed.
 - Text direction in Arabic.
 - The server answers every request before it exits when a client closes the connection (#234).
 - A missing project path is explained in the tool answer instead of "Connection closed" (#237).
