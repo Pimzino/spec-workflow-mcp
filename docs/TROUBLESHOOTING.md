@@ -1,504 +1,243 @@
-# Troubleshooting Guide
-
-This guide helps you resolve common issues with Spec Workflow MCP.
-
-## Quick Diagnostics
-
-### Check Installation
-```bash
-# Verify npm package is accessible
-npx -y @pimzino/spec-workflow-mcp@latest --help
-
-# Check if running in correct directory
-pwd  # or 'cd' on Windows
-
-# Verify .spec-workflow directory exists
-ls -la .spec-workflow  # or 'dir .spec-workflow' on Windows
-```
-
-### Check Services
-```bash
-# Test MCP server
-npx -y @pimzino/spec-workflow-mcp@latest /path/to/project
-
-# Test dashboard
-npx -y @pimzino/spec-workflow-mcp@latest /path/to/project --dashboard
-
-# Check port availability
-netstat -an | grep 3000  # macOS/Linux
-netstat -an | findstr :3000  # Windows
-```
-
-## Common Issues and Solutions
-
-## Installation Issues
-
-### NPM Package Not Found
-
-**Error**: `npm ERR! 404 Not Found - @pimzino/spec-workflow-mcp@latest`
-
-**Solutions**:
-1. Check internet connection
-2. Clear npm cache:
-   ```bash
-   npm cache clean --force
-   ```
-3. Try without version tag:
-   ```bash
-   npx @pimzino/spec-workflow-mcp /path/to/project
-   ```
-4. Install globally first:
-   ```bash
-   npm install -g @pimzino/spec-workflow-mcp
-   spec-workflow-mcp /path/to/project
-   ```
-
-### Permission Denied
-
-**Error**: `EACCES: permission denied`
-
-**Solutions**:
-1. **macOS/Linux**: Use proper npm permissions:
-   ```bash
-   npm config set prefix ~/.npm-global
-   export PATH=~/.npm-global/bin:$PATH
-   ```
-2. **Windows**: Run as Administrator or fix npm permissions:
-   ```bash
-   npm config set prefix %APPDATA%\npm
-   ```
-3. Use npx with -y flag:
-   ```bash
-   npx -y @pimzino/spec-workflow-mcp@latest
-   ```
-
-## MCP Server Issues
-
-### Server Not Starting
-
-**Error**: `Failed to start MCP server`
-
-**Solutions**:
-1. Check Node.js version:
-   ```bash
-   node --version  # Should be 18.0 or higher
-   ```
-2. Verify project path exists:
-   ```bash
-   ls -la /path/to/project
-   ```
-3. Check for conflicting processes:
-   ```bash
-   ps aux | grep spec-workflow  # macOS/Linux
-   tasklist | findstr spec-workflow  # Windows
-   ```
-4. Try with absolute path:
-   ```bash
-   npx -y @pimzino/spec-workflow-mcp@latest $(pwd)
-   ```
-
-### MCP Not Connecting to AI Tool
-
-**Error**: `MCP server unreachable` or `Connection refused`
-
-**Solutions**:
-
-1. **Claude Desktop**: Check configuration file:
-   ```json
-   {
-     "mcpServers": {
-       "spec-workflow": {
-         "command": "npx",
-         "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/absolute/path/to/project"]
-       }
-     }
-   }
-   ```
-
-2. **Claude Code CLI**: Verify setup:
-   ```bash
-   claude mcp list  # Check if spec-workflow is listed
-   claude mcp remove spec-workflow  # Remove if exists
-   claude mcp add spec-workflow npx @pimzino/spec-workflow-mcp@latest -- /path/to/project
-   ```
-
-3. **Path Issues**: Ensure path is absolute and exists:
-   - ❌ `~/project` or `./project`
-   - ✅ `/Users/name/project` or `C:\Users\name\project`
-
-### Tools Not Available
-
-**Error**: `Tool 'spec-workflow' not found`
-
-**Solutions**:
-1. Restart your AI tool completely
-2. Check MCP server is running (look for process)
-3. Verify configuration is saved correctly
-4. Try mentioning the tool explicitly: "Use spec-workflow to create a spec"
-
-## Dashboard Issues
-
-### Dashboard Not Loading
-
-**Error**: `Cannot connect to dashboard` or blank page
-
-**Solutions**:
-1. Verify dashboard is started:
-   ```bash
-   npx -y @pimzino/spec-workflow-mcp@latest /path --dashboard
-   ```
-2. Check the URL in browser (note the port):
-   ```
-   http://localhost:3000  # Or whatever port is shown
-   ```
-3. Try different browser or incognito mode
-4. Check browser console for errors (F12 → Console)
-5. Disable browser extensions temporarily
-
-### Port Already in Use
-
-**Error**: `Error: listen EADDRINUSE: address already in use :::3000`
-
-**Solutions**:
-1. Use a different port:
-   ```bash
-   npx -y @pimzino/spec-workflow-mcp@latest /path --dashboard --port 3456
-   ```
-2. Find and kill the process using the port:
-   ```bash
-   # macOS/Linux
-   lsof -i :3000
-   kill -9 [PID]
-
-   # Windows
-   netstat -ano | findstr :3000
-   taskkill /PID [PID] /F
-   ```
-3. Use ephemeral port (omit --port flag):
-   ```bash
-   npx -y @pimzino/spec-workflow-mcp@latest /path --dashboard
-   ```
-
-### WebSocket Connection Failed
-
-**Error**: `WebSocket connection lost` or real-time updates not working
-
-**Solutions**:
-1. Refresh the browser page
-2. Check if firewall is blocking WebSocket
-3. Verify dashboard and MCP server are running from same project
-4. Check browser console for specific errors
-5. Try different network (if on corporate network)
-
-### Dashboard Not Updating
-
-**Symptoms**: Changes not reflected in real-time
-
-**Solutions**:
-1. Hard refresh browser (Ctrl+Shift+R or Cmd+Shift+R)
-2. Clear browser cache
-3. Check WebSocket connection status (should show green)
-4. Verify file system watchers are working:
-   ```bash
-   # Create a test file in project
-   touch .spec-workflow/test.md
-   # Should trigger update in dashboard
-   ```
-
-## Approval System Issues
-
-### Approvals Not Showing
-
-**Error**: No approval notifications in dashboard
-
-**Solutions**:
-1. Ensure dashboard is running alongside MCP server:
-   ```bash
-   # Run both separately
-   # Terminal 1: Start dashboard
-   npx -y @pimzino/spec-workflow-mcp@latest --dashboard
-   # Terminal 2: Start MCP server
-   npx -y @pimzino/spec-workflow-mcp@latest /path
-   ```
-2. Check approval directory exists:
-   ```bash
-   ls -la .spec-workflow/approval/
-   ```
-3. Manually trigger approval request through AI
-
-### Can't Approve Documents
-
-**Error**: Approval buttons not working
-
-**Solutions**:
-1. Check browser console for JavaScript errors
-2. Verify you're on the correct spec page
-3. Ensure document has pending approval status
-4. Try using VSCode extension instead (if available)
-
-## File System Issues
-
-### Spec Files Not Created
-
-**Error**: Spec documents not appearing in file system
-
-**Solutions**:
-1. Check write permissions:
-   ```bash
-   touch .spec-workflow/test.txt
-   ```
-2. Verify correct working directory:
-   ```bash
-   pwd  # Should be your project root
-   ```
-3. Look for hidden files:
-   ```bash
-   ls -la .spec-workflow/specs/
-   ```
-4. Check if antivirus is blocking file creation
-
-### Permission Denied on Files
-
-**Error**: `EACCES` or `Permission denied` when creating specs
-
-**Solutions**:
-1. Fix directory permissions:
-   ```bash
-   chmod -R 755 .spec-workflow  # macOS/Linux
-   ```
-2. Check file ownership:
-   ```bash
-   ls -la .spec-workflow
-   # Should be owned by your user
-   ```
-3. Run from a directory you own (not system directories)
-
-## VSCode Extension Issues
-
-### Extension Not Loading
-
-**Error**: Spec Workflow icon not appearing in Activity Bar
-
-**Solutions**:
-1. Verify extension is installed:
-   - Open Extensions (Ctrl+Shift+X)
-   - Search "Spec Workflow MCP"
-   - Check if installed and enabled
-2. Reload VSCode window:
-   - Ctrl+Shift+P → "Developer: Reload Window"
-3. Check extension output:
-   - View → Output → Select "Spec Workflow" from dropdown
-4. Ensure project has `.spec-workflow` directory
-
-### Extension Commands Not Working
-
-**Error**: Commands fail or show errors
-
-**Solutions**:
-1. Open project folder that contains `.spec-workflow`
-2. Check VSCode is using correct workspace
-3. View extension logs for specific errors
-4. Try reinstalling extension:
-   ```bash
-   code --uninstall-extension Pimzino.spec-workflow-mcp
-   code --install-extension Pimzino.spec-workflow-mcp
-   ```
-
-## Configuration Issues
-
-### Command-Line Arguments Not Working
-
-**Error**: Flags like `--port` being ignored
-
-**Solutions**:
-1. Check argument order:
-   ```bash
-   # Correct
-   npx -y @pimzino/spec-workflow-mcp@latest /path --dashboard --port 3000
-
-   # Wrong
-   npx -y @pimzino/spec-workflow-mcp@latest --dashboard /path --port 3000
-   ```
-2. Ensure flag values are valid:
-   - Port: 1024-65535
-   - Language: en, ja, zh, es, pt, de, fr, ru, it, ko, ar
-3. Use `--help` to see all options
-
-## Performance Issues
-
-### Slow Response Times
-
-**Symptoms**: Dashboard or tools responding slowly
-
-**Solutions**:
-1. Check system resources:
-   ```bash
-   # CPU and memory usage
-   top  # macOS/Linux
-   taskmgr  # Windows
-   ```
-2. Clear old approval records:
-   ```bash
-   rm -rf .spec-workflow/approval/completed/*
-   ```
-3. Use specific spec names instead of listing all
-
-### High Memory Usage
-
-**Solutions**:
-1. Restart services periodically
-2. Limit dashboard refresh rate:
-   ```json
-   // VSCode settings
-   "specWorkflow.tasks.refreshInterval": 10000
-   ```
-3. Archive completed specs
-4. Clear browser cache for dashboard
-
-## Network Issues
-
-### Behind Corporate Proxy
-
-**Solutions**:
-1. Configure npm proxy:
-   ```bash
-   npm config set proxy http://proxy.company.com:8080
-   npm config set https-proxy http://proxy.company.com:8080
-   ```
-2. Use local installation:
-   ```bash
-   npm install @pimzino/spec-workflow-mcp
-   node node_modules/@pimzino/spec-workflow-mcp/dist/index.js /path
-   ```
-
-### Firewall Blocking Connections
-
-**Solutions**:
-1. Allow Node.js through firewall
-2. Use localhost instead of 0.0.0.0
-3. Configure specific port rules
-4. Try different port ranges
-
-## Platform-Specific Issues
-
-### Windows
-
-#### Path Format Issues
-**Error**: `Invalid path` or path not found
-
-**Solutions**:
-```bash
-# Use forward slashes
-npx -y @pimzino/spec-workflow-mcp@latest C:/Users/name/project
-
-# Or escaped backslashes
-npx -y @pimzino/spec-workflow-mcp@latest "C:\\Users\\name\\project"
-```
-
-#### PowerShell Execution Policy
-**Error**: `cannot be loaded because running scripts is disabled`
-
-**Solutions**:
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-
-### macOS
-
-#### Gatekeeper Blocking
-**Error**: `cannot be opened because the developer cannot be verified`
-
-**Solutions**:
-1. System Preferences → Security & Privacy → Allow
-2. Or remove quarantine:
-   ```bash
-   xattr -d com.apple.quarantine /path/to/node_modules
-   ```
-
-### Linux
-
-#### Missing Dependencies
-**Error**: `shared library not found`
-
-**Solutions**:
-```bash
-# Ubuntu/Debian
-sudo apt-get update
-sudo apt-get install build-essential
-
-# RHEL/CentOS
-sudo yum groupinstall "Development Tools"
-```
-
-## Getting Help
-
-### Diagnostic Information
-
-When reporting issues, include:
-
-1. **System Information**:
-   ```bash
-   node --version
-   npm --version
-   uname -a  # or 'ver' on Windows
-   ```
-
-2. **Error Messages**:
-   - Complete error text
-   - Screenshot if visual issue
-   - Browser console logs
-
-3. **Configuration**:
-   - MCP client configuration
-   - Command-line used
-
-4. **Steps to Reproduce**:
-   - Exact commands run
-   - Expected behavior
-   - Actual behavior
-
-### Support Channels
-
-1. **GitHub Issues**: [Create an issue](https://github.com/Pimzino/spec-workflow-mcp/issues)
-2. **Documentation**: Check other guides in `/docs`
-3. **Community**: Discussions and Q&A
-
-### Debug Mode
-
-Enable verbose logging:
+# Troubleshooting
+
+Find what you see, then do what it says. In the examples, replace `/path/to/your/project` with your project.
+
+**The server does not start**
+
+- ["Connection closed" or "Failed to connect"](#connection-closed-or-failed-to-connect)
+- ["Spec Workflow needs Node.js 26 or newer"](#spec-workflow-needs-nodejs-26-or-newer)
+- ["Project path does not exist"](#project-path-does-not-exist)
+- ["Cannot find package"](#cannot-find-package)
+- ["Failed to create directory"](#failed-to-create-directory)
+- [Specs end up in the wrong folder](#specs-end-up-in-the-wrong-folder)
+
+**The dashboard**
+
+- ["Port 5000 is already in use", or the page shows "403"](#port-5000-is-already-in-use-or-the-page-shows-403)
+- ["Dashboard is already running"](#dashboard-is-already-running)
+- [My project is missing](#my-project-is-missing)
+- [A project I removed is back](#a-project-i-removed-is-back)
+- ["Host not allowed" or "Origin not allowed"](#host-not-allowed-or-origin-not-allowed)
+- ["Binding to '0.0.0.0' requires explicit allowExternalAccess"](#binding-to-0000-requires-explicit-allowexternalaccess)
+- ["Too many requests"](#too-many-requests)
+- [The page does not update](#the-page-does-not-update)
+- [The page stays empty](#the-page-stays-empty)
+
+**Reviews and tasks**
+
+- [I approved, but the agent does not continue](#i-approved-but-the-agent-does-not-continue)
+- [The agent continues without my approval](#the-agent-continues-without-my-approval)
+- [No review appears](#no-review-appears)
+- ["The document has changed. Read the new version before you decide."](#the-document-has-changed-read-the-new-version-before-you-decide)
+- ["There is no document at this path"](#there-is-no-document-at-this-path)
+- ["The document cannot be read right now"](#the-document-cannot-be-read-right-now)
+- ["Open these to decide"](#open-these-to-decide)
+- [An approved document shows as a draft](#an-approved-document-shows-as-a-draft)
+- ["This document cannot be shown with its formatting"](#this-document-cannot-be-shown-with-its-formatting)
+- ["Image not found"](#image-not-found)
+- ["Tasks document has format errors", or tasks are missing](#tasks-document-has-format-errors-or-tasks-are-missing)
+- [Finished tasks have no implementation log](#finished-tasks-have-no-implementation-log)
+- [A diagram shows an error](#a-diagram-shows-an-error)
+- ["Exceeds maximum allowed tokens"](#exceeds-maximum-allowed-tokens)
+- [My changes to a template disappear](#my-changes-to-a-template-disappear)
+- ["Skipping ... path escapes allowed directories"](#skipping--path-escapes-allowed-directories)
+
+[Report a problem](#report-a-problem)
+
+## The server does not start
+
+### "Connection closed" or "Failed to connect"
+
+The server stopped, and your AI tool hides the reason. Start it yourself with the same path:
 
 ```bash
-# Set environment variable
-export DEBUG=spec-workflow:*  # macOS/Linux
-set DEBUG=spec-workflow:*  # Windows
-
-# Run with debug output
-npx -y @pimzino/spec-workflow-mcp@latest /path --debug
+npx -y @pimzino/spec-workflow-mcp@latest /path/to/your/project
 ```
 
-## Prevention Tips
+If you see `Project registered`, the server works. Stop it with Ctrl+C, restart your AI tool and compare its configuration with [Setup per AI tool](CLIENTS.md). Otherwise the text tells you what is wrong.
 
-### Best Practices
+If the command works but the AI tool still fails, the first download may have taken longer than the tool waits. Try again now that the package is there.
 
-1. **Always use absolute paths** in configurations
-2. **Keep Node.js updated** (v18+ required)
-3. **Run from project root** directory
-4. **Use --help** to verify options
-5. **Test in clean environment** when issues occur
-6. **Check logs** before assuming failure
-7. **Backup .spec-workflow** directory regularly
+### "Spec Workflow needs Node.js 26 or newer"
 
-### Regular Maintenance
+Install the current LTS version from [nodejs.org](https://nodejs.org) and restart your AI tool. `node --version` shows which version you have.
 
-1. Clear old approvals monthly
-2. Archive completed specs
-3. Update npm packages regularly
-4. Monitor disk space for logs
-5. Restart services after updates
+If the version is right in the terminal but the message stays, your AI tool uses another installation of Node.js. Remove the old one, or write the full path of the new `npx` as `command`.
 
-## Related Documentation
+### "Project path does not exist"
 
-- [Configuration Guide](CONFIGURATION.md) - Detailed configuration options
-- [User Guide](USER-GUIDE.md) - General usage instructions
-- [Development Guide](DEVELOPMENT.md) - For contributing fixes
-- [Interfaces Guide](INTERFACES.md) - Dashboard and extension details
+The path in your configuration must exist on the computer where the server runs.
+
+- Check it for typing errors. On Windows, write `C:\\Users\\you\\project` in JSON.
+- If your AI tool runs in a container, use the path inside that container.
+
+"Access to system directory not allowed" means that the path is in a folder such as `/etc` or `C:\Windows`. Use another folder.
+
+### "Cannot find package"
+
+The download is incomplete. Delete the npx cache and start again:
+
+```bash
+npm cache npx rm --force
+```
+
+### "Failed to create directory"
+
+The full message names `.spec-workflow-mcp` in your home directory. Your AI tool runs the server in a sandbox that may not write there. This happens with Codex, for example. Choose a folder it may write to and set it in the configuration of your AI tool:
+
+```toml
+[mcp_servers.spec-workflow.env]
+SPEC_WORKFLOW_HOME = "/path/to/your/project/.spec-workflow-mcp"
+```
+
+Start the dashboard with the same folder, or it does not find the project:
+
+```bash
+SPEC_WORKFLOW_HOME=/path/to/your/project/.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest --dashboard
+```
+
+Add `.spec-workflow-mcp` to your `.gitignore`.
+
+### Specs end up in the wrong folder
+
+- **In the root of the repository instead of a subfolder.** This is intended: a repository has one `.spec-workflow` folder. To use another place, set [`SPEC_WORKFLOW_SHARED_ROOT`](CONFIGURATION.md#environment-variables).
+- **In the main checkout instead of the worktree.** Also intended. See [Git worktrees](USER-GUIDE.md#git-worktrees).
+- **In the folder where you started the AI tool.** The path is missing in your configuration. In Claude Code, check that `--` stands before `npx`.
+
+## The dashboard
+
+### "Port 5000 is already in use", or the page shows "403"
+
+Another program uses port 5000. On a Mac this is often AirPlay Receiver, which answers with "403". Use another port:
+
+```bash
+npx -y @pimzino/spec-workflow-mcp@latest --dashboard --port 8080
+```
+
+The agent finds the new address by itself.
+
+### "Dashboard is already running"
+
+One dashboard is enough for all projects. Open the address in the message. To start a new one, first stop the old one where it runs: with Ctrl+C in its terminal or with the `kill` command from the message. A dashboard in Docker is stopped with [`docker compose down`](../containers/README.md#start).
+
+### My project is missing
+
+A project appears when your AI tool starts the server for it.
+
+1. Open the project in your AI tool and check that `spec-workflow` is connected. In Claude Code, `/mcp` shows it.
+2. If you set `SPEC_WORKFLOW_HOME`, the dashboard and the AI tool need the same value.
+3. If the dashboard runs in Docker, the project must be inside [`HOST_PROJECT_ROOT`](../containers/README.md#settings).
+
+### A project I removed is back
+
+A project returns to the list when an agent opens it again. To keep it out, remove the server from the configuration of that project first.
+
+### "Host not allowed" or "Origin not allowed"
+
+You open the dashboard on a name it does not know. Start it with this name:
+
+```bash
+SPEC_WORKFLOW_ALLOWED_HOSTS=dashboard.example.com npx -y @pimzino/spec-workflow-mcp@latest --dashboard
+```
+
+See [reverse proxy](CONFIGURATION.md#reverse-proxy).
+
+### "Binding to '0.0.0.0' requires explicit allowExternalAccess"
+
+You set `SPEC_WORKFLOW_BIND_ADDRESS`, but the dashboard has no login. Read [network access](CONFIGURATION.md#network-access) first. If only a proxy with a login can reach the port, set `SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS=true` as well.
+
+### "Too many requests"
+
+The dashboard answers 120 requests per minute for each client. Wait a moment, the page tries again by itself. If this happens often, for example behind a reverse proxy, set [`SPEC_WORKFLOW_RATE_LIMIT_ENABLED=false`](CONFIGURATION.md#environment-variables).
+
+### The page does not update
+
+The page says "Not connected" when it lost the dashboard. Check that the dashboard still runs in its terminal. The page connects again by itself. Behind a reverse proxy, check that it [passes on WebSocket connections](CONFIGURATION.md#reverse-proxy).
+
+### The page stays empty
+
+Your browser may be too old. See [supported browsers](CONFIGURATION.md#browsers).
+
+## Reviews and tasks
+
+### I approved, but the agent does not continue
+
+The dashboard cannot send a message to your agent. Write "I reviewed it, continue" in the chat. The agent then reads your answer and your comments.
+
+If the agent asks for the state again and again while you read, tell it: "Wait until I say that I reviewed it."
+
+### The agent continues without my approval
+
+Stop it and write: "Do not continue before the document is approved in the dashboard." Start the dashboard before you ask for a spec. If the agent does this often, try another model: some follow the workflow less strictly.
+
+### No review appears
+
+- Check that the right project is selected in the dashboard.
+- The agent may have asked in the chat only. Write: "Request approval in the dashboard for the document you just wrote."
+
+### "The document has changed. Read the new version before you decide."
+
+The agent changed the document while you were reading. Nothing was recorded. The page shows the new text: read it, then decide. Your comments are still there.
+
+### "There is no document at this path"
+
+The agent asked for a review of a file that does not exist, or the file was moved or deleted. Reject the review and give the reason. Then ask the agent to write the document and to request a new review.
+
+### "The document cannot be read right now"
+
+The file exists, but the dashboard may not open it, or another program blocks it. Try again in a moment. If the message stays, check that you may read the file. In Docker, it must be readable for [user ID 1000](../containers/README.md#problems). You can reject the review in any case.
+
+### "Open these to decide"
+
+You selected documents over 2 MB in the list. Open each one and decide there. You can reject them from the list.
+
+### An approved document shows as a draft
+
+- **You or the agent changed the text after the approval.** An approval counts only for the text you read. Ask the agent to request a new review.
+- **You approved it before version 3.0, and then cloned, copied or restored the project.** Older approvals do not always say which text they are about, so the dashboard cannot be sure. Ask the agent to request a new review if you want the status back. Otherwise just go on working.
+
+### "This document cannot be shown with its formatting"
+
+The document has a very large table or a very long block of text, so you see its Markdown source. You can comment and decide as usual. To get the formatting back, ask the agent to split the table or the block.
+
+### "Image not found"
+
+The image must be in the `assets` folder of the same spec, and the link must start with `assets/`. See [images](USER-GUIDE.md#images-and-diagrams).
+
+### "Tasks document has format errors", or tasks are missing
+
+Each task needs a hyphen, a marker, a number and a text on one line:
+
+```markdown
+- [ ] 1.2 Add the refund button
+```
+
+Tasks without a number, with a letter such as `1.a`, or with the text on the next line do not count. Tell the agent: "Fix the format of tasks.md. Use the tasks template."
+
+### Finished tasks have no implementation log
+
+Some agents skip this step. Write: "Log the implementation of task 1.2 with log-implementation."
+
+### A diagram shows an error
+
+Mermaid does not accept brackets in a label without quotes. Write `B["Platform::current()"]` instead of `B[Platform::current()]`, or ask the agent to fix the diagram.
+
+### "Exceeds maximum allowed tokens"
+
+Claude Code limits the size of a tool answer. A review with many comments can be larger. Claude Code then saves the answer to a file, and the agent can read it there. Ask it to do so if it does not.
+
+`MAX_MCP_OUTPUT_TOKENS` raises the limit, but text of more than 50,000 characters always goes to a file.
+
+### My changes to a template disappear
+
+The server writes the files in `templates` again at every start. Put your version in [`user-templates`](USER-GUIDE.md#custom-templates).
+
+### "Skipping ... path escapes allowed directories"
+
+A folder inside `.spec-workflow` is a link to a place outside the project. Link the whole `.spec-workflow` folder instead, or set [`SPEC_WORKFLOW_SHARED_ROOT`](CONFIGURATION.md#environment-variables).
+
+## Report a problem
+
+Search the [existing issues](https://github.com/Pimzino/spec-workflow-mcp/issues) first, then [open a new one](https://github.com/Pimzino/spec-workflow-mcp/issues/new/choose). Include your operating system, your AI tool, the output of `node --version`, and the text you see when you [start the server yourself](#connection-closed-or-failed-to-connect).
+
+Report security problems privately, as described in [SECURITY.md](../SECURITY.md).

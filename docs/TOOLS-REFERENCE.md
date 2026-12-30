@@ -1,569 +1,163 @@
-# Tools Reference
+# Tools reference
 
-Complete documentation for all MCP tools provided by Spec Workflow MCP.
+Your agent calls these tools by itself when you ask for a spec. You only need this page if you want to know what happens, or if you build something on top.
 
-## Overview
+**Tools:** [spec-workflow-guide](#spec-workflow-guide), [steering-guide](#steering-guide), [spec-status](#spec-status), [approvals](#approvals), [log-implementation](#log-implementation)
 
-Spec Workflow MCP provides specialized tools for structured software development. These tools are accessible to AI assistants through the Model Context Protocol.
+**Prompts:** [seven prompts](#prompts) for tools that offer MCP prompts as commands
 
-## Tool Categories
+There is no tool that creates or lists specs. The agent reads and writes the Markdown files in `.spec-workflow` itself.
 
-1. **Workflow Guides** - Documentation and guidance
-2. **Spec Management** - Create and manage specifications
-3. **Context Tools** - Retrieve project information
-4. **Steering Tools** - Project-level guidance
-5. **Approval Tools** - Document approval workflow
+Every tool answers with JSON as text:
 
-## Workflow Guide Tools
+| Field | Contents |
+| --- | --- |
+| `success` | `true` or `false` |
+| `message` | What happened, in one sentence |
+| `data` | The result |
+| `nextSteps` | What the agent should do next |
+| `projectContext` | Project path, workflow folder and dashboard address |
 
-### spec-workflow-guide
+Fields without a value are left out. `projectPath` is optional in every tool that has it. The default is the project the server was started for.
 
-**Purpose**: Provides comprehensive guidance for the spec-driven workflow process.
+## Tools
 
-**Parameters**: None
+### `spec-workflow-guide`
 
-**Returns**: Markdown guide explaining the complete workflow
+Returns the instructions for the whole workflow: requirements, design, tasks, implementation. The agent calls it first.
 
-**Usage Example**:
-```
-"Show me the spec workflow guide"
-```
+Arguments: none.
 
-**Response Contains**:
-- Workflow overview
-- Step-by-step process
-- Best practices
-- Example prompts
-
-### steering-guide
-
-**Purpose**: Guide for creating project steering documents.
-
-**Parameters**: None
-
-**Returns**: Markdown guide for steering document creation
-
-**Usage Example**:
-```
-"Show me how to create steering documents"
+```json
+{}
 ```
 
-**Response Contains**:
-- Steering document types
-- Creation process
-- Content guidelines
-- Examples
+### `steering-guide`
 
-## Spec Management Tools
+Returns the instructions for writing [steering documents](USER-GUIDE.md#steering-documents). The agent calls it only when you ask for them.
 
-### create-spec-doc
+Arguments: none.
 
-**Purpose**: Creates or updates specification documents (requirements, design, tasks).
+```json
+{}
+```
 
-**Parameters**:
+### `spec-status`
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| specName | string | Yes | Name of the spec (kebab-case) |
-| docType | string | Yes | Type: "requirements", "design", or "tasks" |
-| content | string | Yes | Markdown content of the document |
-| revision | boolean | No | Whether this is a revision (default: false) |
+Returns which documents of a spec exist and how many tasks are done.
 
-**Usage Example**:
-```typescript
+| Argument | Required | Description |
+| --- | --- | --- |
+| `specName` | yes | Folder name of the spec, such as `user-auth` |
+| `projectPath` | no | Full path of the project |
+
+```json
+{ "specName": "user-auth" }
+```
+
+`data.overallStatus` is one of `requirements-needed`, `design-needed`, `tasks-needed`, `ready-for-implementation`, `implementing` and `completed`.
+
+### `approvals`
+
+Asks for a review, reads the answer and removes the request afterwards. The tool cannot approve anything. You do that in the dashboard or in VS Code.
+
+This guides the agent, but it is not a technical barrier. An agent that may run commands on your computer could call the dashboard itself.
+
+| Argument | Required | Description |
+| --- | --- | --- |
+| `action` | yes | `request`, `status` or `delete` |
+| `title` | for `request` | Short title that you see in the dashboard |
+| `filePath` | for `request` | The document, relative to the project or as a full path inside it |
+| `type` | for `request` | `document` or `action` |
+| `category` | for `request` | `spec` or `steering` |
+| `categoryName` | for `request` | Name of the spec, or `steering` |
+| `approvalId` | for `status` and `delete` | The ID that `request` returned |
+| `projectPath` | no | Full path of the project |
+
+Ask for a review:
+
+```json
 {
-  specName: "user-authentication",
-  docType: "requirements",
-  content: "# User Authentication Requirements\n\n## Overview\n...",
-  revision: false
+  "action": "request",
+  "title": "Requirements for user-auth",
+  "filePath": ".spec-workflow/specs/user-auth/requirements.md",
+  "type": "document",
+  "category": "spec",
+  "categoryName": "user-auth"
 }
 ```
 
-**Returns**:
-```typescript
+The answer contains `data.approvalId` and, if the dashboard runs, a link to the review. Any Markdown is accepted. The tool refuses only a folder, a Markdown file that does not exist, and a `tasks.md` with a wrong format. It then lists each line to fix.
+
+Read the answer:
+
+```json
+{ "action": "status", "approvalId": "approval_1798600610801_woismqc71" }
+```
+
+`data.status` is `pending`, `approved`, `needs-revision` or `rejected`. Your comments are in `data.comments`.
+
+Remove an answered request, so that the next phase can start:
+
+```json
+{ "action": "delete", "approvalId": "approval_1798600610801_woismqc71" }
+```
+
+A pending request cannot be deleted.
+
+### `log-implementation`
+
+Saves what was built for a task. The agent calls it before it marks the task as done. Later tasks search these logs for existing code.
+
+| Argument | Required | Description |
+| --- | --- | --- |
+| `specName` | yes | Folder name of the spec |
+| `taskId` | yes | Number of the task, such as `1.2`. It must exist in `tasks.md` |
+| `summary` | yes | One or two sentences about the result |
+| `filesModified` | yes | List of changed files. Can be empty |
+| `filesCreated` | yes | List of new files. Can be empty |
+| `statistics` | yes | `linesAdded` and `linesRemoved` |
+| `artifacts` | yes | What was built, in lists: `apiEndpoints`, `components`, `functions`, `classes`, `integrations`. Each list is optional |
+| `projectPath` | no | Full path of the project |
+
+```json
 {
-  success: true,
-  message: "Requirements document created successfully",
-  path: ".spec-workflow/specs/user-authentication/requirements.md",
-  requestedApproval: true
-}
-```
-
-**Notes**:
-- Creates spec directory if it doesn't exist
-- Automatically requests approval for new documents
-- Validates markdown format
-- Preserves existing documents when creating new types
-
-### spec-list
-
-**Purpose**: Lists all specifications with their current status.
-
-**Parameters**: None
-
-**Returns**: Array of spec summaries
-
-**Response Structure**:
-```typescript
-[
-  {
-    name: "user-authentication",
-    status: "in-progress",
-    progress: 45,
-    documents: {
-      requirements: "approved",
-      design: "pending-approval",
-      tasks: "not-created"
-    },
-    taskStats: {
-      total: 15,
-      completed: 7,
-      inProgress: 1,
-      pending: 7
-    }
-  }
-]
-```
-
-**Usage Example**:
-```
-"List all my specs"
-```
-
-### spec-status
-
-**Purpose**: Gets detailed status information for a specific spec.
-
-**Parameters**:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| specName | string | Yes | Name of the spec to check |
-
-**Returns**: Detailed spec status
-
-**Response Structure**:
-```typescript
-{
-  exists: true,
-  name: "user-authentication",
-  documents: {
-    requirements: {
-      exists: true,
-      approved: true,
-      lastModified: "2024-01-15T10:30:00Z",
-      size: 4523
-    },
-    design: {
-      exists: true,
-      approved: false,
-      pendingApproval: true,
-      lastModified: "2024-01-15T14:20:00Z",
-      size: 6234
-    },
-    tasks: {
-      exists: true,
-      taskCount: 15,
-      completedCount: 7,
-      inProgressCount: 1,
-      progress: 45
-    }
-  },
-  overallProgress: 45,
-  currentPhase: "implementation"
-}
-```
-
-**Usage Example**:
-```
-"Show me the status of user-authentication spec"
-```
-
-### manage-tasks
-
-**Purpose**: Comprehensive task management including updates, status changes, and progress tracking.
-
-**Parameters**:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| specName | string | Yes | Name of the spec |
-| action | string | Yes | Action: "update", "complete", "list", "progress" |
-| taskId | string | Sometimes | Task ID (required for update/complete) |
-| status | string | No | New status: "pending", "in-progress", "completed" |
-| notes | string | No | Additional notes for the task |
-
-**Actions**:
-
-1. **Update Task Status**:
-```typescript
-{
-  specName: "user-auth",
-  action: "update",
-  taskId: "1.2.1",
-  status: "in-progress",
-  notes: "Started implementation"
-}
-```
-
-2. **Complete Task**:
-```typescript
-{
-  specName: "user-auth",
-  action: "complete",
-  taskId: "1.2.1"
-}
-```
-
-3. **List Tasks**:
-```typescript
-{
-  specName: "user-auth",
-  action: "list"
-}
-```
-
-4. **Get Progress**:
-```typescript
-{
-  specName: "user-auth",
-  action: "progress"
-}
-```
-
-**Returns**: Task information or update confirmation
-
-## Context Tools
-
-### get-template-context
-
-**Purpose**: Retrieves markdown templates for all document types.
-
-**Parameters**: None
-
-**Returns**: Object containing all templates
-
-**Response Structure**:
-```typescript
-{
-  requirements: "# Requirements Template\n\n## Overview\n...",
-  design: "# Design Template\n\n## Architecture\n...",
-  tasks: "# Tasks Template\n\n## Implementation Tasks\n...",
-  product: "# Product Steering Template\n...",
-  tech: "# Technical Steering Template\n...",
-  structure: "# Structure Steering Template\n..."
-}
-```
-
-**Usage Example**:
-```
-"Get all document templates"
-```
-
-### get-steering-context
-
-**Purpose**: Retrieves project steering documents and guidance.
-
-**Parameters**:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| docType | string | No | Specific doc: "product", "tech", "structure", or "all" |
-
-**Returns**: Steering document content
-
-**Usage Example**:
-```typescript
-{
-  docType: "tech"  // Returns only technical steering
-}
-```
-
-**Response Structure**:
-```typescript
-{
-  product: "# Product Steering\n\n## Vision\n...",
-  tech: "# Technical Steering\n\n## Architecture\n...",
-  structure: "# Structure Steering\n\n## Organization\n..."
-}
-```
-
-### get-spec-context
-
-**Purpose**: Retrieves complete context for a specific spec.
-
-**Parameters**:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| specName | string | Yes | Name of the spec |
-| includeContent | boolean | No | Include document content (default: true) |
-
-**Returns**: Complete spec context
-
-**Response Structure**:
-```typescript
-{
-  name: "user-authentication",
-  exists: true,
-  documents: {
-    requirements: {
-      exists: true,
-      content: "# Requirements\n\n...",
-      approved: true
-    },
-    design: {
-      exists: true,
-      content: "# Design\n\n...",
-      approved: false
-    },
-    tasks: {
-      exists: true,
-      content: "# Tasks\n\n...",
-      stats: {
-        total: 15,
-        completed: 7,
-        progress: 45
+  "specName": "user-auth",
+  "taskId": "1.2",
+  "summary": "Added a function that checks password strength.",
+  "filesModified": ["src/signup.ts"],
+  "filesCreated": ["src/password.ts"],
+  "statistics": { "linesAdded": 42, "linesRemoved": 3 },
+  "artifacts": {
+    "functions": [
+      {
+        "name": "checkPassword",
+        "purpose": "Returns the rules a password breaks",
+        "location": "src/password.ts:8",
+        "signature": "(password: string) => string[]",
+        "isExported": true
       }
-    }
-  },
-  relatedSpecs: ["user-profile", "session-management"],
-  dependencies: ["database-setup", "auth-library"]
-}
-```
-
-**Usage Example**:
-```
-"Get full context for user-authentication spec"
-```
-
-## Steering Document Tools
-
-### create-steering-doc
-
-**Purpose**: Creates project steering documents (product, tech, structure).
-
-**Parameters**:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| docType | string | Yes | Type: "product", "tech", or "structure" |
-| content | string | Yes | Markdown content of the document |
-
-**Usage Example**:
-```typescript
-{
-  docType: "product",
-  content: "# Product Steering\n\n## Vision\nBuild the best..."
-}
-```
-
-**Returns**:
-```typescript
-{
-  success: true,
-  message: "Product steering document created",
-  path: ".spec-workflow/steering/product.md"
-}
-```
-
-**Notes**:
-- Creates steering directory if needed
-- Overwrites existing steering documents
-- No approval required for steering docs
-- Should be created before specs
-
-## Approval System Tools
-
-### request-approval
-
-**Purpose**: Requests user approval for a document.
-
-**Parameters**:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| specName | string | Yes | Name of the spec |
-| docType | string | Yes | Document type to approve |
-| documentId | string | Yes | Unique ID for tracking |
-| content | string | Yes | Document content for review |
-
-**Usage Example**:
-```typescript
-{
-  specName: "user-auth",
-  docType: "requirements",
-  documentId: "user-auth-req-v1",
-  content: "# Requirements\n\n..."
-}
-```
-
-**Returns**:
-```typescript
-{
-  success: true,
-  approvalId: "user-auth-req-v1",
-  message: "Approval requested. Check dashboard to review."
-}
-```
-
-### get-approval-status
-
-**Purpose**: Checks the approval status of a document.
-
-**Parameters**:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| specName | string | Yes | Name of the spec |
-| documentId | string | Yes | Document ID to check |
-
-**Returns**:
-```typescript
-{
-  exists: true,
-  status: "pending" | "approved" | "rejected" | "changes-requested",
-  feedback: "Please add more detail about error handling",
-  timestamp: "2024-01-15T10:30:00Z",
-  reviewer: "user"
-}
-```
-
-**Usage Example**:
-```
-"Check approval status for user-auth requirements"
-```
-
-### delete-approval
-
-**Purpose**: Removes completed, rejected, or needs-revision approval requests to clean up the approval queue. Cannot delete pending approvals.
-
-**Parameters**:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| specName | string | Yes | Name of the spec |
-| documentId | string | Yes | Document ID to remove |
-
-**Returns**:
-```typescript
-{
-  success: true,
-  message: "Approval record deleted"
-}
-```
-
-**Usage Example**:
-```
-"Clean up completed approvals for user-auth"
-```
-
-## Tool Integration Patterns
-
-### Sequential Workflow
-
-Tools are designed to work in sequence:
-
-1. `steering-guide` → Learn about steering
-2. `create-steering-doc` → Create steering documents
-3. `spec-workflow-guide` → Learn workflow
-4. `create-spec-doc` → Create requirements
-5. `request-approval` → Request review
-6. `get-approval-status` → Check status
-7. `create-spec-doc` → Create design (after approval)
-8. `manage-tasks` → Track implementation
-
-### Parallel Operations
-
-Some tools can be used simultaneously:
-
-- `spec-list` + `spec-status` → Get overview and details
-- `get-spec-context` + `get-steering-context` → Full project context
-- Multiple `create-spec-doc` → Create multiple specs
-
-### Error Handling
-
-All tools return consistent error structures:
-
-```typescript
-{
-  success: false,
-  error: "Spec not found",
-  details: "No spec named 'invalid-spec' exists",
-  suggestion: "Use spec-list to see available specs"
-}
-```
-
-## Best Practices
-
-### Tool Selection
-
-1. **Information Gathering**:
-   - Use `spec-list` for overview
-   - Use `spec-status` for specific spec
-   - Use `get-spec-context` for implementation
-
-2. **Document Creation**:
-   - Always create requirements first
-   - Wait for approval before design
-   - Create tasks after design approval
-
-3. **Task Management**:
-   - Update status when starting tasks
-   - Mark complete immediately after finishing
-   - Use notes for important context
-
-### Performance Considerations
-
-- **Batch Operations**: Request multiple specs in one conversation
-- **Caching**: Tools cache file reads for performance
-- **Selective Loading**: Use `includeContent: false` for faster status checks
-
-### Security
-
-- **Path Validation**: All paths are validated and sanitized
-- **Project Isolation**: Tools only access project directory
-- **Input Sanitization**: Markdown content is sanitized
-- **No Execution**: Tools never execute code
-
-## Extending Tools
-
-### Custom Tool Development
-
-To add new tools:
-
-1. Create tool module in `src/tools/`
-2. Define parameters schema
-3. Implement handler function
-4. Register with MCP server
-5. Add to exports
-
-Example structure:
-```typescript
-export const customTool = {
-  name: 'custom-tool',
-  description: 'Description',
-  parameters: {
-    // JSON Schema
-  },
-  handler: async (params) => {
-    // Implementation
+    ]
   }
-};
+}
 ```
 
-## Tool Versioning
+The log is a Markdown file in `.spec-workflow/specs/<name>/Implementation Logs`.
 
-Tools maintain backward compatibility:
+## Prompts
 
-- Parameter additions are optional
-- Response structures extend, not replace
-- Deprecated features show warnings
-- Migration guides provided
+Prompts are ready-made instructions. You do not need them: asking in your own words does the same. Some AI tools show them as commands. In Claude Code, for example:
 
-## Related Documentation
+```text
+/mcp__spec-workflow__implement-task user-auth 1.2
+```
 
-- [User Guide](USER-GUIDE.md) - Using tools effectively
-- [Workflow Process](WORKFLOW.md) - Tool usage in workflow
-- [Prompting Guide](PROMPTING-GUIDE.md) - Example tool usage
-- [Development Guide](DEVELOPMENT.md) - Adding new tools
+| Prompt | Arguments | What it asks the agent to do |
+| --- | --- | --- |
+| `create-spec` | `specName`, `documentType` (`requirements`, `design` or `tasks`), `description` (optional) | Write one document of a spec |
+| `create-steering-doc` | `docType` (`product`, `tech` or `structure`), `scope` (optional) | Write one steering document |
+| `implement-task` | `specName`, `taskId` (optional) | Implement a task, or the next open one |
+| `refresh-tasks` | `specName`, `changes` (optional) | Update `tasks.md` after the requirements or the design changed, and keep finished work |
+| `spec-status` | `specName` (optional), `detailed` (optional) | Report the progress of one spec or all specs |
+| `inject-spec-workflow-guide` | none | Load the workflow instructions into the conversation |
+| `inject-steering-guide` | none | Load the steering instructions into the conversation |

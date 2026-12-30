@@ -1,49 +1,51 @@
 # Spec Workflow MCP
 
 [![npm version](https://img.shields.io/npm/v/@pimzino/spec-workflow-mcp)](https://www.npmjs.com/package/@pimzino/spec-workflow-mcp)
-[![VSCode Extension](https://vsmarketplacebadges.dev/version-short/Pimzino.spec-workflow-mcp.svg)](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)
+[![VS Code extension](https://vsmarketplacebadges.dev/version-short/Pimzino.spec-workflow-mcp.svg)](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)
 
-실시간 대시보드와 VSCode 확장 프로그램을 갖춘 구조화된 스펙 기반 개발을 위한 Model Context Protocol(MCP) 서버입니다.
+Spec Workflow는 AI 코딩 에이전트가 코드를 쓰기 전에 계획을 먼저 쓰게 하는 MCP 서버입니다. 계획의 각 부분은 내 컴퓨터의 대시보드에서 검토하며, 에이전트는 승인을 받은 후에만 계속 진행합니다.
 
-## ☕ 이 프로젝트 후원하기
+[English](README.md) | [日本語](README.ja.md) | [中文](README.zh.md) | [Español](README.es.md) | [Português](README.pt.md) | [Deutsch](README.de.md) | [Français](README.fr.md) | [Русский](README.ru.md) | [Italiano](README.it.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 
-<a href="https://buymeacoffee.com/Pimzino" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height: 60px !important;width: 217px !important;" ></a>
+<a href="https://buymeacoffee.com/Pimzino"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>
 
-## 📺 쇼케이스
+Spec Workflow는 무료이며 한 사람이 관리합니다.
 
-### 🔄 승인 시스템 작동 영상
-<a href="https://www.youtube.com/watch?v=C-uEa3mfxd0" target="_blank">
-  <img src="https://img.youtube.com/vi/C-uEa3mfxd0/maxresdefault.jpg" alt="Approval System Demo" width="600">
-</a>
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/review.gif" alt="요구사항 문서에서 문장을 선택해 댓글을 달고, 에이전트에게 보낸 다음, 다음 문서를 승인하는 모습" width="840">
 
-*승인 시스템 작동 방식 확인: 문서 생성, 대시보드를 통한 승인 요청, 피드백 제공, 수정사항 추적.*
+## 작동 방식
 
-### 📊 대시보드 및 스펙 관리
-<a href="https://www.youtube.com/watch?v=g9qfvjLUWf8" target="_blank">
-  <img src="https://img.youtube.com/vi/g9qfvjLUWf8/maxresdefault.jpg" alt="Dashboard Demo" width="600">
-</a>
+1. **스펙을 요청합니다.** 예: "이메일로 비밀번호를 재설정하는 기능의 스펙을 만들어 줘."
+2. **에이전트가 세 가지 문서를 차례로 작성합니다.** 요구사항, 설계, 작업입니다.
+3. **대시보드에서 각 문서를 검토합니다.** 승인하거나, 댓글을 달고 변경을 요청합니다. 에이전트는 결정을 기다린 후에 계속합니다.
+4. **에이전트가 작업을 진행합니다.** 대시보드에 진행 상황과 구현 내용의 로그가 표시됩니다.
 
-*실시간 대시보드 탐색: 스펙 보기, 진행 상황 추적, 문서 탐색, 개발 워크플로우 모니터링.*
+모든 내용은 프로젝트의 `.spec-workflow` 폴더에 Markdown으로 저장됩니다.
 
-## ✨ 주요 기능
+## 대시보드
 
-- **구조화된 개발 워크플로우** - 순차적 스펙 생성 (요구사항 → 설계 → 작업)
-- **실시간 웹 대시보드** - 실시간 업데이트로 스펙, 작업 및 진행 상황 모니터링
-- **VSCode 확장 프로그램** - VSCode 사용자를 위한 통합 사이드바 대시보드
-- **승인 워크플로우** - 수정사항이 포함된 완전한 승인 프로세스
-- **작업 진행 추적** - 시각적 진행률 표시줄 및 상세 상태
-- **구현 로그** - 코드 통계가 포함된 모든 작업 구현의 검색 가능한 로그
-- **다국어 지원** - 11개 언어로 제공
+개요 페이지에서 처리할 항목과 각 스펙의 진행 상황을 볼 수 있습니다.
 
-## 🌍 지원 언어
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/overview-dark.png">
+  <img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/overview-light.png" alt="대기 중인 검토, 각 스펙의 진행 상황, 최근 활동을 보여 주는 개요 페이지" width="840">
+</picture>
 
-🇺🇸 English • 🇯🇵 日本語 • 🇨🇳 中文 • 🇪🇸 Español • 🇧🇷 Português • 🇩🇪 Deutsch • 🇫🇷 Français • 🇷🇺 Русский • 🇮🇹 Italiano • 🇰🇷 한국어 • 🇸🇦 العربية
+작업 목록은 에이전트가 일하는 동안 바로 업데이트됩니다.
 
-## 🚀 빠른 시작
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/tasks.gif" alt="스펙의 작업 세 개가 차례로 완료되고, 로그에 구현 내용이 표시되는 모습" width="840">
 
-### 1단계: AI 도구에 추가
+Ctrl+K 검색으로 모든 스펙, 문서, 작업, 검토를 찾을 수 있습니다.
 
-MCP 구성에 추가 (아래 클라이언트별 설정 참조):
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/search.gif" alt="Ctrl+K로 검색을 열고 몇 글자를 입력해 문서를 연 다음 작업을 여는 모습" width="840">
+
+## 설치
+
+[Node.js](https://nodejs.org) 26 이상과 MCP를 지원하는 AI 도구(예: Claude Code, Codex, Cursor)가 필요합니다.
+
+### 1. AI 도구에 서버 추가
+
+대부분의 도구에서 다음 구성을 사용할 수 있습니다. 경로를 프로젝트의 전체 경로로 바꾸세요.
 
 ```json
 {
@@ -56,253 +58,56 @@ MCP 구성에 추가 (아래 클라이언트별 설정 참조):
 }
 ```
 
-### 2단계: 인터페이스 선택
+구성을 넣는 위치와 다른 형식이 필요한 도구는 [AI 도구별 설정](docs/CLIENTS.md)에 나와 있습니다. 그런 다음 AI 도구를 다시 시작하세요.
 
-**옵션 A: 웹 대시보드** (CLI 사용자 필수)
-대시보드 시작 (기본 포트 5000):
+### 2. 대시보드 시작
+
+터미널에서 다음 명령을 실행하고 터미널을 열어 두세요.
+
 ```bash
 npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 ```
 
-대시보드는 http://localhost:5000 에서 액세스할 수 있습니다.
+브라우저에서 http://localhost:5000 이 열립니다. 대시보드 하나로 모든 프로젝트를 볼 수 있습니다.
 
-> **참고:** 하나의 대시보드 인스턴스만 필요합니다. 모든 프로젝트가 동일한 대시보드에 연결됩니다.
+VS Code를 사용한다면 [Spec Workflow 확장](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)에서 검토할 수도 있습니다.
 
-**옵션 B: VSCode 확장 프로그램** (VSCode 사용자 권장)
+### 3. 첫 스펙 요청
 
-VSCode 마켓플레이스에서 [Spec Workflow MCP Extension](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)을 설치하세요.
+에이전트에게 다음과 같이 쓰세요.
 
-## 📝 사용 방법
-
-대화에서 spec-workflow를 언급하기만 하면 됩니다:
-
-- **"사용자 인증을 위한 스펙 생성"** - 완전한 스펙 워크플로우 생성
-- **"내 스펙 목록 보기"** - 모든 스펙과 상태 표시
-- **"user-auth 스펙의 작업 1.2 실행"** - 특정 작업 실행
-
-[더 많은 예제 보기 →](docs/PROMPTING-GUIDE.md)
-
-## 🔧 MCP 클라이언트 설정
-
-<details>
-<summary><strong>Augment Code</strong></summary>
-
-Augment 설정에서 구성:
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Claude Code CLI</strong></summary>
-
-MCP 구성에 추가:
-```bash
-claude mcp add spec-workflow npx @pimzino/spec-workflow-mcp@latest -- /path/to/your/project
+```text
+이메일로 비밀번호를 재설정하는 기능의 스펙을 만들어 줘
 ```
 
-**중요 참고사항:**
-- `-y` 플래그는 더 원활한 설치를 위해 npm 프롬프트를 우회합니다
-- `--` 구분자는 경로가 npx가 아닌 spec-workflow 스크립트에 전달되도록 합니다
-- `/path/to/your/project`를 실제 프로젝트 디렉터리 경로로 바꾸세요
+요구사항이 준비되면 대시보드에 표시됩니다. 그다음 작업을 완료하기까지의 과정은 [사용자 가이드](docs/USER-GUIDE.md)에 나와 있습니다.
 
-**Windows용 대안 (위 방법이 작동하지 않는 경우):**
-```bash
-claude mcp add spec-workflow cmd.exe /c "npx @pimzino/spec-workflow-mcp@latest /path/to/your/project"
-```
-</details>
+## 가이드
 
-<details>
-<summary><strong>Claude Desktop</strong></summary>
+자세한 가이드는 영어로만 제공됩니다.
 
-`claude_desktop_config.json`에 추가:
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
+- [사용자 가이드](docs/USER-GUIDE.md): 첫 스펙부터 작업 완료까지
+- [AI 도구별 설정](docs/CLIENTS.md)
+- [구성](docs/CONFIGURATION.md): 옵션, 환경 변수, 네트워크 접근, 저장되는 파일
+- [도구 참조](docs/TOOLS-REFERENCE.md): MCP 도구와 프롬프트
+- [문제 해결](docs/TROUBLESHOOTING.md)
+- [Docker](containers/README.md)
+- [개발](docs/DEVELOPMENT.md)
+- [변경 기록](CHANGELOG.md)
 
-> **중요:** MCP 서버를 시작하기 전에 `--dashboard`로 대시보드를 별도로 실행하세요.
+## 기여
 
-</details>
+코드를 작성하기 전에 이슈를 열고 변경 내용에 대해 합의하세요. 합의된 이슈가 없는 풀 리퀘스트는 닫힙니다. 먼저 [CONTRIBUTING.md](CONTRIBUTING.md)를 읽어 주세요.
 
-<details>
-<summary><strong>Cline/Claude Dev</strong></summary>
+## 보안
 
-MCP 서버 구성에 추가:
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
+대시보드에는 로그인 기능이 없으며 내 컴퓨터에서만 접근할 수 있습니다. 이를 변경하기 전에 [네트워크 접근](docs/CONFIGURATION.md#network-access)을 읽어 주세요. 보안 문제를 신고하려면 [SECURITY.md](SECURITY.md)를 따라 주세요.
 
-<details>
-<summary><strong>Continue IDE Extension</strong></summary>
+## 라이선스
 
-Continue 구성에 추가:
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
+[GPL-3.0](LICENSE)
 
-<details>
-<summary><strong>Cursor IDE</strong></summary>
-
-Cursor 설정(`settings.json`)에 추가:
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>OpenCode</strong></summary>
-
-`opencode.json` 구성 파일에 추가:
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "spec-workflow": {
-      "type": "local",
-      "command": ["npx", "-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"],
-      "enabled": true
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Windsurf</strong></summary>
-
-`~/.codeium/windsurf/mcp_config.json` 구성 파일에 추가:
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Codex</strong></summary>
-
-`~/.codex/config.toml` 구성 파일에 추가:
-```toml
-[mcp_servers.spec-workflow]
-command = "npx"
-args = ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-```
-</details>
-
-## 🐳 Docker 배포
-
-격리된 배포를 위해 Docker 컨테이너에서 대시보드 실행:
-
-```bash
-# Docker Compose 사용 (권장)
-cd containers
-docker-compose up --build
-
-# 또는 Docker CLI 사용
-docker build -f containers/Dockerfile -t spec-workflow-mcp .
-docker run -p 5000:5000 -v "./workspace/.spec-workflow:/workspace/.spec-workflow:rw" spec-workflow-mcp
-```
-
-대시보드는 http://localhost:5000 에서 사용 가능합니다.
-
-[Docker 설정 가이드 보기 →](containers/README.md)
-
-## 🔒 샌드박스 환경
-
-`$HOME`이 읽기 전용인 샌드박스 환경(예: `sandbox_mode=workspace-write`가 있는 Codex CLI)의 경우 `SPEC_WORKFLOW_HOME` 환경 변수를 사용하여 전역 상태 파일을 쓰기 가능한 위치로 리디렉션하세요:
-
-```bash
-SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest /workspace
-```
-
-[구성 가이드 보기 →](docs/CONFIGURATION.md#environment-variables)
-
-## 📚 문서
-
-- [구성 가이드](docs/CONFIGURATION.md) - 명령줄 옵션
-- [사용자 가이드](docs/USER-GUIDE.md) - 포괄적인 사용 예제
-- [워크플로우 프로세스](docs/WORKFLOW.md) - 개발 워크플로우 및 모범 사례
-- [인터페이스 가이드](docs/INTERFACES.md) - 대시보드 및 VSCode 확장 프로그램 상세 정보
-- [프롬프팅 가이드](docs/PROMPTING-GUIDE.md) - 고급 프롬프팅 예제
-- [도구 참조](docs/TOOLS-REFERENCE.md) - 완전한 도구 문서
-- [개발](docs/DEVELOPMENT.md) - 기여 및 개발 설정
-- [문제 해결](docs/TROUBLESHOOTING.md) - 일반적인 문제 및 해결책
-
-## 📁 프로젝트 구조
-
-```
-your-project/
-  .spec-workflow/
-    approvals/
-    archive/
-    specs/
-    steering/
-    templates/
-    user-templates/
-```
-
-## 🛠️ 개발
-
-```bash
-# 의존성 설치
-npm install
-
-# 프로젝트 빌드
-npm run build
-
-# 개발 모드로 실행
-npm run dev
-```
-
-[개발 가이드 보기 →](docs/DEVELOPMENT.md)
-
-## 📄 라이선스
-
-GPL-3.0
-
-## ⭐ 스타 히스토리
+## 스타 기록
 
 <a href="https://www.star-history.com/#Pimzino/spec-workflow-mcp&Date">
  <picture>

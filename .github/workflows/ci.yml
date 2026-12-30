@@ -36,9 +36,13 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Check translations
         run: npm run validate:i18n
+      - name: Check documentation links
+        if: runner.os == 'Linux'
+        run: npm run check:links
       - name: Check types
         run: npx tsc --noEmit && npm run typecheck
-      - run: npx vitest run
+      - name: Test the code, and the docs against the code
+        run: npx vitest run
       - run: npm run build
       - name: Audit runtime dependencies
         if: runner.os == 'Linux'

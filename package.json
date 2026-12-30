@@ -23,6 +23,7 @@
     "build:dashboard": "vite build --config src/dashboard_frontend/vite.config.ts && npm run copy-static",
     "clean": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\"",
     "validate:i18n": "node scripts/validate-i18n.js",
+    "check:links": "node scripts/check-links.mjs",
     "sync:plugin-version": "node scripts/sync-plugin-version.js",
     "check:plugin-version": "node scripts/sync-plugin-version.js --check",
     "test": "vitest",
@@ -31,9 +32,10 @@
     "test:release": "node --test scripts/release/release.test.mjs",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "record:media": "tsx scripts/readme-media/record.ts",
     "test:generate-approvals": "node scripts/generate-test-approvals.cjs",
     "prepublishOnly": "npm run build",
-    "typecheck": "tsc -p src/dashboard_frontend && tsc -p e2e"
+    "typecheck": "tsc -p src/dashboard_frontend && tsc -p e2e && tsc -p scripts/readme-media"
   },
   "keywords": [
     "mcp",
