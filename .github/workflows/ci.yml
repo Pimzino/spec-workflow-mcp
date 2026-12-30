@@ -85,17 +85,19 @@ jobs:
           node-version: 26
           cache: npm
           cache-dependency-path: |
+            package-lock.json
             vscode-extension/package-lock.json
             .github/release-tools/package-lock.json
+      # The extension uses the file code of the server
+      - run: npm ci --ignore-scripts
       - run: npm ci --ignore-scripts
         working-directory: vscode-extension
-      - name: Check types, lint and compile
-        run: npm run compile
+      - name: Check types and lint
+        run: npm run check-types && npm run lint
         working-directory: vscode-extension
       - run: npm run test:unit
         working-directory: vscode-extension
-      - name: Run tests in VS Code
-        run: npm run compile-tests && xvfb-run -a npx vscode-test
+      - run: npm audit --audit-level=high
         working-directory: vscode-extension
       - run: npm ci --ignore-scripts
         working-directory: .github/release-tools
@@ -104,6 +106,11 @@ jobs:
         working-directory: vscode-extension
       - name: Check package contents
         run: node scripts/release/check-contents.mjs extension.vsix
+      - name: Test the package in VS Code
+        run: xvfb-run -a npm run test:e2e
+        working-directory: vscode-extension
+        env:
+          VSIX: ${{ github.workspace }}/extension.vsix
 
   docker:
     name: Docker
