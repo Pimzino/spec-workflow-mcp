@@ -4,29 +4,69 @@
     "menu": "القائمة",
     "openMenu": "فتح القائمة",
     "skip": "الانتقال إلى المحتوى",
+    "breadcrumb": "مسار التنقل",
+    "collapse": "طي الشريط الجانبي",
+    "expand": "توسيع الشريط الجانبي",
+    "groups": {
+      "work": "العمل",
+      "records": "السجلات",
+      "configure": "الإعداد"
+    },
     "overview": "نظرة عامة",
     "reviews": "المراجعات",
-    "waiting": "في الانتظار",
+    "pending": "قيد الانتظار",
     "specs": "المواصفات",
     "tasks": "المهام",
     "logs": "سجلات التنفيذ",
+    "activity": "النشاط",
     "steering": "التوجيه",
-    "settings": "الإعدادات"
+    "automation": "الأتمتة",
+    "settings": "الإعدادات",
+    "docs": "التوثيق"
   },
   "support": {
     "project": "ادعم المشروع"
   },
   "connection": {
-    "lost": "توقفت التحديثات المباشرة.",
-    "detail": "تأكد من أن لوحة التحكم ما زالت تعمل. تعيد هذه الصفحة الاتصال تلقائيًا."
+    "ok": "متصل",
+    "lost": "غير متصل",
+    "detail": "توقفت التحديثات المباشرة. تأكد من أن لوحة التحكم تعمل. تعيد الصفحة الاتصال تلقائيًا."
   },
   "projects": {
     "select": "اختر مشروعًا",
     "current": "المشروع: {{name}}",
     "search": "البحث في المشاريع",
     "noResults": "لا يوجد مشروع مطابق.",
-    "gone": "لم يعد {{name}} متصلًا. ما زلت ترى آخر حالة له.",
-    "unavailable": "{{name}} غير متصل الآن، لذا يظهر {{current}}."
+    "gone": "لم يعد {{name}} في القائمة. هذه آخر حالة معروفة له.",
+    "unavailable": "{{name}} ليس في القائمة، لذا فُتح {{current}}.",
+    "title": "المشاريع",
+    "all": "كل المشاريع",
+    "facts": "المشاريع: {{count}}، الوكلاء المتصلون: {{agents}}، المراجعات المعلقة: {{reviews}}، المواصفات: {{specs}}",
+    "currentBadge": "مفتوح",
+    "columns": {
+      "name": "الاسم",
+      "path": "المسار",
+      "reviews": "المراجعات المعلقة",
+      "specs": "المواصفات",
+      "activity": "آخر نشاط",
+      "state": "الوكيل"
+    },
+    "state": {
+      "connected_zero": "متصل (لا وكلاء)",
+      "connected_one": "متصل (وكيل واحد)",
+      "connected_two": "متصل (وكيلان)",
+      "connected_few": "متصل ({{count}} وكلاء)",
+      "connected_many": "متصل ({{count}} وكيلًا)",
+      "connected_other": "متصل ({{count}} وكيل)",
+      "idle": "لا يوجد وكيل متصل",
+      "missing": "المجلد غير موجود"
+    },
+    "remove": "إزالة من القائمة",
+    "removeTitle": "هل تريد إزالة {{name}} من القائمة؟",
+    "removeBody": "لا تُحذف أي ملفات. يعود المشروع إلى القائمة عندما يفتحه وكيل مرة أخرى.",
+    "removeFailed": "لم تتم الإزالة: {{name}}",
+    "folderMissing": "المجلد غير موجود:",
+    "folderMissingHint": "مراجعات هذا المشروع ومواصفاته غير متاحة. تعود عندما يعود المجلد."
   },
   "noProjects": {
     "title": "لا يوجد مشروع متصل بعد",
@@ -45,14 +85,13 @@
     "retry": "إعادة المحاولة",
     "loading": "جارٍ التحميل",
     "loadFailed": "تعذّر تحميل هذه الصفحة",
-    "crashed": "حدث خطأ ما",
-    "sort": "ترتيب"
+    "crashed": "حدث خطأ ما"
   },
   "status": {
     "missing": "لم يبدأ",
     "draft": "مسودة",
     "written": "مكتوب",
-    "in-review": "بانتظارك",
+    "in-review": "مراجعة معلقة",
     "changes-requested": "طُلبت تعديلات",
     "approved": "تمت الموافقة",
     "rejected": "مرفوض",
@@ -69,53 +108,80 @@
     "progress": "اكتمل {{done}} من {{total}}"
   },
   "overview": {
-    "waiting_zero": "لا توجد مستندات بانتظار مراجعتك",
-    "waiting_one": "مستند واحد بانتظار مراجعتك",
-    "waiting_two": "مستندان بانتظار مراجعتك",
-    "waiting_few": "{{count}} مستندات بانتظار مراجعتك",
-    "waiting_many": "{{count}} مستندًا بانتظار مراجعتك",
-    "waiting_other": "{{count}} مستند بانتظار مراجعتك",
-    "waitingHint": "يتابع وكيلك العمل عندما تقرر.",
-    "start": "بدء المراجعة",
-    "clear": "لا شيء بانتظارك الآن",
-    "clearHint": "تظهر المراجعات الجديدة هنا بمجرد أن يطلبها وكيلك.",
-    "showAll": "عرض الكل ({{count}})",
-    "activeSpecs": "المواصفات النشطة",
-    "allDone": "تم بناء جميع المواصفات. ابدأ التالية.",
-    "noSpecs": "ابدأ أول مواصفة",
+    "summary": "الملخص",
+    "pending": "المراجعات المعلقة",
+    "oldest": "الأقدم: {{age}}",
+    "queueEmpty": "قائمة الانتظار فارغة",
+    "running": "المواصفات قيد التنفيذ",
+    "ofSpecs": "من {{count}}",
+    "done": "المهام المكتملة",
+    "doneOf": "{{done}} من {{total}}",
+    "blocked": "المهام المتوقفة",
+    "inSpecs": "المواصفات المتأثرة: {{count}}",
+    "noneBlocked": "لا يوجد عمل متوقف",
+    "queue": "قائمة المراجعة",
+    "queueHint": "تظهر هنا طلبات المراجعة من الوكلاء.",
+    "delivery": "تقدم المواصفات",
+    "viewAll": "عرض الكل ({{count}})",
+    "allDone": "اكتملت جميع المواصفات",
     "specPrompt": "أنشئ مواصفة من أجل: نموذج تواصل مع حماية من الرسائل المزعجة",
-    "specPromptHint": "أخبر وكيلك بما تريد بناءه. يكتب المتطلبات أولًا ثم يطلب منك مراجعتها.",
-    "activity": "النشاط الأخير"
+    "specPromptHint": "ينشئ وكيل البرمجة المواصفات. مثال على الطلب:",
+    "activity": "النشاط الأخير",
+    "environment": "البيئة",
+    "agents": "الوكيل",
+    "path": "مسار المشروع",
+    "latest": "آخر تغيير {{time}}"
   },
   "activity": {
-    "updated": "تم تحديث {{doc}}",
-    "review": "طُلبت مراجعة",
-    "logged": "سُجلت المهمة {{task}} في {{spec}}"
+    "updated": "تغيّر {{doc}}",
+    "requested": "طُلبت مراجعة",
+    "approved": "تمت الموافقة",
+    "rejected": "مرفوض",
+    "needs-revision": "طُلبت تعديلات",
+    "logged": "سُجلت المهمة {{task}}",
+    "none": "لا يوجد نشاط مسجل",
+    "facts": "السجلات: {{count}}",
+    "search": "البحث في النشاط",
+    "columns": {
+      "time": "الوقت",
+      "event": "الحدث",
+      "subject": "الموضوع",
+      "detail": "التفاصيل",
+      "lines": "الأسطر"
+    },
+    "types": {
+      "task-logged": "تسجيل مهمة",
+      "review-requested": "طُلبت مراجعة",
+      "review-decided": "قرار مراجعة",
+      "document-changed": "تغيير مستند"
+    }
   },
   "reviews": {
-    "subtitle": "اقرأ ما كتبه وكيلك، ثم وافق عليه أو اطلب تعديلات.",
-    "filter": "تصفية",
-    "all": "كل المستندات",
-    "newest": "الأحدث أولًا",
-    "oldest": "الأقدم أولًا",
-    "selectAll": "تحديد الكل",
-    "select": "تحديد {{title}}",
-    "empty": "لا توجد مراجعات في الانتظار",
-    "emptyHint": "يطلب وكيلك مراجعة عندما يصبح المستند جاهزًا. إذا تابع دون أن يسأل، فقل له:",
+    "facts": "المعلّق: {{count}}، الأقدم {{age}}",
+    "none": "لا توجد مراجعات معلقة",
+    "openOldest": "فتح أقدم مراجعة",
+    "search": "البحث في المراجعات",
+    "columns": {
+      "document": "مستند",
+      "type": "النوع",
+      "spec": "المواصفة",
+      "file": "الملف",
+      "requested": "وقت الطلب",
+      "age": "مدة الانتظار"
+    },
+    "empty": "لا توجد مراجعات معلقة",
+    "emptyHint": "يطلب الوكلاء مراجعة عندما يصبح المستند جاهزًا. مثال على الطلب:",
     "emptyPrompt": "اطلب الموافقة في لوحة التحكم على المستند الذي كتبته للتو",
     "kind": {
       "steering": "التوجيه",
       "other": "مستند"
     },
     "batch": {
-      "label": "المراجعات المحددة",
-      "selected": "المحدد: {{count}}",
-      "clear": "إلغاء التحديد",
       "approved": "المستندات الموافق عليها: {{count}}",
       "rejected": "المستندات المرفوضة: {{count}}",
       "failed": "لم يُحفظ: {{count}}",
       "approveTitle": "هل توافق على المستندات المحددة ({{count}})؟",
-      "approveBody": "يتابع وكيلك العمل عليها جميعًا.",
+      "approveBody": "يتابع الوكلاء العمل على هذه المستندات.",
       "rejectTitle": "هل ترفض المستندات المحددة ({{count}})؟"
     }
   },
@@ -126,22 +192,20 @@
       "document": "المستند",
       "markdown": "Markdown",
       "side": "جنبًا إلى جنب",
-      "changes": "التغييرات"
+      "changes": "التغييرات",
+      "source": "المصدر"
     },
-    "sentAt": "أُرسل {{time}}",
-    "changedSince": "منذ الإصدار {{version}}:",
     "showChanges": "عرض التغييرات",
-    "closed": "اتُّخذ القرار في هذه المراجعة. يمكنك قراءة المستند، لكن لا يمكنك تغيير القرار هنا.",
-    "notFound": "لم تعد هذه المراجعة موجودة",
+    "closed": "اتُّخذ القرار في هذه المراجعة. المستند للقراءة فقط.",
+    "notFound": "هذه المراجعة غير موجودة",
     "notFoundHint": "اتُّخذ القرار فيها أو أُزيلت، أو حُذف الملف.",
     "backToList": "العودة إلى المراجعات",
     "comment": "تعليق",
     "commentN": "التعليق {{n}}",
     "commentDiagram": "التعليق على المخطط",
     "commentsTitle": "التعليقات",
-    "comments": "التعليقات: {{count}}",
-    "emptyRail": "حدد نصًا في المستند للتعليق عليه.",
-    "textChanged": "تغيّر النص الذي يخصه التعليق",
+    "emptyRail": "حدد نصًا في المستند لإضافة تعليق.",
+    "textChanged": "تغيّر النص الذي عُلّق عليه",
     "addGeneral": "تعليق عام",
     "addComment": "إضافة تعليق",
     "commentLabel": "تعليقك",
@@ -160,21 +224,31 @@
     "sendFailed": "لم يُحفظ قرارك",
     "undoFailed": "تعذّر التراجع",
     "changesDialog": {
-      "withComments": "يستلم وكيلك تعليقاتك ({{count}}) ويعيد كتابة المستند.",
-      "noComments": "يستلم وكيلك هذه الملاحظة ويعيد كتابة المستند.",
-      "optionalNote": "هل هناك شيء آخر؟ (اختياري)",
+      "withComments": "يستلم الوكيل التعليقات ({{count}}) وينقّح المستند.",
+      "noComments": "يستلم الوكيل هذه الملاحظة وينقّح المستند.",
+      "optionalNote": "ملاحظة (اختياري)",
       "send": "إرسال إلى الوكيل"
     },
     "rejectDialog": {
       "title": "هل ترفض هذا المستند؟",
-      "body": "الرفض يوقف هذا العمل. للحصول على نسخة أفضل، اطلب تعديلات بدلًا من ذلك.",
-      "reason": "لماذا؟"
+      "body": "الرفض يوقف هذا العمل. للحصول على نسخة منقحة، اطلب تعديلات بدلًا من ذلك.",
+      "reason": "السبب"
     },
     "approveDialog": {
       "title": "تعليقات لم تُرسل: {{count}}",
       "body": "الموافقة لا ترسل التعليقات. أرسلها كطلب تعديل، أو تجاهلها ووافق.",
       "discard": "تجاهلها ووافق"
-    }
+    },
+    "queue": "المراجعات المعلقة",
+    "toggleQueue": "إظهار قائمة الانتظار",
+    "details": "التفاصيل",
+    "detailsAndComments": "التفاصيل والتعليقات",
+    "history": "السجل الزمني",
+    "version": "الإصدار",
+    "changesSince": "منذ الإصدار {{version}}",
+    "compare": "مقارنة",
+    "noComments": "لا توجد تعليقات",
+    "agentLater": "لا يوجد وكيل متصل. سيتعامل مع هذا في تشغيله القادم."
   },
   "diff": {
     "from": "الإصدار الأقدم",
@@ -238,7 +312,16 @@
     "language": "اللغة",
     "sound": "صوت الإشعارات",
     "volume": "مستوى الصوت",
-    "testSound": "تشغيل"
+    "testSound": "تشغيل",
+    "sections": "أقسام الإعدادات",
+    "section": {
+      "general": "عام",
+      "notifications": "الإشعارات",
+      "appearance": "المظهر",
+      "about": "حول"
+    },
+    "soundHint": "يصدر عند وصول مراجعة أو تغيّر مهمة.",
+    "compactHint": "يعرض صفوفًا أكثر في كل جدول."
   },
   "shortcuts": {
     "title": "اختصارات لوحة المفاتيح",
@@ -252,353 +335,286 @@
     "search": "بحث"
   },
   "editor": {
-    "markdown": {
-      "title": "محرر الماركداون",
-      "saving": "جاري الحفظ...",
-      "save": "حفظ",
-      "saved": "تم الحفظ",
-      "error": "خطأ",
-      "unsavedChanges": "تغييرات غير محفوظة",
-      "hints": "Ctrl+S للحفظ • Tab للمسافة البادئة",
-      "placeholder": "ابدأ في كتابة محتوى الماركداون...",
-      "lines": "الأسطر",
-      "characters": "الأحرف"
-    }
-  },
-  "specViewer": {
-    "header": {
-      "title": "وثائق المواصفة"
-    },
-    "tooltips": {
-      "viewRendered": "عرض الوثيقة المعروضة",
-      "viewSource": "عرض مصدر الماركداون"
-    },
-    "empty": {
-      "docNotCreated": "لم يتم إنشاء وثيقة {{doc}} هذه بعد."
-    }
-  },
-  "common": {
-    "viewMode": {
-      "rendered": "معروض",
-      "source": "المصدر",
-      "editor": "المحرر"
-    },
-    "loadingContent": "جاري تحميل المحتوى...",
-    "noContentAvailable": "لا يتوفر محتوى",
-    "percentComplete": "{{percent}}% مكتمل",
-    "lastModified": "آخر تعديل {{date}}",
-    "never": "أبداً",
-    "unknown": "غير معروف",
-    "close": "إغلاق",
-    "keepEditing": "متابعة التحرير",
-    "cancel": "إلغاء",
-    "delete": "حذف",
-    "processing": "جارٍ المعالجة...",
-    "closeModalAria": "إغلاق النافذة المنبثقة",
-    "ok": "OK",
-    "unsavedChanges": {
-      "title": "تغييرات غير محفوظة",
-      "message": "لديك تغييرات غير محفوظة. هل أنت متأكد من أنك تريد الإغلاق دون حفظ؟"
-    }
-  },
-  "tasksPage": {
-    "header": {
-      "title": "إدارة المهام",
-      "subtitle": {
-        "selected": "إدارة وتتبع إنجاز المهام",
-        "unselected": "اختر مواصفة لعرض وإدارة مهامها"
-      }
-    },
-    "taskDetails": "تفاصيل المهمة",
-    "status": "الحالة",
-    "noTasksFound": "لم توجد مهام",
-    "showAllTasks": "إظهار جميع المهام",
-    "noTasksWithStatus": "لم توجد مهام بحالة \"{{status}}\".",
-    "noTasksAvailable": "لا توجد مهام متاحة لهذه المواصفة",
-    "showingTasksWithStatus": "إظهار {{count}} مهام بحالة \"{{status}}\"",
-    "filters": {
-      "all": "الكل",
-      "pending": "معلق",
-      "inProgress": "قيد التنفيذ",
-      "completed": "مكتمل",
-      "blocked": "محظور",
-      "filterByTooltip": "تصفية بمهام {{status}}"
-    },
-    "sort": {
-      "label": "ترتيب",
-      "defaultOrder": "الترتيب الافتراضي",
-      "defaultOrderDesc": "ترتيب المهام الأصلي",
-      "status": "الحالة",
-      "statusDesc": "تجميع بحالة المهمة",
-      "taskId": "معرف المهمة",
-      "taskIdDesc": "ترتيب بمعرف المهمة",
-      "description": "الوصف",
-      "descriptionDesc": "ترتيب أبجدياً بالوصف",
-      "byStatus": "بالحالة",
-      "byTaskId": "بمعرف المهمة",
-      "byDescription": "بالوصف",
-      "changeSortOrder": "تغيير ترتيب الفرز",
-      "sortOrder": "ترتيب الفرز",
-      "ascending": "تصاعدي",
-      "descending": "تنازلي",
-      "sortAscending": "ترتيب تصاعدي",
-      "sortDescending": "ترتيب تنازلي"
-    },
-    "statusPill": {
-      "pending": "معلق",
-      "inProgress": "قيد التنفيذ",
-      "completed": "مكتمل",
-      "blocked": "محظور",
-      "clickToChange": "انقر لتغيير الحالة"
-    },
-    "dropdown": {
-      "selectPlaceholder": "اختر مواصفة...",
-      "completedOutOfTotal": "{{completed}} / {{total}} مهام مكتملة",
-      "completedOutOfTotalShort": "{{completed}} / {{total}} مهام"
-    },
-    "search": {
-      "placeholder": "البحث في المواصفات...",
-      "noSpecsFound": "لم توجد مواصفات",
-      "tryAdjusting": "حاول تعديل البحث"
-    },
-    "loading": "جاري تحميل تقدم المهام...",
-    "overallProgress": "التقدم الإجمالي",
-    "item": {
-      "section": "القسم",
-      "task": "المهمة",
-      "groupBadge": "مجموعة المهام"
-    },
-    "files": {
-      "label": "الملفات:"
-    },
-    "implementation": {
-      "label": "التنفيذ:"
-    },
-    "labels": {
-      "spec": "المواصفة:"
-    },
-    "noSpecsFound": {
-      "title": "لم توجد مواصفات",
-      "noMatch": "لا توجد مواصفات تطابق \"{{query}}\"",
-      "noSpecsAvailable": "لا توجد مواصفات متاحة لإدارة المهام لها."
-    },
-    "copyFailed": {
-      "title": "فشل النسخ",
-      "message": "فشل النسخ. يرجى نسخ هذا النص يدوياً:"
-    },
-    "copyPrompt": {
-      "tooltip": "نسخ موجه لوكيل الذكاء الاصطناعي",
-      "copied": "تم النسخ!",
-      "copyPrompt": "نسخ الموجه",
-      "copy": "نسخ"
-    },
-    "notifications": {
-      "statusUpdated": "تم تحديد المهمة {{taskId}} كـ {{status}}",
-      "updateFailed": "فشل في تحديث حالة المهمة {{taskId}}",
-      "updateError": "خطأ في تحديث حالة المهمة {{taskId}}"
-    },
-    "noTaskData": "لا تتوفر بيانات مهام",
-    "stats": {
-      "total": "الإجمالي",
-      "totalDesc": "جميع المهام",
-      "done": "مكتمل",
-      "doneDesc": "مكتملة",
-      "left": "متبقي",
-      "leftDesc": "متبقية",
-      "progress": "التقدم",
-      "progressDesc": "مكتمل"
-    },
-    "blockedReason": {
-      "title": "لماذا هذه المهمة محظورة؟",
-      "placeholder": "مثال: في انتظار فريق API لإنهاء المخطط...",
-      "submit": "إضافة سبب",
-      "skip": "تخطي"
-    },
-    "kanban": {
-      "noBlockedTasks": "لا توجد مهام محظورة"
-    }
-  },
-  "specsPage": {
-    "header": {
-      "title": "المواصفات",
-      "subtitle": {
-        "active": "عرض وإدارة وثائق المتطلبات والتصميم والمهام النشطة",
-        "archived": "عرض المواصفات المؤرشفة"
-      }
-    },
-    "modal": {
-      "archivedBadge": "مؤرشف",
-      "archivedNotice": "مواصفة مؤرشفة (التحرير متاح)",
-      "closeAria": "إغلاق عارض المواصفة",
-      "docLabel": "الوثيقة:",
-      "docSelectAria": "اختر نوع الوثيقة"
-    },
-    "documents": {
-      "requirements": "المتطلبات",
-      "design": "التصميم",
-      "tasks": "المهام"
-    },
-    "table": {
-      "name": "الاسم",
-      "progress": "التقدم",
-      "lastModified": "آخر تعديل",
-      "actions": "الإجراءات"
-    },
-    "sort": {
-      "defaultOrder": "الترتيب الافتراضي",
-      "defaultOrderDesc": "ترتيب المواصفات الأصلي",
-      "name": "الاسم",
-      "nameDesc": "ترتيب أبجدي حسب الاسم",
-      "progress": "التقدم",
-      "progressDesc": "ترتيب حسب نسبة إكمال المهام",
-      "lastModified": "آخر تعديل",
-      "lastModifiedDesc": "ترتيب حسب تاريخ التعديل"
-    },
-    "noTasks": "لا توجد مهام",
-    "search": {
-      "placeholder": {
-        "active": "البحث في المواصفات النشطة...",
-        "archived": "البحث في المواصفات المؤرشفة..."
-      }
-    },
-    "empty": {
-      "title": "لا توجد وثائق متاحة",
-      "description": "هذه المواصفة لا تحتوي على وثائق تم إنشاؤها بعد.",
-      "noResults": "لم يتم العثور على مواصفات",
-      "noResultsDescription": "حاول تعديل البحث أو المرشحات"
-    },
-    "tabs": {
-      "active": "نشط",
-      "archived": "الأرشيف"
-    }
-  },
-  "steeringPage": {
-    "header": {
-      "title": "وثائق التوجيه",
-      "subtitle": "عرض وإدارة وثائق توجيه المشروع للإرشاد المنتج والهندسة التقنية والبنية"
-    },
-    "table": {
-      "document": "الوثيقة",
-      "status": "الحالة",
-      "lastModified": "آخر تعديل",
-      "actions": "الإجراءات"
-    },
-    "badge": {
-      "available": "متاح",
-      "notCreated": "غير منشأ"
-    },
-    "modal": {
-      "title": "وثيقة التوجيه {{name}}",
-      "closeAria": "إغلاق وثيقة التوجيه"
-    },
-    "controls": {
-      "documentLabel": "الوثيقة:"
-    },
-    "empty": {
-      "title": "لا توجد وثائق توجيه",
-      "description": "وثائق التوجيه توفر سياق المشروع والإرشاد. انقر على أي وثيقة أعلاه لإنشائها أو عرضها."
-    }
-  },
-  "logsPage": {
-    "header": {
-      "title": "سجلات التنفيذ"
-    },
-    "search": {
-      "placeholder": "البحث في السجلات..."
-    },
-    "specDropdown": {
-      "selectPlaceholder": "اختر المواصفات",
-      "searchPlaceholder": "البحث في المواصفات...",
-      "noSpecsFound": "لم يتم العثور على مواصفات"
-    },
-    "filter": {
-      "label": "تصفية حسب المهمة",
-      "all": "الكل",
-      "taskPrefix": "المهمة"
-    },
-    "sort": {
-      "timestamp": "التاريخ/الوقت",
-      "timestampDesc": "الترتيب حسب طابع زمني للسجل",
-      "taskId": "معرّف المهمة",
-      "taskIdDesc": "الترتيب حسب معرّف المهمة",
-      "linesAdded": "الأسطر المضافة",
-      "linesAddedDesc": "الترتيب حسب أسطر الكود المضافة",
-      "filesChanged": "الملفات المتغيرة",
-      "filesChangedDesc": "الترتيب حسب عدد الملفات المعدلة"
-    },
-    "stats": {
-      "title": "إحصائيات الكود",
-      "linesAdded": "الأسطر المضافة",
-      "linesRemoved": "الأسطر المحذوفة",
-      "filesChanged": "الملفات المتغيرة",
-      "netChange": "التغيير الصافي",
-      "totalEntries": "إجمالي الإدخالات"
-    },
-    "files": {
-      "modified": "الملفات المعدلة",
-      "created": "الملفات المنشأة"
-    },
-    "artifacts": {
-      "title": "المكونات الموضعية",
-      "apiEndpoints": "نقاط نهاية API",
-      "components": "المكونات",
-      "functions": "الدوال",
-      "classes": "الفئات",
-      "integrations": "التكاملات",
-      "details": {
-        "request": "الطلب:",
-        "response": "الرد:",
-        "props": "الخصائص:",
-        "exports": "الصادرات:",
-        "exported": "مُصدَّر",
-        "private": "خاص",
-        "methods": "الطرق:",
-        "component": "المكون:",
-        "endpoint": "نقطة النهاية:",
-        "flow": "التدفق:"
-      }
-    },
-    "empty": {
-      "selectSpec": "اختر مواصفات لعرض سجلات التنفيذ",
-      "noResults": "لا توجد سجلات تطابق مرشحات البحث الخاصة بك",
-      "noLogs": "لا توجد سجلات تنفيذ حتى الآن لهذه المواصفات"
-    },
-    "loading": "جاري تحميل السجلات...",
-    "taskBadge": "المهمة"
-  },
-  "settings": {
-    "title": "الإعدادات",
-    "description": "إدارة وظائف التنظيف التلقائية عبر جميع المشاريع المتصلة",
-    "addJob": "إضافة وظيفة",
-    "loading": "جاري تحميل الوظائف...",
-    "noJobs": "لا توجد وظائف تشغيل تلقائي",
-    "noJobsDesc": "قم بإنشاء وظيفة التشغيل التلقائي الأولى للبدء",
-    "createFirst": "إنشاء أول وظيفة",
-    "addNewJob": "إضافة وظيفة جديدة",
-    "editJob": "تحرير الوظيفة",
-    "deleteJob": "حذف الوظيفة",
-    "deleteConfirm": "هل أنت متأكد من رغبتك في حذف وظيفة التشغيل التلقائي هذه؟ لا يمكن التراجع عن هذا الإجراء.",
-    "lastRun": "آخر تشغيل",
-    "schedule": "الجدول الزمني",
-    "runNow": "تشغيل الآن",
-    "running": "قيد التشغيل...",
     "edit": "تحرير",
-    "delete": "حذف",
-    "cancel": "إلغاء",
-    "close": "إغلاق",
-    "jobDescription": "حذف السجلات الأقدم من {{days}} يوم حسب الجدول الزمني: {{schedule}}",
-    "section": {
-      "automatedCleanup": "التنظيف الآلي",
-      "automatedCleanupDesc": "حذف سجلات الموافقة القديمة والمواصفات والمواصفات المؤرشفة تلقائياً وفقاً لجدول زمني. قم بتكوين مهام التنظيف للتشغيل بشكل متكرر عبر جميع المشاريع المتصلة."
+    "label": "تحرير {{name}}",
+    "source": "نص Markdown لمستند {{name}}",
+    "formatting": "التنسيق",
+    "format": {
+      "bold": "غامق",
+      "list": "قائمة",
+      "link": "رابط",
+      "code": "شيفرة",
+      "table": "جدول",
+      "mermaid": "مخطط Mermaid"
+    },
+    "write": "كتابة",
+    "preview": "معاينة",
+    "saving": "جارٍ الحفظ",
+    "unsaved": "تغييرات غير محفوظة",
+    "upToDate": "لا توجد تغييرات",
+    "saved": "تم الحفظ: {{name}}",
+    "saveFailed": "لم يُحفظ المستند",
+    "changedOnDisk": "تغيّر الملف على القرص. لم يُحفظ نصك بعد.",
+    "conflictTitle": "تغيّر الملف على القرص",
+    "conflictBody": "لم يُحفظ شيء. تعرض المقارنة النسخة الموجودة على القرص وتغييراتك عليها.",
+    "useDisk": "استخدام نسخة القرص",
+    "overwrite": "الاستبدال بنصي",
+    "discardTitle": "هل تريد تجاهل التغييرات غير المحفوظة؟",
+    "discardBody": "لم تُحفظ التغييرات على هذا المستند.",
+    "discard": "تجاهل التغييرات",
+    "keepEditing": "متابعة التحرير"
+  },
+  "version": {
+    "label": "الإصدار",
+    "update": "يتوفر {{version}}",
+    "current": "محدّث"
+  },
+  "search": {
+    "open": "بحث",
+    "placeholder": "البحث في المواصفات والمستندات والمهام والمراجعات والصفحات",
+    "results": "النتائج",
+    "pages": "الصفحات",
+    "actions": "الإجراءات",
+    "documents": "المستندات",
+    "nextReview": "فتح أقدم مراجعة",
+    "useLight": "استخدام السمة الفاتحة",
+    "useDark": "استخدام السمة الداكنة",
+    "none": "لا توجد نتائج"
+  },
+  "table": {
+    "selectAll": "تحديد كل الصفوف",
+    "select": "تحديد {{name}}",
+    "actions": "الإجراءات",
+    "actionsFor": "إجراءات {{name}}",
+    "display": "خيارات العرض",
+    "compact": "صفوف مضغوطة",
+    "columns": "الأعمدة",
+    "found": "{{count}} من {{total}}",
+    "total": "المجموع: {{count}}",
+    "removeFilter": "إزالة عامل التصفية {{name}}",
+    "clear": "مسح عوامل التصفية",
+    "pages": "الصفحات",
+    "range": "{{from}} إلى {{to}} من {{total}}",
+    "previous": "الصفحة السابقة",
+    "next": "الصفحة التالية",
+    "noResults": "لا توجد نتائج لعوامل التصفية هذه",
+    "bulk": "الصفوف المحددة",
+    "selected": "المحدد: {{count}}",
+    "clearSelection": "إلغاء التحديد"
+  },
+  "specs": {
+    "facts": "النشطة: {{count}}، قيد التنفيذ: {{progress}}، بمراجعة معلقة: {{review}}، المكتملة: {{done}}",
+    "views": "المواصفات",
+    "active": "نشط",
+    "archived": "مؤرشف",
+    "search": "البحث في المواصفات",
+    "none": "لا توجد مواصفات",
+    "noArchived": "لا توجد مواصفات مؤرشفة",
+    "columns": {
+      "name": "الاسم",
+      "status": "الحالة",
+      "current": "المستند الحالي",
+      "progress": "التقدم",
+      "changed": "آخر تغيير",
+      "folder": "المجلد",
+      "phases": "المراحل"
+    },
+    "archive": "أرشفة",
+    "restore": "استعادة",
+    "archivedOne": "تمت الأرشفة: {{name}}",
+    "archivedMany": "المواصفات المؤرشفة: {{count}}",
+    "archivedAs": "كان الاسم مستخدمًا في الأرشيف. الاسم الجديد: {{name}}",
+    "archiveFailed": "لم تتم الأرشفة: {{name}}",
+    "restoreFailed": "لم تتم الاستعادة: {{name}}"
+  },
+  "spec": {
+    "notFound": "هذه المواصفة غير موجودة",
+    "documents": "المستندات",
+    "missing": "{{doc}}: لم يُكتب بعد",
+    "backToList": "العودة إلى المواصفات",
+    "sections": "أقسام هذه المواصفة",
+    "tabs": {
+      "overview": "نظرة عامة",
+      "logs": "سجلات التنفيذ",
+      "history": "السجل الزمني"
+    },
+    "readOnly": "مؤرشفة، للقراءة فقط",
+    "openReview": "فتح المراجعة",
+    "created": "تاريخ الإنشاء",
+    "missingHint": "يكتب الوكيل هذا المستند. مثال على الطلب:",
+    "prompt": "اكتب مستند {{doc}} للمواصفة {{name}}"
+  },
+  "tasks": {
+    "facts": "اكتمل {{done}} من {{total}}، المتوقف: {{blocked}}",
+    "search": "البحث في المهام",
+    "none": "لا توجد مهام",
+    "noneHint": "تظهر المهام عندما تُقسَّم المواصفة إلى مهام.",
+    "columns": {
+      "id": "الرقم",
+      "task": "المهمة",
+      "reason": "سبب التوقف"
+    },
+    "changeStatus": "تغيير الحالة",
+    "statusOf": "حالة المهمة {{id}}: {{status}}",
+    "updateFailed": "لم تتغير المهمة {{id}}",
+    "blockTitle": "إيقاف المهمة {{id}}",
+    "blockReason": "السبب (اختياري)",
+    "blockHint": "يُحفظ السبب في tasks.md حيث يقرؤه الوكيل.",
+    "markBlocked": "وضع علامة متوقفة",
+    "copyPrompt": "نسخ الموجّه",
+    "promptCopied": "نُسخ موجّه المهمة {{id}}",
+    "logs": "سجلات التنفيذ",
+    "implementation": "التنفيذ",
+    "purpose": "الغرض",
+    "files": "الملفات",
+    "leverage": "شيفرة موجودة للاستخدام",
+    "prompt": "الموجّه",
+    "panelTitle": "المهمة {{id}}",
+    "view": "العرض",
+    "list": "قائمة",
+    "board": "لوحة",
+    "openCurrent": "المهمة الحالية: {{id}}",
+    "openNext": "المهمة التالية: {{id}}",
+    "showMore": "عرض {{count}} أخرى"
+  },
+  "logs": {
+    "facts": "السجلات: {{count}}، الأسطر المضافة: {{added}}، المحذوفة: {{removed}}",
+    "search": "البحث في السجلات",
+    "searchFull": "البحث في السجلات والملفات والعناصر",
+    "none": "لا توجد سجلات تنفيذ",
+    "noneHint": "يسجل الوكلاء كل مهمة مكتملة. مثال على الطلب:",
+    "prompt": "سجّل تنفيذ المهمة التي أنهيتها للتو",
+    "panelTitle": "سجل المهمة {{task}}",
+    "columns": {
+      "summary": "الملخص",
+      "task": "المهمة",
+      "files": "الملفات",
+      "added": "المضافة",
+      "removed": "المحذوفة"
+    },
+    "net": "الصافي {{count}}",
+    "created": "الملفات المنشأة",
+    "modified": "الملفات المعدلة",
+    "endpoints": "نقاط نهاية API",
+    "components": "المكونات",
+    "functions": "الدوال",
+    "classes": "الفئات",
+    "integrations": "التكاملات",
+    "request": "الطلب",
+    "response": "الاستجابة",
+    "props": "الخصائص",
+    "exports": "الصادرات",
+    "signature": "التوقيع",
+    "methods": "الدوال",
+    "component": "المكوّن",
+    "endpoint": "نقطة النهاية",
+    "dataFlow": "تدفق البيانات",
+    "exported": "مُصدَّر",
+    "private": "خاص"
+  },
+  "steering": {
+    "facts": "كُتب {{done}} من {{total}} من المستندات",
+    "create": "كتابة المستند",
+    "prompt": "أنشئ مستندات التوجيه لهذا المشروع",
+    "product": {
+      "title": "المنتج",
+      "hint": "ما يفعله المنتج ولمن وأهدافه. يقرؤه الوكلاء قبل التخطيط."
+    },
+    "tech": {
+      "title": "التقنية",
+      "hint": "اللغات وأطر العمل والأدوات والقواعد التقنية. يقرؤه الوكلاء قبل التصميم."
+    },
+    "structure": {
+      "title": "البنية",
+      "hint": "المجلدات والوحدات والتسمية. يقرؤه الوكلاء قبل إضافة الملفات."
     }
   },
-  "changelog": {
-    "viewChangelog": "عرض سجل التغييرات",
-    "modal": {
-      "title": "سجل التغييرات",
-      "version": "الإصدار",
-      "loading": "جاري تحميل سجل التغييرات...",
-      "notFound": "لم يتم العثور على سجل التغييرات لهذا الإصدار"
-    }
+  "automation": {
+    "facts": "تعمل المهام المجدولة في مواعيدها وعند كل تشغيل للوحة التحكم، لكل مشروع في القائمة.",
+    "new": "مهمة مجدولة جديدة",
+    "newTitle": "مهمة مجدولة جديدة",
+    "editTitle": "تحرير المهمة المجدولة",
+    "none": "لا توجد مهام مجدولة",
+    "noneHint": "تؤرشف المهمة المجدولة السجلات القديمة أو تحذفها وفق جدول.",
+    "name": "الاسم",
+    "template": "القالب",
+    "enabled": "مفعّلة",
+    "enabledOf": "مفعّلة: {{name}}",
+    "columns": {
+      "action": "الإجراء",
+      "age": "حد العمر",
+      "schedule": "الجدول الزمني",
+      "last": "آخر تشغيل"
+    },
+    "types": {
+      "cleanup-approvals": "حذف الموافقات المحسومة",
+      "cleanup-specs": "نقل المواصفات إلى الأرشيف",
+      "cleanup-archived-specs": "حذف المواصفات المؤرشفة"
+    },
+    "effect": {
+      "cleanup-approvals": "تحذف الموافقات نهائيًا عندما يصبح قرارها قديمًا بما يكفي. تبقى الموافقات المعلقة.",
+      "cleanup-specs": "تنقل المواصفات التي لم تتغير مؤخرًا إلى الأرشيف مع موافقاتها. لا يُحذف شيء. تبقى المواصفات ذات المراجعة المعلقة.",
+      "cleanup-archived-specs": "تحذف المواصفات المؤرشفة وموافقاتها نهائيًا. لا يمكن التراجع عن ذلك."
+    },
+    "age": {
+      "cleanup-approvals": "الأيام منذ القرار",
+      "cleanup-specs": "الأيام منذ آخر تغيير",
+      "cleanup-archived-specs": "الأيام منذ آخر تغيير"
+    },
+    "days_zero": "0 يوم",
+    "days_one": "يوم واحد",
+    "days_two": "يومان",
+    "days_few": "{{count}} أيام",
+    "days_many": "{{count}} يومًا",
+    "days_other": "{{count}} يوم",
+    "olderThan_zero": "أقدم من 0 يوم",
+    "olderThan_one": "أقدم من يوم واحد",
+    "olderThan_two": "أقدم من يومين",
+    "olderThan_few": "أقدم من {{count}} أيام",
+    "olderThan_many": "أقدم من {{count}} يومًا",
+    "olderThan_other": "أقدم من {{count}} يوم",
+    "badDays": "أدخل عددًا صحيحًا أكبر من 0.",
+    "schedules": {
+      "sixHours": "كل 6 ساعات",
+      "twelveHours": "كل 12 ساعة",
+      "daily": "يوميًا عند 02:00",
+      "weekly": "أيام الأحد عند 02:00",
+      "monthly": "شهريًا، في اليوم الأول عند 02:00",
+      "quarterly": "كل ثلاثة أشهر، في اليوم الأول عند 03:00",
+      "halfYearly": "1 يناير و1 يوليو عند 04:00",
+      "yearly": "1 يناير عند 04:00",
+      "custom": "مخصص"
+    },
+    "cron": "تعبير cron",
+    "cronHint": "الدقيقة، الساعة، يوم الشهر، الشهر، يوم الأسبوع. مثال: 0 2 * * 0",
+    "runNow": "تشغيل الآن",
+    "remove": "حذف المهمة المجدولة",
+    "runTitle": "هل تريد تشغيل {{name}} الآن؟",
+    "runScope": "حد العمر بالأيام: {{count}}. تفحص المهمة كل المشاريع.",
+    "removeTitle": "هل تريد حذف {{name}}؟",
+    "removeBody": "تتوقف المهمة عن العمل. يبقى ما أرشفته أو حذفته كما هو.",
+    "runDone": "انتهت: {{name}}",
+    "runFailed": "فشلت: {{name}}",
+    "saveFailed": "لم يُحفظ: {{name}}",
+    "counts": "المؤرشف: {{archived}}، المحذوف: {{deleted}}",
+    "totals": "كل مرات التشغيل",
+    "runs": "مرات التشغيل",
+    "successRate": "نسبة النجاح",
+    "archived": "مؤرشف",
+    "deleted": "المحذوف",
+    "recentRuns": "أحدث مرات التشغيل",
+    "neverRun": "لم تعمل بعد",
+    "succeeded": "نجحت",
+    "failed": "فشلت",
+    "checked": "المفحوص: {{count}}",
+    "seconds": "{{value}} ث"
+  },
+  "about": {
+    "latest": "أحدث إصدار",
+    "unknown": "غير معروف",
+    "updateHint": "أعد تشغيل لوحة التحكم ووكلائك بأحدث إصدار:",
+    "report": "الإبلاغ عن مشكلة",
+    "changelog": "سجل التغييرات",
+    "noNotes": "لا توجد ملاحظات لهذا الإصدار."
   }
 }

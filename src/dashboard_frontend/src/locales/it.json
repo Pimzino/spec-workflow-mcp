@@ -4,29 +4,66 @@
     "menu": "Menu",
     "openMenu": "Apri menu",
     "skip": "Vai al contenuto",
+    "breadcrumb": "Percorso di navigazione",
+    "collapse": "Comprimi la barra laterale",
+    "expand": "Espandi la barra laterale",
+    "groups": {
+      "work": "Lavoro",
+      "records": "Registrazioni",
+      "configure": "Configurazione"
+    },
     "overview": "Panoramica",
     "reviews": "Revisioni",
-    "waiting": "in attesa",
+    "pending": "in attesa",
     "specs": "Spec",
     "tasks": "Task",
-    "logs": "Log di Implementazione",
+    "logs": "Registri di implementazione",
+    "activity": "Attività recenti",
     "steering": "Direzione",
-    "settings": "Impostazioni"
+    "automation": "Automazione",
+    "settings": "Impostazioni",
+    "docs": "Documentazione"
   },
   "support": {
     "project": "Supporta il progetto"
   },
   "connection": {
-    "lost": "Gli aggiornamenti in tempo reale si sono fermati.",
-    "detail": "Controlla che la dashboard sia ancora in esecuzione. Questa pagina si riconnette da sola."
+    "ok": "Connesso",
+    "lost": "Non connesso",
+    "detail": "Gli aggiornamenti in tempo reale si sono fermati. Controlla che la dashboard sia in esecuzione. La pagina si riconnette da sola."
   },
   "projects": {
     "select": "Scegli un progetto",
     "current": "Progetto: {{name}}",
     "search": "Cerca progetti",
     "noResults": "Nessun progetto corrisponde.",
-    "gone": "{{name}} non è più connesso. Vedi ancora il suo ultimo stato.",
-    "unavailable": "{{name}} non è connesso al momento, quindi vedi {{current}}."
+    "gone": "{{name}} non è più nell’elenco. Questo è l’ultimo stato noto.",
+    "unavailable": "{{name}} non è nell’elenco, quindi è aperto {{current}}.",
+    "title": "Progetti",
+    "all": "Tutti i progetti",
+    "facts": "Progetti: {{count}}, agenti connessi: {{agents}}, revisioni in attesa: {{reviews}}, specifiche: {{specs}}",
+    "currentBadge": "Aperto",
+    "columns": {
+      "name": "Nome",
+      "path": "Percorso",
+      "reviews": "Revisioni in attesa",
+      "specs": "Spec",
+      "activity": "Ultima attività",
+      "state": "Agente"
+    },
+    "state": {
+      "connected_one": "Connesso ({{count}} agente)",
+      "connected_many": "Connesso ({{count}} di agenti)",
+      "connected_other": "Connesso ({{count}} agenti)",
+      "idle": "Nessun agente connesso",
+      "missing": "Cartella non trovata"
+    },
+    "remove": "Rimuovi dall’elenco",
+    "removeTitle": "Rimuovere {{name}} dall’elenco?",
+    "removeBody": "Nessun file viene eliminato. Il progetto torna nell’elenco quando un agente lo riapre.",
+    "removeFailed": "Non rimosso: {{name}}",
+    "folderMissing": "Cartella non trovata:",
+    "folderMissingHint": "Le revisioni e le specifiche di questo progetto non sono disponibili. Tornano quando la cartella è di nuovo presente."
   },
   "noProjects": {
     "title": "Nessun progetto ancora connesso",
@@ -45,14 +82,13 @@
     "retry": "Riprova",
     "loading": "Caricamento",
     "loadFailed": "Impossibile caricare questa pagina",
-    "crashed": "Qualcosa è andato storto",
-    "sort": "Ordina"
+    "crashed": "Qualcosa è andato storto"
   },
   "status": {
     "missing": "Non iniziato",
     "draft": "Bozza",
     "written": "Scritto",
-    "in-review": "In attesa di te",
+    "in-review": "Revisione in attesa",
     "changes-requested": "Modifiche richieste",
     "approved": "Approvato",
     "rejected": "Rifiutato",
@@ -69,50 +105,80 @@
     "progress": "{{done}} di {{total}} completate"
   },
   "overview": {
-    "waiting_one": "{{count}} documento attende la tua revisione",
-    "waiting_many": "{{count}} di documenti attendono la tua revisione",
-    "waiting_other": "{{count}} documenti attendono la tua revisione",
-    "waitingHint": "Il tuo agente continua quando decidi.",
-    "start": "Inizia la revisione",
-    "clear": "Ora non c’è nulla che ti aspetta",
-    "clearHint": "Le nuove revisioni appaiono qui appena il tuo agente ne chiede una.",
-    "showAll": "Mostra tutto ({{count}})",
-    "activeSpecs": "Specifiche attive",
-    "allDone": "Tutte le specifiche sono state sviluppate. Inizia la prossima.",
-    "noSpecs": "Inizia la tua prima specifica",
+    "summary": "Riepilogo",
+    "pending": "Revisioni in attesa",
+    "oldest": "Più vecchia: {{age}}",
+    "queueEmpty": "La coda è vuota",
+    "running": "Specifiche in corso",
+    "ofSpecs": "di {{count}}",
+    "done": "Attività completate",
+    "doneOf": "{{done}} di {{total}}",
+    "blocked": "Attività bloccate",
+    "inSpecs": "Specifiche interessate: {{count}}",
+    "noneBlocked": "Nessun blocco",
+    "queue": "Coda di revisione",
+    "queueHint": "Qui appaiono le richieste di revisione degli agenti.",
+    "delivery": "Avanzamento delle specifiche",
+    "viewAll": "Mostra tutto ({{count}})",
+    "allDone": "Tutte le specifiche sono completate",
     "specPrompt": "Crea una specifica per: un modulo di contatto con protezione antispam",
-    "specPromptHint": "Di’ al tuo agente cosa vuoi creare. Prima scrive i requisiti e ti chiede di revisionarli.",
-    "activity": "Attività recente"
+    "specPromptHint": "L’agente di programmazione crea le specifiche. Esempio di istruzione:",
+    "activity": "Attività recente",
+    "environment": "Ambiente",
+    "agents": "Agente",
+    "path": "Percorso del progetto",
+    "latest": "Ultima modifica {{time}}"
   },
   "activity": {
-    "updated": "{{doc}}: aggiornamento",
-    "review": "Revisione richiesta",
-    "logged": "Attività {{task}} registrata in {{spec}}"
+    "updated": "{{doc}}: modifica",
+    "requested": "Revisione richiesta",
+    "approved": "Approvato",
+    "rejected": "Rifiutato",
+    "needs-revision": "Modifiche richieste",
+    "logged": "Attività {{task}} registrata",
+    "none": "Nessuna attività registrata",
+    "facts": "Registrazioni: {{count}}",
+    "search": "Cerca nelle attività recenti",
+    "columns": {
+      "time": "Ora",
+      "event": "Evento",
+      "subject": "Oggetto",
+      "detail": "Dettagli",
+      "lines": "Righe"
+    },
+    "types": {
+      "task-logged": "Attività registrata",
+      "review-requested": "Revisione richiesta",
+      "review-decided": "Revisione decisa",
+      "document-changed": "Documento modificato"
+    }
   },
   "reviews": {
-    "subtitle": "Leggi ciò che ha scritto il tuo agente, poi approva o chiedi modifiche.",
-    "filter": "Filtra",
-    "all": "Tutti i documenti",
-    "newest": "Prima i più recenti",
-    "oldest": "Prima i meno recenti",
-    "selectAll": "Seleziona tutto",
-    "select": "Seleziona {{title}}",
+    "facts": "{{count}} in attesa, la più vecchia {{age}}",
+    "none": "Nessuna revisione in attesa",
+    "openOldest": "Apri la più vecchia",
+    "search": "Cerca revisioni",
+    "columns": {
+      "document": "Documento",
+      "type": "Tipo",
+      "spec": "Specifica",
+      "file": "File",
+      "requested": "Richiesto",
+      "age": "In attesa da"
+    },
     "empty": "Nessuna revisione in attesa",
-    "emptyHint": "Il tuo agente chiede una revisione quando un documento è pronto. Se ha proseguito senza chiedere, digli:",
+    "emptyHint": "Gli agenti chiedono una revisione quando un documento è pronto. Esempio di istruzione:",
     "emptyPrompt": "Richiedi nella dashboard l’approvazione del documento che hai appena scritto",
     "kind": {
       "steering": "Linee guida",
       "other": "Documento"
     },
     "batch": {
-      "label": "Revisioni selezionate",
-      "selected": "Selezionati: {{count}}",
-      "clear": "Deseleziona",
       "approved": "Documenti approvati: {{count}}",
       "rejected": "Documenti rifiutati: {{count}}",
       "failed": "Non salvati: {{count}}",
       "approveTitle": "Approvare i documenti selezionati ({{count}})?",
-      "approveBody": "Il tuo agente prosegue con tutti.",
+      "approveBody": "Gli agenti proseguono con questi documenti.",
       "rejectTitle": "Rifiutare i documenti selezionati ({{count}})?"
     }
   },
@@ -123,21 +189,19 @@
       "document": "Documento",
       "markdown": "Markdown",
       "side": "Affiancati",
-      "changes": "Modifiche"
+      "changes": "Modifiche",
+      "source": "Sorgente"
     },
-    "sentAt": "Inviato {{time}}",
-    "changedSince": "Dalla versione {{version}}:",
     "showChanges": "Mostra modifiche",
-    "closed": "Questa revisione è già stata decisa. Puoi leggere il documento, ma non cambiare la decisione qui.",
-    "notFound": "Questa revisione non esiste più",
+    "closed": "Questa revisione è decisa. Il documento è in sola lettura.",
+    "notFound": "Questa revisione non esiste",
     "notFoundHint": "È stata decisa o rimossa, oppure il file è stato eliminato.",
     "backToList": "Torna alle revisioni",
     "comment": "Commenta",
     "commentN": "Commento {{n}}",
     "commentDiagram": "Commenta il diagramma",
     "commentsTitle": "Commenti",
-    "comments": "Commenti: {{count}}",
-    "emptyRail": "Seleziona del testo nel documento per commentarlo.",
+    "emptyRail": "Seleziona del testo nel documento per aggiungere un commento.",
     "textChanged": "Il testo commentato è cambiato",
     "addGeneral": "Commento generale",
     "addComment": "Aggiungi commento",
@@ -157,21 +221,31 @@
     "sendFailed": "La tua decisione non è stata salvata",
     "undoFailed": "Ripristino non riuscito",
     "changesDialog": {
-      "withComments": "Il tuo agente riceve i tuoi commenti ({{count}}) e riscrive il documento.",
-      "noComments": "Il tuo agente riceve questa nota e riscrive il documento.",
-      "optionalNote": "Altro? (facoltativo)",
+      "withComments": "L’agente riceve i commenti ({{count}}) e rivede il documento.",
+      "noComments": "L’agente riceve questa nota e rivede il documento.",
+      "optionalNote": "Nota (facoltativa)",
       "send": "Invia all’agente"
     },
     "rejectDialog": {
       "title": "Rifiutare questo documento?",
-      "body": "Il rifiuto ferma questo lavoro. Per avere una versione migliore, chiedi invece modifiche.",
-      "reason": "Perché?"
+      "body": "Il rifiuto ferma questo lavoro. Per avere una versione rivista, chiedi invece modifiche.",
+      "reason": "Motivo"
     },
     "approveDialog": {
       "title": "Commenti non inviati: {{count}}",
       "body": "L’approvazione non invia i commenti. Inviali come richiesta di modifiche, oppure scartali e approva.",
       "discard": "Scarta e approva"
-    }
+    },
+    "queue": "Revisioni in attesa",
+    "toggleQueue": "Mostra la coda",
+    "details": "Dettagli",
+    "detailsAndComments": "Dettagli e commenti",
+    "history": "Cronologia",
+    "version": "Versione",
+    "changesSince": "Dalla versione {{version}}",
+    "compare": "Confronta",
+    "noComments": "Nessun commento",
+    "agentLater": "Nessun agente è connesso. Se ne occuperà alla prossima esecuzione."
   },
   "diff": {
     "from": "Versione precedente",
@@ -229,7 +303,16 @@
     "language": "Lingua",
     "sound": "Suono di notifica",
     "volume": "Volume",
-    "testSound": "Riproduci"
+    "testSound": "Riproduci",
+    "sections": "Sezioni delle impostazioni",
+    "section": {
+      "general": "Generale",
+      "notifications": "Notifiche",
+      "appearance": "Aspetto",
+      "about": "Informazioni"
+    },
+    "soundHint": "Suona quando arriva una revisione o cambia un’attività.",
+    "compactHint": "Mostra più righe in ogni tabella."
   },
   "shortcuts": {
     "title": "Scorciatoie da tastiera",
@@ -243,353 +326,280 @@
     "search": "Cerca"
   },
   "editor": {
-    "markdown": {
-      "title": "Editor Markdown",
-      "saving": "Salvataggio...",
-      "save": "Salva",
-      "saved": "Salvato",
-      "error": "Errore",
-      "unsavedChanges": "Modifiche non salvate",
-      "hints": "Ctrl+S per salvare • Tab per indentare",
-      "placeholder": "Inizia a scrivere il tuo contenuto markdown...",
-      "lines": "Righe",
-      "characters": "Caratteri"
-    }
-  },
-  "specViewer": {
-    "header": {
-      "title": "Documenti Spec"
-    },
-    "tooltips": {
-      "viewRendered": "Visualizza documento renderizzato",
-      "viewSource": "Visualizza markdown sorgente"
-    },
-    "empty": {
-      "docNotCreated": "Questo documento {{doc}} non è stato ancora creato."
-    }
-  },
-  "common": {
-    "viewMode": {
-      "rendered": "Renderizzato",
-      "source": "Sorgente",
-      "editor": "Editor"
-    },
-    "loadingContent": "Caricamento contenuto...",
-    "noContentAvailable": "Nessun contenuto disponibile",
-    "percentComplete": "{{percent}}% completato",
-    "lastModified": "Ultima modifica {{date}}",
-    "never": "Mai",
-    "unknown": "Sconosciuto",
-    "close": "Chiudi",
-    "keepEditing": "Continua Modifica",
-    "cancel": "Annulla",
-    "delete": "Elimina",
-    "processing": "Elaborazione...",
-    "closeModalAria": "Chiudi modale",
-    "ok": "OK",
-    "unsavedChanges": {
-      "title": "Modifiche non salvate",
-      "message": "Hai modifiche non salvate. Sei sicuro di voler chiudere senza salvare?"
-    }
-  },
-  "tasksPage": {
-    "header": {
-      "title": "Gestione Task",
-      "subtitle": {
-        "selected": "Gestisci e traccia completamento task",
-        "unselected": "Seleziona una specifica per visualizzare e gestire i suoi task"
-      }
-    },
-    "taskDetails": "Dettagli Task",
-    "status": "Stato",
-    "noTasksFound": "Nessun task trovato",
-    "showAllTasks": "Mostra tutti i task",
-    "noTasksWithStatus": "Nessun task con stato \"{{status}}\" trovato.",
-    "noTasksAvailable": "Nessun task disponibile per questa specifica",
-    "showingTasksWithStatus": "Mostrando {{count}} task con stato \"{{status}}\"",
-    "filters": {
-      "all": "Tutti",
-      "pending": "In Attesa",
-      "inProgress": "In Corso",
-      "completed": "Completati",
-      "blocked": "Bloccato",
-      "filterByTooltip": "Filtra per task {{status}}"
-    },
-    "sort": {
-      "label": "Ordina",
-      "defaultOrder": "Ordine Predefinito",
-      "defaultOrderDesc": "Ordine task originale",
-      "status": "Stato",
-      "statusDesc": "Raggruppa per stato task",
-      "taskId": "ID Task",
-      "taskIdDesc": "Ordina per identificatore task",
-      "description": "Descrizione",
-      "descriptionDesc": "Ordina alfabeticamente per descrizione",
-      "byStatus": "Per Stato",
-      "byTaskId": "Per ID Task",
-      "byDescription": "Per Descrizione",
-      "changeSortOrder": "Cambia ordine ordinamento",
-      "sortOrder": "Ordine Ordinamento",
-      "ascending": "Crescente",
-      "descending": "Decrescente",
-      "sortAscending": "Ordina crescente",
-      "sortDescending": "Ordina decrescente"
-    },
-    "statusPill": {
-      "pending": "In Attesa",
-      "inProgress": "In Corso",
-      "completed": "Completato",
-      "blocked": "Bloccato",
-      "clickToChange": "Clicca per cambiare stato"
-    },
-    "dropdown": {
-      "selectPlaceholder": "Seleziona una spec...",
-      "completedOutOfTotal": "{{completed}} / {{total}} task completati",
-      "completedOutOfTotalShort": "{{completed}} / {{total}} task"
-    },
-    "search": {
-      "placeholder": "Cerca spec...",
-      "noSpecsFound": "Nessuna spec trovata",
-      "tryAdjusting": "Prova ad aggiustare la tua ricerca"
-    },
-    "loading": "Caricamento progresso task...",
-    "overallProgress": "Progresso Complessivo",
-    "item": {
-      "section": "Sezione",
-      "task": "Task",
-      "groupBadge": "Gruppo Task"
-    },
-    "files": {
-      "label": "File:"
-    },
-    "implementation": {
-      "label": "Implementazione:"
-    },
-    "labels": {
-      "spec": "Spec:"
-    },
-    "noSpecsFound": {
-      "title": "Nessuna spec trovata",
-      "noMatch": "Nessuna spec corrisponde a \"{{query}}\"",
-      "noSpecsAvailable": "Nessuna specifica disponibile per gestire task."
-    },
-    "copyFailed": {
-      "title": "Copia Fallita",
-      "message": "Copia fallita. Copia questo testo manualmente:"
-    },
-    "copyPrompt": {
-      "tooltip": "Copia prompt per agente AI",
-      "copied": "Copiato!",
-      "copyPrompt": "Copia Prompt",
-      "copy": "Copia"
-    },
-    "notifications": {
-      "statusUpdated": "Task {{taskId}} contrassegnato come {{status}}",
-      "updateFailed": "Errore nell'aggiornamento stato task {{taskId}}",
-      "updateError": "Errore nell'aggiornamento stato task {{taskId}}"
-    },
-    "noTaskData": "Nessun dato task disponibile",
-    "stats": {
-      "total": "Totale",
-      "totalDesc": "Tutti i task",
-      "done": "Fatto",
-      "doneDesc": "Completati",
-      "left": "Rimanenti",
-      "leftDesc": "Rimanenti",
-      "progress": "Progresso",
-      "progressDesc": "Completi"
-    },
-    "blockedReason": {
-      "title": "Perché questa attività è bloccata?",
-      "placeholder": "Es., In attesa del team API per finalizzare lo schema...",
-      "submit": "Aggiungi motivo",
-      "skip": "Salta"
-    },
-    "kanban": {
-      "noBlockedTasks": "Nessuna attività bloccata"
-    }
-  },
-  "specsPage": {
-    "header": {
-      "title": "Specifiche",
-      "subtitle": {
-        "active": "Visualizza e gestisci documenti requisiti, design e task attivi",
-        "archived": "Visualizza specifiche archiviate"
-      }
-    },
-    "modal": {
-      "archivedBadge": "Archiviata",
-      "archivedNotice": "Specifica archiviata (modifica abilitata)",
-      "closeAria": "Chiudi visualizzatore spec",
-      "docLabel": "Doc:",
-      "docSelectAria": "Seleziona tipo documento"
-    },
-    "documents": {
-      "requirements": "Requisiti",
-      "design": "Design",
-      "tasks": "Task"
-    },
-    "table": {
-      "name": "Nome",
-      "progress": "Progresso",
-      "lastModified": "Ultima Modifica",
-      "actions": "Azioni"
-    },
-    "sort": {
-      "defaultOrder": "Ordine Predefinito",
-      "defaultOrderDesc": "Ordine originale delle specifiche",
-      "name": "Nome",
-      "nameDesc": "Ordina alfabeticamente per nome",
-      "progress": "Progresso",
-      "progressDesc": "Ordina per percentuale task completati",
-      "lastModified": "Ultima Modifica",
-      "lastModifiedDesc": "Ordina per data di modifica"
-    },
-    "noTasks": "Nessun task",
-    "search": {
-      "placeholder": {
-        "active": "Cerca spec attive...",
-        "archived": "Cerca spec archiviate..."
-      }
-    },
-    "empty": {
-      "title": "Nessun Documento Disponibile",
-      "description": "Questa spec non ha ancora documenti creati.",
-      "noResults": "Nessuna specifica trovata",
-      "noResultsDescription": "Prova ad aggiustare la ricerca o i filtri"
-    },
-    "tabs": {
-      "active": "Attive",
-      "archived": "Archivio"
-    }
-  },
-  "steeringPage": {
-    "header": {
-      "title": "Documenti Direzione",
-      "subtitle": "Visualizza e gestisci documenti direzione progetto per guida prodotto, architettura tecnica e struttura"
-    },
-    "table": {
-      "document": "Documento",
-      "status": "Stato",
-      "lastModified": "Ultima Modifica",
-      "actions": "Azioni"
-    },
-    "badge": {
-      "available": "Disponibile",
-      "notCreated": "Non Creato"
-    },
-    "modal": {
-      "title": "Documento Direzione {{name}}",
-      "closeAria": "Chiudi documento direzione"
-    },
-    "controls": {
-      "documentLabel": "Documento:"
-    },
-    "empty": {
-      "title": "Nessun Documento Direzione",
-      "description": "I documenti direzione forniscono contesto e guida progetto. Clicca su qualsiasi documento sopra per crearlo o visualizzarlo."
-    }
-  },
-  "logsPage": {
-    "header": {
-      "title": "Log di Implementazione"
-    },
-    "search": {
-      "placeholder": "Cerca log..."
-    },
-    "specDropdown": {
-      "selectPlaceholder": "Seleziona Specifica",
-      "searchPlaceholder": "Cerca specifiche...",
-      "noSpecsFound": "Nessuna specifica trovata"
-    },
-    "filter": {
-      "label": "Filtra per Attività",
-      "all": "Tutto",
-      "taskPrefix": "Attività"
-    },
-    "sort": {
-      "timestamp": "Data/Ora",
-      "timestampDesc": "Ordina per timestamp del log",
-      "taskId": "ID Attività",
-      "taskIdDesc": "Ordina per identificativo dell'attività",
-      "linesAdded": "Righe Aggiunte",
-      "linesAddedDesc": "Ordina per righe di codice aggiunte",
-      "filesChanged": "File Modificati",
-      "filesChangedDesc": "Ordina per numero di file modificati"
-    },
-    "stats": {
-      "title": "Statistiche Codice",
-      "linesAdded": "Righe Aggiunte",
-      "linesRemoved": "Righe Rimosse",
-      "filesChanged": "File Modificati",
-      "netChange": "Cambio Netto",
-      "totalEntries": "Totale Voci"
-    },
-    "files": {
-      "modified": "File Modificati",
-      "created": "File Creati"
-    },
-    "artifacts": {
-      "title": "Artefatti",
-      "apiEndpoints": "Endpoint API",
-      "components": "Componenti",
-      "functions": "Funzioni",
-      "classes": "Classi",
-      "integrations": "Integrazioni",
-      "details": {
-        "request": "Richiesta:",
-        "response": "Risposta:",
-        "props": "Props:",
-        "exports": "Esportazioni:",
-        "exported": "Esportato",
-        "private": "Privato",
-        "methods": "Metodi:",
-        "component": "Componente:",
-        "endpoint": "Endpoint:",
-        "flow": "Flusso:"
-      }
-    },
-    "empty": {
-      "selectSpec": "Seleziona una specifica per visualizzare i log di implementazione",
-      "noResults": "Nessun log corrisponde ai tuoi filtri di ricerca",
-      "noLogs": "Nessun log di implementazione ancora per questa specifica"
-    },
-    "loading": "Caricamento log...",
-    "taskBadge": "Attività"
-  },
-  "settings": {
-    "title": "Impostazioni",
-    "description": "Gestire i lavori di pulizia automatizzati su tutti i progetti collegati",
-    "addJob": "Aggiungi lavoro",
-    "loading": "Caricamento dei lavori...",
-    "noJobs": "Nessun lavoro di automazione",
-    "noJobsDesc": "Crea il tuo primo lavoro di automazione per iniziare",
-    "createFirst": "Crea primo lavoro",
-    "addNewJob": "Aggiungi nuovo lavoro",
-    "editJob": "Modifica lavoro",
-    "deleteJob": "Elimina lavoro",
-    "deleteConfirm": "Sei sicuro di voler eliminare questo lavoro di automazione? Questa azione non può essere annullata.",
-    "lastRun": "Ultima esecuzione",
-    "schedule": "Pianificazione",
-    "runNow": "Esegui ora",
-    "running": "In esecuzione...",
     "edit": "Modifica",
-    "delete": "Elimina",
-    "cancel": "Annulla",
-    "close": "Chiudi",
-    "jobDescription": "Elimina i record più vecchi di {{days}} giorni secondo la pianificazione: {{schedule}}",
-    "section": {
-      "automatedCleanup": "Pulizia Automatizzata",
-      "automatedCleanupDesc": "Elimina automaticamente i vecchi record di approvazione, le specifiche e le specifiche archiviate secondo una pianificazione. Configura i lavori di pulizia per essere eseguiti ricorrentemente su tutti i progetti connessi."
+    "label": "Modifica {{name}}",
+    "source": "Markdown di {{name}}",
+    "formatting": "Formattazione",
+    "format": {
+      "bold": "Grassetto",
+      "list": "Elenco",
+      "link": "Link",
+      "code": "Codice",
+      "table": "Tabella",
+      "mermaid": "Diagramma Mermaid"
+    },
+    "write": "Scrivi",
+    "preview": "Anteprima",
+    "saving": "Salvataggio",
+    "unsaved": "Modifiche non salvate",
+    "upToDate": "Nessuna modifica",
+    "saved": "Salvato: {{name}}",
+    "saveFailed": "Il documento non è stato salvato",
+    "changedOnDisk": "Il file è cambiato sul disco. Il tuo testo non è ancora salvato.",
+    "conflictTitle": "Il file è cambiato sul disco",
+    "conflictBody": "Non è stato salvato nulla. Il confronto mostra la versione sul disco e le tue modifiche.",
+    "useDisk": "Usa la versione sul disco",
+    "overwrite": "Sovrascrivi con il mio testo",
+    "discardTitle": "Scartare le modifiche non salvate?",
+    "discardBody": "Le modifiche a questo documento non sono salvate.",
+    "discard": "Scarta le modifiche",
+    "keepEditing": "Continua a modificare"
+  },
+  "version": {
+    "label": "Versione",
+    "update": "{{version}} disponibile",
+    "current": "Aggiornato"
+  },
+  "search": {
+    "open": "Cerca",
+    "placeholder": "Cerca specifiche, documenti, attività, revisioni e pagine",
+    "results": "Risultati",
+    "pages": "Pagine",
+    "actions": "Azioni",
+    "documents": "Documenti",
+    "nextReview": "Apri la revisione più vecchia",
+    "useLight": "Usa il tema chiaro",
+    "useDark": "Usa il tema scuro",
+    "none": "Nessun risultato"
+  },
+  "table": {
+    "selectAll": "Seleziona tutte le righe",
+    "select": "Seleziona {{name}}",
+    "actions": "Azioni",
+    "actionsFor": "Azioni per {{name}}",
+    "display": "Opzioni di visualizzazione",
+    "compact": "Righe compatte",
+    "columns": "Colonne",
+    "found": "{{count}} di {{total}}",
+    "total": "{{count}} in totale",
+    "removeFilter": "Rimuovi il filtro {{name}}",
+    "clear": "Rimuovi i filtri",
+    "pages": "Pagine",
+    "range": "Da {{from}} a {{to}} di {{total}}",
+    "previous": "Pagina precedente",
+    "next": "Pagina successiva",
+    "noResults": "Nessun risultato con questi filtri",
+    "bulk": "Righe selezionate",
+    "selected": "Selezionate: {{count}}",
+    "clearSelection": "Deseleziona"
+  },
+  "specs": {
+    "facts": "{{count}} attive, {{progress}} in corso, {{review}} con revisione in attesa, {{done}} completate",
+    "views": "Spec",
+    "active": "Attive",
+    "archived": "Archiviata",
+    "search": "Cerca specifiche",
+    "none": "Nessuna specifica",
+    "noArchived": "Nessuna specifica archiviata",
+    "columns": {
+      "name": "Nome",
+      "status": "Stato",
+      "current": "Documento attuale",
+      "progress": "Progresso",
+      "changed": "Ultima modifica",
+      "folder": "Cartella",
+      "phases": "Fasi"
+    },
+    "archive": "Archivia",
+    "restore": "Ripristina",
+    "archivedOne": "Archiviata: {{name}}",
+    "archivedMany": "Specifiche archiviate: {{count}}",
+    "archivedAs": "Il nome esisteva già nell’archivio. Nuovo nome: {{name}}",
+    "archiveFailed": "Non archiviata: {{name}}",
+    "restoreFailed": "Non ripristinata: {{name}}"
+  },
+  "spec": {
+    "notFound": "Questa specifica non esiste",
+    "documents": "Documenti",
+    "missing": "{{doc}}: non ancora scritto",
+    "backToList": "Torna alle specifiche",
+    "sections": "Sezioni di questa specifica",
+    "tabs": {
+      "overview": "Panoramica",
+      "logs": "Log di Implementazione",
+      "history": "Cronologia"
+    },
+    "readOnly": "Archiviata, sola lettura",
+    "openReview": "Apri revisione",
+    "created": "Creata",
+    "missingHint": "L’agente scrive questo documento. Esempio di istruzione:",
+    "prompt": "Scrivi il documento {{doc}} per la specifica {{name}}"
+  },
+  "tasks": {
+    "facts": "{{done}} di {{total}} completate, {{blocked}} bloccate",
+    "search": "Cerca attività",
+    "none": "Nessun task",
+    "noneHint": "Le attività appaiono quando una specifica viene suddivisa in attività.",
+    "columns": {
+      "id": "N.",
+      "task": "Task",
+      "reason": "Bloccata da"
+    },
+    "changeStatus": "Cambia stato",
+    "statusOf": "Stato dell’attività {{id}}: {{status}}",
+    "updateFailed": "L’attività {{id}} non è stata modificata",
+    "blockTitle": "Blocca l’attività {{id}}",
+    "blockReason": "Motivo (facoltativo)",
+    "blockHint": "Il motivo viene salvato in tasks.md, dove lo legge l’agente.",
+    "markBlocked": "Segna come bloccata",
+    "copyPrompt": "Copia prompt",
+    "promptCopied": "Prompt dell’attività {{id}} copiato",
+    "logs": "Registri di implementazione",
+    "implementation": "Implementazione",
+    "purpose": "Scopo",
+    "files": "File",
+    "leverage": "Codice esistente da usare",
+    "prompt": "Prompt",
+    "panelTitle": "Attività {{id}}",
+    "view": "Vista",
+    "list": "Elenco",
+    "board": "Bacheca",
+    "openCurrent": "Attività attuale: {{id}}",
+    "openNext": "Prossima attività: {{id}}",
+    "showMore": "Mostra altre {{count}}"
+  },
+  "logs": {
+    "facts": "Registrazioni: {{count}}, righe aggiunte: {{added}}, rimosse: {{removed}}",
+    "search": "Cerca nei registri",
+    "searchFull": "Cerca in registri, file e artefatti",
+    "none": "Nessun registro di implementazione",
+    "noneHint": "Gli agenti registrano ogni attività completata. Esempio di istruzione:",
+    "prompt": "Registra l’implementazione dell’attività che hai appena completato",
+    "panelTitle": "Registro dell’attività {{task}}",
+    "columns": {
+      "summary": "Riepilogo",
+      "task": "Task",
+      "files": "File",
+      "added": "Aggiunte",
+      "removed": "Rimosse"
+    },
+    "net": "netto {{count}}",
+    "created": "File creati",
+    "modified": "File modificati",
+    "endpoints": "Endpoint API",
+    "components": "Componenti",
+    "functions": "Funzioni",
+    "classes": "Classi",
+    "integrations": "Integrazioni",
+    "request": "Richiesta",
+    "response": "Risposta",
+    "props": "Props",
+    "exports": "Esportazioni",
+    "signature": "Firma",
+    "methods": "Metodi",
+    "component": "Componente",
+    "endpoint": "Endpoint",
+    "dataFlow": "Flusso di dati",
+    "exported": "Esportato",
+    "private": "Privato"
+  },
+  "steering": {
+    "facts": "{{done}} di {{total}} documenti scritti",
+    "create": "Scrivi documento",
+    "prompt": "Crea i documenti di linee guida per questo progetto",
+    "product": {
+      "title": "Prodotto",
+      "hint": "Cosa fa il prodotto, per chi e i suoi obiettivi. Gli agenti lo leggono prima di pianificare."
+    },
+    "tech": {
+      "title": "Tecnologia",
+      "hint": "Linguaggi, framework, strumenti e regole tecniche. Gli agenti lo leggono prima di progettare."
+    },
+    "structure": {
+      "title": "Struttura",
+      "hint": "Cartelle, moduli e nomi. Gli agenti lo leggono prima di aggiungere file."
     }
   },
-  "changelog": {
-    "viewChangelog": "Visualizza il registro delle modifiche",
-    "modal": {
-      "title": "Registro delle modifiche",
-      "version": "Versione",
-      "loading": "Caricamento del registro delle modifiche...",
-      "notFound": "Registro delle modifiche non trovato per questa versione"
-    }
+  "automation": {
+    "facts": "I job vengono eseguiti secondo la pianificazione e a ogni avvio della dashboard, per ogni progetto nell’elenco.",
+    "new": "Nuovo job",
+    "newTitle": "Nuovo job",
+    "editTitle": "Modifica job",
+    "none": "Nessun job",
+    "noneHint": "Un job archivia o elimina i vecchi dati secondo una pianificazione.",
+    "name": "Nome",
+    "template": "Modello",
+    "enabled": "Attivo",
+    "enabledOf": "Attivo: {{name}}",
+    "columns": {
+      "action": "Azione",
+      "age": "Limite di età",
+      "schedule": "Pianificazione",
+      "last": "Ultima esecuzione"
+    },
+    "types": {
+      "cleanup-approvals": "Elimina le approvazioni decise",
+      "cleanup-specs": "Sposta le specifiche nell’archivio",
+      "cleanup-archived-specs": "Elimina le specifiche archiviate"
+    },
+    "effect": {
+      "cleanup-approvals": "Elimina definitivamente le approvazioni quando la decisione è abbastanza vecchia. Quelle in attesa restano.",
+      "cleanup-specs": "Sposta nell’archivio le specifiche senza modifiche recenti, insieme alle loro approvazioni. Nulla viene eliminato. Quelle con una revisione in attesa restano.",
+      "cleanup-archived-specs": "Elimina definitivamente le specifiche archiviate e le loro approvazioni. L’operazione non si può annullare."
+    },
+    "age": {
+      "cleanup-approvals": "Giorni dalla decisione",
+      "cleanup-specs": "Giorni dall’ultima modifica",
+      "cleanup-archived-specs": "Giorni dall’ultima modifica"
+    },
+    "days_one": "{{count}} giorno",
+    "days_many": "{{count}} di giorni",
+    "days_other": "{{count}} giorni",
+    "olderThan_one": "più di {{count}} giorno",
+    "olderThan_many": "più di {{count}} di giorni",
+    "olderThan_other": "più di {{count}} giorni",
+    "badDays": "Inserisci un numero intero maggiore di 0.",
+    "schedules": {
+      "sixHours": "Ogni 6 ore",
+      "twelveHours": "Ogni 12 ore",
+      "daily": "Ogni giorno alle 02:00",
+      "weekly": "La domenica alle 02:00",
+      "monthly": "Ogni mese, il giorno 1 alle 02:00",
+      "quarterly": "Ogni trimestre, il giorno 1 alle 03:00",
+      "halfYearly": "1 gennaio e 1 luglio alle 04:00",
+      "yearly": "1 gennaio alle 04:00",
+      "custom": "Personalizzata"
+    },
+    "cron": "Espressione cron",
+    "cronHint": "Minuto, ora, giorno del mese, mese, giorno della settimana. Esempio: 0 2 * * 0",
+    "runNow": "Esegui ora",
+    "remove": "Elimina job",
+    "runTitle": "Eseguire {{name}} ora?",
+    "runScope": "Limite di età in giorni: {{count}}. Il job controlla ogni progetto.",
+    "removeTitle": "Eliminare {{name}}?",
+    "removeBody": "Il job non viene più eseguito. Ciò che ha già archiviato o eliminato resta così.",
+    "runDone": "Terminato: {{name}}",
+    "runFailed": "Non riuscito: {{name}}",
+    "saveFailed": "Non salvato: {{name}}",
+    "counts": "Archiviate: {{archived}}, eliminate: {{deleted}}",
+    "totals": "Tutte le esecuzioni",
+    "runs": "Esecuzioni",
+    "successRate": "Tasso di successo",
+    "archived": "Archiviata",
+    "deleted": "Eliminati",
+    "recentRuns": "Esecuzioni recenti",
+    "neverRun": "Ancora nessuna esecuzione",
+    "succeeded": "Riuscita",
+    "failed": "Non riuscita",
+    "checked": "Controllati: {{count}}",
+    "seconds": "{{value}} s"
+  },
+  "about": {
+    "latest": "Ultima versione",
+    "unknown": "Sconosciuto",
+    "updateHint": "Riavvia la dashboard e i tuoi agenti con l’ultima versione:",
+    "report": "Segnala un problema",
+    "changelog": "Registro delle modifiche",
+    "noNotes": "Nessuna nota per questa versione."
   }
 }

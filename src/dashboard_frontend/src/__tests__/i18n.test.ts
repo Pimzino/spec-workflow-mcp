@@ -23,12 +23,28 @@ describe('validate-i18n', () => {
   });
 });
 
-it('has English text for every key the new pages use', () => {
+describe('texts of the dashboard', () => {
   const root = join(import.meta.dirname, '..');
-  const has = (key: string) => key.split('.').reduce<unknown>((o, part) => (o as Record<string, unknown> | undefined)?.[part], en) !== undefined;
-  const missing = readdirSync(root, { recursive: true, encoding: 'utf8' })
-    .filter((file) => /\.tsx?$/.test(file) && !/^(modules|__tests__)/.test(file))
-    .flatMap((file) => [...readFileSync(join(root, file), 'utf8').matchAll(/\bt\('([\w.-]+)'/g)].map((match) => match[1]!))
-    .filter((key) => !has(key) && !has(`${key}_other`));
-  expect(missing).toEqual([]);
+  const code = readdirSync(root, { recursive: true, encoding: 'utf8' })
+    .filter((file) => /\.tsx?$/.test(file) && !file.startsWith('__tests__'))
+    .map((file) => readFileSync(join(root, file), 'utf8'))
+    .join('\n');
+  const flatten = (object: object, prefix = ''): string[] =>
+    Object.entries(object).flatMap(([key, value]) => (typeof value === 'string' ? [prefix + key] : flatten(value as object, `${prefix}${key}.`)));
+  const keys = [...new Set(flatten(en).map((key) => key.replace(/_(?:one|other)$/, '')))];
+
+  it('has English text for every key in the code', () => {
+    const used = [...code.matchAll(/\bt\(\s*'([\w.-]+)'/g)].map((match) => match[1]!);
+    expect([...new Set(used)].filter((key) => !keys.includes(key))).toEqual([]);
+  });
+
+  it('has no text that nothing shows', () => {
+    const quoted = new Set([...code.matchAll(/'([\w-]+(?:\.[\w-]+)+)'/g)].map((match) => match[1]!));
+    // `status.${id}` can stand for any key with that shape
+    const patterns = [...code.matchAll(/`([\w-]+\.[^`\s]*\$\{[^`]*)`/g)].map((match) => {
+      const parts = match[1]!.split(/\$\{[^}]*\}/).map((part) => part.replaceAll('.', '\\.'));
+      return new RegExp(`^${parts.join('[\\w-]+')}$`);
+    });
+    expect(keys.filter((key) => !quoted.has(key) && !patterns.some((pattern) => pattern.test(key)))).toEqual([]);
+  });
 });

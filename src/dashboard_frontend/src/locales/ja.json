@@ -4,29 +4,64 @@
     "menu": "メニュー",
     "openMenu": "メニューを開く",
     "skip": "本文へ移動",
+    "breadcrumb": "パンくずリスト",
+    "collapse": "サイドバーを折りたたむ",
+    "expand": "サイドバーを広げる",
+    "groups": {
+      "work": "作業",
+      "records": "記録",
+      "configure": "設定"
+    },
     "overview": "概要",
     "reviews": "レビュー",
-    "waiting": "待機中",
-    "specs": "仕様書",
+    "pending": "待機中",
+    "specs": "仕様",
     "tasks": "タスク",
     "logs": "実装ログ",
+    "activity": "アクティビティ",
     "steering": "ステアリング",
-    "settings": "設定"
+    "automation": "自動化",
+    "settings": "設定",
+    "docs": "ドキュメント"
   },
   "support": {
     "project": "プロジェクトをサポート"
   },
   "connection": {
-    "lost": "ライブ更新が止まりました。",
-    "detail": "ダッシュボードが起動しているか確認してください。このページは自動で再接続します。"
+    "ok": "接続済み",
+    "lost": "未接続",
+    "detail": "ライブ更新が止まりました。ダッシュボードが起動しているか確認してください。ページは自動で再接続します。"
   },
   "projects": {
     "select": "プロジェクトを選択",
     "current": "プロジェクト: {{name}}",
     "search": "プロジェクトを検索",
     "noResults": "一致するプロジェクトはありません。",
-    "gone": "{{name}} の接続が切れました。最後の状態を表示しています。",
-    "unavailable": "{{name}} は現在接続されていないため、{{current}} を表示しています。"
+    "gone": "{{name}} は一覧からなくなりました。最後に確認された状態を表示しています。",
+    "unavailable": "{{name}} は一覧にないため、{{current}} を開いています。",
+    "title": "プロジェクト",
+    "all": "すべてのプロジェクト",
+    "facts": "プロジェクト: {{count}}、接続中のエージェント: {{agents}}、待機中のレビュー: {{reviews}}、仕様: {{specs}}",
+    "currentBadge": "表示中",
+    "columns": {
+      "name": "名前",
+      "path": "パス",
+      "reviews": "待機中のレビュー",
+      "specs": "仕様",
+      "activity": "最後のアクティビティ",
+      "state": "エージェント"
+    },
+    "state": {
+      "connected_other": "接続済み (エージェント {{count}})",
+      "idle": "接続中のエージェントなし",
+      "missing": "フォルダーが見つかりません"
+    },
+    "remove": "一覧から外す",
+    "removeTitle": "{{name}} を一覧から外しますか?",
+    "removeBody": "ファイルは削除されません。エージェントが再び開くと、プロジェクトは一覧に戻ります。",
+    "removeFailed": "外せませんでした: {{name}}",
+    "folderMissing": "フォルダーが見つかりません:",
+    "folderMissingHint": "このプロジェクトのレビューと仕様は利用できません。フォルダーが戻ると再び表示されます。"
   },
   "noProjects": {
     "title": "接続中のプロジェクトはまだありません",
@@ -45,14 +80,13 @@
     "retry": "再試行",
     "loading": "読み込み中",
     "loadFailed": "このページを読み込めませんでした",
-    "crashed": "問題が発生しました",
-    "sort": "並べ替え"
+    "crashed": "問題が発生しました"
   },
   "status": {
     "missing": "未着手",
     "draft": "下書き",
     "written": "作成済み",
-    "in-review": "確認待ち",
+    "in-review": "レビュー待ち",
     "changes-requested": "修正依頼中",
     "approved": "承認済み",
     "rejected": "却下",
@@ -69,48 +103,80 @@
     "progress": "{{total}} 件中 {{done}} 件完了"
   },
   "overview": {
-    "waiting_other": "{{count}} 件のドキュメントがレビューを待っています",
-    "waitingHint": "あなたが判断すると、エージェントが作業を続けます。",
-    "start": "レビューを始める",
-    "clear": "今、対応が必要なものはありません",
-    "clearHint": "エージェントがレビューを依頼すると、すぐここに表示されます。",
-    "showAll": "すべて表示 ({{count}})",
-    "activeSpecs": "進行中の仕様",
-    "allDone": "すべての仕様の実装が終わりました。次を始めましょう。",
-    "noSpecs": "最初の仕様を作りましょう",
+    "summary": "概要",
+    "pending": "待機中のレビュー",
+    "oldest": "最も古いもの: {{age}}",
+    "queueEmpty": "待機中のものはありません",
+    "running": "進行中の仕様",
+    "ofSpecs": "全 {{count}} 件中",
+    "done": "完了したタスク",
+    "doneOf": "{{total}} 件中 {{done}} 件",
+    "blocked": "ブロック中のタスク",
+    "inSpecs": "影響を受ける仕様: {{count}}",
+    "noneBlocked": "ブロック中の作業はありません",
+    "queue": "レビュー待ち一覧",
+    "queueHint": "エージェントからのレビュー依頼がここに表示されます。",
+    "delivery": "仕様の進み具合",
+    "viewAll": "すべて表示 ({{count}})",
+    "allDone": "すべての仕様が完了しています",
     "specPrompt": "次の仕様を作成して: スパム対策付きのお問い合わせフォーム",
-    "specPromptHint": "作りたいものをエージェントに伝えてください。最初に要件を書き、レビューを依頼します。",
-    "activity": "最近の動き"
+    "specPromptHint": "仕様はコーディングエージェントが作成します。指示の例:",
+    "activity": "最近の動き",
+    "environment": "環境",
+    "agents": "エージェント",
+    "path": "プロジェクトのパス",
+    "latest": "最終変更: {{time}}"
   },
   "activity": {
-    "updated": "{{doc}}を更新",
-    "review": "レビュー依頼",
-    "logged": "{{spec}}のタスク {{task}} を記録"
+    "updated": "{{doc}}を変更",
+    "requested": "レビュー依頼",
+    "approved": "承認",
+    "rejected": "却下",
+    "needs-revision": "修正依頼",
+    "logged": "タスク {{task}} を記録",
+    "none": "アクティビティの記録はありません",
+    "facts": "記録: {{count}}",
+    "search": "アクティビティを検索",
+    "columns": {
+      "time": "日時",
+      "event": "イベント",
+      "subject": "対象",
+      "detail": "詳細",
+      "lines": "行数"
+    },
+    "types": {
+      "task-logged": "タスクの記録",
+      "review-requested": "レビュー依頼",
+      "review-decided": "レビューの決定",
+      "document-changed": "ドキュメントの変更"
+    }
   },
   "reviews": {
-    "subtitle": "エージェントが書いた内容を読み、承認するか修正を依頼してください。",
-    "filter": "絞り込み",
-    "all": "すべてのドキュメント",
-    "newest": "新しい順",
-    "oldest": "古い順",
-    "selectAll": "すべて選択",
-    "select": "{{title}} を選択",
+    "facts": "{{count}} 件待機中、最も古いもの {{age}}",
+    "none": "待機中のレビューはありません",
+    "openOldest": "最も古いレビューを開く",
+    "search": "レビューを検索",
+    "columns": {
+      "document": "ドキュメント",
+      "type": "種類",
+      "spec": "仕様",
+      "file": "ファイル",
+      "requested": "依頼日時",
+      "age": "待機時間"
+    },
     "empty": "待機中のレビューはありません",
-    "emptyHint": "ドキュメントができると、エージェントがレビューを依頼します。依頼せずに先へ進んだ場合は、次のように伝えてください:",
+    "emptyHint": "ドキュメントができると、エージェントがレビューを依頼します。指示の例:",
     "emptyPrompt": "今書いたドキュメントの承認をダッシュボードで依頼して",
     "kind": {
       "steering": "ステアリング",
       "other": "ドキュメント"
     },
     "batch": {
-      "label": "選択したレビュー",
-      "selected": "選択中: {{count}}",
-      "clear": "選択を解除",
       "approved": "承認したドキュメント: {{count}}",
       "rejected": "却下したドキュメント: {{count}}",
       "failed": "保存できなかった件数: {{count}}",
       "approveTitle": "選択したドキュメント ({{count}}) を承認しますか?",
-      "approveBody": "エージェントはこれらすべての作業を続けます。",
+      "approveBody": "エージェントはこれらのドキュメントの作業を続けます。",
       "rejectTitle": "選択したドキュメント ({{count}}) を却下しますか?"
     }
   },
@@ -121,22 +187,20 @@
       "document": "ドキュメント",
       "markdown": "Markdown",
       "side": "左右に並べる",
-      "changes": "変更点"
+      "changes": "変更点",
+      "source": "ソース"
     },
-    "sentAt": "{{time}}に送信",
-    "changedSince": "バージョン {{version}} からの変更:",
     "showChanges": "変更点を見る",
-    "closed": "このレビューはすでに決定済みです。ドキュメントは読めますが、ここで決定は変更できません。",
-    "notFound": "このレビューはもうありません",
+    "closed": "このレビューは決定済みです。ドキュメントは読み取り専用です。",
+    "notFound": "このレビューは存在しません",
     "notFoundHint": "決定済みか削除済み、またはファイルが削除されました。",
     "backToList": "レビュー一覧に戻る",
     "comment": "コメント",
     "commentN": "コメント {{n}}",
     "commentDiagram": "図にコメント",
     "commentsTitle": "コメント",
-    "comments": "コメント: {{count}}",
-    "emptyRail": "ドキュメントのテキストを選択するとコメントできます。",
-    "textChanged": "対象のテキストが変わりました",
+    "emptyRail": "ドキュメントのテキストを選択してコメントを追加します。",
+    "textChanged": "コメント対象のテキストが変わりました",
     "addGeneral": "全体へのコメント",
     "addComment": "コメントを追加",
     "commentLabel": "あなたのコメント",
@@ -155,21 +219,31 @@
     "sendFailed": "決定を保存できませんでした",
     "undoFailed": "元に戻せませんでした",
     "changesDialog": {
-      "withComments": "エージェントはあなたのコメント ({{count}}) を受け取り、ドキュメントを書き直します。",
-      "noComments": "エージェントはこのメモを受け取り、ドキュメントを書き直します。",
-      "optionalNote": "ほかに伝えたいことは? (任意)",
+      "withComments": "エージェントはコメント ({{count}}) を受け取り、ドキュメントを修正します。",
+      "noComments": "エージェントはこのメモを受け取り、ドキュメントを修正します。",
+      "optionalNote": "メモ (任意)",
       "send": "エージェントに送信"
     },
     "rejectDialog": {
       "title": "このドキュメントを却下しますか?",
-      "body": "却下するとこの作業は止まります。より良い版がほしい場合は、修正を依頼してください。",
+      "body": "却下するとこの作業は止まります。修正版が必要な場合は、修正を依頼してください。",
       "reason": "理由"
     },
     "approveDialog": {
       "title": "未送信のコメント: {{count}}",
       "body": "承認するとコメントは送信されません。修正依頼として送るか、コメントを破棄して承認してください。",
       "discard": "破棄して承認"
-    }
+    },
+    "queue": "待機中のレビュー",
+    "toggleQueue": "待機中の一覧を表示",
+    "details": "詳細",
+    "detailsAndComments": "詳細とコメント",
+    "history": "履歴",
+    "version": "バージョン",
+    "changesSince": "バージョン {{version}} から",
+    "compare": "比較",
+    "noComments": "コメントなし",
+    "agentLater": "接続中のエージェントはありません。次に実行されたときに反映されます。"
   },
   "diff": {
     "from": "古いバージョン",
@@ -223,7 +297,16 @@
     "language": "言語",
     "sound": "通知音",
     "volume": "音量",
-    "testSound": "再生"
+    "testSound": "再生",
+    "sections": "設定のセクション",
+    "section": {
+      "general": "一般",
+      "notifications": "通知",
+      "appearance": "外観",
+      "about": "情報"
+    },
+    "soundHint": "レビューが届いたとき、またはタスクが変わったときに鳴ります。",
+    "compactHint": "すべての表でより多くの行を表示します。"
   },
   "shortcuts": {
     "title": "キーボードショートカット",
@@ -237,353 +320,276 @@
     "search": "検索"
   },
   "editor": {
-    "markdown": {
-      "title": "Markdown エディタ",
-      "saving": "保存中...",
-      "save": "保存",
-      "saved": "保存しました",
-      "error": "エラー",
-      "unsavedChanges": "未保存の変更",
-      "hints": "Ctrl+S で保存 • Tab でインデント",
-      "placeholder": "Markdown コンテンツを入力してください...",
-      "lines": "行数",
-      "characters": "文字数"
-    }
-  },
-  "specViewer": {
-    "header": {
-      "title": "仕様ドキュメント"
-    },
-    "tooltips": {
-      "viewRendered": "レンダリング表示",
-      "viewSource": "ソース(Markdown)を表示"
-    },
-    "empty": {
-      "docNotCreated": "この {{doc}} ドキュメントはまだ作成されていません。"
-    }
-  },
-  "common": {
-    "viewMode": {
-      "rendered": "レンダリング",
-      "source": "ソース",
-      "editor": "エディタ"
-    },
-    "loadingContent": "コンテンツを読み込み中...",
-    "noContentAvailable": "コンテンツはありません",
-    "percentComplete": "{{percent}}% 完了",
-    "lastModified": "最終更新 {{date}}",
-    "never": "なし",
-    "unknown": "不明",
-    "close": "閉じる",
-    "keepEditing": "編集を続ける",
-    "cancel": "キャンセル",
-    "delete": "削除",
-    "processing": "処理中...",
-    "closeModalAria": "モーダルを閉じる",
-    "ok": "OK",
-    "unsavedChanges": {
-      "title": "未保存の変更",
-      "message": "未保存の変更があります。保存せずに閉じてもよろしいですか？"
-    }
-  },
-  "tasksPage": {
-    "header": {
-      "title": "タスク管理",
-      "subtitle": {
-        "selected": "タスクの進捗を管理・追跡",
-        "unselected": "仕様を選択してタスクを表示・管理します"
-      }
-    },
-    "taskDetails": "タスクの詳細",
-    "status": "ステータス",
-    "noTasksFound": "タスクが見つかりません",
-    "showAllTasks": "すべてのタスクを表示",
-    "noTasksWithStatus": "ステータス「{{status}}」のタスクが見つかりません。",
-    "noTasksAvailable": "この仕様にはタスクがありません",
-    "showingTasksWithStatus": "ステータス「{{status}}」の{{count}}件のタスクを表示中",
-    "filters": {
-      "all": "すべて",
-      "pending": "保留中",
-      "inProgress": "進行中",
-      "completed": "完了",
-      "blocked": "ブロック中",
-      "filterByTooltip": "{{status}}のタスクでフィルター"
-    },
-    "sort": {
-      "label": "並び替え",
-      "defaultOrder": "デフォルト順",
-      "defaultOrderDesc": "元のタスク順序",
-      "status": "ステータス",
-      "statusDesc": "タスクステータスでグループ化",
-      "taskId": "タスクID",
-      "taskIdDesc": "タスク識別子で並び替え",
-      "description": "説明",
-      "descriptionDesc": "説明をアルファベット順で並び替え",
-      "byStatus": "ステータス順",
-      "byTaskId": "タスクID順",
-      "byDescription": "説明順",
-      "changeSortOrder": "並び替え順序を変更",
-      "sortOrder": "並び替え順序",
-      "ascending": "昇順",
-      "descending": "降順",
-      "sortAscending": "昇順で並び替え",
-      "sortDescending": "降順で並び替え"
-    },
-    "statusPill": {
-      "pending": "保留中",
-      "inProgress": "進行中",
-      "completed": "完了",
-      "blocked": "ブロック中",
-      "clickToChange": "クリックしてステータスを変更"
-    },
-    "dropdown": {
-      "selectPlaceholder": "仕様を選択...",
-      "completedOutOfTotal": "{{completed}} / {{total}} 件のタスクが完了",
-      "completedOutOfTotalShort": "{{completed}} / {{total}} タスク"
-    },
-    "search": {
-      "placeholder": "仕様を検索...",
-      "noSpecsFound": "仕様が見つかりません",
-      "tryAdjusting": "検索条件を変更してみてください"
-    },
-    "loading": "タスク進捗を読み込み中…",
-    "overallProgress": "全体の進捗",
-    "item": {
-      "section": "セクション",
-      "task": "タスク",
-      "groupBadge": "タスクグループ"
-    },
-    "files": {
-      "label": "ファイル:"
-    },
-    "implementation": {
-      "label": "実装:"
-    },
-    "labels": {
-      "spec": "仕様:"
-    },
-    "noSpecsFound": {
-      "title": "スペックが見つかりません",
-      "noMatch": "\"{{query}}\" に一致するスペックがありません",
-      "noSpecsAvailable": "タスクを管理するための仕様がありません。"
-    },
-    "copyFailed": {
-      "title": "コピーに失敗しました",
-      "message": "コピーに失敗しました。次のテキストを手動でコピーしてください:"
-    },
-    "copyPrompt": {
-      "tooltip": "AI エージェント用のプロンプトをコピー",
-      "copied": "コピーしました",
-      "copyPrompt": "プロンプトをコピー",
-      "copy": "コピー"
-    },
-    "notifications": {
-      "statusUpdated": "タスク {{taskId}} を {{status}} に更新",
-      "updateFailed": "タスク {{taskId}} の更新に失敗しました",
-      "updateError": "タスク {{taskId}} の更新中にエラーが発生しました"
-    },
-    "noTaskData": "タスクデータがありません",
-    "stats": {
-      "total": "合計",
-      "totalDesc": "すべてのタスク",
-      "done": "完了",
-      "doneDesc": "完了済み",
-      "left": "残り",
-      "leftDesc": "未完了",
-      "progress": "進捗",
-      "progressDesc": "完了率"
-    },
-    "blockedReason": {
-      "title": "このタスクがブロックされている理由は？",
-      "placeholder": "例：APIチームがスキーマを確定するのを待っています...",
-      "submit": "理由を追加",
-      "skip": "スキップ"
-    },
-    "kanban": {
-      "noBlockedTasks": "ブロックされたタスクはありません"
-    }
-  },
-  "specsPage": {
-    "header": {
-      "title": "仕様書",
-      "subtitle": {
-        "active": "アクティブな要件・設計・タスク文書を表示・管理",
-        "archived": "アーカイブされた仕様書を表示"
-      }
-    },
-    "modal": {
-      "archivedBadge": "アーカイブ",
-      "archivedNotice": "アーカイブされた仕様（編集可能）",
-      "closeAria": "仕様ビューアを閉じる",
-      "docLabel": "ドキュメント:",
-      "docSelectAria": "ドキュメント種類を選択"
-    },
-    "documents": {
-      "requirements": "要件",
-      "design": "設計",
-      "tasks": "タスク"
-    },
-    "table": {
-      "name": "名前",
-      "progress": "進捗",
-      "lastModified": "最終更新",
-      "actions": "アクション"
-    },
-    "sort": {
-      "defaultOrder": "デフォルト順",
-      "defaultOrderDesc": "元の仕様の順序",
-      "name": "名前",
-      "nameDesc": "名前順でソート",
-      "progress": "進捗",
-      "progressDesc": "タスク完了率でソート",
-      "lastModified": "最終更新",
-      "lastModifiedDesc": "更新日時でソート"
-    },
-    "noTasks": "タスクなし",
-    "search": {
-      "placeholder": {
-        "active": "アクティブな仕様を検索...",
-        "archived": "アーカイブ済み仕様を検索..."
-      }
-    },
-    "empty": {
-      "title": "ドキュメントはありません",
-      "description": "この仕様にはまだドキュメントが作成されていません。",
-      "noResults": "仕様が見つかりません",
-      "noResultsDescription": "検索条件やフィルターを調整してください"
-    },
-    "tabs": {
-      "active": "アクティブ",
-      "archived": "アーカイブ"
-    }
-  },
-  "steeringPage": {
-    "header": {
-      "title": "ステアリング文書",
-      "subtitle": "プロダクト方針・技術アーキテクチャ・組織構造に関するプロジェクトのステアリング文書を表示・管理"
-    },
-    "table": {
-      "document": "ドキュメント",
-      "status": "ステータス",
-      "lastModified": "最終更新",
-      "actions": "操作"
-    },
-    "badge": {
-      "available": "利用可",
-      "notCreated": "未作成"
-    },
-    "modal": {
-      "title": "{{name}} ステアリング文書",
-      "closeAria": "ステアリング文書を閉じる"
-    },
-    "controls": {
-      "documentLabel": "ドキュメント:"
-    },
-    "empty": {
-      "title": "ステアリング文書がありません",
-      "description": "ステアリング文書はプロジェクトの文脈と指針を提供します。上の任意の文書をクリックして作成または表示します。"
-    }
-  },
-  "logsPage": {
-    "header": {
-      "title": "実装ログ"
-    },
-    "search": {
-      "placeholder": "ログを検索..."
-    },
-    "specDropdown": {
-      "selectPlaceholder": "仕様を選択",
-      "searchPlaceholder": "仕様を検索...",
-      "noSpecsFound": "仕様が見つかりません"
-    },
-    "filter": {
-      "label": "タスクでフィルター",
-      "all": "すべて",
-      "taskPrefix": "タスク"
-    },
-    "sort": {
-      "timestamp": "日時",
-      "timestampDesc": "ログタイムスタンプでソート",
-      "taskId": "タスクID",
-      "taskIdDesc": "タスク識別子でソート",
-      "linesAdded": "追加行数",
-      "linesAddedDesc": "追加されたコード行数でソート",
-      "filesChanged": "変更ファイル数",
-      "filesChangedDesc": "変更されたファイル数でソート"
-    },
-    "stats": {
-      "title": "コード統計",
-      "linesAdded": "追加行数",
-      "linesRemoved": "削除行数",
-      "filesChanged": "変更ファイル数",
-      "netChange": "差分",
-      "totalEntries": "合計エントリ"
-    },
-    "files": {
-      "modified": "変更ファイル",
-      "created": "作成ファイル"
-    },
-    "artifacts": {
-      "title": "アーティファクト",
-      "apiEndpoints": "APIエンドポイント",
-      "components": "コンポーネント",
-      "functions": "関数",
-      "classes": "クラス",
-      "integrations": "統合",
-      "details": {
-        "request": "リクエスト:",
-        "response": "レスポンス:",
-        "props": "プロパティ:",
-        "exports": "エクスポート:",
-        "exported": "エクスポート済み",
-        "private": "プライベート",
-        "methods": "メソッド:",
-        "component": "コンポーネント:",
-        "endpoint": "エンドポイント:",
-        "flow": "フロー:"
-      }
-    },
-    "empty": {
-      "selectSpec": "仕様を選択して実装ログを表示してください",
-      "noResults": "検索フィルターに一致するログがありません",
-      "noLogs": "この仕様の実装ログはまだありません"
-    },
-    "loading": "ログを読み込み中...",
-    "taskBadge": "タスク"
-  },
-  "settings": {
-    "title": "設定",
-    "description": "接続されているすべてのプロジェクト全体で自動クリーンアップジョブを管理",
-    "addJob": "ジョブを追加",
-    "loading": "ジョブを読み込み中...",
-    "noJobs": "オートメーションジョブなし",
-    "noJobsDesc": "最初のオートメーションジョブを作成して始めましょう",
-    "createFirst": "最初のジョブを作成",
-    "addNewJob": "新しいジョブを追加",
-    "editJob": "ジョブを編集",
-    "deleteJob": "ジョブを削除",
-    "deleteConfirm": "このオートメーションジョブを削除してもよろしいですか？この操作は取り消せません。",
-    "lastRun": "最後の実行",
-    "schedule": "スケジュール",
-    "runNow": "今すぐ実行",
-    "running": "実行中...",
     "edit": "編集",
-    "delete": "削除",
-    "cancel": "キャンセル",
-    "close": "閉じる",
-    "jobDescription": "{{schedule}}のスケジュールに従い、{{days}}日以上古いレコードを削除",
-    "section": {
-      "automatedCleanup": "自動クリーンアップ",
-      "automatedCleanupDesc": "スケジュールに基づいて、古い承認レコード、仕様、およびアーカイブされた仕様を自動的に削除します。接続されているすべてのプロジェクト全体で定期的に実行されるようにクリーンアップジョブを構成します。"
+    "label": "{{name}}を編集",
+    "source": "{{name}}の Markdown",
+    "formatting": "書式",
+    "format": {
+      "bold": "太字",
+      "list": "リスト",
+      "link": "リンク",
+      "code": "コード",
+      "table": "表",
+      "mermaid": "Mermaid 図"
+    },
+    "write": "書く",
+    "preview": "プレビュー",
+    "saving": "保存中",
+    "unsaved": "未保存の変更",
+    "upToDate": "変更なし",
+    "saved": "保存しました: {{name}}",
+    "saveFailed": "ドキュメントを保存できませんでした",
+    "changedOnDisk": "ディスク上のファイルが変わりました。あなたのテキストはまだ保存されていません。",
+    "conflictTitle": "ディスク上のファイルが変わりました",
+    "conflictBody": "何も保存されていません。ディスク上の版と、それに対するあなたの変更を比較しています。",
+    "useDisk": "ディスク上の版を使う",
+    "overwrite": "自分のテキストで上書き",
+    "discardTitle": "保存していない変更を破棄しますか?",
+    "discardBody": "このドキュメントの変更は保存されていません。",
+    "discard": "変更を破棄",
+    "keepEditing": "編集を続ける"
+  },
+  "version": {
+    "label": "バージョン",
+    "update": "{{version}} が利用可能",
+    "current": "最新です"
+  },
+  "search": {
+    "open": "検索",
+    "placeholder": "仕様、ドキュメント、タスク、レビュー、ページを検索",
+    "results": "検索結果",
+    "pages": "ページ",
+    "actions": "アクション",
+    "documents": "ドキュメント",
+    "nextReview": "最も古いレビューを開く",
+    "useLight": "ライトテーマを使う",
+    "useDark": "ダークテーマを使う",
+    "none": "結果なし"
+  },
+  "table": {
+    "selectAll": "すべての行を選択",
+    "select": "{{name}} を選択",
+    "actions": "アクション",
+    "actionsFor": "{{name}} の操作",
+    "display": "表示オプション",
+    "compact": "行を詰めて表示",
+    "columns": "列",
+    "found": "{{total}} 件中 {{count}} 件",
+    "total": "全 {{count}} 件",
+    "removeFilter": "フィルター {{name}} を外す",
+    "clear": "フィルターを解除",
+    "pages": "ページ",
+    "range": "{{total}} 件中 {{from}}～{{to}} 件",
+    "previous": "前のページ",
+    "next": "次のページ",
+    "noResults": "このフィルターに合う結果はありません",
+    "bulk": "選択した行",
+    "selected": "{{count}} 件選択中",
+    "clearSelection": "選択を解除"
+  },
+  "specs": {
+    "facts": "有効 {{count}} 件、進行中 {{progress}} 件、レビュー待ち {{review}} 件、完了 {{done}} 件",
+    "views": "仕様",
+    "active": "アクティブ",
+    "archived": "アーカイブ",
+    "search": "仕様を検索",
+    "none": "仕様はありません",
+    "noArchived": "アーカイブした仕様はありません",
+    "columns": {
+      "name": "名前",
+      "status": "ステータス",
+      "current": "現在のドキュメント",
+      "progress": "進捗",
+      "changed": "最終変更",
+      "folder": "フォルダー",
+      "phases": "フェーズ"
+    },
+    "archive": "アーカイブする",
+    "restore": "復元",
+    "archivedOne": "アーカイブしました: {{name}}",
+    "archivedMany": "アーカイブした仕様: {{count}}",
+    "archivedAs": "同じ名前がアーカイブにありました。新しい名前: {{name}}",
+    "archiveFailed": "アーカイブできませんでした: {{name}}",
+    "restoreFailed": "復元できませんでした: {{name}}"
+  },
+  "spec": {
+    "notFound": "この仕様は存在しません",
+    "documents": "ドキュメント",
+    "missing": "{{doc}}: 未作成",
+    "backToList": "仕様一覧に戻る",
+    "sections": "この仕様のセクション",
+    "tabs": {
+      "overview": "概要",
+      "logs": "実装ログ",
+      "history": "履歴"
+    },
+    "readOnly": "アーカイブ済み、読み取り専用",
+    "openReview": "レビューを開く",
+    "created": "作成日時",
+    "missingHint": "このドキュメントはエージェントが書きます。指示の例:",
+    "prompt": "仕様 {{name}} の {{doc}} ドキュメントを書いて"
+  },
+  "tasks": {
+    "facts": "{{total}} 件中 {{done}} 件完了、{{blocked}} 件ブロック中",
+    "search": "タスクを検索",
+    "none": "タスクなし",
+    "noneHint": "仕様がタスクに分けられると、ここに表示されます。",
+    "columns": {
+      "id": "番号",
+      "task": "タスク",
+      "reason": "ブロックの理由"
+    },
+    "changeStatus": "状態を変更",
+    "statusOf": "タスク {{id}} の状態: {{status}}",
+    "updateFailed": "タスク {{id}} を変更できませんでした",
+    "blockTitle": "タスク {{id}} をブロック",
+    "blockReason": "理由 (任意)",
+    "blockHint": "理由は tasks.md に保存され、エージェントが読みます。",
+    "markBlocked": "ブロック中にする",
+    "copyPrompt": "プロンプトをコピー",
+    "promptCopied": "タスク {{id}} のプロンプトをコピーしました",
+    "logs": "実装ログ",
+    "implementation": "実装",
+    "purpose": "目的",
+    "files": "ファイル",
+    "leverage": "利用する既存コード",
+    "prompt": "プロンプト",
+    "panelTitle": "タスク {{id}}",
+    "view": "表示",
+    "list": "リスト",
+    "board": "ボード",
+    "openCurrent": "現在のタスク: {{id}}",
+    "openNext": "次のタスク: {{id}}",
+    "showMore": "さらに {{count}} 件表示"
+  },
+  "logs": {
+    "facts": "記録: {{count}}、追加行: {{added}}、削除行: {{removed}}",
+    "search": "ログを検索",
+    "searchFull": "ログ、ファイル、成果物を検索",
+    "none": "実装ログはありません",
+    "noneHint": "エージェントは完了したタスクを記録します。指示の例:",
+    "prompt": "今完了したタスクの実装を記録して",
+    "panelTitle": "タスク {{task}} のログ",
+    "columns": {
+      "summary": "概要",
+      "task": "タスク",
+      "files": "ファイル",
+      "added": "追加",
+      "removed": "削除"
+    },
+    "net": "差引 {{count}}",
+    "created": "作成したファイル",
+    "modified": "変更したファイル",
+    "endpoints": "API エンドポイント",
+    "components": "コンポーネント",
+    "functions": "関数",
+    "classes": "クラス",
+    "integrations": "統合",
+    "request": "リクエスト",
+    "response": "レスポンス",
+    "props": "Props",
+    "exports": "エクスポート",
+    "signature": "シグネチャ",
+    "methods": "メソッド",
+    "component": "コンポーネント",
+    "endpoint": "エンドポイント",
+    "dataFlow": "データの流れ",
+    "exported": "エクスポート済み",
+    "private": "プライベート"
+  },
+  "steering": {
+    "facts": "{{total}} 件中 {{done}} 件のドキュメントを作成済み",
+    "create": "ドキュメントを書く",
+    "prompt": "このプロジェクトのステアリングドキュメントを作成して",
+    "product": {
+      "title": "プロダクト",
+      "hint": "プロダクトの内容、対象者、目標。エージェントは計画の前に読みます。"
+    },
+    "tech": {
+      "title": "技術",
+      "hint": "言語、フレームワーク、ツール、技術上のルール。エージェントは設計の前に読みます。"
+    },
+    "structure": {
+      "title": "構成",
+      "hint": "フォルダー、モジュール、命名。エージェントはファイルを追加する前に読みます。"
     }
   },
-  "changelog": {
-    "viewChangelog": "変更履歴を表示",
-    "modal": {
-      "title": "変更履歴",
-      "version": "バージョン",
-      "loading": "変更履歴を読み込み中...",
-      "notFound": "このバージョンの変更履歴が見つかりません"
-    }
+  "automation": {
+    "facts": "ジョブは予定の時刻と、ダッシュボードの起動時に毎回、一覧のすべてのプロジェクトで実行されます。",
+    "new": "新しいジョブ",
+    "newTitle": "新しいジョブ",
+    "editTitle": "ジョブを編集",
+    "none": "ジョブはありません",
+    "noneHint": "ジョブは古いデータを定期的にアーカイブまたは削除します。",
+    "name": "名前",
+    "template": "テンプレート",
+    "enabled": "有効",
+    "enabledOf": "有効: {{name}}",
+    "columns": {
+      "action": "操作",
+      "age": "期間の上限",
+      "schedule": "スケジュール",
+      "last": "前回の実行"
+    },
+    "types": {
+      "cleanup-approvals": "決定済みの承認を削除",
+      "cleanup-specs": "仕様をアーカイブへ移動",
+      "cleanup-archived-specs": "アーカイブした仕様を削除"
+    },
+    "effect": {
+      "cleanup-approvals": "決定から十分に時間がたった承認を完全に削除します。待機中の承認は残ります。",
+      "cleanup-specs": "最近変更のない仕様を、承認と一緒にアーカイブへ移動します。何も削除されません。レビュー待ちの仕様は残ります。",
+      "cleanup-archived-specs": "アーカイブした仕様とその承認を完全に削除します。元に戻せません。"
+    },
+    "age": {
+      "cleanup-approvals": "決定からの日数",
+      "cleanup-specs": "最終変更からの日数",
+      "cleanup-archived-specs": "最終変更からの日数"
+    },
+    "days_other": "{{count}} 日",
+    "olderThan_other": "{{count}} 日より古いもの",
+    "badDays": "0 より大きい整数を入力してください。",
+    "schedules": {
+      "sixHours": "6 時間ごと",
+      "twelveHours": "12 時間ごと",
+      "daily": "毎日 02:00",
+      "weekly": "毎週日曜日 02:00",
+      "monthly": "毎月 1 日 02:00",
+      "quarterly": "四半期ごとの 1 日 03:00",
+      "halfYearly": "1 月 1 日と 7 月 1 日 04:00",
+      "yearly": "1 月 1 日 04:00",
+      "custom": "カスタム"
+    },
+    "cron": "cron 式",
+    "cronHint": "分、時、日、月、曜日。例: 0 2 * * 0",
+    "runNow": "今すぐ実行",
+    "remove": "ジョブを削除",
+    "runTitle": "{{name}} を今すぐ実行しますか?",
+    "runScope": "期間の上限 (日): {{count}}。すべてのプロジェクトを確認します。",
+    "removeTitle": "{{name}} を削除しますか?",
+    "removeBody": "ジョブは実行されなくなります。すでにアーカイブまたは削除したものはそのままです。",
+    "runDone": "完了: {{name}}",
+    "runFailed": "失敗: {{name}}",
+    "saveFailed": "保存できませんでした: {{name}}",
+    "counts": "アーカイブ: {{archived}}、削除: {{deleted}}",
+    "totals": "すべての実行",
+    "runs": "実行回数",
+    "successRate": "成功率",
+    "archived": "アーカイブ",
+    "deleted": "削除",
+    "recentRuns": "最近の実行",
+    "neverRun": "まだ実行されていません",
+    "succeeded": "成功",
+    "failed": "失敗",
+    "checked": "確認: {{count}}",
+    "seconds": "{{value}} 秒"
+  },
+  "about": {
+    "latest": "最新バージョン",
+    "unknown": "不明",
+    "updateHint": "ダッシュボードとエージェントを最新バージョンで再起動してください:",
+    "report": "問題を報告",
+    "changelog": "変更履歴",
+    "noNotes": "このバージョンのリリースノートはありません。"
   }
 }
