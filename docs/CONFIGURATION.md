@@ -1,289 +1,157 @@
-# Configuration Guide
+# Configuration
 
-This guide covers all configuration options for Spec Workflow MCP.
+- [Command](#command)
+- [Options](#options)
+- [Environment variables](#environment-variables)
+- [Network access](#network-access)
+- [Reverse proxy](#reverse-proxy)
+- [Where files are stored](#where-files-are-stored)
 
-## Command-Line Options
+There is no configuration file.
 
-### Basic Usage
-
-```bash
-npx -y @pimzino/spec-workflow-mcp@latest [project-path] [options]
-```
-
-### Available Options
-
-| Option | Description | Example |
-|--------|-------------|---------|
-| `--help` | Show comprehensive usage information | `npx -y @pimzino/spec-workflow-mcp@latest --help` |
-| `--dashboard` | Run dashboard-only mode (default port: 5000) | `npx -y @pimzino/spec-workflow-mcp@latest --dashboard` |
-| `--port <number>` | Specify custom dashboard port (1024-65535) | `npx -y @pimzino/spec-workflow-mcp@latest --dashboard --port 8080` |
-| `--no-open` | Don't auto-open browser when starting dashboard | `npx -y @pimzino/spec-workflow-mcp@latest --dashboard --no-open` |
-| `--no-shared-worktree-specs` | Disable shared `.spec-workflow` in git worktrees (use workspace-local instead) | `npx -y @pimzino/spec-workflow-mcp@latest ~/worktree --no-shared-worktree-specs` |
-
-### Important Notes
-
-- **Single Dashboard Instance**: Only one dashboard runs at a time. All MCP servers connect to the same dashboard.
-- **Default Port**: Dashboard uses port 5000 by default. Use `--port` only if 5000 is unavailable.
-- **Separate Dashboard**: Always run the dashboard separately from MCP servers.
-
-## Usage Examples
-
-### Typical Workflow
-
-1. **Start the Dashboard** (do this first, only once):
-```bash
-# Uses default port 5000
-npx -y @pimzino/spec-workflow-mcp@latest --dashboard
-```
-
-2. **Start MCP Servers** (one per project, in separate terminals):
-```bash
-# Project 1
-npx -y @pimzino/spec-workflow-mcp@latest ~/projects/app1
-
-# Project 2
-npx -y @pimzino/spec-workflow-mcp@latest ~/projects/app2
-
-# Project 3
-npx -y @pimzino/spec-workflow-mcp@latest ~/projects/app3
-```
-
-All projects will appear in the dashboard at http://localhost:5000
-
-### Dashboard with Custom Port
-
-Only use a custom port if port 5000 is unavailable:
+## Command
 
 ```bash
-# Start dashboard on port 8080
-npx -y @pimzino/spec-workflow-mcp@latest --dashboard --port 8080
+npx -y @pimzino/spec-workflow-mcp@latest [path] [options]
 ```
 
-## Environment Variables
+The command does one of two jobs:
 
-### SPEC_WORKFLOW_HOME
+- **MCP server** (default): works for one project. Your AI tool starts and stops it. `path` is the project. Without it, the server uses the folder it was started in.
+- **Dashboard** (`--dashboard`): shows all projects. You start it once and leave it running. It ignores `path`.
 
-Override the default global state directory (`~/.spec-workflow-mcp`). This is useful for sandboxed environments where `$HOME` is read-only.
+`@latest` gives you the newest version. To stay on one version, write its number instead, such as `@3.0.0`.
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `SPEC_WORKFLOW_HOME` | `~/.spec-workflow-mcp` | Directory for global state files |
+## Options
 
-**Files stored in this directory:**
-- `activeProjects.json` - Project registry
-- `activeSession.json` - Dashboard session info
-- `settings.json` - Global settings
-- `job-execution-history.json` - Job execution history
-- `migration.log` - Implementation log migration tracking
+| Option | Default | What it does |
+| --- | --- | --- |
+| `--dashboard` | off | Starts the dashboard instead of an MCP server |
+| `--port <number>` | `5000` | Port of the dashboard, from 1024 to 65535 |
+| `--no-open` | off | Does not open the browser when the dashboard starts |
+| `--no-shared-worktree-specs` | off | Gives a [git worktree](USER-GUIDE.md#git-worktrees) its own specs |
+| `--help` | | Prints the options |
 
-**Usage examples:**
+An unknown option stops the command with an error.
+
+For example, start the dashboard on another port without opening the browser:
 
 ```bash
-# Absolute path
-SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest /workspace
-
-# Relative path (resolved against current working directory)
-SPEC_WORKFLOW_HOME=./.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest .
-
-# For dashboard mode
-SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest --dashboard
+npx -y @pimzino/spec-workflow-mcp@latest --dashboard --port 8080 --no-open
 ```
 
-**Sandboxed environments (e.g., Codex CLI):**
+## Environment variables
 
-When running in sandboxed environments like Codex CLI with `sandbox_mode=workspace-write`, set `SPEC_WORKFLOW_HOME` to a writable location within your workspace:
+For the dashboard, set them in the terminal before you start it. For the MCP server, set them in the configuration of your AI tool, in most tools with `"env"`:
+
+```json
+{
+  "mcpServers": {
+    "spec-workflow": {
+      "command": "npx",
+      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"],
+      "env": { "SPEC_WORKFLOW_HOME": "/path/to/folder" }
+    }
+  }
+}
+```
+
+| Variable | Used by | Default | What it does |
+| --- | --- | --- | --- |
+| `SPEC_WORKFLOW_HOME` | both | `~/.spec-workflow-mcp` | Folder for the [shared state](#shared-state). The dashboard and all MCP servers need the same value |
+| `SPEC_WORKFLOW_SHARED_ROOT` | MCP server | the project, or the main checkout for a git worktree | Folder that holds `.spec-workflow`. Use it to keep the specs outside the project |
+| `SPEC_WORKFLOW_BIND_ADDRESS` | dashboard | `127.0.0.1` | Network address the dashboard listens on |
+| `SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` | dashboard | `false` | Must be `true` for any address that is not local |
+| `SPEC_WORKFLOW_ALLOWED_HOSTS` | dashboard | empty | Host names you open the dashboard on, separated by commas. `localhost` and IP addresses always work |
+| `SPEC_WORKFLOW_RATE_LIMIT_ENABLED` | dashboard | `true` | Limits each client to 120 requests per minute. The files of the page do not count |
+| `SPEC_WORKFLOW_CORS_ENABLED` | dashboard | `true` | Sends CORS headers for the dashboard's own address. Requests from other websites are rejected either way |
+| `SPEC_WORKFLOW_HOST_PATH_PREFIX` | both | empty | For Docker: start of the project paths on your computer |
+| `SPEC_WORKFLOW_CONTAINER_PATH_PREFIX` | both | empty | For Docker: the same folder inside the container |
+
+The examples on this page set variables in Bash. In PowerShell, write `$env:SPEC_WORKFLOW_HOME = "C:\path"` on its own line first.
+
+Write `true` or `false` for switches. Any other value counts as not set.
+
+The two path variables work only together. The [Docker setup](../containers/README.md) sets them for you.
+
+## Network access
+
+**The dashboard has no login.** Everyone who can reach its address can read and change your specs and approve requests. It listens only on your own computer unless you change that.
+
+To open it to other computers on a network you trust:
 
 ```bash
-SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest /workspace
+SPEC_WORKFLOW_BIND_ADDRESS=0.0.0.0 SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS=true npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 ```
 
-### SPEC_WORKFLOW_SHARED_ROOT
+Then open `http://<IP address of this computer>:5000`. To use a host name, such as `my-pc.lan`, add `SPEC_WORKFLOW_ALLOWED_HOSTS=my-pc.lan`.
 
-Override the automatic git worktree detection. By default, when running in a git worktree, specs are stored in the main repository's `.spec-workflow/` directory so all worktrees share the same specs.
+For anything beyond that, use a reverse proxy with a login.
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `SPEC_WORKFLOW_SHARED_ROOT` | (auto-detected) | Override the project root for spec storage |
+## Reverse proxy
 
-**Automatic behavior (no env var set):**
-
-- **Main git repo**: Specs stored in `<project>/.spec-workflow/`
-- **Git worktree**: Specs stored in `<main-repo>/.spec-workflow/` (shared with all worktrees)
-- **Non-git directory**: Specs stored in `<project>/.spec-workflow/`
-
-**When to use this variable:**
-
-Use `SPEC_WORKFLOW_SHARED_ROOT` to override the automatic detection:
+A reverse proxy adds HTTPS and a login. Leave the dashboard on `127.0.0.1` and tell it the public host name:
 
 ```bash
-# Force specs to be stored in the current worktree (opt-out of sharing)
-SPEC_WORKFLOW_SHARED_ROOT=$(pwd) npx -y @pimzino/spec-workflow-mcp@latest .
-
-# Force a specific shared location
-SPEC_WORKFLOW_SHARED_ROOT=/path/to/shared/specs npx -y @pimzino/spec-workflow-mcp@latest ~/my-worktree
+SPEC_WORKFLOW_ALLOWED_HOSTS=dashboard.example.com npx -y @pimzino/spec-workflow-mcp@latest --dashboard --no-open
 ```
 
-**Git worktree example:**
+The proxy must pass on WebSocket connections, or the page does not update by itself. An example for nginx:
 
-```bash
-# In main repo: /home/user/myproject
-git worktree add ../myproject-feature feature-branch
+```nginx
+server {
+    listen 443 ssl;
+    server_name dashboard.example.com;
 
-# Start MCP server in worktree - specs automatically shared with main repo
-cd ../myproject-feature
-npx -y @pimzino/spec-workflow-mcp@latest .
-# Output: Git worktree detected. Using main repo: /home/user/myproject
+    ssl_certificate /path/to/cert.pem;
+    ssl_certificate_key /path/to/key.pem;
 
-# Both the main repo and worktree see the same specs in /home/user/myproject/.spec-workflow/
+    auth_basic "Dashboard";
+    auth_basic_user_file /etc/nginx/.htpasswd;
+
+    location / {
+        proxy_pass http://127.0.0.1:5000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}
 ```
 
-## Git Worktree Configuration
+Behind a proxy, all visitors share one rate limit, because the dashboard sees only the address of the proxy.
 
-Git worktrees are fully supported with two operating modes:
+## Where files are stored
 
-### Default Mode: Shared Specs
+### In your project
 
-By default, all worktrees of a repository share the same `.spec-workflow/` directory (stored in the main repo). However, each worktree registers as its own project in the dashboard with a distinct identity.
+The server creates `.spec-workflow` in your project when it starts.
 
-**Dashboard behavior:**
-- Each worktree appears as a separate project in the project dropdown
-- Project names show `repo · worktree` format (e.g., `myproject · feature-auth`)
-- Approval file resolution prioritizes the worktree path, then falls back to shared workflow root
+| Path in `.spec-workflow` | Contents |
+| --- | --- |
+| `specs/<name>/` | `requirements.md`, `design.md`, `tasks.md` and the folder `Implementation Logs` |
+| `steering/` | `product.md`, `tech.md`, `structure.md` |
+| `approvals/` | Review requests, your answers and earlier versions of the documents |
+| `archive/` | Archived specs and their approvals |
+| `templates/` | Default templates. Written again at every start |
+| `user-templates/` | [Your own templates](USER-GUIDE.md#custom-templates) |
 
-```bash
-# Main repo
-npx -y @pimzino/spec-workflow-mcp@latest ~/myproject
-# Dashboard shows: "myproject"
+You can commit this folder to share the specs with your team. Leave out `approvals/` and `templates/` if you do not want them in your history.
 
-# Worktree
-npx -y @pimzino/spec-workflow-mcp@latest ~/myproject-feature
-# Dashboard shows: "myproject · myproject-feature"
-# Specs are shared from ~/myproject/.spec-workflow/
-```
+Documents and folders inside `.spec-workflow` cannot be links to places outside the project. To keep the specs elsewhere, make the whole `.spec-workflow` folder a link or set `SPEC_WORKFLOW_SHARED_ROOT`.
 
-### Isolated Mode: Workspace-Local Specs
+### Shared state
 
-Use `--no-shared-worktree-specs` when you want each worktree to have its own independent `.spec-workflow/` directory:
+These files are in `~/.spec-workflow-mcp`, or in `SPEC_WORKFLOW_HOME` if you set it.
 
-```bash
-npx -y @pimzino/spec-workflow-mcp@latest ~/myproject-feature --no-shared-worktree-specs
-# Output: Shared worktree specs disabled. Using workspace-local .spec-workflow.
-# Specs stored in ~/myproject-feature/.spec-workflow/
-```
+| File | Contents |
+| --- | --- |
+| `activeProjects.json` | The list of projects |
+| `activeSession.json` | Address of the running dashboard |
+| `settings.json` | Automation jobs |
+| `job-execution-history.json` | Results of these jobs |
+| `audit.log`, `audit-<date>.log` | Every request to the dashboard, one file per day, kept for 30 days |
+| `migration.log` | Conversion of implementation logs from older versions |
 
-**When to use isolated mode:**
-- Different worktrees have completely different feature scopes
-- You want to experiment with specs without affecting other worktrees
-- Team members working on different worktrees need independent spec histories
-
-**Comparison:**
-
-| Aspect | Default (Shared) | `--no-shared-worktree-specs` |
-|--------|------------------|------------------------------|
-| `.spec-workflow/` location | Main repo | Each worktree |
-| Specs visible across worktrees | Yes | No |
-| Dashboard project identity | Separate per worktree | Separate per worktree |
-| Approval file resolution | Worktree → Main repo | Worktree only |
-
-## Dashboard Session Management
-
-The dashboard stores its session information in `~/.spec-workflow-mcp/activeSession.json` (or `$SPEC_WORKFLOW_HOME/activeSession.json` if set). This file:
-- Enforces single dashboard instance
-- Allows MCP servers to discover the running dashboard
-- Automatically cleans up when dashboard stops
-
-### Single Instance Enforcement
-
-Only one dashboard can run at any time. If you try to start a second dashboard:
-
-```
-Dashboard is already running at: http://localhost:5000
-
-You can:
-  1. Use the existing dashboard at: http://localhost:5000
-  2. Stop it first (Ctrl+C or kill PID), then start a new one
-
-Note: Only one dashboard instance is needed for all your projects.
-```
-
-## Port Management
-
-**Default Port**: 5000
-**Custom Port**: Use `--port <number>` only if port 5000 is unavailable
-
-### Port Conflicts
-
-If port 5000 is already in use by another service:
-
-```bash
-Failed to start dashboard: Port 5000 is already in use.
-
-This might be another service using port 5000.
-To use a different port:
-  spec-workflow-mcp --dashboard --port 8080
-```
-
-## Port Configuration
-
-### Valid Port Range
-
-Ports must be between 1024 and 65535.
-
-### Ephemeral Ports
-
-When no port is specified, the system automatically selects an available ephemeral port. This is recommended for:
-- Development environments
-- Multiple simultaneous projects
-- Avoiding port conflicts
-
-### Fixed Ports
-
-Use fixed ports when you need:
-- Consistent URLs for bookmarking
-- Integration with other tools
-- Team collaboration with shared configurations
-
-### Port Conflict Resolution
-
-If a port is already in use:
-
-1. **Check what's using the port:**
-   - Windows: `netstat -an | findstr :3000`
-   - macOS/Linux: `lsof -i :3000`
-
-2. **Solutions:**
-   - Use a different port: `--port 3001`
-   - Kill the process using the port
-   - Omit `--port` to use an ephemeral port
-
-## VSCode Extension Configuration
-
-The VSCode extension has its own settings:
-
-1. Open VSCode Settings (Cmd/Ctrl + ,)
-2. Search for "Spec Workflow"
-3. Configure:
-   - Language preference
-   - Sound notifications
-   - Archive visibility
-   - Auto-refresh interval
-
-## Troubleshooting Configuration
-
-### Common Issues
-
-| Issue | Solution |
-|-------|----------|
-| Port already in use | Use different port or omit for ephemeral |
-
-## Best Practices
-
-1. **Document custom settings** in your project README
-2. **Use ephemeral ports** in development
-3. **Test configuration changes** before deploying
-
-## Related Documentation
-
-- [User Guide](USER-GUIDE.md) - Using the configured server
-- [Interfaces Guide](INTERFACES.md) - Dashboard and extension settings
-- [Troubleshooting](TROUBLESHOOTING.md) - Common configuration issues
+Theme, language and sound are saved in your browser.
+<!-- UI: theme, language and sound settings are kept in the browser (localStorage). -->

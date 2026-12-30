@@ -20,4 +20,4 @@ The dashboard is made for one person on their own computer. This section describ
 - It rejects requests from other websites and for unknown host names.
 - It reads and writes only inside the projects you add.
 
-**It has no login.** Anybody who can reach its address can read and change your specs and approve requests. If you open it to a network, put a reverse proxy with a login in front of it. The [Docker guide](containers/README.md#external-access-with-authentication) shows how.
+**It has no login.** Anybody who can reach its address can read and change your specs and approve requests. If you open it to a network, put a reverse proxy with a login in front of it. The [configuration guide](docs/CONFIGURATION.md#reverse-proxy) shows how.
