@@ -80,7 +80,7 @@ npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 - **"اعرض مواصفاتي"** - يعرض جميع المواصفات وحالتها
 - **"نفذ المهمة 1.2 في المواصفة user-auth"** - ينفذ مهمة محددة
 
-[شاهد المزيد من الأمثلة →](docs/PROMPTING-GUIDE.md)
+[شاهد المزيد من الأمثلة →](docs/USER-GUIDE.md#write-your-first-spec)
 
 ## 🔧 إعداد عميل MCP
 
@@ -261,11 +261,10 @@ SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-m
 
 ## 📚 التوثيق
 
+الأدلة التفصيلية متاحة باللغة الإنجليزية فقط.
+
 - [دليل التكوين](docs/CONFIGURATION.md) - خيارات سطر الأوامر
 - [دليل المستخدم](docs/USER-GUIDE.md) - أمثلة استخدام شاملة
-- [عملية سير العمل](docs/WORKFLOW.md) - سير عمل التطوير وأفضل الممارسات
-- [دليل الواجهات](docs/INTERFACES.md) - تفاصيل لوحة التحكم وإضافة VSCode
-- [دليل الأوامر](docs/PROMPTING-GUIDE.md) - أمثلة أوامر متقدمة
 - [مرجع الأدوات](docs/TOOLS-REFERENCE.md) - توثيق الأدوات الكامل
 - [التطوير](docs/DEVELOPMENT.md) - المساهمة وإعداد التطوير
 - [استكشاف الأخطاء وإصلاحها](docs/TROUBLESHOOTING.md) - المشكلات الشائعة والحلول

@@ -80,7 +80,7 @@ Menziona semplicemente spec-workflow nella tua conversazione:
 - **"Elenca le mie specifiche"** - Mostra tutte le specifiche e il loro stato
 - **"Esegui il task 1.2 nella specifica user-auth"** - Esegue un task specifico
 
-[Vedi altri esempi →](docs/PROMPTING-GUIDE.it.md)
+[Vedi altri esempi →](docs/USER-GUIDE.md#write-your-first-spec)
 
 ## 🔧 Configurazione Client MCP
 
@@ -257,18 +257,17 @@ Per ambienti sandboxed (es. Codex CLI con `sandbox_mode=workspace-write`) dove `
 SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest /workspace
 ```
 
-[Vedi Guida alla Configurazione →](docs/CONFIGURATION.it.md#variabili-dambiente)
+[Vedi Guida alla Configurazione →](docs/CONFIGURATION.md#environment-variables)
 
 ## 📚 Documentazione
 
-- [Guida alla Configurazione](docs/CONFIGURATION.it.md) - Opzioni da riga di comando
-- [Guida Utente](docs/USER-GUIDE.it.md) - Esempi d'uso completi
-- [Processo di Workflow](docs/WORKFLOW.it.md) - Flusso di lavoro di sviluppo e best practice
-- [Guida alle Interfacce](docs/INTERFACES.it.md) - Dettagli dashboard ed estensione VSCode
-- [Guida ai Prompt](docs/PROMPTING-GUIDE.it.md) - Esempi avanzati di prompting
-- [Riferimento Strumenti](docs/TOOLS-REFERENCE.it.md) - Documentazione completa degli strumenti
-- [Sviluppo](docs/DEVELOPMENT.it.md) - Contribuzione e configurazione sviluppo
-- [Risoluzione Problemi](docs/TROUBLESHOOTING.it.md) - Problemi comuni e soluzioni
+Le guide dettagliate sono disponibili solo in inglese.
+
+- [Guida alla Configurazione](docs/CONFIGURATION.md) - Opzioni da riga di comando
+- [Guida Utente](docs/USER-GUIDE.md) - Esempi d'uso completi
+- [Riferimento Strumenti](docs/TOOLS-REFERENCE.md) - Documentazione completa degli strumenti
+- [Sviluppo](docs/DEVELOPMENT.md) - Contribuzione e configurazione sviluppo
+- [Risoluzione Problemi](docs/TROUBLESHOOTING.md) - Problemi comuni e soluzioni
 
 ## 📁 Struttura del Progetto
 
@@ -296,7 +295,7 @@ npm run build
 npm run dev
 ```
 
-[Vedi guida allo sviluppo →](docs/DEVELOPMENT.it.md)
+[Vedi guida allo sviluppo →](docs/DEVELOPMENT.md)
 
 ## 📄 Licenza
 

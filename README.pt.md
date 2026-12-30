@@ -80,7 +80,7 @@ Simplesmente mencione spec-workflow em sua conversa:
 - **"Liste minhas especificações"** - Mostra todas as especificações e seus status
 - **"Execute a tarefa 1.2 na especificação user-auth"** - Executa uma tarefa específica
 
-[Veja mais exemplos →](docs/PROMPTING-GUIDE.pt.md)
+[Veja mais exemplos →](docs/USER-GUIDE.md#write-your-first-spec)
 
 ## 🔧 Configuração de Cliente MCP
 
@@ -257,18 +257,17 @@ Para ambientes isolados (por exemplo, Codex CLI com `sandbox_mode=workspace-writ
 SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest /workspace
 ```
 
-[Veja Guia de Configuração →](docs/CONFIGURATION.pt.md#environment-variables)
+[Veja Guia de Configuração →](docs/CONFIGURATION.md#environment-variables)
 
 ## 📚 Documentação
 
-- [Guia de Configuração](docs/CONFIGURATION.pt.md) - Opções de linha de comando
-- [Guia do Usuário](docs/USER-GUIDE.pt.md) - Exemplos de uso abrangentes
-- [Processo de Fluxo de Trabalho](docs/WORKFLOW.pt.md) - Fluxo de trabalho de desenvolvimento e melhores práticas
-- [Guia de Interfaces](docs/INTERFACES.pt.md) - Detalhes do dashboard e extensão VSCode
-- [Guia de Prompts](docs/PROMPTING-GUIDE.pt.md) - Exemplos avançados de prompts
-- [Referência de Ferramentas](docs/TOOLS-REFERENCE.pt.md) - Documentação completa de ferramentas
-- [Desenvolvimento](docs/DEVELOPMENT.pt.md) - Contribuição e configuração de desenvolvimento
-- [Solução de Problemas](docs/TROUBLESHOOTING.pt.md) - Problemas comuns e soluções
+Os guias detalhados estão disponíveis apenas em inglês.
+
+- [Guia de Configuração](docs/CONFIGURATION.md) - Opções de linha de comando
+- [Guia do Usuário](docs/USER-GUIDE.md) - Exemplos de uso abrangentes
+- [Referência de Ferramentas](docs/TOOLS-REFERENCE.md) - Documentação completa de ferramentas
+- [Desenvolvimento](docs/DEVELOPMENT.md) - Contribuição e configuração de desenvolvimento
+- [Solução de Problemas](docs/TROUBLESHOOTING.md) - Problemas comuns e soluções
 
 ## 📁 Estrutura do Projeto
 
@@ -296,7 +295,7 @@ npm run build
 npm run dev
 ```
 
-[Veja guia de desenvolvimento →](docs/DEVELOPMENT.pt.md)
+[Veja guia de desenvolvimento →](docs/DEVELOPMENT.md)
 
 ## 📄 Licença
 

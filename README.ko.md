@@ -80,7 +80,7 @@ VSCode 마켓플레이스에서 [Spec Workflow MCP Extension](https://marketplac
 - **"내 스펙 목록 보기"** - 모든 스펙과 상태 표시
 - **"user-auth 스펙의 작업 1.2 실행"** - 특정 작업 실행
 
-[더 많은 예제 보기 →](docs/PROMPTING-GUIDE.md)
+[더 많은 예제 보기 →](docs/USER-GUIDE.md#write-your-first-spec)
 
 ## 🔧 MCP 클라이언트 설정
 
@@ -261,11 +261,10 @@ SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-m
 
 ## 📚 문서
 
+자세한 가이드는 영어로만 제공됩니다.
+
 - [구성 가이드](docs/CONFIGURATION.md) - 명령줄 옵션
 - [사용자 가이드](docs/USER-GUIDE.md) - 포괄적인 사용 예제
-- [워크플로우 프로세스](docs/WORKFLOW.md) - 개발 워크플로우 및 모범 사례
-- [인터페이스 가이드](docs/INTERFACES.md) - 대시보드 및 VSCode 확장 프로그램 상세 정보
-- [프롬프팅 가이드](docs/PROMPTING-GUIDE.md) - 고급 프롬프팅 예제
 - [도구 참조](docs/TOOLS-REFERENCE.md) - 완전한 도구 문서
 - [개발](docs/DEVELOPMENT.md) - 기여 및 개발 설정
 - [문제 해결](docs/TROUBLESHOOTING.md) - 일반적인 문제 및 해결책

@@ -80,7 +80,7 @@ npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 - **"列出我的所有规格"** - 显示所有规格及其状态
 - **"执行规格 user-auth 中的任务 1.2"** - 运行特定任务
 
-[查看更多示例 →](docs/PROMPTING-GUIDE.zh.md)
+[查看更多示例 →](docs/USER-GUIDE.md#write-your-first-spec)
 
 ## 🔧 MCP 客户端设置
 
@@ -257,18 +257,17 @@ docker run -p 5000:5000 -v "./workspace/.spec-workflow:/workspace/.spec-workflow
 SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest /workspace
 ```
 
-[查看配置指南 →](docs/CONFIGURATION.zh.md#environment-variables)
+[查看配置指南 →](docs/CONFIGURATION.md#environment-variables)
 
 ## 📚 文档
 
-- [配置指南](docs/CONFIGURATION.zh.md) - 命令行选项
-- [用户指南](docs/USER-GUIDE.zh.md) - 全面的使用示例
-- [工作流程](docs/WORKFLOW.zh.md) - 开发工作流程和最佳实践
-- [界面指南](docs/INTERFACES.zh.md) - 仪表板和 VSCode 扩展详情
-- [提示指南](docs/PROMPTING-GUIDE.zh.md) - 高级提示示例
-- [工具参考](docs/TOOLS-REFERENCE.zh.md) - 完整的工具文档
-- [开发指南](docs/DEVELOPMENT.zh.md) - 贡献和开发设置
-- [故障排除](docs/TROUBLESHOOTING.zh.md) - 常见问题和解决方案
+详细指南仅提供英文版。
+
+- [配置指南](docs/CONFIGURATION.md) - 命令行选项
+- [用户指南](docs/USER-GUIDE.md) - 全面的使用示例
+- [工具参考](docs/TOOLS-REFERENCE.md) - 完整的工具文档
+- [开发指南](docs/DEVELOPMENT.md) - 贡献和开发设置
+- [故障排除](docs/TROUBLESHOOTING.md) - 常见问题和解决方案
 
 ## 📁 项目结构
 
@@ -296,7 +295,7 @@ npm run build
 npm run dev
 ```
 
-[查看开发指南 →](docs/DEVELOPMENT.zh.md)
+[查看开发指南 →](docs/DEVELOPMENT.md)
 
 ## 📄 许可证
 

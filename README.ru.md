@@ -80,7 +80,7 @@ npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 - **"Покажи мои спецификации"** - Отображает все спецификации и их статус
 - **"Выполни задачу 1.2 в спецификации user-auth"** - Запускает конкретную задачу
 
-[Больше примеров →](docs/PROMPTING-GUIDE.ru.md)
+[Больше примеров →](docs/USER-GUIDE.md#write-your-first-spec)
 
 ## 🔧 Настройка MCP клиента
 
@@ -257,18 +257,17 @@ docker run -p 5000:5000 -v "./workspace/.spec-workflow:/workspace/.spec-workflow
 SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest /workspace
 ```
 
-[См. руководство по конфигурации →](docs/CONFIGURATION.ru.md#environment-variables)
+[См. руководство по конфигурации →](docs/CONFIGURATION.md#environment-variables)
 
 ## 📚 Документация
 
-- [Руководство по конфигурации](docs/CONFIGURATION.ru.md) - Параметры командной строки
-- [Руководство пользователя](docs/USER-GUIDE.ru.md) - Подробные примеры использования
-- [Процесс рабочего процесса](docs/WORKFLOW.ru.md) - Рабочий процесс разработки и лучшие практики
-- [Руководство по интерфейсам](docs/INTERFACES.ru.md) - Подробности о панели управления и расширении VSCode
-- [Руководство по запросам](docs/PROMPTING-GUIDE.ru.md) - Расширенные примеры запросов
-- [Справочник инструментов](docs/TOOLS-REFERENCE.ru.md) - Полная документация по инструментам
-- [Разработка](docs/DEVELOPMENT.ru.md) - Участие в разработке и настройка окружения
-- [Устранение неполадок](docs/TROUBLESHOOTING.ru.md) - Распространенные проблемы и решения
+Подробные руководства доступны только на английском языке.
+
+- [Руководство по конфигурации](docs/CONFIGURATION.md) - Параметры командной строки
+- [Руководство пользователя](docs/USER-GUIDE.md) - Подробные примеры использования
+- [Справочник инструментов](docs/TOOLS-REFERENCE.md) - Полная документация по инструментам
+- [Разработка](docs/DEVELOPMENT.md) - Участие в разработке и настройка окружения
+- [Устранение неполадок](docs/TROUBLESHOOTING.md) - Распространенные проблемы и решения
 
 ## 📁 Структура проекта
 
@@ -296,7 +295,7 @@ npm run build
 npm run dev
 ```
 
-[См. руководство по разработке →](docs/DEVELOPMENT.ru.md)
+[См. руководство по разработке →](docs/DEVELOPMENT.md)
 
 ## 📄 Лицензия
 

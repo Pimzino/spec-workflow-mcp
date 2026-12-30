@@ -82,7 +82,7 @@ VSCodeマーケットプレイスから[Spec Workflow MCP Extension](https://mar
 - **「仕様一覧を表示して」** - すべての仕様とそのステータスを表示
 - **「user-auth仕様のタスク1.2を実行して」** - 特定のタスクを実行
 
-[その他の例を見る →](docs/PROMPTING-GUIDE.ja.md)
+[その他の例を見る →](docs/USER-GUIDE.md#write-your-first-spec)
 
 ## 🔧 MCPクライアントセットアップ
 
@@ -259,18 +259,17 @@ docker run -p 5000:5000 -v "./workspace/.spec-workflow:/workspace/.spec-workflow
 SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest /workspace
 ```
 
-[設定ガイドを見る →](docs/CONFIGURATION.ja.md#environment-variables)
+[設定ガイドを見る →](docs/CONFIGURATION.md#environment-variables)
 
 ## 📚 ドキュメント
 
-- [設定ガイド](docs/CONFIGURATION.ja.md) - コマンドラインオプション
-- [ユーザーガイド](docs/USER-GUIDE.ja.md) - 包括的な使用例
-- [ワークフロープロセス](docs/WORKFLOW.ja.md) - 開発ワークフローとベストプラクティス
-- [インターフェースガイド](docs/INTERFACES.ja.md) - ダッシュボードとVSCode拡張機能の詳細
-- [プロンプティングガイド](docs/PROMPTING-GUIDE.ja.md) - 高度なプロンプティング例
-- [ツールリファレンス](docs/TOOLS-REFERENCE.ja.md) - 完全なツールドキュメント
-- [開発](docs/DEVELOPMENT.ja.md) - 貢献と開発セットアップ
-- [トラブルシューティング](docs/TROUBLESHOOTING.ja.md) - 一般的な問題と解決策
+詳しいガイドは英語のみです。
+
+- [設定ガイド](docs/CONFIGURATION.md) - コマンドラインオプション
+- [ユーザーガイド](docs/USER-GUIDE.md) - 包括的な使用例
+- [ツールリファレンス](docs/TOOLS-REFERENCE.md) - 完全なツールドキュメント
+- [開発](docs/DEVELOPMENT.md) - 貢献と開発セットアップ
+- [トラブルシューティング](docs/TROUBLESHOOTING.md) - 一般的な問題と解決策
 
 ## 📁 プロジェクト構造
 
@@ -298,7 +297,7 @@ npm run build
 npm run dev
 ```
 
-[開発ガイドを見る →](docs/DEVELOPMENT.ja.md)
+[開発ガイドを見る →](docs/DEVELOPMENT.md)
 
 ## 📄 ライセンス
 

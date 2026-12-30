@@ -80,7 +80,7 @@ Erwähnen Sie einfach spec-workflow in Ihrem Gespräch:
 - **"Liste meine Specs auf"** - Zeigt alle Specs und ihren Status
 - **"Führe Aufgabe 1.2 in Spec user-auth aus"** - Führt eine bestimmte Aufgabe aus
 
-[Mehr Beispiele anzeigen →](docs/PROMPTING-GUIDE.de.md)
+[Mehr Beispiele anzeigen →](docs/USER-GUIDE.md#write-your-first-spec)
 
 ## 🔧 MCP-Client-Einrichtung
 
@@ -257,18 +257,17 @@ Für Sandbox-Umgebungen (z.B. Codex CLI mit `sandbox_mode=workspace-write`), in 
 SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest /workspace
 ```
 
-[Siehe Konfigurationsanleitung →](docs/CONFIGURATION.de.md#umgebungsvariablen)
+[Siehe Konfigurationsanleitung →](docs/CONFIGURATION.md#environment-variables)
 
 ## 📚 Dokumentation
 
-- [Konfigurationsanleitung](docs/CONFIGURATION.de.md) - Befehlszeilenoptionen
-- [Benutzerhandbuch](docs/USER-GUIDE.de.md) - Umfassende Verwendungsbeispiele
-- [Workflow-Prozess](docs/WORKFLOW.de.md) - Entwicklungsworkflow und Best Practices
-- [Oberflächen-Leitfaden](docs/INTERFACES.de.md) - Dashboard- und VSCode-Extension-Details
-- [Prompting-Leitfaden](docs/PROMPTING-GUIDE.de.md) - Erweiterte Prompting-Beispiele
-- [Tools-Referenz](docs/TOOLS-REFERENCE.de.md) - Vollständige Tools-Dokumentation
-- [Entwicklung](docs/DEVELOPMENT.de.md) - Mitwirken und Entwicklungseinrichtung
-- [Fehlerbehebung](docs/TROUBLESHOOTING.de.md) - Häufige Probleme und Lösungen
+Die ausführlichen Anleitungen gibt es nur auf Englisch.
+
+- [Konfigurationsanleitung](docs/CONFIGURATION.md) - Befehlszeilenoptionen
+- [Benutzerhandbuch](docs/USER-GUIDE.md) - Umfassende Verwendungsbeispiele
+- [Tools-Referenz](docs/TOOLS-REFERENCE.md) - Vollständige Tools-Dokumentation
+- [Entwicklung](docs/DEVELOPMENT.md) - Mitwirken und Entwicklungseinrichtung
+- [Fehlerbehebung](docs/TROUBLESHOOTING.md) - Häufige Probleme und Lösungen
 
 ## 📁 Projektstruktur
 
@@ -296,7 +295,7 @@ npm run build
 npm run dev
 ```
 
-[Siehe Entwicklungsanleitung →](docs/DEVELOPMENT.de.md)
+[Siehe Entwicklungsanleitung →](docs/DEVELOPMENT.md)
 
 ## 📄 Lizenz
 

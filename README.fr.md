@@ -80,7 +80,7 @@ Mentionnez simplement spec-workflow dans votre conversation :
 - **"Lister mes spécifications"** - Affiche toutes les spécifications et leur statut
 - **"Exécuter la tâche 1.2 dans la spécification user-auth"** - Exécute une tâche spécifique
 
-[Voir plus d'exemples →](docs/PROMPTING-GUIDE.fr.md)
+[Voir plus d'exemples →](docs/USER-GUIDE.md#write-your-first-spec)
 
 ## 🔧 Configuration du client MCP
 
@@ -257,18 +257,17 @@ Pour les environnements isolés (par exemple, Codex CLI avec `sandbox_mode=works
 SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest /workspace
 ```
 
-[Voir le guide de configuration →](docs/CONFIGURATION.fr.md#environment-variables)
+[Voir le guide de configuration →](docs/CONFIGURATION.md#environment-variables)
 
 ## 📚 Documentation
 
-- [Guide de configuration](docs/CONFIGURATION.fr.md) - Options de ligne de commande
-- [Guide utilisateur](docs/USER-GUIDE.fr.md) - Exemples d'utilisation complets
-- [Processus de flux de travail](docs/WORKFLOW.fr.md) - Flux de développement et bonnes pratiques
-- [Guide des interfaces](docs/INTERFACES.fr.md) - Détails du tableau de bord et de l'extension VSCode
-- [Guide de prompting](docs/PROMPTING-GUIDE.fr.md) - Exemples avancés de prompting
-- [Référence des outils](docs/TOOLS-REFERENCE.fr.md) - Documentation complète des outils
-- [Développement](docs/DEVELOPMENT.fr.md) - Configuration de contribution et de développement
-- [Dépannage](docs/TROUBLESHOOTING.fr.md) - Problèmes courants et solutions
+Les guides détaillés sont disponibles uniquement en anglais.
+
+- [Guide de configuration](docs/CONFIGURATION.md) - Options de ligne de commande
+- [Guide utilisateur](docs/USER-GUIDE.md) - Exemples d'utilisation complets
+- [Référence des outils](docs/TOOLS-REFERENCE.md) - Documentation complète des outils
+- [Développement](docs/DEVELOPMENT.md) - Configuration de contribution et de développement
+- [Dépannage](docs/TROUBLESHOOTING.md) - Problèmes courants et solutions
 
 ## 📁 Structure du projet
 
@@ -296,7 +295,7 @@ npm run build
 npm run dev
 ```
 
-[Voir le guide de développement →](docs/DEVELOPMENT.fr.md)
+[Voir le guide de développement →](docs/DEVELOPMENT.md)
 
 ## 📄 Licence
 
