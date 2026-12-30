@@ -1,0 +1,56 @@
+{
+  "list": {
+    "views": "Views",
+    "logs": "Logs",
+    "chooseSpec": "Choose a spec",
+    "allSpecs": "All specs",
+    "allTasks": "All tasks",
+    "select": "Select",
+    "openReview": "Open in the editor",
+    "showTasks": "Show tasks",
+    "showLogs": "Show logs",
+    "sort": "Sort by",
+    "sorts": {
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "task": "Task",
+      "lines": "Lines added",
+      "files": "Files changed"
+    },
+    "edited": "Edited {{time}}",
+    "steeringPrompt": "For the missing documents, give your agent this prompt:"
+  },
+  "folder": {
+    "none": "No specs in this folder yet",
+    "noneHint": "Specs appear here as soon as your coding agent writes the first one. If they are in another folder, choose it.",
+    "choose": "Choose folder",
+    "reset": "Use workspace folder"
+  },
+  "host": {
+    "newReview": "Review requested: {{name}}",
+    "newReviews": "New reviews: {{count}}",
+    "openReview": "Open review",
+    "showReviews": "Show reviews",
+    "documents": "Documents: {{count}}",
+    "approved": "Approved: {{name}}",
+    "changesRequested": "Changes requested: {{name}}",
+    "rejected": "Rejected: {{name}}",
+    "required": "Write a text for the agent.",
+    "unreadOne": "You have not opened the current version here.",
+    "unread": "You have not opened the current version here:",
+    "approveQuestion": "Approve \"{{name}}\"?",
+    "approveAnyway": "Approve anyway",
+    "line": "Line {{line}}",
+    "notInReview": "This file has no pending review.",
+    "fileMissing": "The file does not exist any more.",
+    "failed": "That did not work. The log has the details.",
+    "showLog": "Show log",
+    "textGone": "The text you commented on is no longer in the document. The comment is saved with the old text.",
+    "whichLine": "The document changed while you were typing. Which line is your comment about?",
+    "unsavedOne": "This document has unsaved changes. They are saved first.",
+    "unsaved": "These documents have unsaved changes. They are saved first:",
+    "saveAndApprove": "Save and approve",
+    "saveAndRequest": "Save and request changes",
+    "notSaved": "Could not save: {{name}}. No decision was recorded."
+  }
+}

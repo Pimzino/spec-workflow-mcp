@@ -32,6 +32,8 @@ jobs:
       - name: Check tag, branch and changelog
         id: tag
         run: mkdir release && node scripts/release/verify-tag.mjs "$GITHUB_REF_NAME" vscode-extension release/notes.md
+      # The extension uses the file code of the server
+      - run: npm ci --ignore-scripts
       - run: npm ci --ignore-scripts
         working-directory: vscode-extension
       - name: Check types and lint

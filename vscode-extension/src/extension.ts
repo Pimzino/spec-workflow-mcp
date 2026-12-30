@@ -1,151 +1,128 @@
 import * as vscode from 'vscode';
-import * as nls from 'vscode-nls';
+import { setLog } from './host/console';
+import { findNews } from './host/news';
+import { ReviewEditor } from './host/editor';
+import { askForText, showInfo } from './host/messages';
+import { decide } from './host/reviews';
+import { Session } from './host/session';
+import { Sidebar } from './host/sidebar';
+import type { FromWebview, SpecRef } from './shared/protocol';
 
-const localize = nls.loadMessageBundle();
+const SUPPORT_URL = 'https://buymeacoffee.com/pimzino';
 
-import { SidebarProvider } from './extension/providers/SidebarProvider';
-import { SpecWorkflowService } from './extension/services/SpecWorkflowService';
-import { FileWatcher } from './extension/services/FileWatcher';
-import { ApprovalEditorService } from './extension/services/ApprovalEditorService';
-import { ApprovalCommandService } from './extension/services/ApprovalCommandService';
+export async function activate(context: vscode.ExtensionContext): Promise<void> {
+  const log = vscode.window.createOutputChannel('Spec Workflow', { log: true });
+  // The code shared with the server writes its messages here
+  setLog((level, text) => log[level](text));
+  const session = new Session(context.workspaceState, log);
+  const { t } = session;
+  const editor = new ReviewEditor(session);
 
-export function activate(context: vscode.ExtensionContext) {
-	console.log(localize('extension.active', 'Spec Workflow MCP extension is now active!'));
+  const openFile = (path: string) => vscode.window.showTextDocument(vscode.Uri.file(path));
+  const copy = async (text: string) => {
+    await vscode.env.clipboard.writeText(text);
+    vscode.window.setStatusBarMessage(`$(check) ${t('ui.copied')}`, 3000);
+  };
 
-	// Create output channel for debugging
-	const outputChannel = vscode.window.createOutputChannel('Spec Workflow');
-	context.subscriptions.push(outputChannel);
-	outputChannel.appendLine(localize('logging.enabled', 'Spec Workflow MCP extension activated - logging enabled'));
+  const archive = (name: string) =>
+    session.run(async (project) => {
+      const archivedName = await project.archive(name);
+      await session.refresh();
+      const undo = t('ui.undo');
+      const message = t(archivedName === name ? 'specs.archivedOne' : 'specs.archivedAs', { name: archivedName });
+      void showInfo(message, undo).then((choice) => (choice === undo ? restore(archivedName) : undefined));
+    });
+  const restore = (name: string) => 
+    // An archived spec can have a number behind its name
+    session.own(() => session.run((project) => project.restore(name)), ({ group }) => name === group || name.startsWith(`${group}-`));
 
-	// Initialize services
-	const specWorkflowService = new SpecWorkflowService(outputChannel);
-	const fileWatcher = new FileWatcher();
-	const approvalEditorService = ApprovalEditorService.getInstance(specWorkflowService, context.extensionUri);
-	const approvalCommandService = ApprovalCommandService.getInstance(approvalEditorService, specWorkflowService, context.extensionUri);
-	
-	// Set up circular dependency
-	specWorkflowService.setApprovalEditorService(approvalEditorService);
+  const handle = async (message: Exclude<FromWebview, { type: 'ready' }>): Promise<void> => {
+    switch (message.type) {
+      case 'select':
+        return session.select({ name: message.spec, archived: message.archived });
+      case 'open-document':
+        return session.run(async (project) => openFile(await project.documentPath({ name: message.spec, archived: message.archived }, message.document)));
+      case 'open-steering':
+        return session.run(async (project) => openFile(await project.steeringDocumentPath(message.document)));
+      case 'open-review':
+        return editor.open(message.id);
+      case 'decide':
+        return decide(session, message.ids, message.decision, editor);
+      case 'set-task-status':
+        return session.run(async (project) => {
+          let reason: string | undefined;
+          if (message.status === 'blocked') {
+            reason = await askForText({ title: t('tasks.blockTitle', { id: message.task }), prompt: t('tasks.blockHint'), placeHolder: t('tasks.blockReason') });
+          }
+          // Reads again also after Escape, so the list shows the old status
+          await session.own(async () => {
+            if (message.status !== 'blocked' || reason !== undefined) await project.setTaskStatus(message.spec, message.task, message.status, reason?.trim());
+          });
+        });
+      case 'copy-task-prompt':
+        return session.run(async (project) => {
+          const task = (await project.getTasks({ name: message.spec, archived: message.archived })).find(({ id }) => id === message.task);
+          if (task) await copy(task.prompt ?? `Please work on task ${task.id} for spec "${message.spec}"`);
+        });
+      case 'copy-steering-prompt':
+        return copy(t('steering.prompt'));
+      case 'archive':
+        return archive(message.spec);
+      case 'restore':
+        return restore(message.spec);
+      case 'choose-folder': {
+        const [folder] = (await vscode.window.showOpenDialog({ canSelectFiles: false, canSelectFolders: true, title: t('folder.choose') })) ?? [];
+        return folder && setFolder(folder.fsPath);
+      }
+      case 'reset-folder':
+        return setFolder(undefined);
+    }
+  };
+  const setFolder = async (path: string | undefined) =>
+    vscode.workspace.getConfiguration('specWorkflow').update('workflowRoot', path, vscode.ConfigurationTarget.Workspace);
 
-	// Create the sidebar provider
-	const sidebarProvider = new SidebarProvider(context.extensionUri, specWorkflowService, context, outputChannel);
+  const sidebar = new Sidebar(context.extensionUri, session, handle);
 
-	// Register the webview provider
-	context.subscriptions.push(
-		vscode.window.registerWebviewViewProvider(
-			SidebarProvider.viewType,
-			sidebarProvider,
-			{
-				webviewOptions: {
-					retainContextWhenHidden: true
-				}
-			}
-		)
-	);
+  const openSpec = () =>
+    session.run(async (project) => {
+      await session.refresh();
+      const { specs } = session.state;
+      if (specs.length === 0) return void showInfo(t('specs.none'));
+      const items = specs.map((spec) => ({ label: spec.displayName, description: spec.name, ref: { name: spec.name, archived: false } satisfies SpecRef }));
+      const choice = await vscode.window.showQuickPick(items, { title: t('nav.specs'), matchOnDescription: true });
+      if (!choice) return;
+      await session.select(choice.ref);
+      await sidebar.show('specs');
+      const path = await project.currentDocumentPath(choice.ref);
+      if (path) await openFile(path);
+    });
 
-	// Register approval commands
-	approvalCommandService.registerCommands(context);
-
-	// Register commands
-	context.subscriptions.push(
-		vscode.commands.registerCommand('spec-workflow.openDashboard', () => {
-			vscode.commands.executeCommand('workbench.view.extension.spec-workflow');
-		})
-	);
-
-	context.subscriptions.push(
-		vscode.commands.registerCommand('spec-workflow.refreshData', async () => {
-			// Trigger refresh through the sidebar provider
-			await specWorkflowService.refreshData();
-		})
-	);
-
-	context.subscriptions.push(
-		vscode.commands.registerCommand('spec-workflow.openSpec', async () => {
-			// Show quick pick for specs
-			try {
-				const specs = await specWorkflowService.getAllSpecs();
-				if (specs.length === 0) {
-					vscode.window.showInformationMessage(localize('openSpec.noSpecs', 'No specifications found'));
-					return;
-				}
-
-				const items = specs.map(spec => ({
-					label: spec.displayName,
-					description: spec.name,
-					detail: localize('openSpec.lastModified', 'Last modified: {0}', new Date(spec.lastModified).toLocaleDateString())
-				}));
-
-				const selected = await vscode.window.showQuickPick(items, {
-					placeHolder: localize('openSpec.placeholder', 'Select a specification to open')
-				});
-
-				if (selected) {
-					// Open the spec directory or a specific document
-					const specPath = vscode.Uri.file(
-						context.workspaceState.get<string>('workspaceRoot') + 
-						`/.spec-workflow/specs/${selected.description}`
-					);
-					vscode.commands.executeCommand('vscode.openFolder', specPath, true);
-				}
-			} catch (error) {
-				vscode.window.showErrorMessage(localize('openSpec.loadFailed', 'Failed to load specifications: {0}', (error as Error).message));
-			}
-		})
-	);
-
-	// Listen for file changes and refresh data accordingly
-	context.subscriptions.push(
-		fileWatcher.onFileChanged(async (event) => {
-			console.log(`File ${event.type}: ${event.relativePath}`);
-			
-			const fileType = fileWatcher.getWatchedFileType(event.relativePath);
-			
-			// Auto-refresh sidebar when relevant files change
-			if (fileType) {
-				// Small delay to ensure file is fully written
-				setTimeout(() => {
-					vscode.commands.executeCommand('spec-workflow.refreshData');
-				}, 500);
-			}
-		})
-	);
-
-	// Register disposables
-	context.subscriptions.push(fileWatcher);
-	context.subscriptions.push(specWorkflowService);
-
-	// Store workspace root for quick access
-	const workspaceFolders = vscode.workspace.workspaceFolders;
-	if (workspaceFolders && workspaceFolders.length > 0) {
-		context.workspaceState.update('workspaceRoot', workspaceFolders[0].uri.fsPath);
-	}
-
-	// Listen for workspace folder changes
-	context.subscriptions.push(
-		vscode.workspace.onDidChangeWorkspaceFolders(() => {
-			const folders = vscode.workspace.workspaceFolders;
-			if (folders && folders.length > 0) {
-				context.workspaceState.update('workspaceRoot', folders[0].uri.fsPath);
-			}
-		})
-	);
-
-	// Show welcome message for first-time users
-	const hasShownWelcome = context.globalState.get<boolean>('hasShownWelcome', false);
-	if (!hasShownWelcome) {
-		const openSidebar = localize('welcome.openSidebar', 'Open Sidebar');
-		vscode.window.showInformationMessage(
-			localize('welcome.message', 'Spec Workflow MCP is now active! Open the sidebar to get started.'),
-			openSidebar
-		).then(selection => {
-			if (selection === openSidebar) {
-				vscode.commands.executeCommand('workbench.view.extension.spec-workflow');
-			}
-		});
-		context.globalState.update('hasShownWelcome', true);
-	}
-}
-
-export function deactivate() {
-	console.log(localize('extension.deactivated', 'Spec Workflow MCP extension deactivated'));
+  context.subscriptions.push(
+    log,
+    session,
+    editor,
+    sidebar,
+    vscode.commands.registerCommand('spec-workflow.openDashboard', () => sidebar.show()),
+    vscode.commands.registerCommand('spec-workflow.refreshData', () => session.refresh()),
+    vscode.commands.registerCommand('spec-workflow.openSpec', openSpec),
+    vscode.commands.registerCommand('spec-workflow.openSettings', () => vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${context.extension.id}`)),
+    vscode.commands.registerCommand('spec-workflow.support', () => vscode.env.openExternal(vscode.Uri.parse(SUPPORT_URL))),
+    session.onDidChange(({ before, now }) => {
+      if (!before) return;
+      const { reviews: added, taskDone } = findNews(before, now);
+      const reviews = added.filter((review) => !session.isReturning(review));
+      if (taskDone && !session.isOwn) sidebar.play('task-completed');
+      const [review] = reviews;
+      if (!review) return;
+      sidebar.play('approval-pending');
+      const open = t(reviews.length === 1 ? 'host.openReview' : 'host.showReviews');
+      const message = reviews.length === 1 ? t('host.newReview', { name: review.title }) : t('host.newReviews', { count: reviews.length });
+      void showInfo(message, open).then(async (choice) => {
+        if (choice !== open) return;
+        await sidebar.show('reviews');
+        if (reviews.length === 1) await editor.open(review.id);
+      });
+    }),
+  );
+  await session.open();
 }

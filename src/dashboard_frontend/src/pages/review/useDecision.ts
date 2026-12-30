@@ -5,9 +5,10 @@ import { useApi } from '../../api/ApiProvider';
 import { useProjects } from '../../api/ProjectProvider';
 import { waitingReviews } from '../../api/phases';
 import type { Approval, ReviewComment } from '../../api/types';
+import { feedbackSummary } from '../../lib/feedback';
 import { clearStored, writeStored } from '../../lib/useStoredState';
 import { useNotifications } from '../../notifications/NotificationProvider';
-import { createComment, feedbackSummary, noteKey, replaceUnsent, reviewKey } from './comments';
+import { createComment, noteKey, replaceUnsent, reviewKey } from './comments';
 
 export type Decision = 'approve' | 'needs-revision' | 'reject';
 

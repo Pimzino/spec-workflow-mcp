@@ -1,0 +1,667 @@
+/* Only colours, fonts and sizes of the editor, so every theme works. The one exception is the marker for pending reviews. */
+:root {
+  --line: var(--vscode-sideBarSectionHeader-border, var(--vscode-widget-border, rgb(128 128 128 / 0.25)));
+  --quiet: var(--vscode-descriptionForeground);
+  --marker: #ffe62e;
+  --ok: var(--vscode-testing-iconPassed, var(--vscode-charts-green));
+  --bad: var(--vscode-testing-iconFailed, var(--vscode-errorForeground));
+  --warn: var(--vscode-charts-orange, var(--vscode-editorWarning-foreground));
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  color: var(--vscode-foreground);
+  font: var(--vscode-font-size) / 1.45 var(--vscode-font-family);
+  overflow-wrap: anywhere;
+}
+
+h2,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+h2 {
+  overflow-wrap: normal;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+code {
+  direction: ltr;
+  unicode-bidi: isolate;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--vscode-editor-font-family);
+  font-size: 0.92em;
+}
+
+.quiet,
+.meta {
+  color: var(--quiet);
+}
+
+.padded {
+  padding-inline: 12px;
+}
+
+/* Tabs: every label where there is room, otherwise the label of the open one */
+.tabs {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  container-type: inline-size;
+  padding-inline: 6px;
+  border-bottom: 1px solid var(--line);
+  background: var(--vscode-sideBar-background);
+}
+
+.tabs button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-width: 22px;
+  height: 34px;
+  padding: 0 6px;
+  border-bottom: 1px solid transparent;
+  color: var(--vscode-panelTitle-inactiveForeground, var(--quiet));
+  white-space: nowrap;
+}
+
+.tabs button[aria-selected='true'] {
+  flex: 0 1 auto;
+}
+
+.tabs button:hover,
+.tabs button[aria-selected='true'] {
+  color: var(--vscode-panelTitle-activeForeground, var(--vscode-foreground));
+}
+
+.tabs button[aria-selected='true'] {
+  border-bottom-color: var(--vscode-panelTitle-activeBorder, currentColor);
+}
+
+.tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@container (max-width: 620px) {
+  .tabs button:not([aria-selected='true']) .tab-label {
+    display: none;
+  }
+}
+
+.count {
+  min-width: 16px;
+  padding: 0 4px;
+  border: 1px solid var(--vscode-contrastBorder, transparent);
+  border-radius: 8px;
+  background: var(--vscode-badge-background);
+  color: var(--vscode-badge-foreground);
+  font-size: 0.8em;
+  line-height: 14px;
+  text-align: center;
+}
+
+main {
+  padding-block: 10px 16px;
+}
+
+/* Lists */
+.rows > li {
+  position: relative;
+}
+
+.row {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 12px;
+}
+
+.rows > li:not(.with-actions) > .row:hover:enabled,
+.with-actions:hover {
+  background: var(--vscode-list-hoverBackground);
+  color: var(--vscode-list-hoverForeground, inherit);
+}
+
+.vscode-high-contrast .rows > li:not(.with-actions) > .row:hover:enabled,
+.vscode-high-contrast-light .rows > li:not(.with-actions) > .row:hover:enabled,
+.vscode-high-contrast .with-actions:hover,
+.vscode-high-contrast-light .with-actions:hover {
+  outline: 1px dashed var(--vscode-contrastActiveBorder);
+  outline-offset: -1px;
+}
+
+.row:disabled {
+  opacity: 1;
+}
+
+.row.line {
+  flex-flow: row wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 8px;
+}
+
+.row.line:disabled {
+  color: var(--quiet);
+}
+
+.name {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.name .codicon {
+  flex: none;
+  align-self: start;
+  margin-inline-start: -2px;
+  font-size: 1.1em;
+  line-height: 1.3;
+}
+
+[dir='rtl'] .codicon-chevron-right {
+  transform: scaleX(-1);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  font-size: 0.92em;
+}
+
+.meta.indented {
+  padding-inline-start: 18px;
+}
+
+.hint {
+  font-size: 0.92em;
+}
+
+/* A review: the title over the whole width, the rest and the decisions on the line below */
+.with-box {
+  display: flex;
+  align-items: start;
+}
+
+.with-box > input {
+  margin-block-start: 8px;
+  margin-inline: 12px 0;
+}
+
+.with-actions .meta {
+  min-height: 22px;
+  padding-inline-end: 72px;
+}
+
+.with-actions .actions {
+  position: absolute;
+  inset-block-end: 5px;
+  inset-inline-end: 8px;
+  display: flex;
+  gap: 2px;
+}
+
+.view-name {
+  display: none;
+  margin: 0;
+  padding: 8px 12px 0;
+  font-size: 1em;
+  font-weight: 600;
+}
+
+@media (max-width: 210px) {
+  .view-name {
+    display: block;
+  }
+
+  .tabs button {
+    padding: 0 4px;
+    gap: 3px;
+  }
+
+  /* The activity bar shows the same number, and the heading the name */
+  .tabs button .tab-label,
+  .tabs .count {
+    display: none;
+  }
+
+  .rows .task-bar {
+    padding-inline: 12px 8px;
+  }
+}
+
+.icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 5px;
+  color: var(--vscode-icon-foreground);
+}
+
+.icon-button:hover:enabled {
+  background: var(--vscode-toolbar-hoverBackground);
+  outline: 1px dashed var(--vscode-contrastActiveBorder, transparent);
+  outline-offset: -1px;
+}
+
+/* Status: a dot and a word */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--quiet);
+  border-radius: 50%;
+}
+
+.dot.missing {
+  border-style: dashed;
+}
+
+.dot.written {
+  background: var(--quiet);
+}
+
+.dot.in-review {
+  border-color: transparent;
+  background: var(--marker);
+}
+
+.dot.approved,
+.dot.completed {
+  border-color: transparent;
+  background: var(--ok);
+}
+
+.dot.changes-requested {
+  border-color: transparent;
+  background: var(--warn);
+}
+
+.dot.rejected,
+.dot.blocked {
+  border-color: transparent;
+  background: var(--bad);
+}
+
+/* A light background hides bright colours */
+.vscode-light .dot:is(.in-review, .approved, .completed, .changes-requested),
+.vscode-high-contrast-light .dot:is(.in-review, .approved, .completed, .changes-requested) {
+  border-color: rgb(0 0 0 / 0.55);
+}
+
+.dot.in-progress {
+  border: 2px solid var(--vscode-foreground);
+}
+
+/* Controls */
+.toolbar,
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.toolbar {
+  padding: 0 12px 8px;
+}
+
+.buttons {
+  padding-block: 8px;
+}
+
+.toolbar select,
+.toolbar input[type='search'] {
+  flex: 1 1 90px;
+  min-width: 0;
+}
+
+.secondary {
+  min-height: 24px;
+  padding: 2px 9px;
+  border: 1px solid var(--vscode-button-border, var(--vscode-contrastBorder, transparent));
+  border-radius: 4px;
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+}
+
+.secondary:hover {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+.secondary .quiet {
+  color: inherit;
+  opacity: 0.75;
+}
+
+.segments {
+  gap: 2px;
+}
+
+.segments .secondary {
+  background: none;
+  color: var(--vscode-foreground);
+}
+
+.secondary[aria-pressed='true'],
+.segments .secondary[aria-pressed='true'] {
+  border-color: var(--vscode-inputOption-activeBorder);
+  background: var(--vscode-inputOption-activeBackground);
+  color: var(--vscode-inputOption-activeForeground, inherit);
+}
+
+/* These themes have no fill for what is switched on */
+.vscode-high-contrast .secondary[aria-pressed='true'],
+.vscode-high-contrast-light .secondary[aria-pressed='true'] {
+  outline: 2px solid var(--vscode-contrastActiveBorder);
+  outline-offset: -1px;
+  font-weight: 600;
+}
+
+select {
+  text-overflow: ellipsis;
+}
+
+select,
+input[type='search'] {
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--vscode-dropdown-border, var(--vscode-input-border, transparent));
+  border-radius: 4px;
+  background: var(--vscode-dropdown-background);
+  color: var(--vscode-dropdown-foreground);
+}
+
+input[type='search'] {
+  border-color: var(--vscode-input-border, var(--vscode-dropdown-border, transparent));
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+}
+
+input::placeholder {
+  color: var(--vscode-input-placeholderForeground);
+}
+
+/* The system's own box loses its edge or its fill in some themes */
+input[type='checkbox'] {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--vscode-checkbox-border, var(--vscode-foreground));
+  border-radius: 3px;
+  background: var(--vscode-checkbox-background);
+  color: var(--vscode-checkbox-foreground, var(--vscode-foreground));
+  appearance: none;
+}
+
+input[type='checkbox']:is(:checked, :indeterminate)::before {
+  font: 14px / 1 codicon;
+  content: '\eab2';
+}
+
+input[type='checkbox']:indeterminate::before {
+  content: '\eacc';
+}
+
+.section-title .link {
+  flex: none;
+}
+
+.link {
+  padding: 0;
+  color: var(--vscode-textLink-foreground);
+  font-size: 0.92em;
+}
+
+.link:hover {
+  color: var(--vscode-textLink-activeForeground);
+  text-decoration: underline;
+}
+
+.selection .buttons {
+  padding: 0;
+}
+
+.selection label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.selection input {
+  margin: 0;
+}
+
+progress {
+  display: block;
+  width: 100%;
+  height: 3px;
+  border: 0;
+  appearance: none;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--line);
+}
+
+progress::-webkit-progress-value {
+  background: var(--vscode-foreground);
+}
+
+/* In these themes the line colour is too close to the fill */
+.vscode-high-contrast progress,
+.vscode-high-contrast-light progress {
+  height: 6px;
+  border: 1px solid var(--vscode-contrastBorder);
+}
+
+.vscode-high-contrast progress::-webkit-progress-bar,
+.vscode-high-contrast-light progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+main > progress {
+  width: auto;
+  margin: 8px 12px 0;
+}
+
+/* Overview */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 0 8px;
+  padding-inline: 6px;
+}
+
+.figures button {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 6px;
+  border-radius: 4px;
+}
+
+.figures button:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.figures strong {
+  font-size: 1.25em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.figures .quiet {
+  font-size: 0.92em;
+}
+
+section {
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.section-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px 4px;
+}
+
+.empty {
+  padding: 16px 12px;
+}
+
+.empty > * + * {
+  margin-top: 4px;
+}
+
+.empty.start code {
+  display: block;
+  color: var(--quiet);
+}
+
+/* Tasks and logs */
+.summary {
+  display: grid;
+  gap: 5px;
+  padding: 0 12px 8px;
+}
+
+.current {
+  box-shadow: inset 2px 0 var(--vscode-foreground);
+}
+
+[dir='rtl'] .current {
+  box-shadow: inset -2px 0 var(--vscode-foreground);
+}
+
+.task-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px 6px 30px;
+  padding-inline: 30px 12px;
+}
+
+.task-bar select {
+  flex: 1;
+  min-width: 0;
+  max-width: 12em;
+  height: 22px;
+  padding: 0 2px;
+  border-color: var(--vscode-contrastBorder, transparent);
+  background: none;
+  color: var(--quiet);
+  font-size: 0.92em;
+}
+
+.task-bar select:hover {
+  border-color: var(--vscode-dropdown-border, var(--line));
+}
+
+.task-bar option {
+  background: var(--vscode-dropdown-background);
+  color: var(--vscode-dropdown-foreground);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 2px 12px 10px 30px;
+  padding-inline: 30px 12px;
+}
+
+.details .rows,
+.details .buttons {
+  margin-inline-start: -8px;
+}
+
+.details .buttons {
+  padding: 0 0 0 8px;
+  padding-inline: 8px 0;
+}
+
+.details dt {
+  color: var(--quiet);
+  font-size: 0.92em;
+}
+
+.artifact {
+  display: grid;
+  padding-block: 2px 4px;
+}
+
+.artifact strong {
+  font-weight: 600;
+}
+
+.elsewhere {
+  margin: 0;
+  padding: 0 12px 8px;
+  color: var(--quiet);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}

@@ -4,6 +4,54 @@ All notable changes to the "spec-workflow-mcp" extension will be documented in t
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [1.2.0] - Unreleased
+
+Version 1.1.8 was never published. This version includes its changes.
+
+### Please note
+- **Comments reach your agent now.** Comments written in the editor were saved in a form that agents could not read, so they arrived as "undefined". Comments you already wrote are repaired when you send them.
+- Approving from the side bar asks first when the document has not been on screen in its current version.
+
+### Changed
+- New look that follows your VS Code theme, also in high contrast, with the same words as the web dashboard.
+- Comments sit next to the text, in VS Code's own comment view. The separate comment window and its colour picker are gone.
+- Decisions, blocked tasks and archiving use VS Code's own dialogs and messages. Every decision and every archiving can be undone from its message.
+- The activity bar shows how many reviews are waiting.
+- **Open Spec** opens the current document of the spec here, instead of its folder in a new window.
+- The commands for a review only appear for files that are under review.
+- Reading and writing files follows exactly the rules of the MCP server. Links that lead out of the project are not followed.
+- Every decision stores which version of the document it is about, so the web dashboard shows the right status.
+- A review can be rejected even when its document is missing or cannot be read.
+- Texts from documents, reviews and comments are shown as plain text.
+- The language, sound and support buttons moved to the settings and to the menu of the view.
+
+### Added
+- **Approve**, **Request changes** and **Reject** as links above the first line of a document under review.
+- Search on the **Specs** view.
+- **Tasks** opens at the blocked task, or at the one in progress.
+- When your agent changes a document while you write a comment, the comment keeps the text it is about. If that text is gone, or several lines are possible, the extension tells you or asks.
+- All 11 languages in the settings, and translated commands and settings.
+- Approving or requesting changes for a document with unsaved changes saves it first, after a question. The decision is about exactly the saved text.
+- The **Reviews** view names the project folder when it is not the open one.
+- A message when a document changed while you were deciding. Nothing is sent then.
+- Tasks without details can be changed, and count in the progress.
+
+### Fixed
+- **Refresh** did nothing.
+- New reviews only showed up after you closed the message about them.
+- Logs and "open in editor" ignored a custom workflow folder.
+- Adding a comment to a file without a review said that it worked, but saved nothing.
+- Archiving moves the reviews of a spec along with it.
+- The description of `specWorkflow.workflowRoot`: it is the folder that contains `.spec-workflow`. The path of `.spec-workflow` itself works as well.
+
+### Removed
+- The message at the first start.
+- Specs directly in `.spec-workflow/<name>`, and approvals directly in `.spec-workflow/approvals`. The MCP server does not read them.
+
+### Security
+- Stricter content policy for the view, and checks on everything it sends to the extension.
+- No known vulnerabilities in the packages used to build it. There were 25.
+
 ## [1.1.8] - 2026-05-04
 
 ### Added

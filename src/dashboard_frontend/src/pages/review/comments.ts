@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { ReviewComment } from '../../api/types';
+import { find, select, type Selection } from '../../lib/anchor';
 import { clearStored, readStored, useSharedState, writeStored } from '../../lib/useStoredState';
 import type { SourceMark, SourceRange } from '../../markdown/sourceMap';
 
@@ -11,20 +12,7 @@ const storageKey = (review: string) => `swm:comments:${review}`;
 const draftsKey = (review: string) => `swm:drafts:${review}`;
 export const noteKey = (review: string) => `swm:note:${review}`;
 
-type Selection = Required<Pick<ReviewComment, 'selectedText' | 'startOffset' | 'endOffset'>>;
-
-/** The text is kept, not only its position: the agent may rewrite the file while somebody types. */
-export const select = (source: string, { start, end }: SourceRange): Selection => ({ selectedText: source.slice(start, end), startOffset: start, endOffset: end });
-
-/** Where a selected text sits now. When it occurs more than once, the place closest to the old one wins. */
-export function find({ selectedText: text, startOffset: start = -1, endOffset: end = -1 }: Partial<Selection>, source: string): SourceRange | null {
-  if (!text) return null;
-  if (start >= 0 && source.slice(start, end) === text) return { start, end };
-  const before = start < 0 ? -1 : source.lastIndexOf(text, start);
-  const after = source.indexOf(text, Math.max(0, start));
-  const found = before < 0 || (after >= 0 && after - start < start - before) ? after : before;
-  return found < 0 ? null : { start: found, end: found + text.length };
-}
+export { find, select };
 
 export const anchor = (comment: ReviewComment, source: string): SourceRange | null => (comment.type === 'selection' ? find(comment, source) : null);
 
@@ -52,18 +40,6 @@ export function toNotes(comments: ReviewComment[], source: string): Note[] {
 export function toMarks(notes: Note[], draft: SourceRange | null): SourceMark[] {
   const marks: SourceMark[] = notes.flatMap(({ comment, range, n }) => (range ? [{ ...range, id: comment.id, n }] : []));
   return draft ? [...marks, { ...draft, id: 'draft' }] : marks;
-}
-
-/** The text the agent reads. The wording is part of the contract with the MCP tools, so it is not translated. */
-export function feedbackSummary(comments: ReviewComment[]): string {
-  const general = comments.filter((c) => c.type === 'general');
-  const inText = comments.filter((c) => c.type === 'selection');
-  const short = (text = '') => (text.length > 50 ? `${text.slice(0, 50)}...` : text);
-  return [
-    `Feedback Summary (${comments.length} comments):\n`,
-    ...(general.length ? ['General Comments:', ...general.map((c, i) => `${i + 1}. ${c.comment}`), ''] : []),
-    ...(inText.length ? ['Specific Text Comments:', ...inText.map((c, i) => `${i + 1}. "${short(c.selectedText)}": ${c.comment}`)] : []),
-  ].join('\n');
 }
 
 /** Text that is being typed: a new comment, or a new version of the comment with this id. */

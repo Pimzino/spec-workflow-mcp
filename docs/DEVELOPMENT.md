@@ -410,18 +410,7 @@ docs: update configuration guide
 
 ### VSCode Extension
 
-1. **Update extension version** in `vscode-extension/package.json`
-
-2. **Build extension**:
-   ```bash
-   cd vscode-extension
-   npm run package
-   ```
-
-3. **Publish to marketplace**:
-   ```bash
-   vsce publish
-   ```
+The [README of the extension](../vscode-extension/README.md#development) describes how to build and test it. [Releasing](RELEASING.md#release-the-extension) describes how to publish it.
 
 ## Performance Optimization
 

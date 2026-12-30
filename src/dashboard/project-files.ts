@@ -12,12 +12,15 @@ export interface DocumentState {
   version: string;
 }
 
-export function getProjectBases(project: ProjectContext): string[] {
+/** The folders of a project. All that is needed to read and write its files. */
+export type ProjectFolders = Pick<ProjectContext, 'projectPath' | 'workspacePath'>;
+
+export function getProjectBases(project: ProjectFolders): string[] {
   return PathUtils.getProjectBases(project.projectPath, project.workspacePath);
 }
 
 /** Read a project document. Refuses symlinks that lead out of the project. */
-export async function readProjectFile(project: ProjectContext, filePath: string): Promise<{ content: string } & DocumentState> {
+export async function readProjectFile(project: ProjectFolders, filePath: string): Promise<{ content: string } & DocumentState> {
   const realPath = await PathUtils.resolveRealPathWithinBases(filePath, getProjectBases(project));
   const { content, modifiedAt, version } = await readDocumentFile(realPath);
   return { content, lastModified: modifiedAt.toISOString(), version };
@@ -28,7 +31,7 @@ export async function readProjectFile(project: ProjectContext, filePath: string)
  * moment, so the work of an agent is not overwritten by accident. Returns the state of exactly this text.
  */
 export async function writeProjectFile(
-  project: ProjectContext,
+  project: ProjectFolders,
   filePath: string,
   content: string,
   expected: Partial<DocumentState> = {}
@@ -56,7 +59,7 @@ export async function writeProjectFile(
 
 /** Save a spec document that a person edited. The spec must still be there: saving never brings one back. */
 export function saveSpecDocument(
-  project: ProjectContext,
+  project: ProjectFolders,
   filePath: string,
   { content, ...expected }: { content: string } & Partial<DocumentState>
 ): Promise<DocumentState> {
@@ -67,7 +70,7 @@ export function saveSpecDocument(
 }
 
 export function saveSteeringDocument(
-  project: ProjectContext,
+  project: ProjectFolders,
   filePath: string,
   { content, ...expected }: { content: string } & Partial<DocumentState>
 ): Promise<DocumentState> {

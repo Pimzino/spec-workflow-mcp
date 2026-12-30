@@ -104,7 +104,7 @@ test('missing files fail', () => {
 
 test('extension packages use their own allow list', () => {
   const files = new Map(
-    ['extension.vsixmanifest', 'extension/package.json', 'extension/dist/extension.js', 'extension/webview-dist/main.js'].map(
+    ['extension.vsixmanifest', 'extension/package.json', 'extension/dist/extension.js', 'extension/dist/webview/main.js', 'extension/dist/webview/main.css'].map(
       (name) => [name, Buffer.from('{}')],
     ),
   );

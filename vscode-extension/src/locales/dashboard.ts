@@ -1,0 +1,11 @@
+export { default as ar } from '../../../src/dashboard_frontend/src/locales/ar.json';
+export { default as de } from '../../../src/dashboard_frontend/src/locales/de.json';
+export { default as en } from '../../../src/dashboard_frontend/src/locales/en.json';
+export { default as es } from '../../../src/dashboard_frontend/src/locales/es.json';
+export { default as fr } from '../../../src/dashboard_frontend/src/locales/fr.json';
+export { default as it } from '../../../src/dashboard_frontend/src/locales/it.json';
+export { default as ja } from '../../../src/dashboard_frontend/src/locales/ja.json';
+export { default as ko } from '../../../src/dashboard_frontend/src/locales/ko.json';
+export { default as pt } from '../../../src/dashboard_frontend/src/locales/pt.json';
+export { default as ru } from '../../../src/dashboard_frontend/src/locales/ru.json';
+export { default as zh } from '../../../src/dashboard_frontend/src/locales/zh.json';

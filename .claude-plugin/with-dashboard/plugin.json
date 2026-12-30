@@ -1,7 +1,7 @@
 {
   "name": "spec-workflow-mcp-with-dashboard",
   "version": "3.0.0",
-  "description": "MCP server with auto-started dashboard for structured spec-driven development.",
+  "description": "Identical to the spec-workflow-mcp plugin and starts no dashboard. It will be removed in the next major version. Use spec-workflow-mcp instead.",
   "author": {
     "name": "Pimzino"
   },

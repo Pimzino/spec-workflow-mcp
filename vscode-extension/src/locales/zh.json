@@ -1,0 +1,56 @@
+{
+  "list": {
+    "views": "视图",
+    "logs": "日志",
+    "chooseSpec": "选择规格",
+    "allSpecs": "所有规格",
+    "allTasks": "所有任务",
+    "select": "选择",
+    "openReview": "在编辑器中打开",
+    "showTasks": "显示任务",
+    "showLogs": "显示日志",
+    "sort": "排序方式",
+    "sorts": {
+      "newest": "最新的在前",
+      "oldest": "最早的在前",
+      "task": "任务",
+      "lines": "新增行数",
+      "files": "更改的文件"
+    },
+    "edited": "编辑于{{time}}",
+    "steeringPrompt": "缺少的文档，请把这条提示词交给助手："
+  },
+  "folder": {
+    "none": "此文件夹中还没有规格",
+    "noneHint": "编码助手写出第一份规格后，就会显示在这里。如果规格在其他文件夹中，请选择该文件夹。",
+    "choose": "选择文件夹",
+    "reset": "使用工作区文件夹"
+  },
+  "host": {
+    "newReview": "请求审阅：{{name}}",
+    "newReviews": "新的审阅：{{count}}",
+    "openReview": "打开审阅",
+    "showReviews": "显示审阅",
+    "documents": "文档：{{count}}",
+    "approved": "已批准：{{name}}",
+    "changesRequested": "已要求修改：{{name}}",
+    "rejected": "已拒绝：{{name}}",
+    "required": "请写一段给助手的文字。",
+    "unreadOne": "你还没有在此处打开当前版本。",
+    "unread": "此处尚未显示过当前版本：",
+    "approveQuestion": "批准“{{name}}”？",
+    "approveAnyway": "仍然批准",
+    "line": "第 {{line}} 行",
+    "notInReview": "此文件没有待处理的审阅。",
+    "fileMissing": "文件已不存在。",
+    "failed": "操作失败。详情请查看日志。",
+    "showLog": "显示日志",
+    "textGone": "你评论的文字已不在文档中。评论已与原文一起保存。",
+    "whichLine": "你输入时文档发生了更改。你的评论针对哪一行？",
+    "unsavedOne": "此文档有未保存的更改。将先保存这些更改。",
+    "unsaved": "以下文档有未保存的更改。将先保存这些更改：",
+    "saveAndApprove": "保存并批准",
+    "saveAndRequest": "保存并要求修改",
+    "notSaved": "无法保存：{{name}}。未记录任何决定。"
+  }
+}

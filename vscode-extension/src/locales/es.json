@@ -1,0 +1,56 @@
+{
+  "list": {
+    "views": "Vistas",
+    "logs": "Registros",
+    "chooseSpec": "Elige una especificación",
+    "allSpecs": "Todas las especificaciones",
+    "allTasks": "Todas las tareas",
+    "select": "Seleccionar",
+    "openReview": "Abrir en el editor",
+    "showTasks": "Mostrar tareas",
+    "showLogs": "Mostrar registros",
+    "sort": "Ordenar por",
+    "sorts": {
+      "newest": "Más recientes primero",
+      "oldest": "Más antiguos primero",
+      "task": "Tarea",
+      "lines": "Líneas añadidas",
+      "files": "Archivos modificados"
+    },
+    "edited": "Editado {{time}}",
+    "steeringPrompt": "Para los documentos que faltan, da a tu agente este prompt:"
+  },
+  "folder": {
+    "none": "Aún no hay especificaciones en esta carpeta",
+    "noneHint": "Las especificaciones aparecen aquí en cuanto tu agente escribe la primera. Si están en otra carpeta, elígela.",
+    "choose": "Elegir carpeta",
+    "reset": "Usar la carpeta del área de trabajo"
+  },
+  "host": {
+    "newReview": "Revisión solicitada: {{name}}",
+    "newReviews": "Revisiones nuevas: {{count}}",
+    "openReview": "Abrir revisión",
+    "showReviews": "Mostrar revisiones",
+    "documents": "Documentos: {{count}}",
+    "approved": "Aprobado: {{name}}",
+    "changesRequested": "Cambios pedidos: {{name}}",
+    "rejected": "Rechazado: {{name}}",
+    "required": "Escribe un texto para el agente.",
+    "unreadOne": "Aún no has abierto aquí la versión actual.",
+    "unread": "Aún no se ha mostrado aquí en su versión actual:",
+    "approveQuestion": "¿Aprobar «{{name}}»?",
+    "approveAnyway": "Aprobar de todos modos",
+    "line": "Línea {{line}}",
+    "notInReview": "Este archivo no tiene ninguna revisión pendiente.",
+    "fileMissing": "El archivo ya no existe.",
+    "failed": "No ha funcionado. El registro tiene los detalles.",
+    "showLog": "Mostrar registro",
+    "textGone": "El texto comentado ya no está en el documento. El comentario se guardó con el texto antiguo.",
+    "whichLine": "El documento cambió mientras escribías. ¿A qué línea se refiere tu comentario?",
+    "unsavedOne": "Este documento tiene cambios sin guardar. Primero se guardan.",
+    "unsaved": "Estos documentos tienen cambios sin guardar. Primero se guardan:",
+    "saveAndApprove": "Guardar y aprobar",
+    "saveAndRequest": "Guardar y pedir cambios",
+    "notSaved": "No se pudo guardar: {{name}}. No se registró ninguna decisión."
+  }
+}

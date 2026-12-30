@@ -1,0 +1,56 @@
+{
+  "list": {
+    "views": "Viste",
+    "logs": "Registri",
+    "chooseSpec": "Scegli una specifica",
+    "allSpecs": "Tutte le specifiche",
+    "allTasks": "Tutte le attività",
+    "select": "Seleziona",
+    "openReview": "Apri nell’editor",
+    "showTasks": "Mostra attività",
+    "showLogs": "Mostra registri",
+    "sort": "Ordina per",
+    "sorts": {
+      "newest": "Prima i più recenti",
+      "oldest": "Prima i meno recenti",
+      "task": "Attività",
+      "lines": "Righe aggiunte",
+      "files": "File modificati"
+    },
+    "edited": "Modificato {{time}}",
+    "steeringPrompt": "Per i documenti mancanti, dai questo prompt al tuo agente:"
+  },
+  "folder": {
+    "none": "Non ci sono ancora specifiche in questa cartella",
+    "noneHint": "Le specifiche appaiono qui appena il tuo agente scrive la prima. Se sono in un’altra cartella, sceglila.",
+    "choose": "Scegli cartella",
+    "reset": "Usa la cartella dell’area di lavoro"
+  },
+  "host": {
+    "newReview": "Revisione richiesta: {{name}}",
+    "newReviews": "Nuove revisioni: {{count}}",
+    "openReview": "Apri revisione",
+    "showReviews": "Mostra revisioni",
+    "documents": "Documenti: {{count}}",
+    "approved": "Approvato: {{name}}",
+    "changesRequested": "Modifiche richieste: {{name}}",
+    "rejected": "Rifiutato: {{name}}",
+    "required": "Scrivi un testo per l’agente.",
+    "unreadOne": "Non hai ancora aperto qui la versione attuale.",
+    "unread": "Non ancora mostrato qui nella versione attuale:",
+    "approveQuestion": "Approvare «{{name}}»?",
+    "approveAnyway": "Approva comunque",
+    "line": "Riga {{line}}",
+    "notInReview": "Questo file non ha revisioni in attesa.",
+    "fileMissing": "Il file non esiste più.",
+    "failed": "Non ha funzionato. I dettagli sono nel registro.",
+    "showLog": "Mostra registro",
+    "textGone": "Il testo commentato non è più nel documento. Il commento è salvato con il testo precedente.",
+    "whichLine": "Il documento è cambiato mentre scrivevi. A quale riga si riferisce il tuo commento?",
+    "unsavedOne": "Questo documento ha modifiche non salvate. Prima vengono salvate.",
+    "unsaved": "Questi documenti hanno modifiche non salvate. Prima vengono salvate:",
+    "saveAndApprove": "Salva e approva",
+    "saveAndRequest": "Salva e chiedi modifiche",
+    "notSaved": "Impossibile salvare: {{name}}. Nessuna decisione è stata registrata."
+  }
+}
