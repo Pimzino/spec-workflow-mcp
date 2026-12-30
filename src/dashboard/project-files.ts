@@ -28,13 +28,14 @@ export async function readProjectFile(project: ProjectFolders, filePath: string)
 
 /**
  * Replaces a document, unless it is no longer the one the new text is based on. That is checked at the last
- * moment, so the work of an agent is not overwritten by accident. Returns the state of exactly this text.
+ * moment, so the work of an agent is not overwritten by accident. With `mustExist`, a file that was
+ * deleted in the meantime stays deleted. Returns the state of exactly this text.
  */
 export async function writeProjectFile(
   project: ProjectFolders,
   filePath: string,
   content: string,
-  expected: Partial<DocumentState> = {}
+  { mustExist, ...expected }: Partial<DocumentState> & { mustExist?: boolean } = {}
 ): Promise<DocumentState> {
   const realPath = await PathUtils.resolveWritePathWithinBases(filePath, getProjectBases(project));
   const modifiedAt = await writeFileAtomic(realPath, content, async () => {
@@ -50,6 +51,7 @@ export async function writeProjectFile(
       await delay(20);
       current = await read();
     }
+    if (!current && mustExist) throw new UserError('The file was removed. Nothing was saved.', 404);
     const isSame = !current ||
       (expected.version !== undefined ? current.version === expected.version : current.modifiedAt.toISOString() === expected.lastModified);
     if (!isSame) throw new UserError('The file changed on disk after you opened it', 409);

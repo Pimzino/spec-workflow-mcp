@@ -45,7 +45,7 @@ export class ImplementationLogManager {
   private parseMarkdownContent(content: string): ImplementationLogEntry | null {
     try {
       const { discoveries, rest } = splitDiscoveries(content);
-      const lines = rest.split('\n');
+      const lines = rest.split(/\r?\n/);
       let idValue = '';
       let taskId = '';
       let summary = '';

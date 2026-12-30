@@ -21,6 +21,18 @@ export async function getFreePort(): Promise<number> {
   });
 }
 
+/** Lets somebody else act at the moment when the dashboard has written its temporary file. */
+export function whileSaving(act: () => Promise<unknown>) {
+  const writeFile = fs.writeFile;
+  let done = false;
+  vi.spyOn(fs, 'writeFile').mockImplementation(async (...args) => {
+    await writeFile(...args);
+    if (done || !String(args[0]).endsWith('.tmp') || !String(args[0]).includes('.spec-workflow')) return;
+    done = true;
+    await act();
+  });
+}
+
 /** A running dashboard with one temporary project. The npm lookup is stubbed, everything else is real. */
 export class DashboardHarness {
   readonly fetch = globalThis.fetch;

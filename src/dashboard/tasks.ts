@@ -38,7 +38,7 @@ export function changeTaskStatus(
 
     const updated = updateTaskStatus(content, taskId, status, reason);
     if (updated === content) throw new Error(`Failed to update task ${taskId} in ${path}`);
-    await writeProjectFile(project, path, updated, { version });
+    await writeProjectFile(project, path, updated, { version, mustExist: true });
     return { task: { ...task, status }, changed: true };
   };
   return changeProjectFile(path, attempt);

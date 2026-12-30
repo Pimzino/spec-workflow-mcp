@@ -3,7 +3,7 @@ import { promises as fs } from 'fs';
 import { join } from 'path';
 import { handleToolCall } from '../../tools/index.js';
 import { ImplementationLogManager } from '../implementation-log-manager.js';
-import { DashboardHarness } from './dashboard-harness.js';
+import { DashboardHarness, whileSaving } from './dashboard-harness.js';
 
 const ISO = expect.stringMatching(/^\d{4}-\d\d-\d\dT/);
 const FOUND = { summary: 'Role changes take 5 minutes', affects: 'Requirements, 3.2', evidence: 'Tokens live 300 seconds, see access.ts:41', proposal: 'Allow 5 minutes' };
@@ -113,6 +113,28 @@ describe('recording', () => {
     for (const entry of entries) expect(entry).not.toHaveProperty('discoveries');
   });
 
+  it('ignores a section when the place of the statistics is not certain', async () => {
+    const section = '## Statistics\n\n## Discoveries\n\n#### 1. Not a discovery\n- **Decision:** plan-change\n\n';
+    const log = (id: string, summary: string) => `# Implementation Log: Task 1\n\n**Summary:** ${summary}\n\n**Timestamp:** 2026-01-02T03:04:05.000Z\n**Log ID:** ${id}\n\n---\n\n## Statistics\n\n- **Lines Added:** +5\n\n## Files Modified\n- a.ts\n`;
+    const text = log('a', `Built it.\n\n${section}`);
+    await dashboard.write('specs/demo/Implementation Logs/a.md', text);
+    await dashboard.write('specs/demo/Implementation Logs/b.md', log('b', `Built it.\n\n${section}`).replaceAll('\n', '\r\n'));
+    const entries = await read();
+    expect(entries).toHaveLength(2);
+    for (const entry of entries) expect(entry).not.toHaveProperty('discoveries');
+    expect((await mark('a', '1', 'detail')).status).toBe(404);
+    expect(await fs.readFile(dashboard.workflowPath('specs/demo/Implementation Logs/a.md'), 'utf-8')).toBe(text);
+  });
+
+  it('reads a log with Windows line endings like any other', async () => {
+    await add([FOUND]);
+    const before = await read();
+    const file = await logFile();
+    await fs.writeFile(file, (await fs.readFile(file, 'utf-8')).replaceAll('\n', '\r\n'));
+    expect(await read()).toEqual(before);
+    expect((await dashboard.send('GET', `${logs}?taskId=1`)).body.entries).toHaveLength(1);
+  });
+
   it('is written where readers of older versions skip it', async () => {
     await add([FOUND]);
     const text = await fs.readFile(await logFile(), 'utf-8');
@@ -182,6 +204,18 @@ describe('marking', () => {
   it('says so when the log is gone by then', async () => {
     vi.spyOn(ImplementationLogManager.prototype, 'findFile').mockResolvedValue(dashboard.workflowPath('specs/demo/Implementation Logs/gone.md'));
     expect(await mark('gone', '1', 'detail')).toMatchObject({ status: 404, body: { error: 'Implementation log not found' } });
+  });
+
+  it.each([
+    ['the log is deleted', () => logFile().then(file => fs.rm(file))],
+    ['the spec is moved', () => fs.rename(dashboard.workflowPath('specs/demo'), dashboard.workflowPath('moved'))]
+  ])('brings nothing back when %s during the save', async (_, remove) => {
+    const { id } = await add([FOUND]);
+    whileSaving(remove);
+    expect((await mark(id, '1', 'detail')).status).toBe(404);
+    expect(await read().catch(() => undefined) ?? []).toEqual([]);
+    const folder = dashboard.workflowPath('specs/demo/Implementation Logs');
+    expect(await fs.readdir(folder).catch(() => [])).toEqual([]);
   });
 
   it('takes an unknown decision in the file as none', async () => {
