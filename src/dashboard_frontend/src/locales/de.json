@@ -181,6 +181,7 @@
       "approveBody": "Die Agenten machen mit diesen Dokumenten weiter.",
       "rejectTitle": "Ausgewählte Dokumente ablehnen ({{count}})?",
       "changed": "Ein Dokument hat sich geändert, seit diese Liste geladen wurde. Prüfe es und versuche es noch einmal.",
+      "withoutDocument": "Für diese gibt es kein Dokument. Du genehmigst nur die Anfrage:",
       "tooLarge": "Öffne diese, um zu entscheiden. Ihre Dokumente sind zu groß für die Liste:",
       "unreadable": "Diese können gerade nicht genehmigt werden, weil ihre Dokumente nicht gelesen werden können:"
     }
@@ -198,7 +199,7 @@
     "showChanges": "Änderungen anzeigen",
     "closed": "Dieses Review ist entschieden. Das Dokument ist schreibgeschützt.",
     "unreadable": "Das Dokument kann gerade nicht gelesen werden. Versuche es gleich noch einmal.",
-    "missing": "Das Dokument fehlt. Es kann nur abgelehnt werden.",
+    "missing": "Unter diesem Pfad gibt es kein Dokument. Du kannst die Prüfung ablehnen.",
     "notFound": "Dieses Review existiert nicht",
     "notFoundHint": "Es wurde entschieden oder entfernt, oder die Datei wurde gelöscht.",
     "backToList": "Zurück zu den Reviews",

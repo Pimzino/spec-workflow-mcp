@@ -182,6 +182,7 @@
       "approveBody": "Les agents continuent avec ces documents.",
       "rejectTitle": "Rejeter les documents sélectionnés ({{count}}) ?",
       "changed": "Un document a changé depuis le chargement de cette liste. Vérifiez-le et réessayez.",
+      "withoutDocument": "Il n’y a pas de document pour ceux-ci. Vous approuvez seulement la demande :",
       "tooLarge": "Ouvrez ceux-ci pour décider. Leurs documents sont trop volumineux pour la liste :",
       "unreadable": "Ceux-ci ne peuvent pas être approuvés pour le moment, car leurs documents ne peuvent pas être lus :"
     }
@@ -199,7 +200,7 @@
     "showChanges": "Voir les modifications",
     "closed": "Cette relecture est tranchée. Le document est en lecture seule.",
     "unreadable": "Le document ne peut pas être lu pour le moment. Réessayez dans un instant.",
-    "missing": "Le document est introuvable. Il peut seulement être rejeté.",
+    "missing": "Il n’y a aucun document à cet emplacement. Vous pouvez rejeter la demande.",
     "notFound": "Cette relecture n’existe pas",
     "notFoundHint": "Elle a été tranchée ou retirée, ou le fichier a été supprimé.",
     "backToList": "Retour aux relectures",

@@ -186,7 +186,7 @@ test.describe('a document that cannot be read', () => {
     await openOldest(page);
     await page.route('**/approvals/*/approve', (route) => route.fulfill({ status: 410, json: { error: 'x' } }));
     await page.getByRole('button', { name: 'Approve' }).click();
-    await expect(page.getByText('The document is missing')).toBeVisible();
+    await expect(page.getByText('There is no document at this path')).toBeVisible();
   });
 
   /** A request that replaces the one for the steering document. */
@@ -208,11 +208,15 @@ test.describe('a document that cannot be read', () => {
       const id = await requestAbout(dashboard, '.spec-workflow/specs');
       if (from === 'list') {
         await page.goto('/reviews');
+        await page.getByRole('checkbox', { name: 'Select all rows' }).check();
+        await page.getByRole('group', { name: 'Selected rows' }).getByRole('button', { name: 'Approve' }).click();
+        await expect(page.getByRole('dialog').getByText('There is no document for these')).toBeVisible();
+        await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
         await inList(page, 'Reject', 'Not like this');
         await expect.poll(() => statuses(dashboard)).toEqual(['rejected', 'rejected', 'rejected']);
       } else {
         await page.goto(`/reviews/${id}`);
-        await expect(page.getByText('The document is missing')).toBeVisible();
+        await expect(page.getByText('There is no document at this path')).toBeVisible();
         await rejectPage(page);
         await expect.poll(() => statuses(dashboard)).toEqual(['rejected', 'pending', 'pending']);
       }

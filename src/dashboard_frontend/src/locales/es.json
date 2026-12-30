@@ -182,6 +182,7 @@
       "approveBody": "Los agentes continúan con estos documentos.",
       "rejectTitle": "¿Rechazar los documentos seleccionados ({{count}})?",
       "changed": "Un documento ha cambiado desde que se cargó esta lista. Revísalo e inténtalo de nuevo.",
+      "withoutDocument": "Para estos no hay ningún documento. Solo apruebas la solicitud:",
       "tooLarge": "Abre estos para decidir. Sus documentos son demasiado grandes para la lista:",
       "unreadable": "Estos no se pueden aprobar ahora, porque sus documentos no se pueden leer:"
     }
@@ -199,7 +200,7 @@
     "showChanges": "Ver cambios",
     "closed": "Esta revisión está decidida. El documento es de solo lectura.",
     "unreadable": "El documento no se puede leer en este momento. Inténtalo de nuevo en un momento.",
-    "missing": "Falta el documento. Solo se puede rechazar.",
+    "missing": "No hay ningún documento en esta ruta. Puedes rechazar la revisión.",
     "notFound": "Esta revisión no existe",
     "notFoundHint": "Se decidió o se eliminó, o se borró el archivo.",
     "backToList": "Volver a las revisiones",

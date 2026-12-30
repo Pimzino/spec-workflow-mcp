@@ -181,6 +181,7 @@
       "approveBody": "The agents continue with these documents.",
       "rejectTitle": "Reject the selected documents ({{count}})?",
       "changed": "A document changed since this list was loaded. Check it and try again.",
+      "withoutDocument": "There is no document for these. You approve only the request:",
       "tooLarge": "Open these to decide. Their documents are too large for the list:",
       "unreadable": "These cannot be approved now, because their documents cannot be read:"
     }
@@ -198,7 +199,7 @@
     "showChanges": "Show changes",
     "closed": "This review is decided. The document is read-only.",
     "unreadable": "The document cannot be read right now. Try again in a moment.",
-    "missing": "The document is missing. It can only be rejected.",
+    "missing": "There is no document at this path. You can reject the review.",
     "notFound": "This review does not exist",
     "notFoundHint": "It was decided or removed, or the file was deleted.",
     "backToList": "Back to reviews",

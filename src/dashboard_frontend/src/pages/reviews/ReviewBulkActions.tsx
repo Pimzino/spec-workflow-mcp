@@ -33,7 +33,7 @@ const Titles = ({ reviews }: { reviews: Approval[] }) => (
   </ul>
 );
 
-const NotIncluded = ({ reason, reviews = [] }: { reason: string; reviews?: Approval[] }) =>
+const WithReason = ({ reason, reviews = [] }: { reason: string; reviews?: Approval[] }) =>
   reviews.length > 0 && (
     <>
       <p className="mb-1.5">{reason}</p>
@@ -85,6 +85,8 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
     onDone();
     await reloadAll();
   };
+  /** On approval, a person should know that there is nothing behind the request. */
+  const isBare = (review: Approval) => asking?.action === 'approve' && versionOf(review) === '';
   const ask = (action: Action) => {
     const known = reviews.filter((review) => action === 'reject' || versionOf(review) !== undefined);
     const written = known.map(({ id }) => [id, readUnsent(keyOf(id))] as const).filter(([, list]) => list.length);
@@ -123,9 +125,10 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
           </>
         }
       >
-        <Titles reviews={asking?.reviews ?? []} />
-        <NotIncluded reason={t('reviews.batch.tooLarge')} reviews={asking?.toOpen.filter((review) => review.unknown === 'too-large')} />
-        <NotIncluded reason={t('reviews.batch.unreadable')} reviews={asking?.toOpen.filter((review) => review.unknown !== 'too-large')} />
+        <Titles reviews={asking?.reviews.filter((review) => !isBare(review)) ?? []} />
+        <WithReason reason={t('reviews.batch.withoutDocument')} reviews={asking?.reviews.filter(isBare)} />
+        <WithReason reason={t('reviews.batch.tooLarge')} reviews={asking?.toOpen.filter((review) => review.unknown === 'too-large')} />
+        <WithReason reason={t('reviews.batch.unreadable')} reviews={asking?.toOpen.filter((review) => review.unknown !== 'too-large')} />
         {comments > 0 && <p className="mb-3">{t('review.commentsLost', { count: comments })}</p>}
         {asking?.action === 'reject' && (
           <Field label={t('review.rejectDialog.reason')}>{(props) => <Textarea {...props} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
