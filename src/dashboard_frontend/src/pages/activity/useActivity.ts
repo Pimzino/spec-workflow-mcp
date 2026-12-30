@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApi } from '../../api/ApiProvider';
-import type { ActivityEvent } from '../../api/types';
+import type { Activity, ActivityEvent } from '../../api/types';
 import { useWsEvent } from '../../api/WebSocketProvider';
 import type { Status } from '../../ui/StatusBadge';
 
 /** The activity of the current project, kept fresh by the live updates. */
 export function useActivity(limit?: number) {
   const { getActivity } = useApi();
-  const [data, setData] = useState<{ total: number; events: ActivityEvent[] }>();
+  const [data, setData] = useState<Activity>();
   const [error, setError] = useState<string>();
   const [version, setVersion] = useState(0);
   const refresh = () => setVersion((v) => v + 1);

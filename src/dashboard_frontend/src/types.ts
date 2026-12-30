@@ -14,6 +14,19 @@ export interface AutomationJob {
   createdAt: string;
 }
 
+export type DiscoveryDecision = 'plan-change' | 'detail' | 'not-right';
+
+export interface Discovery {
+  id: string;
+  summary: string;
+  affects: string;
+  evidence: string;
+  proposal: string;
+  /** Missing until a person has decided. */
+  decision?: DiscoveryDecision;
+  decidedAt?: string;
+}
+
 export interface ImplementationLogEntry {
   id: string;
   taskId: string;
@@ -26,6 +39,7 @@ export interface ImplementationLogEntry {
     linesRemoved: number;
     filesChanged: number;
   };
+  discoveries?: Discovery[];
   artifacts: {
     apiEndpoints?: Array<{
       method: string;

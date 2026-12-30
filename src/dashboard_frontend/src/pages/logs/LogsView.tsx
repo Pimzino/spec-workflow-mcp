@@ -3,12 +3,15 @@ import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useApi } from '../../api/ApiProvider';
 import type { ActivityEvent } from '../../api/types';
+import { useWsEvent } from '../../api/WebSocketProvider';
+import { useNotifications } from '../../notifications/NotificationProvider';
 import { DataTable, FILL } from '../../table/DataTable';
 import { RowLink } from '../../table/RowLink';
 import { NoResults, Pager, Toolbar } from '../../table/Toolbar';
 import { useTable, type Column, type Filter } from '../../table/useTable';
-import type { ImplementationLogEntry } from '../../types';
+import type { DiscoveryDecision, ImplementationLogEntry } from '../../types';
 import { WithSidePanel } from '../../ui/SidePanel';
+import { StatusBadge } from '../../ui/StatusBadge';
 import { EmptyState, ErrorState, Skeleton, SkeletonRows } from '../../ui/states';
 import { Time } from '../../ui/Time';
 import { useActivity } from '../activity/useActivity';
@@ -33,7 +36,20 @@ function useSpecLogs(specName: string | null, revision: number) {
       live = false;
     };
   }, [getImplementationLogs, specName, revision]);
-  return data && data.specName === specName ? data : null;
+  const change = (name: string, next: (entries: ImplementationLogEntry[]) => ImplementationLogEntry[]) =>
+    setData((prev) => (prev?.specName === name ? { ...prev, entries: next(prev.entries) } : prev));
+  useWsEvent<{ specName: string; entries: ImplementationLogEntry[] }>('implementation-log-update', (update) => change(update.specName, () => update.entries));
+  return { full: data && data.specName === specName ? data : null, change };
+}
+
+function DiscoveryCount({ discoveries, newDiscoveries }: LogRow) {
+  const { t } = useTranslation();
+  if (!discoveries) return null;
+  return newDiscoveries ? (
+    <StatusBadge status="in-review" label={t('logs.discoveries.newCount', { count: newDiscoveries })} />
+  ) : (
+    <StatusBadge status="written" label={t('logs.discoveries.count', { count: discoveries })} />
+  );
 }
 
 interface Props {
@@ -43,8 +59,9 @@ interface Props {
 
 /** What agents did for each task, as they reported it. */
 export function LogsView({ specName, header }: Props) {
-  const { t } = useTranslation();
-  const { projectId, specs } = useApi();
+  const { t, i18n } = useTranslation();
+  const { projectId, specs, decideDiscovery } = useApi();
+  const { toast } = useNotifications();
   const { data, error, refresh } = useActivity();
   const [params, setParams] = useSearchParams();
 
@@ -57,9 +74,9 @@ export function LogsView({ specName, header }: Props) {
   const chosen = params.get('spec')?.split(',') ?? [];
   const single = specName ?? (chosen.length === 1 ? chosen[0]! : null);
   const open = logs?.find((log) => log.logId === params.get('log')) ?? null;
-  const full = useSpecLogs(open?.specName ?? single, logs?.length ?? 0);
+  const { full, change } = useSpecLogs(open?.specName ?? single, logs?.length ?? 0);
   // With the full records at hand, the search also finds files and artifacts
-  const texts = useMemo(() => new Map(full?.entries.map((entry) => [entry.id, JSON.stringify([entry.filesCreated, entry.filesModified, entry.artifacts])])), [full]);
+  const texts = useMemo(() => new Map(full?.entries.map((entry) => [entry.id, JSON.stringify([entry.filesCreated, entry.filesModified, entry.artifacts, entry.discoveries])])), [full]);
 
   const hrefOf = (log: LogRow) => {
     const next = new URLSearchParams(params);
@@ -68,7 +85,13 @@ export function LogsView({ specName, header }: Props) {
   };
   const columns: Column<LogRow>[] = [
     { id: 'at', header: t('activity.columns.time'), sort: (x) => x.at, cell: (x) => <Time at={x.at} absolute />, className: 'tabular whitespace-nowrap text-ink-2' },
-    { id: 'summary', header: t('logs.columns.summary'), phone: true, className: FILL, sort: (x) => x.summary, cell: (x) => <RowLink to={hrefOf(x)} title={x.summary}>{x.summary}</RowLink> },
+    { id: 'summary', header: t('logs.columns.summary'), phone: true, className: FILL, sort: (x) => x.summary, cell: (x) => (
+      // The text has its own direction, the row follows the page
+      <span dir={i18n.dir()} className="flex items-center gap-2 max-md:flex-wrap">
+        <RowLink dir="auto" to={hrefOf(x)} title={x.summary} className="min-w-0 md:truncate">{x.summary}</RowLink>
+        <DiscoveryCount {...x} />
+      </span>
+    ) },
     ...(specName ? [] : [{ id: 'specName', header: t('reviews.columns.spec'), room: 'medium' as const, optional: true, sort: (x: LogRow) => titleOf(x.specName), cell: (x: LogRow) => titleOf(x.specName), className: 'max-w-72 truncate text-ink-2' }]),
     { id: 'taskId', header: t('logs.columns.task'), phone: true, align: 'end', sort: (x) => x.taskId, cell: (x) => x.taskId, className: 'tabular' },
     { id: 'files', header: t('logs.columns.files'), align: 'end', room: 'medium', optional: true, sort: (x) => x.files, cell: (x) => x.files, className: 'tabular' },
@@ -80,6 +103,15 @@ export function LogsView({ specName, header }: Props) {
     ...(specName ? [] : [{ id: 'spec', label: t('reviews.columns.spec'), value: (x: LogRow) => x.specName, options: [...new Set(logs?.map((x) => x.specName))].sort().map((value) => ({ value, label: titleOf(value) })) }]),
     // Task numbers only mean something inside one spec
     ...(single ? [{ id: 'task', label: t('logs.columns.task'), value: (x: LogRow) => x.taskId, options: taskIds.map((value) => ({ value, label: value })) }] : []),
+    // Only where there is something to find, or a link asks for it
+    ...(params.has('discoveries') || logs?.some((x) => x.discoveries)
+      ? [{
+          id: 'discoveries',
+          label: t('logs.discoveries.title'),
+          value: (x: LogRow) => (x.newDiscoveries ? 'new' : x.discoveries ? 'decided' : undefined),
+          options: [{ value: 'new', label: t('logs.discoveries.new') }, { value: 'decided', label: t('logs.discoveries.decided') }],
+        }]
+      : []),
   ];
   const table = useTable({
     name: specName ? 'spec-logs' : 'logs',
@@ -91,6 +123,18 @@ export function LogsView({ specName, header }: Props) {
     search: (x) => `${x.summary} ${x.taskId} ${titleOf(x.specName)} ${texts.get(x.logId) ?? ''}`,
     defaultSort: '-at',
   });
+  const decide = async (log: LogRow, id: string, decision: DiscoveryDecision) => {
+    const { ok, data: saved, error: problem } = await decideDiscovery(log.specName, log.logId, id, decision);
+    if (!ok || !saved) {
+      toast({ tone: 'error', message: t('logs.discoveries.failed'), detail: problem });
+      return false;
+    }
+    change(log.specName, (entries) =>
+      entries.map((item) => (item.id === log.logId ? { ...item, discoveries: item.discoveries?.map((found) => (found.id === id ? saved.discovery : found)) } : item)),
+    );
+    refresh();
+    return true;
+  };
   const entry = open && full?.entries.find((item) => item.id === open.logId);
 
   return (
@@ -104,7 +148,7 @@ export function LogsView({ specName, header }: Props) {
         open && {
           title: t('logs.panelTitle', { task: open.taskId }),
           content: entry ? (
-            <LogDetails entry={entry} specName={open.specName} specTitle={titleOf(open.specName)} />
+            <LogDetails key={entry.id} entry={entry} onDecide={(id, decision) => decide(open, id, decision)} specName={open.specName} specTitle={titleOf(open.specName)} />
           ) : (
             <div className="p-4">{full ? <ErrorState title={t('ui.loadFailed')} detail={full.error} /> : <Skeleton />}</div>
           ),

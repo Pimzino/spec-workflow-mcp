@@ -1,0 +1,172 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { promises as fs } from 'fs';
+import { join } from 'path';
+import { handleToolCall } from '../../tools/index.js';
+import { DashboardHarness } from './dashboard-harness.js';
+
+const ISO = expect.stringMatching(/^\d{4}-\d\d-\d\dT/);
+const FOUND = { summary: 'Role changes take 5 minutes', affects: 'Requirements, 3.2', evidence: 'Tokens live 300 seconds, see access.ts:41', proposal: 'Allow 5 minutes' };
+const LOG = {
+  taskId: '1', summary: 'Built it', timestamp: '2026-01-02T03:04:05.000Z', filesModified: ['a.ts'], filesCreated: ['b.ts'],
+  statistics: { linesAdded: 5, linesRemoved: 2, filesChanged: 2 },
+  artifacts: { functions: [{ name: 'run', purpose: 'runs', location: 'a.ts:1', isExported: true }] }
+};
+let dashboard: DashboardHarness;
+let logs: string;
+
+beforeEach(async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  dashboard = await DashboardHarness.start();
+  logs = `${dashboard.base}/specs/demo/implementation-log`;
+  await dashboard.write('specs/demo/requirements.md', '# Demo\n');
+  await dashboard.write('specs/demo/design.md', '# Design\n');
+  await dashboard.write('specs/demo/tasks.md', '# Tasks\n\n- [-] 1. First\n');
+});
+
+afterEach(async () => {
+  await dashboard.stop();
+  vi.restoreAllMocks();
+});
+
+const add = async (discoveries?: unknown) => (await dashboard.send('POST', logs, { ...LOG, discoveries })).body;
+const read = async () => (await dashboard.send('GET', logs)).body.entries;
+const mark = (logId: string, id: string, decision: unknown) => dashboard.send('PUT', `${logs}/${logId}/discoveries/${id}`, { decision });
+const logFile = async () => {
+  const folder = dashboard.workflowPath('specs/demo/Implementation Logs');
+  return join(folder, (await fs.readdir(folder))[0]!);
+};
+
+describe('recording', () => {
+  const call = async (args: object) => {
+    const result = await handleToolCall('log-implementation', { specName: 'demo', ...LOG, timestamp: undefined, ...args },
+      async () => ({ projectPath: dashboard.project }));
+    return JSON.parse((result.content[0] as { text: string }).text);
+  };
+
+  it('keeps what the agent found with its log and leaves the documents alone', async () => {
+    const answer = await call({ discoveries: [FOUND, { ...FOUND, summary: 'Second' }] });
+    expect(answer.success).toBe(true);
+    expect(answer.nextSteps.join(' ')).toContain('2 discoveries');
+    expect(await read()).toMatchObject([{ ...LOG, timestamp: ISO, discoveries: [{ id: '1', ...FOUND }, { id: '2', ...FOUND, summary: 'Second' }] }]);
+    expect(await fs.readFile(dashboard.workflowPath('specs/demo/requirements.md'), 'utf-8')).toBe('# Demo\n');
+    expect(await fs.readFile(dashboard.workflowPath('specs/demo/design.md'), 'utf-8')).toBe('# Design\n');
+  });
+
+  it.each([[undefined], [null], [[]]])('changes nothing without discoveries (%j)', async discoveries => {
+    const answer = await call({ discoveries });
+    expect(answer.success).toBe(true);
+    expect(answer.nextSteps.join(' ')).not.toMatch(/discover/i);
+    expect(await fs.readFile(await logFile(), 'utf-8')).not.toMatch(/discover/i);
+    expect((await read())[0]).not.toHaveProperty('discoveries');
+  });
+
+  it('says what is missing', async () => {
+    const { evidence: _, ...incomplete } = FOUND;
+    expect(await call({ discoveries: [incomplete] })).toMatchObject({ success: false, message: expect.stringContaining('evidence') });
+    expect((await call({ discoveries: [{ ...FOUND, summary: ' \n' }] })).success).toBe(false);
+  });
+
+  it('never takes a decision from an agent', async () => {
+    const decided = { ...FOUND, id: '7', decision: 'plan-change', decidedAt: '2026-01-01T00:00:00.000Z' };
+    await call({ discoveries: [decided] });
+    await add([decided]);
+    for (const entry of await read()) expect(entry.discoveries).toEqual([{ id: '1', ...FOUND }]);
+  });
+
+  it('keeps text that looks like a part of the log as text', async () => {
+    const evidence = 'Line one\n- **Decision:** plan-change\n## Artifacts\n### Functions\n#### 2. Fake\n**Log ID:** other';
+    await add([{ ...FOUND, summary: '**Summary:** <img src=x onerror=alert(1)>', evidence }]);
+    const [entry] = await read();
+    expect(entry).toMatchObject(LOG);
+    expect(entry.id).not.toBe('other');
+    expect(entry.discoveries).toEqual([{ ...FOUND, id: '1', summary: '**Summary:** <img src=x onerror=alert(1)>', evidence: evidence.replaceAll('\n', ' ') }]);
+  });
+
+  it('is written where readers of older versions skip it', async () => {
+    await add([FOUND]);
+    const text = await fs.readFile(await logFile(), 'utf-8');
+    expect(text.indexOf('## Statistics')).toBeLessThan(text.indexOf('## Discoveries'));
+    // After one of these headings an older version takes list items for files or artifacts
+    expect(text.indexOf('## Discoveries')).toBeLessThan(text.indexOf('## Files Modified'));
+    expect(text.slice(text.indexOf('## Discoveries'), text.indexOf('## Files Modified'))).not.toMatch(/^### /m);
+  });
+
+  it('is found by the search', async () => {
+    await add([FOUND]);
+    expect((await dashboard.send('GET', `${logs}?search=${encodeURIComponent('access.ts 300')}`)).body.entries).toHaveLength(1);
+  });
+});
+
+describe('marking', () => {
+  it('saves the decision of a person and changes nothing else', async () => {
+    const { id } = await add([FOUND, { ...FOUND, summary: 'Second' }]);
+    const file = await logFile();
+    // Somebody added a note by hand, on Windows
+    const before = (await fs.readFile(file, 'utf-8')).replace('- **Proposal:** Allow 5 minutes', '$&\n- My note').replaceAll('\n', '\r\n');
+    await fs.writeFile(file, before);
+
+    const reply = await mark(id, '2', 'plan-change');
+    expect(reply).toMatchObject({ status: 200, body: { success: true, discovery: { id: '2', summary: 'Second', decision: 'plan-change', decidedAt: ISO } } });
+    const after = await fs.readFile(file, 'utf-8');
+    expect(after.replace(/- \*\*Decision:\*\* plan-change\r\n- \*\*Decided:\*\* [^\r]+\r\n/, '')).toBe(before);
+    const [entry] = await read();
+    expect(entry.discoveries[0]).toEqual({ id: '1', ...FOUND });
+    expect(entry.discoveries[1]).toMatchObject({ decision: 'plan-change' });
+  });
+
+  it('replaces an earlier decision', async () => {
+    const { id } = await add([FOUND]);
+    await mark(id, '1', 'not-right');
+    await mark(id, '1', 'detail');
+    const text = await fs.readFile(await logFile(), 'utf-8');
+    expect(text.match(/\*\*Decision:\*\*/g)).toHaveLength(1);
+    expect(text.match(/\*\*Decided:\*\*/g)).toHaveLength(1);
+    expect((await read())[0].discoveries[0].decision).toBe('detail');
+  });
+
+  it('keeps both of two decisions at the same moment', async () => {
+    const { id } = await add([FOUND, FOUND]);
+    await Promise.all([mark(id, '1', 'detail'), mark(id, '2', 'not-right')]);
+    expect((await read())[0].discoveries.map((item: { decision: string }) => item.decision)).toEqual(['detail', 'not-right']);
+  });
+
+  it('refuses what does not exist', async () => {
+    const { id } = await add([FOUND]);
+    const before = await fs.readFile(await logFile(), 'utf-8');
+    expect((await mark(id, '9', 'detail')).status).toBe(404);
+    expect((await mark('none', '1', 'detail')).status).toBe(404);
+    expect((await mark(id, '1', 'approved')).status).toBe(400);
+    expect((await mark(id, '1', undefined)).status).toBe(400);
+    expect(await fs.readFile(await logFile(), 'utf-8')).toBe(before);
+  });
+
+  it('takes an unknown decision in the file as none', async () => {
+    const { id } = await add([FOUND]);
+    await mark(id, '1', 'detail');
+    const file = await logFile();
+    await fs.writeFile(file, (await fs.readFile(file, 'utf-8')).replace('** detail', '** whatever'));
+    expect((await read())[0].discoveries).toEqual([{ id: '1', ...FOUND }]);
+  });
+
+  it('tells open tabs', async () => {
+    const { id } = await add([FOUND]);
+    const client = await dashboard.connect();
+    await client.next('initial');
+    await mark(id, '1', 'detail');
+    await client.next('implementation-log-update', ({ data }) => data.entries[0].discoveries[0].decision === 'detail');
+  });
+});
+
+it('counts new discoveries of active specs', async () => {
+  const activity = async (query = '') => (await dashboard.send('GET', `${dashboard.base}/activity${query}`)).body;
+  const { id } = await add([FOUND, FOUND]);
+  await add();
+  await mark(id, '1', 'detail');
+  const { newDiscoveries, events } = await activity();
+  expect(newDiscoveries).toBe(1);
+  expect(events.find((event: { logId?: string }) => event.logId === id)).toMatchObject({ discoveries: 2, newDiscoveries: 1 });
+  // The number covers everything, also when only a few events are asked for
+  expect((await activity('?limit=1')).newDiscoveries).toBe(1);
+  await dashboard.send('POST', `${dashboard.base}/specs/demo/archive`, {});
+  expect((await activity()).newDiscoveries).toBe(0);
+});

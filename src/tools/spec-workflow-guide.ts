@@ -254,6 +254,7 @@ flowchart TD
        - functions: All utility functions created (name, signature, location)
        - classes: All classes created (name, methods, location)
        - integrations: Frontend-backend connections with data flow description
+     - Optional: Include discoveries only when the work contradicted, narrowed or extended the approved requirements or design (summary, affects, evidence, proposal). A person decides on them in the dashboard; never change the approved documents because of one
      - Example: "Created API GET /api/todos/:id endpoint and TodoDetail React component with WebSocket real-time updates"
      - This creates a searchable knowledge base for future AI agents to discover existing code
      - Prevents implementation details from being lost in chat history

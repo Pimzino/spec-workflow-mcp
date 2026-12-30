@@ -134,6 +134,24 @@ If you edit `tasks.md` yourself, keep the number after the marker, such as `- [ 
 
 After each task, the agent writes an implementation log: a summary, the changed files, and the endpoints, components and functions it added. Later tasks search these logs, so the agent finds existing code before it writes new code. You find them in the spec under **Logs**, and for all specs under **Implementation logs**.
 
+### Decide on discoveries
+
+Sometimes the work shows that the approved requirements or design are wrong or incomplete. The agent then adds a discovery to its log: what it found, what it affects, the evidence and a proposal.
+
+A yellow dot next to **Implementation logs** counts the new ones. Open a log and choose:
+
+| Choice | Meaning |
+| --- | --- |
+| **Plan should change** | The requirements or the design should follow |
+| **Only a detail** | True, but the plan stays as it is |
+| **Not right** | The evidence does not support it |
+
+**Change** lets you choose again. Your choice is only saved in the log. No document changes by itself, and no task waits for you. To change the plan, ask your agent:
+
+```text
+Read the discoveries marked plan-change in the logs of user-auth. Update the requirements and ask for a review.
+```
+
 ## Find your way around the dashboard
 
 Press Ctrl+K, or Cmd+K on a Mac, and type a few letters. The search finds specs, documents, tasks, reviews and pages. Press `?` to see all keyboard shortcuts.
@@ -144,7 +162,7 @@ Press Ctrl+K, or Cmd+K on a Mac, and type a few letters. The search finds specs,
 | **Reviews** | Documents that wait for your answer |
 | **Specs** | All specs, active and archived. A spec has its documents, tasks, logs and history |
 | **Tasks** | Tasks of all active specs |
-| **Implementation logs** | What was built, with search |
+| **Implementation logs** | What was built, with search, and [discoveries](#decide-on-discoveries) |
 | **Activity** | Every review, document change and finished task |
 | **Steering** | The [steering documents](#steering-documents) |
 | **Automation** | [Jobs that clean up](#archive-and-clean-up) |

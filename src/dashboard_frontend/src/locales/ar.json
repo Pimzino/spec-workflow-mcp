@@ -526,7 +526,34 @@
     "endpoint": "نقطة النهاية",
     "dataFlow": "تدفق البيانات",
     "exported": "مُصدَّر",
-    "private": "خاص"
+    "private": "خاص",
+    "discoveries": {
+      "title": "الاكتشافات",
+      "new": "جديد",
+      "decided": "تم تحديده",
+      "affects": "يؤثر في",
+      "evidence": "الدليل",
+      "proposal": "الاقتراح",
+      "change": "تغيير",
+      "failed": "لم يُحفظ اختيارك",
+      "count_zero": "{{count}} اكتشاف",
+      "count_one": "اكتشاف واحد",
+      "count_two": "اكتشافان",
+      "count_few": "{{count}} اكتشافات",
+      "count_many": "{{count}} اكتشافًا",
+      "count_other": "{{count}} اكتشاف",
+      "newCount_zero": "{{count}} اكتشاف جديد",
+      "newCount_one": "اكتشاف جديد واحد",
+      "newCount_two": "اكتشافان جديدان",
+      "newCount_few": "{{count}} اكتشافات جديدة",
+      "newCount_many": "{{count}} اكتشافًا جديدًا",
+      "newCount_other": "{{count}} اكتشاف جديد",
+      "decision": {
+        "plan-change": "يجب تغيير الخطة",
+        "detail": "مجرد تفصيل",
+        "not-right": "غير صحيح"
+      }
+    }
   },
   "steering": {
     "facts": "كُتب {{done}} من {{total}} من المستندات",

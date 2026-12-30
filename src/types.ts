@@ -118,6 +118,23 @@ export interface TaskInfo {
   promptStructured?: PromptSection[];
 }
 
+/** Something an agent learned that contradicts, narrows or extends the approved requirements or design. */
+export interface DiscoveryInput {
+  summary: string;
+  affects: string;            // Requirement, part of the design, or file
+  evidence: string;
+  proposal: string;
+}
+
+/** Only a person decides, in the dashboard. */
+export type DiscoveryDecision = 'plan-change' | 'detail' | 'not-right';
+
+export interface Discovery extends DiscoveryInput {
+  id: string;                 // Its number inside the log
+  decision?: DiscoveryDecision;
+  decidedAt?: string;
+}
+
 export interface ImplementationLogEntry {
   id: string;
   taskId: string;
@@ -130,6 +147,7 @@ export interface ImplementationLogEntry {
     linesRemoved: number;
     filesChanged: number;
   };
+  discoveries?: Discovery[];
   artifacts: {
     apiEndpoints?: Array<{
       method: string;           // GET, POST, PUT, DELETE, PATCH
@@ -169,6 +187,9 @@ export interface ImplementationLogEntry {
     }>;
   };
 }
+
+/** An entry before it is saved. */
+export type NewImplementationLogEntry = Omit<ImplementationLogEntry, 'id' | 'discoveries'> & { discoveries?: DiscoveryInput[] };
 
 export interface ImplementationLog {
   entries: ImplementationLogEntry[];

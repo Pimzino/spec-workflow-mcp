@@ -124,7 +124,7 @@ export type ActivityEvent = { at: string } & (
   | { type: 'document-changed'; specName: string; document: DocName }
   | { type: 'review-requested'; approvalId: string; title: string; specName?: string; pending: boolean }
   | { type: 'review-decided'; approvalId: string; title: string; specName?: string; status: Approval['status'] }
-  | { type: 'task-logged'; logId: string; specName: string; taskId: string; summary: string; linesAdded: number; linesRemoved: number; files: number }
+  | { type: 'task-logged'; logId: string; specName: string; taskId: string; summary: string; linesAdded: number; linesRemoved: number; files: number; discoveries: number; newDiscoveries: number }
 );
 
 export interface ProjectSummary {
@@ -154,6 +154,13 @@ export interface Result<T = unknown> {
   status: number;
   data?: T;
   error?: string;
+}
+
+export interface Activity {
+  total: number;
+  /** Discoveries without a decision, in all active specs. */
+  newDiscoveries: number;
+  events: ActivityEvent[];
 }
 
 export type LogEntries = { entries: ImplementationLogEntry[] };

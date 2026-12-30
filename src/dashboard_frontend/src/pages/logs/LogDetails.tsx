@@ -8,6 +8,7 @@ import { Facts } from '../../ui/Panel';
 import { PanelSection } from '../../ui/SidePanel';
 import { Badge } from '../../ui/StatusBadge';
 import { Time } from '../../ui/Time';
+import { Discoveries, type Decide } from './Discoveries';
 
 function Path({ value }: { value: string }) {
   return (
@@ -152,7 +153,7 @@ function useArtifacts(artifacts: ImplementationLogEntry['artifacts'] | undefined
 }
 
 /** One record in full: what changed, where, and what it added to the code. */
-export function LogDetails({ entry, specName, specTitle }: { entry: ImplementationLogEntry; specName: string; specTitle: string }) {
+export function LogDetails({ entry, specName, specTitle, onDecide }: { entry: ImplementationLogEntry; specName: string; specTitle: string; onDecide: Decide }) {
   const { t } = useTranslation();
   const artifacts = useArtifacts(entry.artifacts);
   const { linesAdded, linesRemoved, filesChanged } = entry.statistics;
@@ -187,6 +188,7 @@ export function LogDetails({ entry, specName, specTitle }: { entry: Implementati
           ]}
         />
       </PanelSection>
+      {entry.discoveries && <Discoveries items={entry.discoveries} onDecide={onDecide} />}
       {files.map(
         ([title, list]) =>
           list.length > 0 && (

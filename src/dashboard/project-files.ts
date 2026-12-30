@@ -57,6 +57,22 @@ export async function writeProjectFile(
   return { lastModified: modifiedAt.toISOString(), version: getVersion(content) };
 }
 
+/**
+ * Changes a file based on what is in it now. Requests for the same file wait for each other,
+ * and when an agent writes it at the same time, `attempt` runs again with the new text.
+ */
+export function changeProjectFile<T>(filePath: string, attempt: () => Promise<T>): Promise<T> {
+  return runExclusive(filePath, async () => {
+    for (let left = 5; ; left--) {
+      try {
+        return await attempt();
+      } catch (error) {
+        if (left === 0 || !(error instanceof UserError && error.statusCode === 409)) throw error;
+      }
+    }
+  });
+}
+
 /** Save a spec document that a person edited. The spec must still be there: saving never brings one back. */
 export function saveSpecDocument(
   project: ProjectFolders,

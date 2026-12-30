@@ -121,7 +121,8 @@ async function registerProjectScope(scope: FastifyInstance, projects: ProjectMan
     schema: { querystring: { type: 'object', properties: { limit: { type: 'string', pattern: '^\\d{1,4}$' } } } }
   }, async ({ project, query }) => {
     const events = await getActivity(project);
-    return { total: events.length, events: events.slice(0, Number(query.limit ?? 1000)) };
+    const newDiscoveries = events.reduce((sum, event) => sum + (event.type === 'task-logged' ? event.newDiscoveries : 0), 0);
+    return { total: events.length, newDiscoveries, events: events.slice(0, Number(query.limit ?? 1000)) };
   });
   scope.get('/tasks', async ({ project }) => getAllTasks(project));
 

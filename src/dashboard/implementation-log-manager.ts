@@ -4,7 +4,8 @@ import { writeFileAtomic } from '../core/atomic-file.js';
 import { readProjectText } from '../core/document-file.js';
 import { hasCode } from '../core/errors.js';
 import { PathUtils } from '../core/path-utils.js';
-import { ImplementationLog, ImplementationLogEntry } from '../types.js';
+import { ImplementationLog, ImplementationLogEntry, NewImplementationLogEntry } from '../types.js';
+import { formatDiscoveries, splitDiscoveries } from './discoveries.js';
 import { randomUUID } from 'crypto';
 
 /**
@@ -35,7 +36,8 @@ export class ImplementationLogManager {
    */
   private parseMarkdownContent(content: string): ImplementationLogEntry | null {
     try {
-      const lines = content.split('\n');
+      const { discoveries, rest } = splitDiscoveries(content);
+      const lines = rest.split('\n');
       let idValue = '';
       let taskId = '';
       let summary = '';
@@ -224,6 +226,7 @@ export class ImplementationLogManager {
           linesRemoved,
           filesChanged
         },
+        ...(discoveries.length && { discoveries }),
         artifacts
       };
 
@@ -239,7 +242,20 @@ export class ImplementationLogManager {
    * that would bring an archived or deleted spec back as an empty one.
    */
   async loadLog(): Promise<ImplementationLog> {
-    const entries: ImplementationLogEntry[] = [];
+    const entries = (await this.readFiles()).map(({ entry }) => entry);
+
+    // Newest first
+    entries.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    return { entries, lastUpdated: new Date().toISOString() };
+  }
+
+  /** The file of one log, or undefined when there is none. */
+  async findFile(id: string): Promise<string | undefined> {
+    return (await this.readFiles()).find(({ entry }) => entry.id === id)?.path;
+  }
+
+  private async readFiles(): Promise<{ path: string; entry: ImplementationLogEntry }[]> {
+    const logs: { path: string; entry: ImplementationLogEntry }[] = [];
     let files: string[] = [];
     try {
       files = await fs.readdir(await PathUtils.resolveRealPathWithinBases(this.logsDir, this.bases));
@@ -252,17 +268,15 @@ export class ImplementationLogManager {
 
     for (const file of files.filter(name => name.endsWith('.md'))) {
       try {
-        const filePath = await PathUtils.resolveRealPathWithinBases(join(this.logsDir, file), this.bases);
+        const path = join(this.logsDir, file);
+        const filePath = await PathUtils.resolveRealPathWithinBases(path, this.bases);
         const entry = this.parseMarkdownContent(await readProjectText(filePath));
-        if (entry) entries.push(entry);
+        if (entry) logs.push({ path, entry });
       } catch (error) {
         console.error(`Error reading log file ${file}:`, error);
       }
     }
-
-    // Newest first
-    entries.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-    return { entries, lastUpdated: new Date().toISOString() };
+    return logs;
   }
 
   /**
@@ -291,6 +305,7 @@ export class ImplementationLogManager {
     markdown += `- **Lines Removed:** -${entry.statistics.linesRemoved}\n`;
     markdown += `- **Files Changed:** ${entry.statistics.filesChanged}\n`;
     markdown += `- **Net Change:** ${entry.statistics.linesAdded - entry.statistics.linesRemoved}\n\n`;
+    markdown += formatDiscoveries(entry.discoveries ?? []);
 
     // Files
     markdown += `## Files Modified\n`;
@@ -393,11 +408,15 @@ export class ImplementationLogManager {
   /**
    * Add a new implementation log entry
    */
-  async addLogEntry(entry: Omit<ImplementationLogEntry, 'id'>): Promise<ImplementationLogEntry> {
+  async addLogEntry({ discoveries, ...entry }: NewImplementationLogEntry): Promise<ImplementationLogEntry> {
     await this.ensureLogsDir();
 
     const newEntry: ImplementationLogEntry = {
       ...entry,
+      // Only these parts: a decision is for a person to make
+      ...(discoveries?.length && {
+        discoveries: discoveries.map(({ summary, affects, evidence, proposal }, index) => ({ id: String(index + 1), summary, affects, evidence, proposal }))
+      }),
       id: randomUUID()
     };
 
@@ -448,6 +467,11 @@ export class ImplementationLogManager {
           e.filesModified.some(f => f.toLowerCase().includes(keyword)) ||
           e.filesCreated.some(f => f.toLowerCase().includes(keyword))
         ) {
+          return true;
+        }
+
+        if (e.discoveries?.some(({ summary, affects, evidence, proposal }) =>
+          [summary, affects, evidence, proposal].some(text => text.toLowerCase().includes(keyword)))) {
           return true;
         }
 

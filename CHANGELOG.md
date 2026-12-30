@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Agents can record discoveries with `log-implementation`: what they learned that contradicts, narrows or extends the approved requirements or design. You see new ones in the dashboard under **Implementation logs** and mark each as "Plan should change", "Only a detail" or "Not right". Documents are never changed automatically (#232, thanks @SuhaibAslam).
+
 ## [3.0.0] - 2026-12-30
 
 Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 were never published to npm, so this release also brings their changes.

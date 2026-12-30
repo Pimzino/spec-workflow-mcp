@@ -9,7 +9,7 @@ export type ActivityEvent = { at: string } & (
   | { type: 'document-changed'; specName: string; document: (typeof DOCUMENTS)[number] }
   | { type: 'review-requested'; approvalId: string; title: string; specName?: string; pending: boolean }
   | { type: 'review-decided'; approvalId: string; title: string; specName?: string; status: string }
-  | { type: 'task-logged'; logId: string; specName: string; taskId: string; summary: string; linesAdded: number; linesRemoved: number; files: number }
+  | { type: 'task-logged'; logId: string; specName: string; taskId: string; summary: string; linesAdded: number; linesRemoved: number; files: number; discoveries: number; newDiscoveries: number }
 );
 
 /** Everything that left a trace in the files of a project, newest first. */
@@ -30,10 +30,11 @@ export async function getActivity({ parser, approvalStorage, projectPath }: Proj
   }
   for (const { name } of specs) {
     const logs = await new ImplementationLogManager(PathUtils.getSpecPath(projectPath, name), { skipUnreadable: true }).getAllLogs();
-    for (const { id, taskId, timestamp, summary, statistics, filesModified, filesCreated } of logs) {
+    for (const { id, taskId, timestamp, summary, statistics, filesModified, filesCreated, discoveries = [] } of logs) {
       events.push({
         type: 'task-logged', at: timestamp, logId: id, specName: name, taskId, summary,
-        linesAdded: statistics.linesAdded, linesRemoved: statistics.linesRemoved, files: filesModified.length + filesCreated.length
+        linesAdded: statistics.linesAdded, linesRemoved: statistics.linesRemoved, files: filesModified.length + filesCreated.length,
+        discoveries: discoveries.length, newDiscoveries: discoveries.filter(({ decision }) => !decision).length
       });
     }
   }
