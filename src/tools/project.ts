@@ -5,6 +5,8 @@ import { ToolContext } from '../types.js';
 
 export const START_DASHBOARD = 'npx -y @pimzino/spec-workflow-mcp@latest --dashboard';
 
+const PROJECT_FOLDER_ERROR = 'filePath must name a file, not the project folder';
+
 export interface ResolvedProject {
   /** Folder that holds .spec-workflow, as this process sees it */
   path: string;
@@ -49,6 +51,7 @@ export function resolveProject(context: ToolContext, requestedPath?: string): Re
 /** Agents receive absolute paths, so accept one back when it is inside the project. */
 export function toProjectRelativePath(projectPath: string, filePath: string): string {
   const translatedPath = PathUtils.translatePath(filePath);
+  if (resolve(projectPath, translatedPath) === resolve(projectPath)) throw new Error(PROJECT_FOLDER_ERROR);
   if (!isAbsolute(translatedPath)) return filePath;
 
   // Walk up to the project instead of comparing text, because the agent may spell the folder differently
@@ -61,6 +64,7 @@ export function toProjectRelativePath(projectPath: string, filePath: string): st
     }
     folder = dirname(folder);
   }
+  if (folder === path) throw new Error(PROJECT_FOLDER_ERROR);
   return PathUtils.toUnixPath(relative(folder, path));
 }
 

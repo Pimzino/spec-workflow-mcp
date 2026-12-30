@@ -189,8 +189,8 @@ To fix this, either:
   }
 }
 
-function stopOnSignal(stop: () => Promise<void>) {
-  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+function stopOnSignal(stop: () => Promise<void>, signals: NodeJS.Signals[] = ['SIGINT', 'SIGTERM']) {
+  for (const signal of signals) {
     process.on(signal, async () => {
       await stop();
       process.exit(0);
@@ -236,7 +236,8 @@ async function runMcpServer(workflowRootPath: string, workspacePath: string) {
   console.error(`Working directory: ${process.cwd()}`);
 
   const server = new SpecWorkflowMCPServer(workflowRootPath, workspacePath);
-  stopOnSignal(() => server.stop());
+  // Not for the dashboard: a handler would undo nohup, which keeps it running after a logout
+  stopOnSignal(() => server.stop(), ['SIGINT', 'SIGTERM', 'SIGHUP']);
   await server.start();
 }
 
