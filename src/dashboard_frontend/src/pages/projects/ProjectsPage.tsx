@@ -6,6 +6,7 @@ import { getJson } from '../../api/client';
 import { projectState, useProjects, type Project } from '../../api/ProjectProvider';
 import type { ProjectSummary } from '../../api/types';
 import { Page, PageHeader } from '../../app/Page';
+import { cn } from '../../lib/cn';
 import { DataTable, FILL } from '../../table/DataTable';
 import { NoResults, Toolbar } from '../../table/Toolbar';
 import { useTable, type Column } from '../../table/useTable';
@@ -85,7 +86,7 @@ export default function ProjectsPage() {
         className: 'whitespace-nowrap',
         cell: (p) => (
           <span className="flex items-center gap-2.5">
-            <button type="button" data-row-link onClick={() => open(p)} className="font-medium hover:underline">
+            <button type="button" data-row-link onClick={() => open(p)} className={cn('font-medium hover:underline', p.available === false && 'font-normal text-ink-3')}>
               {p.projectName}
             </button>
             {p.projectId === currentProject?.projectId && <Badge>{t('projects.currentBadge')}</Badge>}
@@ -103,12 +104,12 @@ export default function ProjectsPage() {
         className: 'tabular',
         cell: (p) => (
           <span className="inline-flex items-center gap-2">
-            {Boolean(p.pendingReviews) && <StatusDot status="in-review" />}
-            {p.pendingReviews ?? '—'}
+            {Boolean(p.pendingReviews) && p.available !== false && <StatusDot status="in-review" />}
+            {p.available === false ? '—' : (p.pendingReviews ?? '—')}
           </span>
         ),
       },
-      { id: 'specs', header: t('projects.columns.specs'), align: 'end', optional: true, sort: (p) => p.specs ?? 0, className: 'tabular', cell: (p) => p.specs ?? '—' },
+      { id: 'specs', header: t('projects.columns.specs'), align: 'end', optional: true, sort: (p) => p.specs ?? 0, className: 'tabular', cell: (p) => (p.available === false ? '—' : (p.specs ?? '—')) },
       { id: 'activity', header: t('projects.columns.activity'), align: 'end', optional: true, sort: (p) => p.lastActivity ?? '', className: 'tabular text-ink-2', cell: (p) => (p.lastActivity ? <Time at={p.lastActivity} /> : '—') },
     ];
   }, [t, currentProject?.projectId, setCurrentProject, navigate]);

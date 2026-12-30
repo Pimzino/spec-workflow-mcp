@@ -13,6 +13,10 @@ export function currentUrl(pathname: string, search: string, hash: string): stri
     const name = q.get('name');
     const doc = q.get('doc');
     next = name ? `/specs/${encodeURIComponent(name)}${doc ? `/${encodeURIComponent(doc)}` : ''}` : '/specs';
+  } else if (url.pathname === '/logs' && q.has('search')) {
+    q.set('q', q.get('search') ?? '');
+    q.delete('search');
+    next = `/logs?${q}`;
   }
   return next === pathname + search && !hash.startsWith('#/') ? null : next;
 }

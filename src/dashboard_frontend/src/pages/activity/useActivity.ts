@@ -63,7 +63,7 @@ export function useDescribe(): (event: ActivityEvent) => ActivityText {
         case 'review-decided':
           return { key: `x${e.approvalId}`, status: e.status === 'needs-revision' ? 'changes-requested' : e.status === 'rejected' ? 'rejected' : 'approved', title: t(`activity.${e.status}`), subject: e.title, href: `/reviews/${seg(e.approvalId)}` };
         case 'task-logged':
-          return { key: `l${e.logId}`, status: 'completed', title: t('activity.logged', { task: e.taskId }), subject: name(e.specName), href: `/logs?spec=${seg(e.specName)}&task=${seg(e.taskId)}` };
+          return { key: `l${e.logId}`, status: 'completed', title: t('activity.logged', { task: e.taskId }), subject: name(e.specName), href: `/logs?spec=${seg(e.specName)}&log=${seg(e.logId)}` };
       }
     };
   }, [t, specs]);

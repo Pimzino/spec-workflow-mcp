@@ -4,6 +4,7 @@ import { useApi } from '../api/ApiProvider';
 import { RATE_LIMIT_EVENT } from '../api/client';
 import type { TaskStatusEvent } from '../api/types';
 import { useWsEvent } from '../api/WebSocketProvider';
+import { isOwnChange } from '../lib/ownChanges';
 import { useStoredState } from '../lib/useStoredState';
 import { readInbox, takeNew, taskEvents, writeInbox, type InboxItem } from './inbox';
 import { playChime } from './sound';
@@ -112,7 +113,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const before = tasks.current.get(event.specName);
     const after = { ...event.summary, inProgress: event.inProgress };
     tasks.current.set(event.specName, after);
-    if (!spec || !before) return;
+    if (!spec || !before || isOwnChange(event.specName)) return;
     const taskTitle = event.taskList.find((task) => task.id === event.inProgress)?.description;
     receive(
       taskEvents({

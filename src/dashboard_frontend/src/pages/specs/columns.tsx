@@ -25,7 +25,7 @@ export function useSpecColumns(archived = false): Record<string, Column<SpecSumm
         id: doc,
         header: t(`phase.${doc}`),
         optional: true,
-        room: 'wide',
+        room: 'widest',
         sort: (s) => specSteps(s, approvals)[i]!.status,
         cell: (s) => <StatusBadge plain status={specSteps(s, approvals)[i]!.status} />,
       },
@@ -51,7 +51,7 @@ export function useSpecColumns(archived = false): Record<string, Column<SpecSumm
         cell: (s) => <StatusBadge status={specStatus(s, approvals)} />,
       },
       ...Object.fromEntries(phases),
-      phases: { id: 'phases', header: t('specs.columns.phases'), room: 'narrow', cell: (s) => <PhaseDots steps={specSteps(s, approvals)} /> },
+      phases: { id: 'phases', header: t('specs.columns.phases'), room: 'short', cell: (s) => <PhaseDots steps={specSteps(s, approvals)} /> },
       current: {
         id: 'current',
         room: 'medium',

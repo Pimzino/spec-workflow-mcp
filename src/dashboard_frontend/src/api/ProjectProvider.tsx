@@ -20,6 +20,8 @@ export const projectState = ({ available, instances }: Project): ProjectState =>
 
 interface ProjectValue {
   projects: Project[];
+  /** Takes a fresh list from the live connection. */
+  receiveProjects: (projects: Project[]) => void;
   currentProject: Project | null;
   setCurrentProject: (projectId: string) => void;
   /** Takes a project off the list. Its files stay where they are. */
@@ -31,7 +33,8 @@ interface ProjectValue {
 
 const STORAGE_KEY = 'spec-workflow-current-project';
 const NAME_KEY = 'swm:project';
-const POLL_MS = 5_000;
+/** The socket sends changes at once. This is only the safety net for when it is down. */
+const POLL_MS = 30_000;
 const ProjectContext = createContext<ProjectValue | undefined>(undefined);
 
 export function ProjectProvider({ children }: { children: ReactNode }) {
@@ -40,16 +43,23 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   const [wanted, setWanted] = useState(() => localStorage.getItem(STORAGE_KEY));
   const [shown, setShown] = useState<Project | null>(null);
 
+  const receiveProjects = useCallback(
+    (next: Project[]) => setProjects((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next)),
+    [],
+  );
+
+  // Without a project there is no live connection either, so ask more often
+  const none = !loading && projects.length === 0;
   useEffect(() => {
     const load = () =>
       getJson<Project[]>('/api/projects/list')
-        .then((next) => setProjects((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next)))
+        .then(receiveProjects)
         .catch(() => undefined) // the live connection already reports an unreachable server
         .finally(() => setLoading(false));
     void load();
-    const timer = setInterval(() => document.visibilityState === 'visible' && void load(), POLL_MS);
+    const timer = setInterval(() => document.visibilityState === 'visible' && void load(), none ? 5_000 : POLL_MS);
     return () => clearInterval(timer);
-  }, []);
+  }, [none, receiveProjects]);
 
   const setCurrentProject = useCallback((projectId: string) => {
     localStorage.setItem(STORAGE_KEY, projectId);
@@ -83,8 +93,8 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     const last = readStored<{ id: string; name: string } | null>(NAME_KEY, null);
     const name = kept?.projectName ?? (last && last.id === wanted ? last.name : null);
     const missing = !loading && wanted && !found && name ? { name, current: Boolean(kept) } : null;
-    return { projects, currentProject, setCurrentProject, removeProject, loading, missing };
-  }, [projects, currentProject, setCurrentProject, removeProject, loading, wanted, found, kept]);
+    return { projects, receiveProjects, currentProject, setCurrentProject, removeProject, loading, missing };
+  }, [projects, receiveProjects, currentProject, setCurrentProject, removeProject, loading, wanted, found, kept]);
   return <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>;
 }
 

@@ -97,6 +97,14 @@ export interface SpecTask {
   description: string;
   status: TaskStatus;
   isHeader?: boolean;
+  blockedReason?: string;
+  files?: string[];
+  requirements?: string[];
+  leverage?: string;
+  purposes?: string[];
+  implementationDetails?: string[];
+  prompt?: string;
+  promptStructured?: { key: string; value: string }[];
 }
 
 /** One task in the list of all tasks of a project. */

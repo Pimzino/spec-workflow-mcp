@@ -28,7 +28,7 @@ function SpecTable({ specs, archived }: { specs: SpecSummary[]; archived: boolea
   const { archive, restore } = useArchive();
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const c = useSpecColumns(archived);
-  const columns = useMemo(() => [c.name!, c.status!, c.phases!, c.requirements!, c.design!, c.tasks!, c.progress!, c.changed!, c.slug!], [c]);
+  const columns = useMemo(() => [c.name!, c.phases!, { ...c.current!, room: 'short' as const }, c.status!, c.requirements!, c.design!, c.tasks!, c.progress!, c.changed!, c.slug!], [c]);
   const filters = useMemo<Filter<SpecSummary>[]>(
     () => [
       {

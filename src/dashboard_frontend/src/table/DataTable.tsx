@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import { Fragment, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/16/solid';
@@ -23,6 +23,10 @@ interface Props<T> {
   onOpen?: (row: T) => void;
   rowMenu?: (row: T) => ReactNode;
   selection?: Selection;
+  /** The row whose details are open. */
+  activeId?: string | null;
+  /** Rows with the same answer follow a heading. The rows must already be in order. */
+  groupOf?: (row: T) => string | undefined;
   sort?: string;
   onSort?: (id: string) => void;
   compact?: boolean;
@@ -37,9 +41,10 @@ interface Props<T> {
 const visibility = <T,>({ phone, room }: Column<T>) =>
   cn(
     !phone && 'max-md:hidden',
+    room === 'widest' && '@max-[80rem]:hidden',
     room === 'wide' && '@max-[65rem]:hidden',
     room === 'medium' && '@max-[50rem]:hidden',
-    room === 'narrow' && '@max-[50rem]:hidden @min-[65rem]:hidden',
+    room === 'short' && '@max-[50rem]:hidden @min-[80rem]:hidden',
   );
 
 const links = (body: Element) => [...body.querySelectorAll<HTMLElement>('[data-row-link]')];
@@ -58,7 +63,7 @@ function moveInRows(e: KeyboardEvent<HTMLTableSectionElement>) {
 }
 
 export function DataTable<T>(props: Props<T>) {
-  const { label, columns, rows, rowId, rowHref, onOpen, rowMenu, selection, sort = '', onSort, compact, sticky, empty, footer, testId } = props;
+  const { label, columns, rows, rowId, rowHref, onOpen, rowMenu, selection, activeId, groupOf, sort = '', onSort, compact, sticky, empty, footer, testId } = props;
   const { t } = useTranslation();
   const navigate = useNavigate();
   const ids = rows.map(rowId);
@@ -125,19 +130,29 @@ export function DataTable<T>(props: Props<T>) {
           </tr>
         </thead>
         <tbody onKeyDown={moveInRows}>
-          {rows.map((row) => {
+          {rows.map((row, i) => {
             const id = rowId(row);
+            const group = groupOf?.(row);
+            const before = rows[i - 1];
+            const startsGroup = group !== undefined && (before === undefined || groupOf?.(before) !== group);
             const chosen = selection?.ids.has(id);
             return (
+              <Fragment key={id}>
+              {startsGroup && (
+                <tr>
+                  <th scope="rowgroup" colSpan={columns.length + 2} className="h-8 border-b border-line bg-canvas px-4 text-start text-xs font-medium text-ink-2">
+                    {group}
+                  </th>
+                </tr>
+              )}
               <tr
-                key={id}
                 data-testid={testId?.(row)}
                 aria-selected={selection ? chosen : undefined}
                 onClick={(e) => open(e, row)}
                 className={cn(
                   '[&>td]:border-b [&>td]:border-line last:[&>td]:border-b-0 has-[[data-row-link]:focus-visible]:bg-hover',
                   (rowHref || onOpen) && 'cursor-pointer hover:bg-hover',
-                  chosen && 'bg-hover',
+                  (chosen || id === activeId) && 'bg-hover',
                 )}
               >
                 {selection && (
@@ -156,6 +171,7 @@ export function DataTable<T>(props: Props<T>) {
                 ))}
                 {rowMenu && <td className="pe-2 text-end max-md:hidden">{rowMenu(row)}</td>}
               </tr>
+              </Fragment>
             );
           })}
         </tbody>

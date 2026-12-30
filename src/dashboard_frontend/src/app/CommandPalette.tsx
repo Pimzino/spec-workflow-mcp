@@ -148,10 +148,10 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   aria-selected={at === current}
                   onPointerMove={() => setActive(at)}
                   onClick={() => run(item)}
-                  className={cn('flex min-h-8 cursor-pointer items-center gap-3 rounded-control px-2.5', at === current && 'bg-hover')}
+                  className={cn('flex min-h-8 cursor-pointer items-center gap-3 rounded-control px-2.5', at === current && 'bg-ink text-on-ink')}
                 >
                   <span className="truncate">{item.label}</span>
-                  {item.hint && <span className="ms-auto max-w-[45%] truncate text-xs text-ink-3">{item.hint}</span>}
+                  {item.hint && <span className={cn('ms-auto max-w-[45%] truncate text-xs', at === current ? 'opacity-75' : 'text-ink-3')}>{item.hint}</span>}
                 </div>
               );
             })}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
+import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { useProjects } from '../api/ProjectProvider';
 import { useMedia } from '../lib/useMedia';
 import { useStoredState } from '../lib/useStoredState';
@@ -11,9 +12,20 @@ import { ShortcutsProvider } from './Shortcuts';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 
-function MissingProjectNotice() {
+function ProjectNotice() {
   const { t } = useTranslation();
   const { missing, currentProject } = useProjects();
+  if (!missing && currentProject?.available === false) {
+    return (
+      <div role="status" className="flex items-start gap-2.5 border-b border-line bg-bad-soft px-4 py-2.5 sm:px-6">
+        <ExclamationTriangleIcon className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden />
+        <p>
+          <strong className="font-medium">{t('projects.folderMissing')}</strong> <bdi dir="ltr" className="font-mono text-xs break-all">{currentProject.projectPath}</bdi>
+          <span className="block text-ink-2">{t('projects.folderMissingHint')}</span>
+        </p>
+      </div>
+    );
+  }
   if (!missing) return null;
   return (
     <p role="status" className="border-b border-line bg-hover px-4 py-2 sm:px-6">
@@ -65,7 +77,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </aside>
             )}
             <main ref={main} id="main" tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto outline-none focus-visible:outline-none">
-              <MissingProjectNotice />
+              <ProjectNotice />
               {children}
             </main>
           </div>

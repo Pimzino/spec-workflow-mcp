@@ -12,8 +12,8 @@ export interface Column<T> {
   className?: string;
   /** Shown on phones. Everything else is hidden there. */
   phone?: boolean;
-  /** The table width a column needs. `narrow` stands in for the `wide` ones when those are gone. */
-  room?: 'wide' | 'medium' | 'narrow';
+  /** The table width a column needs. `short` stands in for the `widest` ones when those are gone. */
+  room?: 'widest' | 'wide' | 'medium' | 'short';
   /** People can hide it. `hidden` starts it hidden. */
   optional?: boolean | 'hidden';
 }

@@ -9,6 +9,7 @@ import type {
   ProjectTask,
   Result,
   SpecSummary,
+  SpecTask,
   StoredDocument,
   TaskStatus,
 } from './types';
@@ -78,8 +79,7 @@ export function createClient(projectId: string) {
     assetUrl: (name: string, path: string, archived = false) =>
       `${spec(name)}/assets/${path.split('/').map(seg).join('/')}${archived ? '?archived=true' : ''}`,
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    getSpecTasksProgress: (name: string) => getJson<any>(`${spec(name)}/tasks/progress`),
+    getSpecTasksProgress: (name: string) => getJson<{ taskList: SpecTask[] }>(`${spec(name)}/tasks/progress`),
     updateTaskStatus: (name: string, taskId: string, status: TaskStatus, reason?: string) =>
       send('PUT', `${spec(name)}/tasks/${seg(taskId)}/status`, { status, ...(reason && { reason }) }),
     getImplementationLogs: (name: string, query: { taskId?: string; search?: string } = {}) => {
