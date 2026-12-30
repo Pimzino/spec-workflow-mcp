@@ -45,6 +45,7 @@ export class ExecutionHistoryManager {
       failedExecutions: failed.length,
       successRate: history.length > 0 ? (successful.length / history.length) * 100 : 0,
       totalItemsDeleted: successful.reduce((sum, e) => sum + e.itemsDeleted, 0),
+      totalItemsArchived: successful.reduce((sum, e) => sum + (e.itemsArchived ?? 0), 0),
       avgDuration: successful.length > 0 ? successful.reduce((sum, e) => sum + e.duration, 0) / successful.length : 0,
       lastExecution: history[0] || null
     };

@@ -14,16 +14,16 @@ export interface ApprovalTrace {
 }
 
 /**
- * Decides for active and archived specs alike whether a cleanup job may delete one for good.
+ * Decides whether a cleanup job may take a spec: an active one goes to the archive, an archived one is deleted.
  * It may not while somebody has to answer, nor when anything about it changed since the cutoff.
  */
-export async function maySpecBeDeleted(name: string, specDir: string, traces: ApprovalTrace[], cutoff: number): Promise<boolean> {
+export async function maySpecBeCleanedUp(name: string, specDir: string, traces: ApprovalTrace[], cutoff: number): Promise<boolean> {
   const related = traces.filter(trace => isRelated(trace, name));
   if (related.some(trace => trace.isWaiting || !(trace.changedAt < cutoff))) return false;
   return await getLastChange(specDir) < cutoff;
 }
 
-/** A spec is recognised by any of its marks, in any spelling. A mistake here must keep a spec, not delete it. */
+/** A spec is recognised by any of its marks, in any spelling. A mistake here must leave a spec alone. */
 function isRelated({ folder, categoryName, filePath }: ApprovalTrace, name: string): boolean {
   const simplify = (text: string) => text.normalize('NFC').toLowerCase();
   const wanted = simplify(name);
@@ -97,7 +97,7 @@ async function readDirectory(path: string, bases: string[]) {
 
 function cannotRead(path: string, error: unknown): UserError {
   console.error(`Cannot read the approval data in ${path}:`, error);
-  return new UserError('Some approvals could not be read, so no specs were deleted in that project. The dashboard log names the file.');
+  return new UserError('Some approvals could not be read, so no specs were archived or deleted in that project. The dashboard log names the file.');
 }
 
 /** The newest change of anything in a folder, or of a single file. */

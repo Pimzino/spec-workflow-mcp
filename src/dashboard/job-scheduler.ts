@@ -3,7 +3,7 @@ import { join } from 'path';
 import * as cron from 'node-cron';
 import { hasCode, UserError } from '../core/errors.js';
 import { PathUtils } from '../core/path-utils.js';
-import { maySpecBeDeleted, readApprovalTraces } from '../core/spec-retention.js';
+import { maySpecBeCleanedUp, readApprovalTraces } from '../core/spec-retention.js';
 import { AutomationJob } from '../types.js';
 import { ExecutionHistoryManager } from './execution-history-manager.js';
 import { ProjectContext, ProjectManager } from './project-manager.js';
@@ -18,11 +18,17 @@ export interface JobExecutionResult {
   duration: number; // in milliseconds
   itemsProcessed: number;
   itemsDeleted: number;
+  itemsArchived: number; // Old active specs are archived, never deleted
   error?: string;
 }
 
 const JOB_TYPES: readonly AutomationJob['type'][] = ['cleanup-approvals', 'cleanup-specs', 'cleanup-archived-specs'];
 const MAX_DAYS_OLD = 3650;
+
+/** Job templates before 3.0 wrote "?" for "any day", which other schedulers know. */
+function toCronExpression(schedule: string): string {
+  return schedule.trim().split(/\s+/).map((field, index) => field === '?' && [2, 4].includes(index) ? '*' : field).join(' ');
+}
 
 /** These jobs delete files, so bad input must never reach them. */
 export function validateJob(job: Pick<AutomationJob, 'id' | 'name' | 'type' | 'enabled' | 'config' | 'schedule'>): void {
@@ -34,12 +40,13 @@ export function validateJob(job: Pick<AutomationJob, 'id' | 'name' | 'type' | 'e
   if (!Number.isInteger(daysOld) || daysOld < 1 || daysOld > MAX_DAYS_OLD) {
     throw new UserError(`daysOld must be a whole number between 1 and ${MAX_DAYS_OLD}`);
   }
-  if (typeof job.schedule !== 'string' || !cron.validate(job.schedule)) throw new UserError('Invalid cron schedule');
+  if (typeof job.schedule !== 'string' || !cron.validate(toCronExpression(job.schedule))) throw new UserError('Invalid cron schedule');
 }
 
 interface CleanupResult {
   processed: number;
-  deleted: number;
+  deleted?: number;
+  archived?: number;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -88,7 +95,7 @@ export class JobScheduler {
   /** Runs a job and records the result, however it was started */
   private async runJob(job: AutomationJob): Promise<JobExecutionResult> {
     const result = await this.executeJob(job);
-    console.error(`[JobScheduler] "${job.name}": ${result.itemsDeleted} items deleted in ${result.duration}ms`);
+    console.error(`[JobScheduler] "${job.name}": ${result.itemsDeleted} items deleted, ${result.itemsArchived} archived in ${result.duration}ms`);
     try {
       await this.historyManager.recordExecution({
         jobId: job.id,
@@ -99,6 +106,7 @@ export class JobScheduler {
         duration: result.duration,
         itemsProcessed: result.itemsProcessed,
         itemsDeleted: result.itemsDeleted,
+        itemsArchived: result.itemsArchived,
         error: result.error
       });
       await this.settingsManager.updateJob(job.id, { lastRun: result.startTime });
@@ -114,7 +122,7 @@ export class JobScheduler {
   private scheduleJob(job: AutomationJob): void {
     this.unscheduleJob(job.id);
     try {
-      this.scheduledJobs.set(job.id, cron.schedule(job.schedule, () => this.runJob(job)));
+      this.scheduledJobs.set(job.id, cron.schedule(toCronExpression(job.schedule), () => this.runJob(job)));
       console.error(`[JobScheduler] Scheduled job "${job.name}" with cron: ${job.schedule}`);
     } catch (error) {
       console.error(`[JobScheduler] Failed to schedule job "${job.name}":`, error);
@@ -133,6 +141,7 @@ export class JobScheduler {
     const startTime = new Date();
     let itemsProcessed = 0;
     let itemsDeleted = 0;
+    let itemsArchived = 0;
     let error: string | undefined;
 
     try {
@@ -143,9 +152,10 @@ export class JobScheduler {
         // Nothing is known about a project whose folder is missing, such as one on a disk that is not connected
         if (!project || project.available === false) continue;
         try {
-          const { processed, deleted } = await this.cleanUp(job.type, project, startTime.getTime() - job.config.daysOld * DAY_MS);
+          const { processed, deleted = 0, archived = 0 } = await this.cleanUp(job.type, project, startTime.getTime() - job.config.daysOld * DAY_MS);
           itemsProcessed += processed;
           itemsDeleted += deleted;
+          itemsArchived += archived;
         } catch (e) {
           // The other projects still get their turn
           error = this.describeFailure(job, e);
@@ -166,6 +176,7 @@ export class JobScheduler {
       duration: endTime.getTime() - startTime.getTime(),
       itemsProcessed,
       itemsDeleted,
+      itemsArchived,
       error
     };
   }
@@ -178,8 +189,8 @@ export class JobScheduler {
   private cleanUp(type: AutomationJob['type'], project: ProjectContext, cutoff: number): Promise<CleanupResult> {
     switch (type) {
       case 'cleanup-approvals': return this.cleanUpApprovals(project, cutoff);
-      case 'cleanup-specs': return this.cleanUpSpecs(project, false, cutoff);
-      case 'cleanup-archived-specs': return this.cleanUpSpecs(project, true, cutoff);
+      case 'cleanup-specs': return this.archiveOldSpecs(project, cutoff);
+      case 'cleanup-archived-specs': return this.deleteOldArchivedSpecs(project, cutoff);
     }
   }
 
@@ -188,47 +199,58 @@ export class JobScheduler {
     return { processed, deleted: await approvalStorage.deleteDecidedBefore(cutoff) };
   }
 
-  /** Deleting cannot be undone, so all decisions are made before the first spec is removed. */
-  private async cleanUpSpecs({ parser, projectPath }: ProjectContext, archived: boolean, cutoff: number): Promise<CleanupResult> {
-    const names = (archived ? await parser.getAllArchivedSpecs() : await parser.getAllSpecs()).map(spec => spec.name);
-    if (names.length === 0) return { processed: 0, deleted: 0 };
-    const bases = PathUtils.getProjectBases(projectPath);
-    const specsDir = await PathUtils.resolveRealPathWithinBases(
-      archived ? PathUtils.getArchiveSpecsPath(projectPath) : PathUtils.getSpecPath(projectPath, ''),
-      bases
-    );
-    const traces = await readApprovalTraces(projectPath);
+  private async archiveOldSpecs({ parser, projectPath, archiveService }: ProjectContext, cutoff: number): Promise<CleanupResult> {
+    const names = (await parser.getAllSpecs()).map(spec => spec.name);
+    const { unused } = await this.findUnused(projectPath, PathUtils.getSpecPath(projectPath, ''), names, cutoff);
+    const archived = await this.countSuccesses(unused, name => archiveService.archiveSpec(name));
+    return { processed: names.length, archived };
+  }
 
-    const deletable: string[] = [];
+  /** The only job that removes specs for good. */
+  private async deleteOldArchivedSpecs({ parser, projectPath }: ProjectContext, cutoff: number): Promise<CleanupResult> {
+    const names = (await parser.getAllArchivedSpecs()).map(spec => spec.name);
+    const { unused, specsDir } = await this.findUnused(projectPath, PathUtils.getArchiveSpecsPath(projectPath), names, cutoff);
+    const deleted = await this.countSuccesses(unused, async name => {
+      await fs.rm(join(specsDir, name), { recursive: true, force: true });
+      await this.deleteApprovals(PathUtils.getArchiveApprovalPath(projectPath, name), PathUtils.getProjectBases(projectPath));
+    });
+    return { processed: names.length, deleted };
+  }
+
+  /** Decides about all specs before the first one is touched, because deleting cannot be undone. */
+  private async findUnused(projectPath: string, folder: string, names: string[], cutoff: number): Promise<{ unused: string[]; specsDir: string }> {
+    if (names.length === 0) return { unused: [], specsDir: folder };
+    const specsDir = await PathUtils.resolveRealPathWithinBases(folder, PathUtils.getProjectBases(projectPath));
+    const traces = await readApprovalTraces(projectPath);
+    const unused: string[] = [];
     for (const name of names) {
       try {
-        if (await maySpecBeDeleted(name, join(specsDir, name), traces, cutoff)) deletable.push(name);
+        if (await maySpecBeCleanedUp(name, join(specsDir, name), traces, cutoff)) unused.push(name);
       } catch (error) {
         console.error(`Keeping ${name}, because its age is unknown:`, error);
       }
     }
+    return { unused, specsDir };
+  }
 
-    let deleted = 0;
-    for (const name of deletable) {
+  private async countSuccesses(names: string[], action: (name: string) => Promise<unknown>): Promise<number> {
+    let count = 0;
+    for (const name of names) {
       try {
-        await fs.rm(join(specsDir, name), { recursive: true, force: true });
-        deleted++;
-        await this.deleteApprovals(
-          archived ? PathUtils.getArchiveApprovalPath(projectPath, name) : PathUtils.getSpecApprovalPath(projectPath, name),
-          bases
-        );
+        await action(name);
+        count++;
       } catch (error) {
-        console.error(`Failed to delete ${name}:`, error);
+        console.error(`Failed to clean up ${name}:`, error);
       }
     }
-    return { processed: names.length, deleted };
+    return count;
   }
 
   private async deleteApprovals(dir: string, bases: string[]): Promise<void> {
     try {
       await fs.rm(await PathUtils.resolveRealPathWithinBases(dir, bases), { recursive: true, force: true });
     } catch (error) {
-      if (!hasCode(error, 'ENOENT')) throw error;
+      if (!hasCode(error, 'ENOENT')) console.error(`Could not delete the approvals in ${dir}:`, error);
     }
   }
 

@@ -160,7 +160,7 @@ it('cleanup jobs reach projects without an agent, with the same protection', asy
   vi.useFakeTimers({ now: Date.now() + 40 * 24 * 60 * 60 * 1000, toFake: ['Date'] });
   try {
     await dashboard.send('POST', '/api/jobs', { id: 'c', name: 'c', type: 'cleanup-specs', enabled: false, config: { daysOld: 30 }, schedule: '0 2 * * *' });
-    expect((await dashboard.send('POST', '/api/jobs/c/run')).body).toMatchObject({ success: true, itemsDeleted: 1 });
+    expect((await dashboard.send('POST', '/api/jobs/c/run')).body).toMatchObject({ success: true, itemsArchived: 1, itemsDeleted: 0 });
   } finally {
     vi.useRealTimers();
   }
