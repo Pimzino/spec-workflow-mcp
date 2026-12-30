@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '../lib/cn';
@@ -18,13 +18,27 @@ interface ModalProps {
   bodyClassName?: string;
   /** Sits near the top instead of the middle, so a list that changes height does not jump. */
   top?: boolean;
+  /** For a dialog that decides something: the second half of a double click does not press its buttons. */
+  guarded?: boolean;
 }
 
+/** The longest pause that systems still take for a double click. */
+const DOUBLE_CLICK_MS = 500;
+
 /** Native <dialog>: focus trap, inert background and Escape come from the browser. */
-function Modal({ open, onClose, title, children, className, width, side, hideTitle, description, footer, bodyClassName }: ModalProps) {
+function Modal({ open, onClose, title, children, className, width, side, hideTitle, description, footer, bodyClassName, guarded }: ModalProps) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!open || !guarded) return;
+    const timer = setTimeout(() => setArmed(true), DOUBLE_CLICK_MS);
+    return () => {
+      clearTimeout(timer);
+      setArmed(false);
+    };
+  }, [open, guarded]);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -47,6 +61,10 @@ function Modal({ open, onClose, title, children, className, width, side, hideTit
       onCancel={(e) => {
         e.preventDefault();
         onClose();
+      }}
+      onKeyDown={(e) => {
+        // A key that is still held from before must not confirm
+        if (e.repeat && (e.key === 'Enter' || e.key === ' ') && (e.target as Element).closest('button')) e.preventDefault();
       }}
       onPointerDown={(e) => e.target === ref.current && onClose()}
       style={width ? ({ '--w': width } as React.CSSProperties) : undefined}
@@ -73,7 +91,7 @@ function Modal({ open, onClose, title, children, className, width, side, hideTit
             {children}
           </div>
           {footer && (
-            <footer className="flex shrink-0 flex-wrap justify-end gap-2 px-4 pb-4">{footer}</footer>
+            <footer inert={guarded && !armed} className="flex shrink-0 flex-wrap justify-end gap-2 px-4 pb-4">{footer}</footer>
           )}
         </>
       )}
