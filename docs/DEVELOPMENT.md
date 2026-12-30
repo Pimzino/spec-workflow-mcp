@@ -1,498 +1,210 @@
-# Development Guide
+# Development
 
-This guide covers setting up a development environment, building the project, contributing code, and understanding the architecture of Spec Workflow MCP.
+Agree on a change in an issue before you write code. [CONTRIBUTING.md](../CONTRIBUTING.md) has the rules. [RELEASING.md](RELEASING.md) explains how a version is published.
 
-## Prerequisites
+- [Set up](#set-up)
+- [Run it](#run-it)
+- [Test](#test)
+- [How the code is organised](#how-the-code-is-organised)
+- [Add a tool](#add-a-tool)
+- [Add a dashboard route](#add-a-dashboard-route)
+- [Add or change a translation](#add-or-change-a-translation)
+- [Write documentation](#write-documentation)
 
-### Required Software
+## Set up
 
-- **Node.js** 26 LTS or higher
-- **npm** 9.0 or higher
-- **Git** for version control
-- **TypeScript** knowledge helpful
-
-### Recommended Tools
-
-- **VSCode** with TypeScript extensions
-- **Chrome/Edge DevTools** for dashboard debugging
-- **Postman/Insomnia** for API testing
-
-## Setting Up Development Environment
-
-### 1. Clone the Repository
+You need Node.js 26 or newer and Git.
 
 ```bash
 git clone https://github.com/Pimzino/spec-workflow-mcp.git
 cd spec-workflow-mcp
-```
-
-### 2. Install Dependencies
-
-```bash
-npm install
-```
-
-This installs:
-- MCP SDK
-- TypeScript and build tools
-- Express for dashboard server
-- WebSocket libraries
-- Testing frameworks
-
-### 3. Build the Project
-
-```bash
+npm ci
 npm run build
 ```
 
-This compiles TypeScript files to JavaScript in the `dist/` directory.
+## Run it
 
-## Development Commands
+Use three terminals. The first two keep test data out of your own dashboard, because they use another folder for the shared state.
 
-### Core Commands
+1. The dashboard server:
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start in development mode with auto-reload |
-| `npm run build` | Build production bundle |
-| `npm start` | Run production server |
-| `npm test` | Run test suite |
-| `npm run clean` | Remove build artifacts |
-| `npm run lint` | Run code linter |
-| `npm run format` | Format code with Prettier |
+   ```bash
+   SPEC_WORKFLOW_HOME=/tmp/swm-home npm run dev -- --dashboard --no-open --port 5010
+   ```
 
-### Development Mode
+2. An MCP server, so that a project is connected. It stops with Ctrl+C:
+
+   ```bash
+   SPEC_WORKFLOW_HOME=/tmp/swm-home npm run dev -- /path/to/a/test/project
+   ```
+
+3. The dashboard UI, which reloads when you change it:
+
+   ```bash
+   VITE_DASHBOARD_PORT=5010 npm run dev:dashboard
+   ```
+
+Open http://localhost:5173. `VITE_DASHBOARD_PORT` tells the UI where the server is. The default is 5000.
+
+The servers do not reload. Restart them after a change.
+
+To try your version in an AI tool, run `npm run build` and use `node` as `command` with `["/path/to/spec-workflow-mcp/dist/cli.js", "/path/to/a/test/project"]` as `args`.
+
+`stdout` belongs to the MCP protocol. Write log messages with `console.error`.
+
+## Test
+
+| Command | What it does |
+| --- | --- |
+| `npx vitest run` | Unit and server tests. Add a path to run one file |
+| `npx tsc --noEmit` | Type check of the server |
+| `npm run validate:i18n` | Compares all translations with the English text |
+| `npm run check:links` | Checks the links in all Markdown files |
+| `npm run test:release` | Checks the contents of the npm package. Needs `npm run build` first |
+
+CI runs these on every pull request, see `.github/workflows/ci.yml`. The tests run on Linux, Windows and macOS.
+
+For the extension:
 
 ```bash
-npm run dev
+cd vscode-extension
+npm ci
+npm run compile
+npm run test:unit
 ```
 
-Features:
-- Auto-recompilation on file changes
-- Hot reload for dashboard
-- Detailed error messages
-- Source maps for debugging
+## How the code is organised
 
-### Building for Production
+There are four parts. They share data only through files in `.spec-workflow` and the [shared state](CONFIGURATION.md#shared-state).
+
+```text
+AI tool ──MCP──> MCP server ──┐
+                              ├── files in .spec-workflow
+browser ──HTTP──> dashboard ──┤
+                              │
+VS Code ──> extension ────────┘
+```
+
+| Part | Folder |
+| --- | --- |
+| [MCP server](#mcp-server) | `src/server.ts`, `src/tools`, `src/prompts` |
+| [Dashboard server](#dashboard-server) | `src/dashboard` |
+| [Dashboard UI](#dashboard-ui) | `src/dashboard_frontend` |
+| [VS Code extension](#vs-code-extension) | `vscode-extension` |
+
+`src/cli.ts` is the start of the npm package. It loads `src/index.ts`, which reads the options and starts the MCP server or the dashboard. `src/core` holds what both use: paths, Git worktrees, parsing of specs and tasks, the project list. `src/markdown/templates` holds the document templates.
+
+### MCP server
+
+`server.ts` prepares `.spec-workflow`, adds the project to the project list and answers MCP requests. `tools/index.ts` and `prompts/index.ts` list what is available. The tools do not write specs. They return instructions, and the agent writes the files itself.
+
+### Dashboard server
+
+| File in `src/dashboard` | Task |
+| --- | --- |
+| `multi-server.ts` | Starts and stops everything |
+| `app.ts` | Puts the HTTP server together: security checks first, then the routes |
+| `routes/` | One file per topic: projects, specs, steering, approvals, jobs, changelog |
+| `project-manager.ts` | Follows the project list and holds the parser, watcher and approvals of each project |
+| `websocket-hub.ts` | Tells open browser tabs what changed |
+| `watcher.ts`, `watch-files.ts` | Notice changed files |
+| `approval-storage.ts` | Reviews, answers and document versions |
+| `job-scheduler.ts` | Cleanup jobs |
+
+Read and write project files with `project-files.ts`. It refuses paths outside the project.
+
+### Dashboard UI
+
+A React app, built with Vite and Tailwind.
+<!-- UI: folder list below, taken from feat/dashboard-redesign while modules/ was still being replaced. -->
+
+| Folder in `src/dashboard_frontend/src` | Contents |
+| --- | --- |
+| `app/` | Frame of the app: routes, sidebar, project switcher, shortcuts |
+| `api/` | Requests to the server, live updates, selected project |
+| `pages/` | One folder per page |
+| `ui/`, `table/` | Buttons, dialogs, tables and other shared parts |
+| `markdown/`, `diff/` | Showing documents and their changes |
+| `notifications/` | Messages and sounds |
+| `styles/` | Colours, fonts and base styles |
+| `locales/` | Translations |
+
+`npm run build` puts the finished UI into `dist/dashboard/public`, where the dashboard server serves it.
+
+### VS Code extension
+
+A separate npm project with its own version and changelog. `src/extension` runs in VS Code and reads `.spec-workflow` directly. `src/webview` is the React sidebar. The extension does not use the dashboard server.
+
+## Add a tool
+
+1. Create `src/tools/my-tool.ts` with a definition and a handler:
+
+   ```typescript
+   import type { Tool } from '@modelcontextprotocol/server';
+   import { ToolContext, ToolResponse } from '../types.js';
+   import { resolveProject } from './project.js';
+
+   export const myTool: Tool = {
+     name: 'my-tool',
+     description: 'What it does and when the agent should call it.',
+     inputSchema: {
+       type: 'object',
+       properties: {
+         specName: { type: 'string', description: 'Name of the specification' }
+       },
+       required: ['specName']
+     },
+     annotations: { title: 'My Tool', readOnlyHint: true }
+   };
+
+   export async function myToolHandler(args: { specName: string }, context: ToolContext): Promise<ToolResponse> {
+     const project = resolveProject(context);
+     return { success: true, message: `Found ${args.specName} in ${project.agentPath}` };
+   }
+   ```
+
+2. Add `[myTool, myToolHandler]` to the list in `src/tools/index.ts`. The arguments are checked against `inputSchema` before your handler runs.
+3. Add a test in `src/tools/__tests__`.
+4. Describe the tool in [TOOLS-REFERENCE.md](TOOLS-REFERENCE.md). A test fails if you forget it.
+
+Use `project.path` to open files. Use `project.agentPath` in answers, because the agent can see the folder under another path, for example in Docker.
+
+## Add a dashboard route
+
+1. Add the route to the matching file in `src/dashboard/routes`. Routes about one project find it in `request.project`:
+
+   ```typescript
+   app.get<{ Params: { name: string } }>('/specs/:name/example', async ({ project, params }) => {
+     const spec = await project.parser.getSpec(params.name);
+     if (!spec) throw new UserError('Spec not found', 404);
+     return { name: spec.name };
+   });
+   ```
+
+   This one answers at `/api/projects/<projectId>/specs/<name>/example`.
+2. Describe the body and the query with a `schema`. Wrong input then gets an answer with the reason.
+3. Throw a `UserError` for everything the user can fix. Other errors are logged and answered with "Internal server error".
+4. Add a test in `src/dashboard/__tests__/routes.test.ts`.
+5. Call it from the UI in `src/dashboard_frontend/src/api`.
+
+## Add or change a translation
+
+The dashboard and the extension have 11 languages. Their files are in `src/dashboard_frontend/src/locales` and `vscode-extension/src/webview/locales`. The MCP server speaks English only.
+
+**Add a text:** add the key to `en.json`, then to the ten other files. Use it with `t('section.key')`. Keep placeholders such as `{{count}}` unchanged. Then run:
 
 ```bash
-npm run clean && npm run build
+npm run validate:i18n
 ```
 
-Optimizations:
-- Minified JavaScript
-- Optimized bundle size
-- Production error handling
-- Performance improvements
+**Add a language:** copy `en.json` in both folders, translate it, and add the code to the list in `src/dashboard_frontend/src/i18n.ts`, `vscode-extension/src/webview/i18n.ts` and `scripts/validate-i18n.js`.
 
-## Project Structure
+## Write documentation
 
-```
-spec-workflow-mcp/
-├── src/                    # Source code
-│   ├── index.ts           # MCP server entry point
-│   ├── server.ts          # Dashboard server
-│   ├── tools/             # MCP tool implementations
-│   ├── prompts/           # Prompt templates
-│   ├── utils/             # Utility functions
-│   └── types/             # TypeScript type definitions
-├── dist/                   # Compiled JavaScript
-├── dashboard/             # Web dashboard files
-│   ├── index.html         # Dashboard UI
-│   ├── styles.css         # Dashboard styles
-│   └── script.js          # Dashboard JavaScript
-├── vscode-extension/      # VSCode extension
-│   ├── src/               # Extension source
-│   └── package.json       # Extension manifest
-├── tests/                 # Test files
-├── docs/                  # Documentation
-└── package.json           # Project configuration
-```
+The guides are in English only. The README exists in all 11 languages.
 
-## Architecture Overview
+- Describe only what you have tried.
+- Write each fact in one place and link to it from others.
+- Use short sentences and plain words.
 
-### MCP Server Architecture
-
-```
-Client (AI) ↔ MCP Protocol ↔ Server ↔ File System
-                              ↓
-                          Dashboard
-```
-
-### Key Components
-
-#### 1. MCP Server (`src/index.ts`)
-- Handles MCP protocol communication
-- Processes tool requests
-- Manages project state
-- File system operations
-
-#### 2. Dashboard Server (`src/server.ts`)
-- Serves web dashboard
-- WebSocket connections
-- Real-time updates
-- HTTP API endpoints
-
-#### 3. Tools (`src/tools/`)
-Each tool is a separate module:
-- Input validation
-- Business logic
-- File operations
-- Response formatting
-
-#### 4. Prompts (`src/prompts/`)
-Template strings for:
-- Document generation
-- Workflow guidance
-- Error messages
-- User instructions
-
-## Implementing New Features
-
-### Adding a New Tool
-
-1. **Create tool file** in `src/tools/`:
-
-```typescript
-// src/tools/my-new-tool.ts
-import { Tool } from '@anthropic/mcp-sdk';
-
-export const myNewTool: Tool = {
-  name: 'my-new-tool',
-  description: 'Description of what the tool does',
-  parameters: {
-    type: 'object',
-    properties: {
-      param1: { type: 'string', description: 'Parameter description' },
-      param2: { type: 'number', optional: true }
-    },
-    required: ['param1']
-  },
-  handler: async (params) => {
-    // Tool implementation
-    const { param1, param2 = 0 } = params;
-
-    // Business logic here
-
-    return {
-      success: true,
-      data: 'Tool response'
-    };
-  }
-};
-```
-
-2. **Register in index** (`src/tools/index.ts`):
-
-```typescript
-export { myNewTool } from './my-new-tool';
-```
-
-3. **Add to server** (`src/index.ts`):
-
-```typescript
-import { myNewTool } from './tools';
-
-server.registerTool(myNewTool);
-```
-
-### Adding Dashboard Features
-
-1. **Update HTML** (`dashboard/index.html`):
-
-```html
-<div class="new-feature">
-  <h3>New Feature</h3>
-  <button id="new-action">Action</button>
-</div>
-```
-
-2. **Add JavaScript** (`dashboard/script.js`):
-
-```javascript
-document.getElementById('new-action').addEventListener('click', () => {
-  // Feature logic
-  ws.send(JSON.stringify({
-    type: 'new-action',
-    data: { /* ... */ }
-  }));
-});
-```
-
-3. **Handle in server** (`src/server.ts`):
-
-```typescript
-ws.on('message', (message) => {
-  const { type, data } = JSON.parse(message);
-  if (type === 'new-action') {
-    // Handle new action
-  }
-});
-```
-
-## Testing
-
-### Running Tests
-
-```bash
-# Run all tests
-npm test
-
-# Run specific test file
-npm test -- src/tools/my-tool.test.ts
-
-# Run with coverage
-npm run test:coverage
-
-# Watch mode
-npm run test:watch
-```
-
-### Writing Tests
-
-Create test files next to source files:
-
-```typescript
-// src/tools/my-tool.test.ts
-import { describe, it, expect } from 'vitest';
-import { myTool } from './my-tool';
-
-describe('myTool', () => {
-  it('should process input correctly', async () => {
-    const result = await myTool.handler({
-      param1: 'test'
-    });
-
-    expect(result.success).toBe(true);
-    expect(result.data).toContain('expected');
-  });
-
-  it('should handle errors', async () => {
-    const result = await myTool.handler({
-      param1: null
-    });
-
-    expect(result.success).toBe(false);
-    expect(result.error).toBeDefined();
-  });
-});
-```
-
-### Integration Testing
-
-Test complete workflows:
-
-```typescript
-// tests/integration/workflow.test.ts
-describe('Complete Workflow', () => {
-  it('should create spec from start to finish', async () => {
-    // Create requirements
-    // Approve requirements
-    // Create design
-    // Approve design
-    // Create tasks
-    // Verify structure
-  });
-});
-```
-
-## Debugging
-
-### Debug MCP Server
-
-1. **Add debug output**:
-
-```typescript
-console.error('[DEBUG]', 'Tool called:', toolName, params);
-```
-
-2. **Use VSCode debugger**:
-
-```json
-// .vscode/launch.json
-{
-  "type": "node",
-  "request": "launch",
-  "name": "Debug MCP Server",
-  "program": "${workspaceFolder}/dist/index.js",
-  "args": ["/path/to/test/project"],
-  "console": "integratedTerminal"
-}
-```
-
-### Debug Dashboard
-
-1. **Browser DevTools**:
-   - Open dashboard in browser
-   - Press F12 for DevTools
-   - Check Console for errors
-   - Monitor Network tab for WebSocket
-
-2. **Add logging**:
-
-```javascript
-console.log('WebSocket message:', message);
-console.log('State update:', newState);
-```
-
-## Code Style and Standards
-
-### TypeScript Guidelines
-
-- Use strict mode
-- Define interfaces for data structures
-- Avoid `any` type
-- Use async/await over callbacks
-
-### File Organization
-
-- One component per file
-- Group related functionality
-- Clear naming conventions
-- Comprehensive comments
-
-### Naming Conventions
-
-- **Files**: kebab-case (`my-tool.ts`)
-- **Classes**: PascalCase (`SpecManager`)
-- **Functions**: camelCase (`createSpec`)
-- **Constants**: UPPER_SNAKE (`MAX_RETRIES`)
-
-## Contributing
-
-Agree on the change in an issue before you write code. Pull requests without an agreed issue are closed. [CONTRIBUTING.md](../CONTRIBUTING.md) has the rules and the checklist.
-
-### Commit Message Format
-
-Follow conventional commits:
-
-- `feat:` New feature
-- `fix:` Bug fix
-- `docs:` Documentation
-- `style:` Formatting
-- `refactor:` Code restructuring
-- `test:` Testing
-- `chore:` Maintenance
-
-Examples:
-```
-feat: add approval revision workflow
-fix: resolve dashboard WebSocket reconnection issue
-docs: update configuration guide
-```
-
-### Pull Request Guidelines
-
-- Clear description
-- Reference related issues
-- Include screenshots for UI changes
-- Ensure all tests pass
-- Update documentation
-
-## Publishing
-
-### NPM Package
-
-1. **Update version**:
-   ```bash
-   npm version patch|minor|major
-   ```
-
-2. **Build package**:
-   ```bash
-   npm run build
-   ```
-
-3. **Publish**:
-   ```bash
-   npm publish
-   ```
-
-### VSCode Extension
-
-1. **Update extension version** in `vscode-extension/package.json`
-
-2. **Build extension**:
-   ```bash
-   cd vscode-extension
-   npm run package
-   ```
-
-3. **Publish to marketplace**:
-   ```bash
-   vsce publish
-   ```
-
-## Performance Optimization
-
-### Server Performance
-
-- Use caching for file reads
-- Implement debouncing for file watchers
-- Optimize WebSocket message batching
-- Lazy load large documents
-
-### Dashboard Performance
-
-- Minimize DOM updates
-- Use virtual scrolling for long lists
-- Implement progressive rendering
-- Optimize WebSocket reconnection
-
-## Security Considerations
-
-### Input Validation
-
-Always validate tool inputs:
-
-```typescript
-if (!params.specName || typeof params.specName !== 'string') {
-  throw new Error('Invalid spec name');
-}
-
-// Sanitize file paths
-const safePath = path.normalize(params.path);
-if (safePath.includes('..')) {
-  throw new Error('Invalid path');
-}
-```
-
-### File System Security
-
-- Restrict operations to project directory
-- Validate all file paths
-- Use safe file operations
-- Implement permission checks
-
-## Troubleshooting Development Issues
-
-### Common Build Errors
-
-| Error | Solution |
-|-------|----------|
-| TypeScript errors | Run `npm run build` to see detailed errors |
-| Module not found | Check imports and run `npm install` |
-| Port already in use | Change port or kill existing process |
-| WebSocket connection failed | Check server is running and port is correct |
-
-### Development Tips
-
-1. **Use TypeScript strict mode** for better type safety
-2. **Enable source maps** for easier debugging
-3. **Use nodemon** for auto-restart during development
-4. **Test file operations** in isolated directory
-5. **Monitor performance** with Chrome DevTools
-
-## Resources
-
-- [MCP SDK Documentation](https://github.com/anthropics/mcp-sdk)
-- [TypeScript Handbook](https://www.typescriptlang.org/docs/)
-- [Node.js Best Practices](https://github.com/goldbergyoni/nodebestpractices)
-- [VSCode Extension API](https://code.visualstudio.com/api)
-
-## Related Documentation
-
-- [Configuration Guide](CONFIGURATION.md) - Server configuration
-- [User Guide](USER-GUIDE.md) - Using the server
-- [Tools Reference](TOOLS-REFERENCE.md) - Tool documentation
-- [Troubleshooting](TROUBLESHOOTING.md) - Common issues
+`src/__tests__/docs.test.ts` compares the options, environment variables, tools and prompts in the docs with the code.
