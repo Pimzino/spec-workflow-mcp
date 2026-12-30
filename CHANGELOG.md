@@ -31,11 +31,12 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 - MCP servers start faster.
 - The audit log is in the global folder, with one file per day. You can delete old `audit.log` files from your projects.
 - Projects stay in the dashboard after their last agent closes, until you remove them. Approvals can be answered at any time. Removing a project only takes it off the list and never deletes files. A project whose folder is missing stays listed and works again when the folder is back.
-- **Cleanup jobs now also run for projects without a running agent**, because those stay in the dashboard. If you use a cleanup job for specs, check its age limit, or remove projects it should not touch from the dashboard.
-- Cleanup jobs measure the age of a spec by its newest change and the age of an approval by its decision. They never delete pending approvals, and never a spec, active or archived, that waits for a review or got an answer recently. When approvals cannot be read, no spec is deleted. Deleting a spec deletes its approvals too.
+- **Cleanup jobs now also run for projects without a running agent**, because those stay in the dashboard. If you use one for specs or archived specs, check its age limit, or remove projects it should not touch from the dashboard.
+- **The cleanup job for active specs now moves old specs to the archive instead of deleting them.** You can restore them. Jobs you already have change with the update. Only the job for archived specs deletes for good, and it counts from the day a spec was archived at the earliest.
+- Cleanup jobs measure the age of a spec by its newest change and the age of an approval by its decision. They never delete pending approvals, and they leave a spec alone, active or archived, that waits for a review or got an answer recently. When approvals cannot be read, no spec is archived or deleted. Approvals go along with their spec.
 - Manual cleanup runs appear in the history.
 - The dashboard starts without waiting for npm, shows its own version and stops within two seconds.
-- Cleanup jobs with an invalid age, type or schedule are rejected and never run.
+- Cleanup jobs with an invalid age, type or schedule are rejected and never run. Weekly jobs made from a template now run every week. Before, they only ran when the dashboard started.
 
 ### Removed
 - The `config.toml` file and `--config` option from the docs. The server never read them.

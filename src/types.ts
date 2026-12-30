@@ -8,7 +8,7 @@ export interface AutomationJob {
   type: 'cleanup-approvals' | 'cleanup-specs' | 'cleanup-archived-specs';
   enabled: boolean;
   config: {
-    daysOld: number; // Number of days to keep; delete older records
+    daysOld: number; // Days without a change. Older approvals and archived specs are deleted, older active specs are archived
   };
   schedule: string; // Cron expression (e.g., "0 2 * * *" for daily at 2 AM)
   lastRun?: string; // ISO timestamp of last execution
@@ -47,6 +47,7 @@ export interface JobExecutionHistory {
   duration: number; // in milliseconds
   itemsProcessed: number;
   itemsDeleted: number;
+  itemsArchived?: number; // Missing in runs before 3.0, which deleted active specs
   error?: string;
 }
 
