@@ -1,8 +1,7 @@
-import { join } from 'path';
-import { promises as fs } from 'fs';
-import { basename, resolve } from 'path';
+import { basename, join, resolve } from 'path';
 import { createHash } from 'crypto';
-import { getGlobalDir, getPermissionErrorHelp } from './global-dir.js';
+import { getGlobalDir } from './global-dir.js';
+import { isRecord, JsonFile } from './json-file.js';
 
 export interface ProjectInstance {
   pid: number;
@@ -48,113 +47,33 @@ export function generateProjectDisplayName(workspacePath: string, workflowRootPa
   return `${repoName} · ${workspaceName}`;
 }
 
+type RegistryData = Record<string, ProjectRegistryEntry>;
+
+/** Fills in fields that older versions did not write and drops entries that make no sense. */
+function parseRegistry(raw: unknown): RegistryData {
+  const registry: RegistryData = {};
+  if (raw !== undefined && !isRecord(raw)) throw new Error('expected an object with projects');
+  for (const [projectId, entry] of Object.entries(raw ?? {})) {
+    if (!isRecord(entry) || typeof entry.projectPath !== 'string') continue;
+    const projectPath = resolve(entry.projectPath);
+    const workflowRootPath = resolve(typeof entry.workflowRootPath === 'string' ? entry.workflowRootPath || projectPath : projectPath);
+    registry[projectId] = {
+      ...entry,
+      projectId,
+      projectPath,
+      workflowRootPath,
+      projectName: typeof entry.projectName === 'string' && entry.projectName
+        ? entry.projectName
+        : generateProjectDisplayName(projectPath, workflowRootPath),
+      instances: Array.isArray(entry.instances) ? entry.instances.filter(instance => Number.isInteger(instance?.pid)) : []
+    };
+  }
+  return registry;
+}
+
+/** The list of projects in activeProjects.json. Every MCP server and the dashboard write to it. */
 export class ProjectRegistry {
-  private registryPath: string;
-  private registryDir: string;
-  private needsInitialization: boolean = false;
-
-  constructor() {
-    this.registryDir = getGlobalDir();
-    this.registryPath = join(this.registryDir, 'activeProjects.json');
-  }
-
-  /**
-   * Ensure the registry directory exists
-   */
-  private async ensureRegistryDir(): Promise<void> {
-    try {
-      await fs.mkdir(this.registryDir, { recursive: true });
-    } catch (error: any) {
-      // Directory might already exist, ignore EEXIST errors
-      if (error.code === 'EEXIST') {
-        return;
-      }
-      // For permission errors, provide helpful guidance
-      if (error.code === 'EACCES' || error.code === 'EPERM') {
-        console.error(getPermissionErrorHelp('create directory', this.registryDir));
-        throw error;
-      }
-      // Re-throw other errors
-      throw error;
-    }
-  }
-
-  /**
-   * Read the registry file with atomic operations
-   * Returns a map keyed by projectId
-   */
-  private async readRegistry(): Promise<Map<string, ProjectRegistryEntry>> {
-    await this.ensureRegistryDir();
-
-    try {
-      const content = await fs.readFile(this.registryPath, 'utf-8');
-      // Handle empty or whitespace-only files
-      const trimmedContent = content.trim();
-      if (!trimmedContent) {
-        console.error(`[ProjectRegistry] Warning: ${this.registryPath} is empty, initializing with empty registry`);
-        // Mark that we need to write the file
-        this.needsInitialization = true;
-        return new Map();
-      }
-      const data = JSON.parse(trimmedContent) as Record<string, ProjectRegistryEntry>;
-      const registry = new Map<string, ProjectRegistryEntry>();
-
-      // Ensure backward compatibility with older formats:
-      // - instances may be missing
-      // - workflowRootPath may be missing
-      for (const [projectId, entry] of Object.entries(data)) {
-        const normalizedProjectPath = resolve(entry.projectPath);
-        const normalizedWorkflowRootPath = resolve(entry.workflowRootPath || entry.projectPath);
-
-        registry.set(projectId, {
-          ...entry,
-          projectPath: normalizedProjectPath,
-          workflowRootPath: normalizedWorkflowRootPath,
-          projectName: entry.projectName || generateProjectDisplayName(normalizedProjectPath, normalizedWorkflowRootPath),
-          instances: Array.isArray(entry.instances) ? entry.instances : []
-        });
-      }
-
-      return registry;
-    } catch (error: any) {
-      if (error.code === 'ENOENT') {
-        // File doesn't exist yet, return empty map
-        this.needsInitialization = true;
-        return new Map();
-      }
-      if (error instanceof SyntaxError) {
-        // JSON parsing error - file is corrupted or invalid
-        console.error(`[ProjectRegistry] Error: Failed to parse ${this.registryPath}: ${error.message}`);
-        console.error(`[ProjectRegistry] The file may be corrupted. Initializing with empty registry.`);
-        // Back up the corrupted file
-        try {
-          const backupPath = `${this.registryPath}.corrupted.${Date.now()}`;
-          await fs.copyFile(this.registryPath, backupPath);
-          console.error(`[ProjectRegistry] Corrupted file backed up to: ${backupPath}`);
-        } catch (backupError) {
-          // Ignore backup errors
-        }
-        this.needsInitialization = true;
-        return new Map();
-      }
-      throw error;
-    }
-  }
-
-  /**
-   * Write the registry file atomically
-   */
-  private async writeRegistry(registry: Map<string, ProjectRegistryEntry>): Promise<void> {
-    await this.ensureRegistryDir();
-
-    const data = Object.fromEntries(registry);
-    const content = JSON.stringify(data, null, 2);
-
-    // Write to temporary file first, then rename for atomic operation
-    const tempPath = `${this.registryPath}.tmp`;
-    await fs.writeFile(tempPath, content, 'utf-8');
-    await fs.rename(tempPath, this.registryPath);
-  }
+  private readonly file = new JsonFile(join(getGlobalDir(), 'activeProjects.json'), parseRegistry);
 
   /**
    * Check if a process is still running
@@ -185,43 +104,24 @@ export class ProjectRegistry {
    * Multi-instance: Allows unlimited MCP server instances per project
    */
   async registerProject(projectPath: string, pid: number, options: RegisterProjectOptions = {}): Promise<string> {
-    const registry = await this.readRegistry();
-
     const workspacePath = resolve(projectPath);
     const workflowRootPath = resolve(options.workflowRootPath || projectPath);
     const projectId = generateProjectId(workspacePath);
-    const projectName = options.projectName || generateProjectDisplayName(workspacePath, workflowRootPath);
 
-    const existing = registry.get(projectId);
-
-    if (existing) {
-      // Self-healing: Filter out dead PIDs
-      const liveInstances = existing.instances.filter(i => this.isProcessAlive(i.pid));
-
-      // Check if this PID is already registered (avoid duplicates)
-      if (!liveInstances.some(i => i.pid === pid)) {
-        liveInstances.push({ pid, registeredAt: new Date().toISOString() });
+    await this.file.update(registry => {
+      const instances = (registry[projectId]?.instances ?? []).filter(instance => this.isProcessAlive(instance.pid));
+      if (!instances.some(instance => instance.pid === pid)) {
+        instances.push({ pid, registeredAt: new Date().toISOString() });
       }
-
-      // Update with live instances (no limit on number of instances)
-      existing.projectPath = workspacePath;
-      existing.workflowRootPath = workflowRootPath;
-      existing.projectName = projectName;
-      existing.instances = liveInstances;
-      registry.set(projectId, existing);
-    } else {
-      // New project
-      const entry: ProjectRegistryEntry = {
+      registry[projectId] = {
+        ...registry[projectId],
         projectId,
         projectPath: workspacePath,
         workflowRootPath,
-        projectName,
-        instances: [{ pid, registeredAt: new Date().toISOString() }]
+        projectName: options.projectName || generateProjectDisplayName(workspacePath, workflowRootPath),
+        instances
       };
-      registry.set(projectId, entry);
-    }
-
-    await this.writeRegistry(registry);
+    });
     return projectId;
   }
 
@@ -231,62 +131,29 @@ export class ProjectRegistry {
    * If no pid provided, removes the entire project (backwards compat)
    */
   async unregisterProject(projectPath: string, pid?: number): Promise<void> {
-    const registry = await this.readRegistry();
-    const absolutePath = resolve(projectPath);
-    const projectId = generateProjectId(absolutePath);
-
-    const entry = registry.get(projectId);
-    if (!entry) return;
-
-    if (pid !== undefined) {
-      // Remove only this PID's instance
-      entry.instances = entry.instances.filter(i => i.pid !== pid);
-      if (entry.instances.length === 0) {
-        registry.delete(projectId);
-      } else {
-        registry.set(projectId, entry);
-      }
-    } else {
-      // Remove entire project (backwards compat)
-      registry.delete(projectId);
-    }
-
-    await this.writeRegistry(registry);
+    const projectId = generateProjectId(resolve(projectPath));
+    await this.file.update(registry => {
+      const entry = registry[projectId];
+      if (!entry) return;
+      entry.instances = pid === undefined ? [] : entry.instances.filter(instance => instance.pid !== pid);
+      if (entry.instances.length === 0) delete registry[projectId];
+    });
   }
 
-  /**
-   * Unregister a project by projectId
-   */
   async unregisterProjectById(projectId: string): Promise<void> {
-    const registry = await this.readRegistry();
-    registry.delete(projectId);
-    await this.writeRegistry(registry);
+    await this.file.update(registry => { delete registry[projectId]; });
   }
 
-  /**
-   * Get all active projects from the registry
-   */
   async getAllProjects(): Promise<ProjectRegistryEntry[]> {
-    const registry = await this.readRegistry();
-    return Array.from(registry.values());
+    return Object.values(await this.file.read());
   }
 
-  /**
-   * Get a specific project by path
-   */
   async getProject(projectPath: string): Promise<ProjectRegistryEntry | null> {
-    const registry = await this.readRegistry();
-    const absolutePath = resolve(projectPath);
-    const projectId = generateProjectId(absolutePath);
-    return registry.get(projectId) || null;
+    return this.getProjectById(generateProjectId(resolve(projectPath)));
   }
 
-  /**
-   * Get a specific project by projectId
-   */
   async getProjectById(projectId: string): Promise<ProjectRegistryEntry | null> {
-    const registry = await this.readRegistry();
-    return registry.get(projectId) || null;
+    return (await this.file.read())[projectId] ?? null;
   }
 
   /**
@@ -295,51 +162,24 @@ export class ProjectRegistry {
    * Returns the count of removed instances
    */
   async cleanupStaleProjects(): Promise<number> {
-    const registry = await this.readRegistry();
-    let removedInstanceCount = 0;
-    let needsWrite = this.needsInitialization; // Write if file needs initialization
-
-    for (const [projectId, entry] of registry.entries()) {
-      const liveInstances = entry.instances.filter(i => this.isProcessAlive(i.pid));
-      const deadCount = entry.instances.length - liveInstances.length;
-
-      if (deadCount > 0) {
-        removedInstanceCount += deadCount;
-        needsWrite = true;
-
-        if (liveInstances.length === 0) {
-          // No live instances, remove entire project
-          registry.delete(projectId);
-        } else {
-          // Keep project with only live instances
-          entry.instances = liveInstances;
-          registry.set(projectId, entry);
-        }
+    return this.file.update(registry => {
+      let removed = 0;
+      for (const [projectId, entry] of Object.entries(registry)) {
+        const live = entry.instances.filter(instance => this.isProcessAlive(instance.pid));
+        const dead = entry.instances.length - live.length;
+        if (dead === 0) continue;
+        removed += dead;
+        entry.instances = live;
+        if (live.length === 0) delete registry[projectId];
       }
-    }
-
-    if (needsWrite) {
-      await this.writeRegistry(registry);
-      this.needsInitialization = false; // Reset flag after successful write
-    }
-
-    return removedInstanceCount;
-  }
-
-  /**
-   * Check if a project is registered by path
-   */
-  async isProjectRegistered(projectPath: string): Promise<boolean> {
-    const registry = await this.readRegistry();
-    const absolutePath = resolve(projectPath);
-    const projectId = generateProjectId(absolutePath);
-    return registry.has(projectId);
+      return removed;
+    });
   }
 
   /**
    * Get the registry file path for watching
    */
   getRegistryPath(): string {
-    return this.registryPath;
+    return this.file.path;
   }
 }

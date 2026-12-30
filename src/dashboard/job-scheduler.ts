@@ -54,23 +54,23 @@ export class JobScheduler {
    */
   async initialize(): Promise<void> {
     try {
-      const settings = await this.settingsManager.loadSettings();
+      const jobs = await this.settingsManager.getAllJobs();
 
       // Run catch-up for all enabled jobs
-      for (const job of settings.automationJobs) {
+      for (const job of jobs) {
         if (job.enabled) {
           await this.runJobCatchUp(job);
         }
       }
 
       // Schedule recurring jobs
-      for (const job of settings.automationJobs) {
+      for (const job of jobs) {
         if (job.enabled) {
           this.scheduleJob(job);
         }
       }
 
-      console.error('[JobScheduler] Initialized with ' + settings.automationJobs.length + ' jobs');
+      console.error('[JobScheduler] Initialized with ' + jobs.length + ' jobs');
     } catch (error) {
       console.error('[JobScheduler] Failed to initialize:', error);
     }
