@@ -1,51 +1,51 @@
 # Spec Workflow MCP
 
 [![npm version](https://img.shields.io/npm/v/@pimzino/spec-workflow-mcp)](https://www.npmjs.com/package/@pimzino/spec-workflow-mcp)
-[![VSCode Extension](https://vsmarketplacebadges.dev/version-short/Pimzino.spec-workflow-mcp.svg)](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)
+[![VS Code extension](https://vsmarketplacebadges.dev/version-short/Pimzino.spec-workflow-mcp.svg)](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)
 
-リアルタイムダッシュボードとVSCode拡張機能を備えた、構造化された仕様駆動開発のためのModel Context Protocol (MCP) サーバーです。
+Spec Workflow は、AI コーディングエージェントがコードを書く前に計画を書くようにする MCP サーバーです。計画の各部分は、自分のコンピューター上のダッシュボードでレビューします。エージェントは、あなたが承認するまで先に進みません。
 
-## ☕ このプロジェクトを支援する
+[English](README.md) | [日本語](README.ja.md) | [中文](README.zh.md) | [Español](README.es.md) | [Português](README.pt.md) | [Deutsch](README.de.md) | [Français](README.fr.md) | [Русский](README.ru.md) | [Italiano](README.it.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 
-<a href="https://buymeacoffee.com/Pimzino" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height: 60px !important;width: 217px !important;" ></a>
+<a href="https://buymeacoffee.com/Pimzino"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>
 
-## 📺 ショーケース
+Spec Workflow は無料で、1 人で保守されています。
 
-### 🔄 承認システムの動作
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/review.gif" alt="要件文書の一文を選択してコメントを付け、エージェントに送信し、次の文書を承認する様子" width="840">
 
-<a href="https://www.youtube.com/watch?v=C-uEa3mfxd0" target="_blank">
-  <img src="https://img.youtube.com/vi/C-uEa3mfxd0/maxresdefault.jpg" alt="Approval System Demo" width="600">
-</a>
+## 仕組み
 
-*承認システムの動作をご覧ください：ドキュメント作成、ダッシュボードでの承認リクエスト、フィードバック提供、改訂の追跡。*
+1. **仕様書を頼みます。** 例：「メールによるパスワード再設定の仕様書を作成して」
+2. **エージェントが 3 つの文書を順番に書きます。** 要件、設計、タスクです。
+3. **ダッシュボードで各文書をレビューします。** 承認するか、コメントを付けて変更を依頼します。エージェントは、あなたの判断を待ってから先に進みます。
+4. **エージェントがタスクを進めます。** ダッシュボードには、進み具合と作成内容のログが表示されます。
 
-### 📊 ダッシュボードと仕様管理
+すべてのデータは、プロジェクトの `.spec-workflow` フォルダーに Markdown で保存されます。
 
-<a href="https://www.youtube.com/watch?v=g9qfvjLUWf8" target="_blank">
-  <img src="https://img.youtube.com/vi/g9qfvjLUWf8/maxresdefault.jpg" alt="Dashboard Demo" width="600">
-</a>
+## ダッシュボード
 
-*リアルタイムダッシュボードを探索：仕様の表示、進捗の追跡、ドキュメントのナビゲート、開発ワークフローの監視。*
+概要ページでは、あなたの対応を待っているものと、各仕様書の進み具合がわかります。
 
-## ✨ 主な機能
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/overview-dark.png">
+  <img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/overview-light.png" alt="レビュー待ちの文書、各仕様書の進み具合、最近のアクティビティを表示する概要ページ" width="840">
+</picture>
 
-- **構造化された開発ワークフロー** - 順次仕様作成（要件 → 設計 → タスク）
-- **リアルタイムWebダッシュボード** - ライブ更新で仕様、タスク、進捗を監視
-- **VSCode拡張機能** - VSCodeユーザー向けの統合サイドバーダッシュボード
-- **承認ワークフロー** - 改訂を含む完全な承認プロセス
-- **タスク進捗追跡** - ビジュアル進捗バーと詳細なステータス
-- **実装ログ** - コード統計を含むすべてのタスク実装の検索可能なログ
-- **多言語サポート** - 11言語で利用可能
+タスク一覧は、エージェントの作業に合わせて更新されます。
 
-## 🌍 サポート言語
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/tasks.gif" alt="仕様書の 3 つのタスクが順番に完了し、作成内容のログが表示される様子" width="840">
 
-🇺🇸 English • 🇯🇵 日本語 • 🇨🇳 中文 • 🇪🇸 Español • 🇧🇷 Português • 🇩🇪 Deutsch • 🇫🇷 Français • 🇷🇺 Русский • 🇮🇹 Italiano • 🇰🇷 한국어 • 🇸🇦 العربية
+Ctrl+K の検索で、すべての仕様書、文書、タスク、レビューが見つかります。
 
-## 🚀 クイックスタート
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/search.gif" alt="Ctrl+K で検索を開き、数文字入力して文書を開き、続けてタスクを開く様子" width="840">
 
-### ステップ1: AIツールに追加する
+## インストール
 
-MCP設定に追加します（以下のクライアント固有のセットアップを参照）：
+[Node.js](https://nodejs.org) 26 以降と、MCP に対応した AI ツール（Claude Code、Codex、Cursor など）が必要です。
+
+### 1. AI ツールにサーバーを追加する
+
+ほとんどのツールで次の設定が使えます。パスは、プロジェクトの完全なパスに置き換えてください。
 
 ```json
 {
@@ -58,252 +58,56 @@ MCP設定に追加します（以下のクライアント固有のセットア�
 }
 ```
 
-### ステップ2: インターフェースを選択する
+設定の場所と、別の形式が必要なツールは、[AI ツール別の設定](docs/CLIENTS.md)で説明しています。設定したら、AI ツールを再起動してください。
 
-**オプションA: Webダッシュボード**（CLIユーザーに必須）
-ダッシュボードを起動します（デフォルトポート5000で実行）：
+### 2. ダッシュボードを起動する
+
+ターミナルで次のコマンドを実行し、開いたままにします。
+
 ```bash
 npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 ```
 
-ダッシュボードは以下のURLでアクセス可能です：http://localhost:5000
+ブラウザーで http://localhost:5000 が開きます。1 つのダッシュボードに、すべてのプロジェクトが表示されます。
 
-> **注意：** ダッシュボードインスタンスは1つだけ必要です。すべてのプロジェクトが同じダッシュボードに接続します。
+VS Code を使っている場合は、代わりに [Spec Workflow 拡張機能](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)でレビューできます。
 
-**オプションB: VSCode拡張機能**（VSCodeユーザーに推奨）
+### 3. 最初の仕様書を頼む
 
-VSCodeマーケットプレイスから[Spec Workflow MCP Extension](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)をインストールします。
+エージェントに次のように書きます。
 
-## 📝 使い方
-
-会話でspec-workflowに言及するだけです：
-
-- **「ユーザー認証の仕様を作成して」** - 完全な仕様ワークフローを作成
-- **「仕様一覧を表示して」** - すべての仕様とそのステータスを表示
-- **「user-auth仕様のタスク1.2を実行して」** - 特定のタスクを実行
-
-[その他の例を見る →](docs/USER-GUIDE.md#write-your-first-spec)
-
-## 🔧 MCPクライアントセットアップ
-
-<details>
-<summary><strong>Augment Code</strong></summary>
-
-Augment設定で設定します：
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Claude Code CLI</strong></summary>
-
-MCP設定に追加します：
-```bash
-claude mcp add spec-workflow npx @pimzino/spec-workflow-mcp@latest -- /path/to/your/project
+```text
+メールによるパスワード再設定の仕様書を作成して
 ```
 
-**重要な注意事項：**
-- `-y`フラグは、スムーズなインストールのためにnpmプロンプトをバイパスします
-- `--`区切り文字により、パスがnpxではなくspec-workflowスクリプトに渡されます
-- `/path/to/your/project`を実際のプロジェクトディレクトリパスに置き換えてください
+要件ができると、ダッシュボードに表示されます。そこからタスクの完了までは、[ユーザーガイド](docs/USER-GUIDE.md)で説明しています。
 
-**Windows用の代替方法（上記が機能しない場合）：**
-```bash
-claude mcp add spec-workflow cmd.exe /c "npx @pimzino/spec-workflow-mcp@latest /path/to/your/project"
-```
-</details>
-
-<details>
-<summary><strong>Claude Desktop</strong></summary>
-
-`claude_desktop_config.json`に追加します：
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-
-> **重要：** MCPサーバーを起動する前に、`--dashboard`を使用してダッシュボードを別途実行してください。
-
-</details>
-
-<details>
-<summary><strong>Cline/Claude Dev</strong></summary>
-
-MCPサーバー設定に追加します：
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Continue IDE Extension</strong></summary>
-
-Continue設定に追加します：
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Cursor IDE</strong></summary>
-
-Cursor設定（`settings.json`）に追加します：
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>OpenCode</strong></summary>
-
-`opencode.json`設定ファイルに追加します：
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "spec-workflow": {
-      "type": "local",
-      "command": ["npx", "-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"],
-      "enabled": true
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Windsurf</strong></summary>
-
-`~/.codeium/windsurf/mcp_config.json`設定ファイルに追加します：
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Codex</strong></summary>
-
-`~/.codex/config.toml`設定ファイルに追加します：
-```toml
-[mcp_servers.spec-workflow]
-command = "npx"
-args = ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-```
-</details>
-
-## 🐳 Dockerデプロイ
-
-Dockerコンテナでダッシュボードを実行し、分離されたデプロイを実現します：
-
-```bash
-# Docker Composeを使用（推奨）
-cd containers
-docker-compose up --build
-
-# またはDocker CLIを使用
-docker build -f containers/Dockerfile -t spec-workflow-mcp .
-docker run -p 5000:5000 -v "./workspace/.spec-workflow:/workspace/.spec-workflow:rw" spec-workflow-mcp
-```
-
-ダッシュボードは以下のURLで利用可能になります：http://localhost:5000
-
-[Dockerセットアップガイドを見る →](containers/README.md)
-
-## 🔒 サンドボックス環境
-
-`$HOME`が読み取り専用のサンドボックス環境（例：Codex CLIの`sandbox_mode=workspace-write`）の場合、`SPEC_WORKFLOW_HOME`環境変数を使用してグローバル状態ファイルを書き込み可能な場所にリダイレクトします：
-
-```bash
-SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest /workspace
-```
-
-[設定ガイドを見る →](docs/CONFIGURATION.md#environment-variables)
-
-## 📚 ドキュメント
+## ガイド
 
 詳しいガイドは英語のみです。
 
-- [設定ガイド](docs/CONFIGURATION.md) - コマンドラインオプション
-- [ユーザーガイド](docs/USER-GUIDE.md) - 包括的な使用例
-- [ツールリファレンス](docs/TOOLS-REFERENCE.md) - 完全なツールドキュメント
-- [開発](docs/DEVELOPMENT.md) - 貢献と開発セットアップ
-- [トラブルシューティング](docs/TROUBLESHOOTING.md) - 一般的な問題と解決策
+- [ユーザーガイド](docs/USER-GUIDE.md)：最初の仕様書からタスクの完了まで
+- [AI ツール別の設定](docs/CLIENTS.md)
+- [設定](docs/CONFIGURATION.md)：オプション、環境変数、ネットワークアクセス、保存されるファイル
+- [ツールリファレンス](docs/TOOLS-REFERENCE.md)：MCP のツールとプロンプト
+- [トラブルシューティング](docs/TROUBLESHOOTING.md)
+- [Docker](containers/README.md)
+- [開発](docs/DEVELOPMENT.md)
+- [変更履歴](CHANGELOG.md)
 
-## 📁 プロジェクト構造
+## 貢献
 
-```
-your-project/
-  .spec-workflow/
-    approvals/
-    archive/
-    specs/
-    steering/
-    templates/
-    user-templates/
-```
+コードを書く前に issue を作成し、変更内容について合意してください。合意した issue のないプルリクエストは閉じられます。まず [CONTRIBUTING.md](CONTRIBUTING.md) をお読みください。
 
-## 🛠️ 開発
+## セキュリティ
 
-```bash
-# 依存関係をインストール
-npm install
+ダッシュボードにはログイン機能がなく、自分のコンピューターからのみアクセスできます。これを変更する前に、[ネットワークアクセス](docs/CONFIGURATION.md#network-access)をお読みください。セキュリティの問題を報告するときは、[SECURITY.md](SECURITY.md) に従ってください。
 
-# プロジェクトをビルド
-npm run build
+## ライセンス
 
-# 開発モードで実行
-npm run dev
-```
+[GPL-3.0](LICENSE)
 
-[開発ガイドを見る →](docs/DEVELOPMENT.md)
-
-## 📄 ライセンス
-
-GPL-3.0
-
-## ⭐ スター履歴
+## スター履歴
 
 <a href="https://www.star-history.com/#Pimzino/spec-workflow-mcp&Date">
  <picture>

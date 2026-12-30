@@ -1,49 +1,51 @@
 # Spec Workflow MCP
 
 [![npm version](https://img.shields.io/npm/v/@pimzino/spec-workflow-mcp)](https://www.npmjs.com/package/@pimzino/spec-workflow-mcp)
-[![VSCode Extension](https://vsmarketplacebadges.dev/version-short/Pimzino.spec-workflow-mcp.svg)](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)
+[![VS Code extension](https://vsmarketplacebadges.dev/version-short/Pimzino.spec-workflow-mcp.svg)](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)
 
-一个 Model Context Protocol (MCP) 服务器，用于结构化的规格驱动开发，配备实时仪表板和 VSCode 扩展。
+Spec Workflow 是一个 MCP 服务器，它让您的 AI 编程代理先写计划，再写代码。您在自己电脑上的仪表板中审阅计划的每个部分，只有在您批准后，代理才会继续。
 
-## ☕ 支持本项目
+[English](README.md) | [日本語](README.ja.md) | [中文](README.zh.md) | [Español](README.es.md) | [Português](README.pt.md) | [Deutsch](README.de.md) | [Français](README.fr.md) | [Русский](README.ru.md) | [Italiano](README.it.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 
-<a href="https://buymeacoffee.com/Pimzino" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height: 60px !important;width: 217px !important;" ></a>
+<a href="https://buymeacoffee.com/Pimzino"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>
 
-## 📺 功能展示
+Spec Workflow 是免费的，由一个人维护。
 
-### 🔄 审批系统演示
-<a href="https://www.youtube.com/watch?v=C-uEa3mfxd0" target="_blank">
-  <img src="https://img.youtube.com/vi/C-uEa3mfxd0/maxresdefault.jpg" alt="Approval System Demo" width="600">
-</a>
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/review.gif" alt="用户在需求文档中选中一句话，添加评论，将评论发送给代理，然后批准下一份文档" width="840">
 
-*了解审批系统的工作方式：创建文档、通过仪表板请求审批、提供反馈并跟踪修订。*
+## 工作原理
 
-### 📊 仪表板与规格管理
-<a href="https://www.youtube.com/watch?v=g9qfvjLUWf8" target="_blank">
-  <img src="https://img.youtube.com/vi/g9qfvjLUWf8/maxresdefault.jpg" alt="Dashboard Demo" width="600">
-</a>
+1. **您提出要一份规范。** 例如："为通过电子邮件重置密码创建一份规范。"
+2. **代理依次编写三份文档：** 需求、设计和任务。
+3. **您在仪表板中审阅每份文档。** 您可以批准，也可以添加评论并要求修改。代理会等待您的决定，然后再继续。
+4. **代理逐个完成任务。** 仪表板会显示进度，以及已完成工作的日志。
 
-*探索实时仪表板：查看规格、跟踪进度、浏览文档并监控开发工作流程。*
+所有内容都以 Markdown 格式保存在项目的 `.spec-workflow` 文件夹中。
 
-## ✨ 核心特性
+## 仪表板
 
-- **结构化开发工作流** - 顺序规格创建（需求 → 设计 → 任务）
-- **实时 Web 仪表板** - 通过实时更新监控规格、任务和进度
-- **VSCode 扩展** - 为 VSCode 用户提供集成侧边栏仪表板
-- **审批工作流** - 完整的审批流程，支持修订
-- **任务进度跟踪** - 可视化进度条和详细状态
-- **实现日志** - 所有任务实现的可搜索日志，包含代码统计
-- **多语言支持** - 支持 11 种语言
+概览页面显示等待您处理的内容，以及每份规范的进度：
 
-## 🌍 支持的语言
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/overview-dark.png">
+  <img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/overview-light.png" alt="概览页面，显示等待审阅的文档、每份规范的进度和最近的活动" width="840">
+</picture>
 
-🇺🇸 English • 🇯🇵 日本語 • 🇨🇳 中文 • 🇪🇸 Español • 🇧🇷 Português • 🇩🇪 Deutsch • 🇫🇷 Français • 🇷🇺 Русский • 🇮🇹 Italiano • 🇰🇷 한국어 • 🇸🇦 العربية
+代理工作时，任务列表会实时更新：
 
-## 🚀 快速开始
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/tasks.gif" alt="一份规范的三个任务依次完成，随后日志显示已完成的工作" width="840">
 
-### 步骤 1：添加到您的 AI 工具
+按 Ctrl+K 可以搜索所有规范、文档、任务和审阅：
 
-添加到您的 MCP 配置（请参阅下方特定客户端设置）：
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/search.gif" alt="用户按 Ctrl+K 打开搜索，输入几个字母，打开一份文档，然后打开一个任务" width="840">
+
+## 安装
+
+您需要 [Node.js](https://nodejs.org) 26 或更高版本，以及支持 MCP 的 AI 工具，例如 Claude Code、Codex 或 Cursor。
+
+### 1. 将服务器添加到 AI 工具
+
+大多数工具都接受此配置。请将路径替换为您项目的完整路径。
 
 ```json
 {
@@ -56,252 +58,56 @@
 }
 ```
 
-### 步骤 2：选择您的界面
+[各 AI 工具的设置](docs/CLIENTS.md)说明了配置的位置，以及哪些工具需要其他格式。完成后请重新启动 AI 工具。
 
-**选项 A：Web 仪表板**（CLI 用户必需）
-启动仪表板（默认运行在端口 5000）：
+### 2. 启动仪表板
+
+在终端中运行以下命令，并保持终端打开：
+
 ```bash
 npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 ```
 
-仪表板将可通过以下地址访问：http://localhost:5000
+它会在浏览器中打开 http://localhost:5000 。一个仪表板即可显示您的所有项目。
 
-> **注意：** 只需要一个仪表板实例。所有项目都将连接到同一个仪表板。
+如果您使用 VS Code，也可以在 [Spec Workflow 扩展](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)中审阅。
 
-**选项 B：VSCode 扩展**（推荐给 VSCode 用户）
+### 3. 创建第一份规范
 
-从 VSCode 市场安装 [Spec Workflow MCP Extension](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)。
+将以下内容发给您的代理：
 
-## 📝 使用方法
-
-在对话中简单提及 spec-workflow：
-
-- **"创建一个用户认证的规格"** - 创建完整的规格工作流
-- **"列出我的所有规格"** - 显示所有规格及其状态
-- **"执行规格 user-auth 中的任务 1.2"** - 运行特定任务
-
-[查看更多示例 →](docs/USER-GUIDE.md#write-your-first-spec)
-
-## 🔧 MCP 客户端设置
-
-<details>
-<summary><strong>Augment Code</strong></summary>
-
-在您的 Augment 设置中配置：
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Claude Code CLI</strong></summary>
-
-添加到您的 MCP 配置：
-```bash
-claude mcp add spec-workflow npx @pimzino/spec-workflow-mcp@latest -- /path/to/your/project
+```text
+为通过电子邮件重置密码创建一份规范
 ```
 
-**重要说明：**
-- `-y` 标志绕过 npm 提示，使安装更流畅
-- `--` 分隔符确保路径传递给 spec-workflow 脚本，而不是 npx
-- 将 `/path/to/your/project` 替换为您的实际项目目录路径
+需求文档完成后会显示在仪表板中。[用户指南](docs/USER-GUIDE.md)会带您从这一步走到完成所有任务。
 
-**Windows 替代方案（如果上述方法不起作用）：**
-```bash
-claude mcp add spec-workflow cmd.exe /c "npx @pimzino/spec-workflow-mcp@latest /path/to/your/project"
-```
-</details>
-
-<details>
-<summary><strong>Claude Desktop</strong></summary>
-
-添加到 `claude_desktop_config.json`：
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-
-> **重要：** 在启动 MCP 服务器之前，使用 `--dashboard` 单独运行仪表板。
-
-</details>
-
-<details>
-<summary><strong>Cline/Claude Dev</strong></summary>
-
-添加到您的 MCP 服务器配置：
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Continue IDE Extension</strong></summary>
-
-添加到您的 Continue 配置：
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Cursor IDE</strong></summary>
-
-添加到您的 Cursor 设置（`settings.json`）：
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>OpenCode</strong></summary>
-
-添加到您的 `opencode.json` 配置文件：
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "spec-workflow": {
-      "type": "local",
-      "command": ["npx", "-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"],
-      "enabled": true
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Windsurf</strong></summary>
-
-添加到您的 `~/.codeium/windsurf/mcp_config.json` 配置文件：
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Codex</strong></summary>
-
-添加到您的 `~/.codex/config.toml` 配置文件：
-```toml
-[mcp_servers.spec-workflow]
-command = "npx"
-args = ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-```
-</details>
-
-## 🐳 Docker 部署
-
-在 Docker 容器中运行仪表板以实现隔离部署：
-
-```bash
-# 使用 Docker Compose（推荐）
-cd containers
-docker-compose up --build
-
-# 或使用 Docker CLI
-docker build -f containers/Dockerfile -t spec-workflow-mcp .
-docker run -p 5000:5000 -v "./workspace/.spec-workflow:/workspace/.spec-workflow:rw" spec-workflow-mcp
-```
-
-仪表板将可通过以下地址访问：http://localhost:5000
-
-[查看 Docker 设置指南 →](containers/README.md)
-
-## 🔒 沙盒环境
-
-对于沙盒环境（例如，使用 `sandbox_mode=workspace-write` 的 Codex CLI），其中 `$HOME` 为只读，使用 `SPEC_WORKFLOW_HOME` 环境变量将全局状态文件重定向到可写位置：
-
-```bash
-SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest /workspace
-```
-
-[查看配置指南 →](docs/CONFIGURATION.md#environment-variables)
-
-## 📚 文档
+## 指南
 
 详细指南仅提供英文版。
 
-- [配置指南](docs/CONFIGURATION.md) - 命令行选项
-- [用户指南](docs/USER-GUIDE.md) - 全面的使用示例
-- [工具参考](docs/TOOLS-REFERENCE.md) - 完整的工具文档
-- [开发指南](docs/DEVELOPMENT.md) - 贡献和开发设置
-- [故障排除](docs/TROUBLESHOOTING.md) - 常见问题和解决方案
+- [用户指南](docs/USER-GUIDE.md)：从第一份规范到完成任务
+- [各 AI 工具的设置](docs/CLIENTS.md)
+- [配置](docs/CONFIGURATION.md)：选项、环境变量、网络访问、文件存储位置
+- [工具参考](docs/TOOLS-REFERENCE.md)：MCP 工具和提示词
+- [故障排除](docs/TROUBLESHOOTING.md)
+- [Docker](containers/README.md)
+- [开发](docs/DEVELOPMENT.md)
+- [更新日志](CHANGELOG.md)
 
-## 📁 项目结构
+## 参与贡献
 
-```
-your-project/
-  .spec-workflow/
-    approvals/
-    archive/
-    specs/
-    steering/
-    templates/
-    user-templates/
-```
+在编写代码之前，请先创建 issue 并就改动达成一致。没有事先商定 issue 的拉取请求会被关闭。请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-## 🛠️ 开发
+## 安全
 
-```bash
-# 安装依赖
-npm install
+仪表板没有登录功能，只能在您自己的电脑上访问。更改此设置之前，请阅读[网络访问](docs/CONFIGURATION.md#network-access)。如需报告安全问题，请按照 [SECURITY.md](SECURITY.md) 操作。
 
-# 构建项目
-npm run build
+## 许可证
 
-# 以开发模式运行
-npm run dev
-```
+[GPL-3.0](LICENSE)
 
-[查看开发指南 →](docs/DEVELOPMENT.md)
-
-## 📄 许可证
-
-GPL-3.0
-
-## ⭐ Star 历史
+## Star 历史
 
 <a href="https://www.star-history.com/#Pimzino/spec-workflow-mcp&Date">
  <picture>

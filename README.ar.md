@@ -1,49 +1,51 @@
 # Spec Workflow MCP
 
 [![npm version](https://img.shields.io/npm/v/@pimzino/spec-workflow-mcp)](https://www.npmjs.com/package/@pimzino/spec-workflow-mcp)
-[![VSCode Extension](https://vsmarketplacebadges.dev/version-short/Pimzino.spec-workflow-mcp.svg)](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)
+[![VS Code extension](https://vsmarketplacebadges.dev/version-short/Pimzino.spec-workflow-mcp.svg)](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)
 
-خادم Model Context Protocol (MCP) للتطوير المنظم القائم على المواصفات مع لوحة تحكم فورية وإضافة VSCode.
+‏Spec Workflow هو خادم MCP يجعل وكيل البرمجة بالذكاء الاصطناعي يكتب خطة قبل أن يكتب الكود. تراجع كل جزء من الخطة في لوحة معلومات على جهازك، ولا يتابع الوكيل العمل إلا بعد موافقتك.
 
-## ☕ دعم هذا المشروع
+[English](README.md) | [日本語](README.ja.md) | [中文](README.zh.md) | [Español](README.es.md) | [Português](README.pt.md) | [Deutsch](README.de.md) | [Français](README.fr.md) | [Русский](README.ru.md) | [Italiano](README.it.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 
-<a href="https://buymeacoffee.com/Pimzino" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height: 60px !important;width: 217px !important;" ></a>
+<a href="https://buymeacoffee.com/Pimzino"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>
 
-## 📺 عرض توضيحي
+‏Spec Workflow مجاني ويتولى صيانته شخص واحد.
 
-### 🔄 نظام الموافقات في العمل
-<a href="https://www.youtube.com/watch?v=C-uEa3mfxd0" target="_blank">
-  <img src="https://img.youtube.com/vi/C-uEa3mfxd0/maxresdefault.jpg" alt="Approval System Demo" width="600">
-</a>
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/review.gif" alt="شخص يحدد جملة في مستند المتطلبات ويعلّق عليها ويرسل التعليق إلى الوكيل ثم يوافق على المستند التالي" width="840">
 
-*شاهد كيف يعمل نظام الموافقات: إنشاء المستندات، طلب الموافقة عبر لوحة التحكم، تقديم الملاحظات، وتتبع المراجعات.*
+## كيف يعمل
 
-### 📊 لوحة التحكم وإدارة المواصفات
-<a href="https://www.youtube.com/watch?v=g9qfvjLUWf8" target="_blank">
-  <img src="https://img.youtube.com/vi/g9qfvjLUWf8/maxresdefault.jpg" alt="Dashboard Demo" width="600">
-</a>
+1. **تطلب مواصفة.** مثلًا: "أنشئ مواصفة لإعادة تعيين كلمة المرور عبر البريد الإلكتروني."
+2. **يكتب الوكيل ثلاثة مستندات، واحدًا بعد الآخر:** المتطلبات والتصميم والمهام.
+3. **تراجع كل مستند في لوحة المعلومات.** وافق عليه، أو أضف تعليقات واطلب تعديلات. ينتظر الوكيل قرارك قبل أن يتابع.
+4. **ينفذ الوكيل المهام.** تعرض لوحة المعلومات التقدم وسجلًا بما تم إنجازه.
 
-*استكشف لوحة التحكم الفورية: عرض المواصفات، تتبع التقدم، التنقل في المستندات، ومراقبة سير عمل التطوير.*
+يُحفظ كل شيء بصيغة Markdown في المجلد `.spec-workflow` داخل مشروعك.
 
-## ✨ الميزات الرئيسية
+## لوحة المعلومات
 
-- **سير عمل تطوير منظم** - إنشاء متسلسل للمواصفات (المتطلبات → التصميم → المهام)
-- **لوحة تحكم ويب فورية** - مراقبة المواصفات والمهام والتقدم مع تحديثات مباشرة
-- **إضافة VSCode** - تجربة لوحة تحكم متكاملة لمستخدمي VSCode
-- **سير عمل الموافقات** - عملية موافقة كاملة مع المراجعات
-- **تتبع تقدم المهام** - أشرطة تقدم مرئية وحالة مفصلة
-- **سجلات التنفيذ** - سجلات قابلة للبحث لجميع تنفيذات المهام مع إحصائيات الكود
-- **دعم متعدد اللغات** - متاح بـ 11 لغة
+تعرض صفحة النظرة العامة ما ينتظرك ومدى تقدم كل مواصفة:
 
-## 🌍 اللغات المدعومة
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/overview-dark.png">
+  <img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/overview-light.png" alt="صفحة النظرة العامة وفيها المراجعات المعلقة وتقدم كل مواصفة والنشاط الأخير" width="840">
+</picture>
 
-🇺🇸 English • 🇯🇵 日本語 • 🇨🇳 中文 • 🇪🇸 Español • 🇧🇷 Português • 🇩🇪 Deutsch • 🇫🇷 Français • 🇷🇺 Русский • 🇮🇹 Italiano • 🇰🇷 한국어 • 🇸🇦 العربية
+تتابع قائمة المهام الوكيل أثناء عمله:
 
-## 🚀 البدء السريع
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/tasks.gif" alt="ثلاث مهام في مواصفة تكتمل واحدة بعد الأخرى، ثم تعرض السجلات ما تم إنجازه" width="840">
 
-### الخطوة 1: أضف إلى أداة الذكاء الاصطناعي الخاصة بك
+يعثر البحث على أي مواصفة أو مستند أو مهمة أو مراجعة باستخدام Ctrl+K:
 
-أضف إلى تكوين MCP الخاص بك (راجع الإعداد الخاص بكل عميل أدناه):
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/search.gif" alt="شخص يفتح البحث باستخدام Ctrl+K ويكتب بضعة أحرف ويفتح مستندًا ثم مهمة" width="840">
+
+## التثبيت
+
+تحتاج إلى [Node.js](https://nodejs.org) بالإصدار 26 أو أحدث، وإلى أداة ذكاء اصطناعي تدعم MCP، مثل Claude Code أو Codex أو Cursor.
+
+### 1. أضف الخادم إلى أداة الذكاء الاصطناعي
+
+تقبل معظم الأدوات هذا الإعداد. استبدل المسار بالمسار الكامل لمشروعك.
 
 ```json
 {
@@ -56,252 +58,56 @@
 }
 ```
 
-### الخطوة 2: اختر واجهتك
+يوضح دليل [الإعداد لكل أداة](docs/CLIENTS.md) مكان وضعه والأدوات التي تحتاج إلى تنسيق آخر. أعد تشغيل أداة الذكاء الاصطناعي بعد ذلك.
 
-**الخيار أ: لوحة تحكم الويب** (مطلوبة لمستخدمي CLI)
-ابدأ لوحة التحكم (تعمل على المنفذ 5000 بشكل افتراضي):
+### 2. شغّل لوحة المعلومات
+
+نفّذ هذا الأمر في الطرفية واتركها مفتوحة:
+
 ```bash
 npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 ```
 
-ستكون لوحة التحكم متاحة على: http://localhost:5000
+يفتح الأمر http://localhost:5000 في متصفحك. تعرض لوحة معلومات واحدة جميع مشاريعك.
 
-> **ملاحظة:** مطلوب مثيل واحد فقط من لوحة التحكم. ستتصل جميع مشاريعك بنفس لوحة التحكم.
+إذا كنت تستخدم VS Code، فيمكنك المراجعة في [إضافة Spec Workflow](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) بدلًا من ذلك.
 
-**الخيار ب: إضافة VSCode** (موصى بها لمستخدمي VSCode)
+### 3. اطلب أول مواصفة
 
-قم بتثبيت [Spec Workflow MCP Extension](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) من سوق VSCode.
+اكتب هذا إلى الوكيل:
 
-## 📝 كيفية الاستخدام
-
-ببساطة اذكر spec-workflow في محادثتك:
-
-- **"أنشئ مواصفة لمصادقة المستخدم"** - ينشئ سير عمل كامل للمواصفة
-- **"اعرض مواصفاتي"** - يعرض جميع المواصفات وحالتها
-- **"نفذ المهمة 1.2 في المواصفة user-auth"** - ينفذ مهمة محددة
-
-[شاهد المزيد من الأمثلة →](docs/USER-GUIDE.md#write-your-first-spec)
-
-## 🔧 إعداد عميل MCP
-
-<details>
-<summary><strong>Augment Code</strong></summary>
-
-قم بالتكوين في إعدادات Augment الخاصة بك:
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Claude Code CLI</strong></summary>
-
-أضف إلى تكوين MCP الخاص بك:
-```bash
-claude mcp add spec-workflow npx @pimzino/spec-workflow-mcp@latest -- /path/to/your/project
+```text
+أنشئ مواصفة لإعادة تعيين كلمة المرور عبر البريد الإلكتروني
 ```
 
-**ملاحظات مهمة:**
-- العلم `-y` يتجاوز مطالبات npm للتثبيت السلس
-- الفاصل `--` يضمن تمرير المسار إلى سكريبت spec-workflow، وليس إلى npx
-- استبدل `/path/to/your/project` بمسار دليل مشروعك الفعلي
+عندما تصبح المتطلبات جاهزة، تظهر في لوحة المعلومات. يأخذك [دليل المستخدم](docs/USER-GUIDE.md) من هذه الخطوة حتى إنجاز المهام.
 
-**بديل لنظام Windows (إذا لم ينجح ما سبق):**
-```bash
-claude mcp add spec-workflow cmd.exe /c "npx @pimzino/spec-workflow-mcp@latest /path/to/your/project"
-```
-</details>
-
-<details>
-<summary><strong>Claude Desktop</strong></summary>
-
-أضف إلى `claude_desktop_config.json`:
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-
-> **مهم:** قم بتشغيل لوحة التحكم بشكل منفصل مع `--dashboard` قبل بدء خادم MCP.
-
-</details>
-
-<details>
-<summary><strong>Cline/Claude Dev</strong></summary>
-
-أضف إلى تكوين خادم MCP الخاص بك:
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Continue IDE Extension</strong></summary>
-
-أضف إلى تكوين Continue الخاص بك:
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Cursor IDE</strong></summary>
-
-أضف إلى إعدادات Cursor (`settings.json`):
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>OpenCode</strong></summary>
-
-أضف إلى ملف التكوين `opencode.json`:
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "spec-workflow": {
-      "type": "local",
-      "command": ["npx", "-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"],
-      "enabled": true
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Windsurf</strong></summary>
-
-أضف إلى ملف التكوين `~/.codeium/windsurf/mcp_config.json`:
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Codex</strong></summary>
-
-أضف إلى ملف التكوين `~/.codex/config.toml`:
-```toml
-[mcp_servers.spec-workflow]
-command = "npx"
-args = ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-```
-</details>
-
-## 🐳 النشر باستخدام Docker
-
-قم بتشغيل لوحة التحكم في حاوية Docker للنشر المعزول:
-
-```bash
-# استخدام Docker Compose (موصى به)
-cd containers
-docker-compose up --build
-
-# أو استخدام Docker CLI
-docker build -f containers/Dockerfile -t spec-workflow-mcp .
-docker run -p 5000:5000 -v "./workspace/.spec-workflow:/workspace/.spec-workflow:rw" spec-workflow-mcp
-```
-
-ستكون لوحة التحكم متاحة على: http://localhost:5000
-
-[راجع دليل إعداد Docker →](containers/README.md)
-
-## 🔒 البيئات المعزولة
-
-للبيئات المعزولة (مثل Codex CLI مع `sandbox_mode=workspace-write`) حيث يكون `$HOME` للقراءة فقط، استخدم متغير البيئة `SPEC_WORKFLOW_HOME` لإعادة توجيه ملفات الحالة العامة إلى موقع قابل للكتابة:
-
-```bash
-SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest /workspace
-```
-
-[راجع دليل التكوين →](docs/CONFIGURATION.md#environment-variables)
-
-## 📚 التوثيق
+## الأدلة
 
 الأدلة التفصيلية متاحة باللغة الإنجليزية فقط.
 
-- [دليل التكوين](docs/CONFIGURATION.md) - خيارات سطر الأوامر
-- [دليل المستخدم](docs/USER-GUIDE.md) - أمثلة استخدام شاملة
-- [مرجع الأدوات](docs/TOOLS-REFERENCE.md) - توثيق الأدوات الكامل
-- [التطوير](docs/DEVELOPMENT.md) - المساهمة وإعداد التطوير
-- [استكشاف الأخطاء وإصلاحها](docs/TROUBLESHOOTING.md) - المشكلات الشائعة والحلول
+- [دليل المستخدم](docs/USER-GUIDE.md): من أول مواصفة حتى إنجاز المهام
+- [الإعداد لكل أداة](docs/CLIENTS.md)
+- [الإعدادات](docs/CONFIGURATION.md): الخيارات ومتغيرات البيئة والوصول عبر الشبكة والملفات المحفوظة
+- [مرجع الأدوات](docs/TOOLS-REFERENCE.md): أدوات MCP ومطالباته
+- [حل المشكلات](docs/TROUBLESHOOTING.md)
+- [Docker](containers/README.md)
+- [التطوير](docs/DEVELOPMENT.md)
+- [سجل التغييرات](CHANGELOG.md)
 
-## 📁 هيكل المشروع
+## المساهمة
 
-```
-your-project/
-  .spec-workflow/
-    approvals/
-    archive/
-    specs/
-    steering/
-    templates/
-    user-templates/
-```
+افتح issue واتفق على التعديل قبل أن تكتب الكود. تُغلق طلبات السحب التي لا يسبقها issue متفق عليه. اقرأ [CONTRIBUTING.md](CONTRIBUTING.md) أولًا.
 
-## 🛠️ التطوير
+## الأمان
 
-```bash
-# تثبيت التبعيات
-npm install
+لا تتطلب لوحة المعلومات تسجيل دخول، ولا يمكن الوصول إليها إلا من جهازك. اقرأ [الوصول عبر الشبكة](docs/CONFIGURATION.md#network-access) قبل تغيير ذلك. للإبلاغ عن مشكلة أمنية، اتبع [SECURITY.md](SECURITY.md).
 
-# بناء المشروع
-npm run build
+## الترخيص
 
-# التشغيل في وضع التطوير
-npm run dev
-```
+[GPL-3.0](LICENSE)
 
-[راجع دليل التطوير →](docs/DEVELOPMENT.md)
-
-## 📄 الترخيص
-
-GPL-3.0
-
-## ⭐ تاريخ النجوم
+## سجل النجوم
 
 <a href="https://www.star-history.com/#Pimzino/spec-workflow-mcp&Date">
  <picture>

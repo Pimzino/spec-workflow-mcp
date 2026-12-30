@@ -1,49 +1,51 @@
 # Spec Workflow MCP
 
 [![npm version](https://img.shields.io/npm/v/@pimzino/spec-workflow-mcp)](https://www.npmjs.com/package/@pimzino/spec-workflow-mcp)
-[![VSCode Extension](https://vsmarketplacebadges.dev/version-short/Pimzino.spec-workflow-mcp.svg)](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)
+[![VS Code extension](https://vsmarketplacebadges.dev/version-short/Pimzino.spec-workflow-mcp.svg)](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)
 
-Un server Model Context Protocol (MCP) per lo sviluppo strutturato basato su specifiche con dashboard in tempo reale ed estensione VSCode.
+Spec Workflow è un server MCP che fa scrivere un piano al tuo agente di programmazione IA prima che scriva il codice. Tu controlli ogni parte del piano in una dashboard sul tuo computer, e l'agente continua solo dopo la tua approvazione.
 
-## ☕ Sostieni Questo Progetto
+[English](README.md) | [日本語](README.ja.md) | [中文](README.zh.md) | [Español](README.es.md) | [Português](README.pt.md) | [Deutsch](README.de.md) | [Français](README.fr.md) | [Русский](README.ru.md) | [Italiano](README.it.md) | [한국어](README.ko.md) | [العربية](README.ar.md)
 
-<a href="https://buymeacoffee.com/Pimzino" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height: 60px !important;width: 217px !important;" ></a>
+<a href="https://buymeacoffee.com/Pimzino"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>
 
-## 📺 Showcase
+Spec Workflow è gratuito ed è curato da una sola persona.
 
-### 🔄 Sistema di Approvazione in Azione
-<a href="https://www.youtube.com/watch?v=C-uEa3mfxd0" target="_blank">
-  <img src="https://img.youtube.com/vi/C-uEa3mfxd0/maxresdefault.jpg" alt="Approval System Demo" width="600">
-</a>
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/review.gif" alt="Una persona seleziona una frase nei requisiti, la commenta, invia il commento all'agente e approva il documento successivo" width="840">
 
-*Guarda come funziona il sistema di approvazione: crea documenti, richiedi approvazione tramite la dashboard, fornisci feedback e traccia le revisioni.*
+## Come funziona
 
-### 📊 Dashboard e Gestione delle Specifiche
-<a href="https://www.youtube.com/watch?v=g9qfvjLUWf8" target="_blank">
-  <img src="https://img.youtube.com/vi/g9qfvjLUWf8/maxresdefault.jpg" alt="Dashboard Demo" width="600">
-</a>
+1. **Chiedi una specifica.** Per esempio: "Crea una specifica per reimpostare la password via e-mail."
+2. **L'agente scrive tre documenti, uno dopo l'altro:** requisiti, design e attività.
+3. **Controlli ogni documento nella dashboard.** Approvalo, oppure commentalo e chiedi modifiche. L'agente aspetta la tua decisione prima di continuare.
+4. **L'agente svolge le attività.** La dashboard mostra i progressi e un registro di ciò che è stato realizzato.
 
-*Esplora la dashboard in tempo reale: visualizza le specifiche, traccia i progressi, naviga tra i documenti e monitora il tuo flusso di lavoro di sviluppo.*
+Tutto viene salvato come Markdown nella cartella `.spec-workflow` del tuo progetto.
 
-## ✨ Caratteristiche Principali
+## La dashboard
 
-- **Flusso di Lavoro Strutturato** - Creazione sequenziale delle specifiche (Requisiti → Design → Task)
-- **Dashboard Web in Tempo Reale** - Monitora specifiche, task e progressi con aggiornamenti live
-- **Estensione VSCode** - Dashboard integrata nella sidebar per utenti VSCode
-- **Flusso di Approvazione** - Processo di approvazione completo con revisioni
-- **Tracciamento Progressi Task** - Barre di progresso visive e stato dettagliato
-- **Log di Implementazione** - Log ricercabili di tutte le implementazioni dei task con statistiche del codice
-- **Supporto Multi-Lingua** - Disponibile in 11 lingue
+La panoramica mostra che cosa ti aspetta e a che punto è ogni specifica:
 
-## 🌍 Lingue Supportate
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/overview-dark.png">
+  <img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/overview-light.png" alt="Pagina di panoramica con le revisioni in attesa, i progressi di ogni specifica e l'attività recente" width="840">
+</picture>
 
-🇺🇸 English • 🇯🇵 日本語 • 🇨🇳 中文 • 🇪🇸 Español • 🇧🇷 Português • 🇩🇪 Deutsch • 🇫🇷 Français • 🇷🇺 Русский • 🇮🇹 Italiano • 🇰🇷 한국어 • 🇸🇦 العربية
+L'elenco delle attività segue l'agente mentre lavora:
 
-## 🚀 Avvio Rapido
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/tasks.gif" alt="Tre attività di una specifica vengono completate una dopo l'altra, poi i registri mostrano ciò che è stato realizzato" width="840">
 
-### Passo 1: Aggiungi al tuo strumento AI
+La ricerca trova ogni specifica, documento, attività e revisione con Ctrl+K:
 
-Aggiungi alla configurazione MCP (vedi configurazione specifica per client qui sotto):
+<img src="https://raw.githubusercontent.com/Pimzino/spec-workflow-mcp/main/docs/images/search.gif" alt="Una persona apre la ricerca con Ctrl+K, digita alcune lettere e apre un documento, poi un'attività" width="840">
+
+## Installazione
+
+Ti servono [Node.js](https://nodejs.org) 26 o successivo e uno strumento IA che supporta MCP, come Claude Code, Codex o Cursor.
+
+### 1. Aggiungi il server al tuo strumento IA
+
+La maggior parte degli strumenti accetta questa configurazione. Sostituisci il percorso con il percorso completo del tuo progetto.
 
 ```json
 {
@@ -56,252 +58,56 @@ Aggiungi alla configurazione MCP (vedi configurazione specifica per client qui s
 }
 ```
 
-### Passo 2: Scegli la tua interfaccia
+[Configurazione per strumento IA](docs/CLIENTS.md) spiega dove inserirla e quali strumenti richiedono un altro formato. Poi riavvia lo strumento IA.
 
-**Opzione A: Dashboard Web** (Richiesta per utenti CLI)
-Avvia la dashboard (viene eseguita sulla porta 5000 di default):
+### 2. Avvia la dashboard
+
+Esegui questo comando in un terminale e lascialo aperto:
+
 ```bash
 npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 ```
 
-La dashboard sarà accessibile a: http://localhost:5000
+Apre http://localhost:5000 nel tuo browser. Una sola dashboard mostra tutti i tuoi progetti.
 
-> **Nota:** È necessaria solo un'istanza della dashboard. Tutti i tuoi progetti si connetteranno alla stessa dashboard.
+Se usi VS Code, puoi fare le revisioni anche nell'[estensione Spec Workflow](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp).
 
-**Opzione B: Estensione VSCode** (Consigliata per utenti VSCode)
+### 3. Chiedi la tua prima specifica
 
-Installa [Spec Workflow MCP Extension](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) dal marketplace VSCode.
+Scrivi questo al tuo agente:
 
-## 📝 Come Utilizzare
-
-Menziona semplicemente spec-workflow nella tua conversazione:
-
-- **"Crea una specifica per l'autenticazione utente"** - Crea il flusso completo delle specifiche
-- **"Elenca le mie specifiche"** - Mostra tutte le specifiche e il loro stato
-- **"Esegui il task 1.2 nella specifica user-auth"** - Esegue un task specifico
-
-[Vedi altri esempi →](docs/USER-GUIDE.md#write-your-first-spec)
-
-## 🔧 Configurazione Client MCP
-
-<details>
-<summary><strong>Augment Code</strong></summary>
-
-Configura nelle impostazioni di Augment:
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Claude Code CLI</strong></summary>
-
-Aggiungi alla configurazione MCP:
-```bash
-claude mcp add spec-workflow npx @pimzino/spec-workflow-mcp@latest -- /path/to/your/project
+```text
+Crea una specifica per reimpostare la password via e-mail
 ```
 
-**Note Importanti:**
-- Il flag `-y` bypassa i prompt npm per un'installazione più fluida
-- Il separatore `--` assicura che il percorso venga passato allo script spec-workflow, non a npx
-- Sostituisci `/path/to/your/project` con il percorso effettivo della directory del tuo progetto
+Quando i requisiti sono pronti, compaiono nella dashboard. La [guida utente](docs/USER-GUIDE.md) ti accompagna da lì fino alle attività completate.
 
-**Alternativa per Windows (se quanto sopra non funziona):**
-```bash
-claude mcp add spec-workflow cmd.exe /c "npx @pimzino/spec-workflow-mcp@latest /path/to/your/project"
-```
-</details>
-
-<details>
-<summary><strong>Claude Desktop</strong></summary>
-
-Aggiungi a `claude_desktop_config.json`:
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-
-> **Importante:** Esegui la dashboard separatamente con `--dashboard` prima di avviare il server MCP.
-
-</details>
-
-<details>
-<summary><strong>Cline/Claude Dev</strong></summary>
-
-Aggiungi alla configurazione del server MCP:
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Continue IDE Extension</strong></summary>
-
-Aggiungi alla configurazione di Continue:
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Cursor IDE</strong></summary>
-
-Aggiungi alle impostazioni di Cursor (`settings.json`):
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>OpenCode</strong></summary>
-
-Aggiungi al file di configurazione `opencode.json`:
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "spec-workflow": {
-      "type": "local",
-      "command": ["npx", "-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"],
-      "enabled": true
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Windsurf</strong></summary>
-
-Aggiungi al file di configurazione `~/.codeium/windsurf/mcp_config.json`:
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Codex</strong></summary>
-
-Aggiungi al file di configurazione `~/.codex/config.toml`:
-```toml
-[mcp_servers.spec-workflow]
-command = "npx"
-args = ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-```
-</details>
-
-## 🐳 Distribuzione Docker
-
-Esegui la dashboard in un container Docker per una distribuzione isolata:
-
-```bash
-# Usando Docker Compose (consigliato)
-cd containers
-docker-compose up --build
-
-# Oppure usando Docker CLI
-docker build -f containers/Dockerfile -t spec-workflow-mcp .
-docker run -p 5000:5000 -v "./workspace/.spec-workflow:/workspace/.spec-workflow:rw" spec-workflow-mcp
-```
-
-La dashboard sarà disponibile a: http://localhost:5000
-
-[Vedi guida configurazione Docker →](containers/README.md)
-
-## 🔒 Ambienti Sandboxed
-
-Per ambienti sandboxed (es. Codex CLI con `sandbox_mode=workspace-write`) dove `$HOME` è in sola lettura, usa la variabile d'ambiente `SPEC_WORKFLOW_HOME` per reindirizzare i file di stato globale in una posizione scrivibile:
-
-```bash
-SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp npx -y @pimzino/spec-workflow-mcp@latest /workspace
-```
-
-[Vedi Guida alla Configurazione →](docs/CONFIGURATION.md#environment-variables)
-
-## 📚 Documentazione
+## Guide
 
 Le guide dettagliate sono disponibili solo in inglese.
 
-- [Guida alla Configurazione](docs/CONFIGURATION.md) - Opzioni da riga di comando
-- [Guida Utente](docs/USER-GUIDE.md) - Esempi d'uso completi
-- [Riferimento Strumenti](docs/TOOLS-REFERENCE.md) - Documentazione completa degli strumenti
-- [Sviluppo](docs/DEVELOPMENT.md) - Contribuzione e configurazione sviluppo
-- [Risoluzione Problemi](docs/TROUBLESHOOTING.md) - Problemi comuni e soluzioni
+- [Guida utente](docs/USER-GUIDE.md): dalla prima specifica alle attività completate
+- [Configurazione per strumento IA](docs/CLIENTS.md)
+- [Configurazione](docs/CONFIGURATION.md): opzioni, variabili d'ambiente, accesso dalla rete, file salvati
+- [Riferimento degli strumenti](docs/TOOLS-REFERENCE.md): gli strumenti e i prompt MCP
+- [Risoluzione dei problemi](docs/TROUBLESHOOTING.md)
+- [Docker](containers/README.md)
+- [Sviluppo](docs/DEVELOPMENT.md)
+- [Registro delle modifiche](CHANGELOG.md)
 
-## 📁 Struttura del Progetto
+## Contribuire
 
-```
-your-project/
-  .spec-workflow/
-    approvals/
-    archive/
-    specs/
-    steering/
-    templates/
-    user-templates/
-```
+Apri una issue e concorda la modifica prima di scrivere codice. Le pull request senza una issue concordata vengono chiuse. Leggi prima [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## 🛠️ Sviluppo
+## Sicurezza
 
-```bash
-# Installa le dipendenze
-npm install
+La dashboard non ha un login ed è raggiungibile solo dal tuo computer. Leggi [accesso dalla rete](docs/CONFIGURATION.md#network-access) prima di cambiarlo. Per segnalare un problema di sicurezza, segui [SECURITY.md](SECURITY.md).
 
-# Compila il progetto
-npm run build
+## Licenza
 
-# Esegui in modalità sviluppo
-npm run dev
-```
+[GPL-3.0](LICENSE)
 
-[Vedi guida allo sviluppo →](docs/DEVELOPMENT.md)
-
-## 📄 Licenza
-
-GPL-3.0
-
-## ⭐ Cronologia Stelle
+## Cronologia delle stelle
 
 <a href="https://www.star-history.com/#Pimzino/spec-workflow-mcp&Date">
  <picture>
