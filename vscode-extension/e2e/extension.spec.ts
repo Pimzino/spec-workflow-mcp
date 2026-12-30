@@ -115,10 +115,11 @@ test.describe('the plus sign next to a line', () => {
     const text = page.locator('.monaco-editor .view-line').filter({ hasText: 'never expires' });
     await expect(page.locator('.codelens-decoration')).toBeVisible();
     const line = await text.boundingBox();
-    const numbers = await page.locator('.monaco-editor .margin').first().boundingBox();
-    await page.mouse.move(numbers!.x + numbers!.width - 12, line!.y + line!.height / 2);
-    const plus = (await page.locator('.comment-range-glyph.line-hover').first().boundingBox())!;
-    await page.mouse.click(plus.x + plus.width / 2, line!.y + line!.height / 2);
+    // The bar beside the line numbers shows a plus sign where the mouse is
+    const bar = (await page.locator('.comment-range-glyph').first().boundingBox())!;
+    const [x, y] = [bar.x + bar.width / 2, line!.y + line!.height / 2];
+    await page.mouse.move(x, y, { steps: 5 });
+    await page.mouse.click(x, y);
     await expect(page.locator('.review-widget .monaco-editor.focused')).toBeVisible();
     await page.keyboard.type('Codes must expire');
   };
