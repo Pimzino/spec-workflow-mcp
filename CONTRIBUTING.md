@@ -25,7 +25,7 @@ Do not open an issue. Follow [SECURITY.md](SECURITY.md).
 
 ## Set up the project
 
-You need Node.js 22.12 or newer (26 LTS is best) and Git.
+You need Node.js 26 LTS or newer and Git.
 
 ```bash
 git clone https://github.com/Pimzino/spec-workflow-mcp.git
