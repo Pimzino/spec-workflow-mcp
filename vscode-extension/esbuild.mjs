@@ -6,7 +6,7 @@ const production = process.argv.includes('--production');
 const shared = { bundle: true, minify: production, sourcemap: !production, logLevel: 'info' };
 
 const builds = [
-  { ...shared, entryPoints: ['src/extension.ts'], outfile: 'dist/extension.js', platform: 'node', target: 'node20', format: 'cjs', external: ['vscode'] },
+  { ...shared, entryPoints: ['src/extension.ts'], outfile: 'dist/extension.js', platform: 'node', target: 'node20', format: 'cjs', external: ['vscode'], inject: ['src/host/console.ts'] },
   {
     ...shared,
     entryPoints: ['src/webview/main.tsx'],
