@@ -7,6 +7,7 @@ import { ImplementationLogEntry } from '../../types.js';
 import { ImplementationLogManager } from '../implementation-log-manager.js';
 import { readProjectFile, writeProjectFile } from '../project-files.js';
 import type { ProjectContext } from '../project-manager.js';
+import { readSpecAsset, SPEC_ASSET_CSP } from '../spec-assets.js';
 import { changeTaskStatus, readTasks, TaskChange } from '../tasks.js';
 import type { WebSocketHub } from '../websocket-hub.js';
 import { contentBody } from './schemas.js';
@@ -49,7 +50,7 @@ async function readDocuments(project: ProjectContext, specDir: string) {
   return Object.fromEntries(documents);
 }
 
-/** Specs with their documents, tasks and implementation logs. */
+/** Specs with their documents, images, tasks and implementation logs. */
 export async function specRoutes(app: FastifyInstance, { hub }: { hub: WebSocketHub }) {
   app.get('/specs', async ({ project }) => project.parser.getAllSpecs());
 
@@ -73,6 +74,17 @@ export async function specRoutes(app: FastifyInstance, { hub }: { hub: WebSocket
     const path = join(PathUtils.getSpecPath(project.projectPath, params.name), `${params.document}.md`);
     await runExclusive(path, () => writeProjectFile(project, path, body.content));
     return { success: true, message: 'Document saved successfully' };
+  });
+
+  app.get<{ Params: { name: string; '*': string }; Querystring: { archived?: string } }>('/specs/:name/assets/*', {
+    schema: { querystring: { type: 'object', properties: { archived: { enum: ['true', 'false'] } } } }
+  }, async ({ project, params, query }, reply) => {
+    const { content, contentType } = await readSpecAsset(project, params.name, params['*'], query.archived === 'true');
+    return reply
+      .type(contentType)
+      .header('Content-Security-Policy', SPEC_ASSET_CSP)
+      .header('Cache-Control', 'no-cache')
+      .send(content);
   });
 
   app.post<SpecRoute>('/specs/:name/archive', async ({ project, params: { name } }) => {
