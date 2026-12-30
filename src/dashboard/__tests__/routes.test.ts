@@ -90,7 +90,7 @@ describe('specs', () => {
   const summary = {
     name: 'demo', displayName: 'Demo', createdAt: ISO, lastModified: ISO,
     phases: { requirements: { exists: true, lastModified: ISO }, design: { exists: false }, tasks: { exists: true, lastModified: ISO }, implementation: { exists: true } },
-    taskProgress: { total: 3, completed: 1, pending: 1 }
+    taskProgress: { total: 3, completed: 1, pending: 1, inProgress: 1, blocked: 0 }
   };
 
   it('lists and describes', async () => {
@@ -293,5 +293,42 @@ describe('saving over a file that changed on disk', () => {
 
     // Without a version the save still goes through, as before
     expect((await put(path, { content: 'forced' })).status).toBe(200);
+  });
+});
+
+describe('overview data', () => {
+  it('merges documents, reviews and logs into one activity list, newest first', async () => {
+    await dashboard.writeApproval('approval_1', { status: 'approved', category: 'spec', categoryName: 'demo', createdAt: '2020-01-01T00:00:00.000Z', respondedAt: '2020-01-02T00:00:00.000Z' });
+    await post(`${base}/specs/demo/implementation-log`, {
+      taskId: '1', summary: 'Built it', timestamp: '2020-01-03T00:00:00.000Z', filesModified: ['a.ts'], filesCreated: ['b.ts'],
+      statistics: { linesAdded: 5, linesRemoved: 2, filesChanged: 2 }, artifacts: {}
+    });
+    const { status, body } = await get(`${base}/activity`);
+    expect(status).toBe(200);
+    expect(body.total).toBe(5);
+    expect(body.events.slice(-3)).toEqual([
+      expect.objectContaining({ type: 'task-logged', specName: 'demo', taskId: '1', summary: 'Built it', linesAdded: 5, linesRemoved: 2, files: 2 }),
+      expect.objectContaining({ type: 'review-decided', status: 'approved', specName: 'demo' }),
+      expect.objectContaining({ type: 'review-requested', pending: false })
+    ]);
+    expect((await get(`${base}/activity?limit=1`)).body.events).toHaveLength(1);
+    expect((await get(`${base}/activity?limit=x`)).status).toBe(400);
+  });
+
+  it('lists the tasks of all specs', async () => {
+    expect((await get(`${base}/tasks`)).body.map((task: { specName: string; id: string; status: string }) => [task.specName, task.id, task.status]))
+      .toEqual([['demo', '1', 'completed'], ['demo', '2', 'in-progress'], ['demo', '3', 'pending']]);
+  });
+
+  it('counts blocked and running tasks', async () => {
+    await put(`${base}/specs/demo/tasks/3/status`, { status: 'blocked', reason: 'keys' });
+    expect((await get(`${base}/specs/demo`)).body.taskProgress).toMatchObject({ total: 3, completed: 1, inProgress: 1, blocked: 1 });
+  });
+
+  it('summarises every project', async () => {
+    await dashboard.writeApproval('approval_1');
+    expect((await get('/api/projects/summary')).body).toEqual([
+      { projectId: dashboard.projectId, specs: 1, pendingReviews: 1, lastActivity: ISO }
+    ]);
   });
 });

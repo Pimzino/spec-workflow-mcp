@@ -76,6 +76,8 @@ export interface SpecData {
     total: number;
     completed: number;
     pending: number;
+    inProgress?: number;
+    blocked?: number;
   };
 }
 

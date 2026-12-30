@@ -8,6 +8,7 @@ import { createRequestGuard, getAllowedHostsFromEnv, validatePathParams } from '
 import { AuditLogger, createSecurityHeadersMiddleware, getCorsConfig, RateLimiter } from '../core/security-utils.js';
 import { SecurityConfig } from '../types.js';
 import { handleError, registerNotFoundHandler } from './errors.js';
+import { getActivity, getAllTasks } from './activity.js';
 import type { JobScheduler } from './job-scheduler.js';
 import type { ProjectContext, ProjectManager } from './project-manager.js';
 import { approvalRoutes } from './routes/approvals.js';
@@ -75,7 +76,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   await app.register(fastifyStatic, { root: options.publicDir ?? fileURLToPath(new URL('public', import.meta.url)) });
   registerNotFoundHandler(app);
-  app.get('/favicon.ico', (_request, reply) => { reply.sendFile('claude-icon.svg'); });
+  app.get('/favicon.ico', (_request, reply) => { reply.sendFile('favicon.svg'); });
 
   await app.register(fastifyWebsocket);
   app.get<{ Querystring: { projectId?: string } }>('/ws', {
@@ -112,6 +113,14 @@ async function registerProjectScope(scope: FastifyInstance, projects: ProjectMan
     version,
     latestVersion: latestVersion.get()
   }));
+
+  scope.get<{ Querystring: { limit?: string } }>('/activity', {
+    schema: { querystring: { type: 'object', properties: { limit: { type: 'string', pattern: '^\\d{1,4}$' } } } }
+  }, async ({ project, query }) => {
+    const events = await getActivity(project);
+    return { total: events.length, events: events.slice(0, Number(query.limit ?? 1000)) };
+  });
+  scope.get('/tasks', async ({ project }) => getAllTasks(project));
 
   await scope.register(specRoutes, { hub });
   await scope.register(steeringRoutes);

@@ -445,11 +445,15 @@ export function parseTaskProgress(content: string): {
   total: number; 
   completed: number; 
   pending: number;
+  inProgress: number;
+  blocked: number;
 } {
   const result = parseTasksFromMarkdown(content);
   return {
     total: result.summary.total,
     completed: result.summary.completed,
-    pending: result.summary.pending
+    pending: result.summary.pending,
+    inProgress: result.summary.inProgress,
+    blocked: result.summary.blocked
   };
 }
