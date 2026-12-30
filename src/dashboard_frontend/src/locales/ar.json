@@ -621,6 +621,8 @@
     "deleted": "المحذوف",
     "recentRuns": "أحدث مرات التشغيل",
     "neverRun": "لم تعمل بعد",
+    "cannotRun": "لا يمكن تشغيلها",
+    "cannotRunHint": "لن تعمل المهمة حتى تعدّلها.",
     "succeeded": "نجحت",
     "partlyFailed": "فشل جزئي",
     "failed": "فشلت",

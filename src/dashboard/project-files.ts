@@ -39,7 +39,8 @@ export async function writeProjectFile(
   const realPath = await PathUtils.resolveWritePathWithinBases(filePath, getProjectBases(project));
   const modifiedAt = await writeFileAtomic(realPath, content, async () => {
     if (expected.version === undefined && expected.lastModified === undefined) return;
-    const read = () => readProjectFile(project, filePath).catch(error => {
+    // The file that is replaced, also when a link on the way to it moved in the meantime
+    const read = () => readDocumentFile(realPath).catch(error => {
       if (hasCode(error, 'ENOENT')) return null;
       throw error;
     });
@@ -50,7 +51,7 @@ export async function writeProjectFile(
       current = await read();
     }
     const isSame = !current ||
-      (expected.version !== undefined ? current.version === expected.version : current.lastModified === expected.lastModified);
+      (expected.version !== undefined ? current.version === expected.version : current.modifiedAt.toISOString() === expected.lastModified);
     if (!isSame) throw new UserError('The file changed on disk after you opened it', 409);
   });
   return { lastModified: modifiedAt.toISOString(), version: getVersion(content) };

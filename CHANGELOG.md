@@ -11,6 +11,8 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 
 ### Before you update
 - **Node.js 26 LTS or newer is required.** Docker images use it too. If you start the server with `@latest`, you get this version at the next start. If it cannot run on your Node.js version, it now says so instead of only closing the connection.
+- **The dashboard needs a browser from 2023 or later**: Chrome or Edge 111, Firefox 114, Safari 16.4, or newer.
+- Cleanup jobs with an unusual schedule that older versions accepted stop with "Invalid cron schedule". Examples are `1/2`, `15W` in the minute field, or seven fields. The automation page marks these jobs. Edit the job and set the schedule again.
 - The dashboard only answers on `localhost`, IP addresses and names listed in `SPEC_WORKFLOW_ALLOWED_HOSTS`. Set this variable if you use a reverse proxy or a LAN host name.
 - Folders and documents inside `.spec-workflow` may no longer be links to a place outside the project. A linked document appears empty. A linked folder directly inside `.spec-workflow`, such as `specs` or `approvals`, is skipped with a message. To share specs, link the whole `.spec-workflow` folder or set `SPEC_WORKFLOW_SHARED_ROOT`.
 
@@ -44,6 +46,7 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 - Manual cleanup runs appear in the history.
 - The dashboard starts without waiting for npm, shows its own version and stops within two seconds.
 - Cleanup jobs with an invalid age, type or schedule are rejected and never run. Weekly jobs made from a template now run every week. Before, they only ran when the dashboard started.
+- Refuse schedules that are too long.
 
 ### Removed
 - The `config.toml` file and `--config` option from the docs. The server never read them.

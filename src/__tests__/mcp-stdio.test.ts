@@ -5,7 +5,7 @@ import {
 } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join, resolve, sep } from 'path';
-import ts from 'typescript';
+import { transformWithOxc } from 'vite';
 
 const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'specwf-stdio-')));
 
@@ -13,15 +13,13 @@ const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'specwf-stdio-'))
 // Set MCP_TEST_ENTRY=dist/index.js to test the build instead.
 const entry = process.env.MCP_TEST_ENTRY ? resolve(process.env.MCP_TEST_ENTRY) : join(scratch, 'package', 'dist', 'index.js');
 
-beforeAll(() => {
+beforeAll(async () => {
   if (process.env.MCP_TEST_ENTRY) return;
   const target = join(scratch, 'package');
   for (const file of globSync('{*.ts,{core,dashboard,prompts,tools}/*.ts}', { cwd: 'src' })) {
     const output = join(target, 'dist', file.replace(/\.ts$/, '.js'));
     mkdirSync(dirname(output), { recursive: true });
-    writeFileSync(output, ts.transpileModule(readFileSync(join('src', file), 'utf-8'), {
-      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 }
-    }).outputText);
+    writeFileSync(output, (await transformWithOxc(readFileSync(join('src', file), 'utf-8'), file)).code);
   }
   cpSync('src/markdown', join(target, 'dist', 'markdown'), { recursive: true });
   cpSync('package.json', join(target, 'package.json'));

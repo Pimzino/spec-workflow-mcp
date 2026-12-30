@@ -9,6 +9,8 @@ export interface AutomationJob {
   schedule: string;
   lastRun?: string;
   nextRun?: string;
+  /** Why the job cannot run. */
+  problem?: string;
   createdAt: string;
 }
 

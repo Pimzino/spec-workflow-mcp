@@ -32,6 +32,12 @@ export function JobDetails({ job }: { job: AutomationJob }) {
   const percent = new Intl.NumberFormat(i18n.language, { style: 'percent' });
   return (
     <>
+      {job.problem && (
+        <PanelSection>
+          <p className="font-medium text-bad"><bdi>{job.problem}</bdi></p>
+          <p className="mt-1 text-ink-2">{t('automation.cannotRunHint')}</p>
+        </PanelSection>
+      )}
       <PanelSection>
         <Facts
           items={[
