@@ -13,12 +13,31 @@ updates:
   - package-ecosystem: npm
     directories:
       - /
-      - /vscode-extension
       - /.github/release-tools
     schedule:
       interval: monthly
     cooldown:
       default-days: 7
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+      npm-major:
+        update-types: [major]
+
+  - package-ecosystem: npm
+    directory: /vscode-extension
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    # These describe the oldest VS Code the extension supports and its Node.js. Raise them together with engines.vscode.
+    ignore:
+      - dependency-name: '@types/vscode'
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
+      # Vitest 5 needs newer Node.js types
+      - dependency-name: vitest
+        update-types: [version-update:semver-major]
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
