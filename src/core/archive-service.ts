@@ -33,7 +33,7 @@ export class SpecArchiveService {
     }
 
     const archivedName = await this.findFreeArchiveName(specName);
-    await this.move(source, PathUtils.getArchiveSpecPath(this.projectPath, archivedName));
+    await this.moveSpec(source, PathUtils.getArchiveSpecPath(this.projectPath, archivedName));
     await this.collectStrayApprovals(specName);
     await this.moveApprovals(
       { name: specName, dir: PathUtils.getSpecApprovalPath(this.projectPath, specName) },
@@ -51,7 +51,7 @@ export class SpecArchiveService {
     }
 
     await removeEmptyFolders(target);
-    await this.move(source, target);
+    await this.moveSpec(source, target);
     await this.moveApprovals(
       { name: specName, dir: PathUtils.getArchiveApprovalPath(this.projectPath, specName) },
       { name: specName, dir: PathUtils.getSpecApprovalPath(this.projectPath, specName) }
@@ -101,6 +101,18 @@ export class SpecArchiveService {
     } catch (error) {
       // The spec itself has moved, so this is no reason to report a failure
       console.error(`Could not move the approvals of ${from.name}:`, error);
+    }
+  }
+
+  /** An archived or restored spec counts as used now, so that no cleanup job takes it because of its old files. */
+  private async moveSpec(from: string, to: string): Promise<void> {
+    await this.move(from, to);
+    try {
+      // Moving a folder sets its change time, but not on every file system
+      const now = new Date();
+      if (await getLastChange(to) < now.getTime() - 60 * 60 * 1000) await fs.utimes(to, now, now);
+    } catch (error) {
+      console.error(`Could not note when ${basename(to)} was moved:`, error);
     }
   }
 

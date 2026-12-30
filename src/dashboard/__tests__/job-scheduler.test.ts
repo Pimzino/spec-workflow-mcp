@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { promises as fs } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { SpecArchiveService } from '../../core/archive-service.js';
 import { SPEC_WORKFLOW_HOME_ENV } from '../../core/global-dir.js';
 import { SpecParser } from '../../core/parser.js';
 import { AutomationJob } from '../../types.js';
@@ -37,11 +38,12 @@ async function writeApproval(id: string, name: string, fields: object) {
 
 beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  temp = await fs.mkdtemp(join(tmpdir(), 'specwf-jobs-'));
+  // The real path, because the code under test resolves links and Windows short names
+  temp = await fs.realpath(await fs.mkdtemp(join(tmpdir(), 'specwf-jobs-')));
   process.env[SPEC_WORKFLOW_HOME_ENV] = join(temp, 'home');
   workflow = join(temp, 'project', '.spec-workflow');
   const projectPath = join(temp, 'project');
-  const context = { projectId: 'p', projectPath, parser: new SpecParser(projectPath), approvalStorage: new ApprovalStorage(projectPath) };
+  const context = { projectId: 'p', projectPath, parser: new SpecParser(projectPath), approvalStorage: new ApprovalStorage(projectPath), archiveService: new SpecArchiveService(projectPath) };
   scheduler = new JobScheduler({ getProjectsList: () => [context], getProject: () => context } as any);
 });
 
@@ -74,9 +76,9 @@ describe('cleanup jobs', () => {
 });
 
 describe.each([
-  { type: 'cleanup-specs', specs: 'specs', approvals: 'approvals' },
-  { type: 'cleanup-archived-specs', specs: 'archive/specs', approvals: 'archive/approvals' }
-] as const)('$type', ({ type, specs, approvals }) => {
+  { type: 'cleanup-specs', specs: 'specs', approvals: 'approvals', taken: (count: number) => ({ itemsArchived: count, itemsDeleted: 0 }) },
+  { type: 'cleanup-archived-specs', specs: 'archive/specs', approvals: 'archive/approvals', taken: (count: number) => ({ itemsArchived: 0, itemsDeleted: count }) }
+] as const)('$type', ({ type, specs, approvals, taken }) => {
   const left = async () => (await fs.readdir(join(workflow, specs))).sort();
   const write = async (path: string, content: unknown) => {
     const target = join(workflow, path);
@@ -92,13 +94,13 @@ describe.each([
     await writeSpec(specs, 'old');
   });
 
-  it('deletes only what nobody touched, with its approvals', async () => {
+  it('takes only what nobody touched, with its approvals', async () => {
     await write(`${approvals}/old/a.json`, approval('old', 'approved', { respondedAt: daysAgo(80).toISOString() }));
     await write(`${approvals}/other/b.json`, approval('something-else', 'pending'));
     daysLater(40);
     await fs.writeFile(join(workflow, specs, 'spec', 'Implementation Logs', 'log.md'), 'log');
     await fs.utimes(join(workflow, specs, 'spec', 'Implementation Logs', 'log.md'), new Date(), new Date());
-    expect(await run(type)).toMatchObject({ success: true, itemsProcessed: 2, itemsDeleted: 1 });
+    expect(await run(type)).toMatchObject({ success: true, itemsProcessed: 2, ...taken(1) });
     expect(await left()).toEqual(['spec']);
     expect(await fs.readdir(join(workflow, approvals))).toEqual(['other']);
   });
@@ -113,14 +115,14 @@ describe.each([
   ])('keeps a spec with a pending approval in %s', async (_where, path, content) => {
     await write(path, content);
     daysLater(40);
-    expect(await run(type)).toMatchObject({ success: true, itemsDeleted: 1 });
+    expect(await run(type)).toMatchObject({ success: true, ...taken(1) });
     expect(await left()).toEqual(['spec']);
   });
 
   it.each(['approved', 'rejected', 'needs-revision'])('keeps an old spec that was %s a moment ago', async status => {
     daysLater(40);
     await write(`${approvals}/other/a.json`, approval('spec', status, { categoryName: 'other', respondedAt: new Date().toISOString() }));
-    expect(await run(type)).toMatchObject({ itemsDeleted: 1 });
+    expect(await run(type)).toMatchObject({ ...taken(1) });
     expect(await left()).toEqual(['spec']);
   });
 
@@ -128,7 +130,7 @@ describe.each([
     daysLater(40);
     await write(`${approvals}/spec/a.json`, approval('spec', 'approved', { createdAt: new Date().toISOString() }));
     await write(`${approvals}/old/a.json`, approval('old', 'approved', { respondedAt: 'yesterday' }));
-    expect(await run(type)).toMatchObject({ itemsDeleted: 0 });
+    expect(await run(type)).toMatchObject({ ...taken(0) });
   });
 
   it('keeps an old spec when the agent already deleted the approval', async () => {
@@ -139,33 +141,120 @@ describe.each([
     await fs.utimes(join(workflow, trace), new Date(), new Date());
     await fs.mkdir(join(workflow, approvals, 'old'), { recursive: true });
     await fs.utimes(join(workflow, approvals, 'old'), new Date(), new Date());
-    expect(await run(type)).toMatchObject({ success: true, itemsDeleted: 0 });
+    expect(await run(type)).toMatchObject({ success: true, ...taken(0) });
   });
 
-  it.each(['{"half', 'null', '{"id":"a"}'])('deletes nothing when an approval reads %s', async content => {
+  it.each(['{"half', 'null', '{"id":"a"}'])('takes nothing when an approval reads %s', async content => {
     await write(`${approvals}/other/a.json`, content);
     daysLater(40);
-    expect(await run(type)).toMatchObject({ success: false, itemsDeleted: 0, error: expect.stringContaining('could not be read') });
+    expect(await run(type)).toMatchObject({ success: false, ...taken(0), error: expect.stringContaining('could not be read') });
     expect(await left()).toEqual(['old', 'spec']);
   });
 
   it('keeps files that were restored with their old dates', async () => {
     for (const path of ['spec/design.md', 'spec/Implementation Logs', 'spec']) await fs.utimes(join(workflow, specs, path), daysAgo(90), daysAgo(90));
-    expect(await run(type)).toMatchObject({ success: true, itemsDeleted: 0 });
+    expect(await run(type)).toMatchObject({ success: true, ...taken(0) });
   });
+});
+
+describe('old active specs', () => {
+  const archived = (name: string) => join(workflow, 'archive', 'specs', name, 'design.md');
+
+  it('go to the archive with their approvals, and come back whole', async () => {
+    await writeSpec('specs', 'old');
+    await writeApproval('a', 'old', { status: 'approved', createdAt: daysAgo(90).toISOString() });
+    daysLater(40);
+    expect(await run('cleanup-specs')).toMatchObject({ success: true, itemsProcessed: 1, itemsArchived: 1, itemsDeleted: 0 });
+    expect(await fs.readFile(archived('old'), 'utf-8')).toBe('# Design');
+    expect(await fs.readdir(join(workflow, 'archive', 'approvals', 'old'))).toEqual(['a.json']);
+    expect(await scheduler.getJobExecutionHistory('cleanup-specs')).toMatchObject([{ itemsArchived: 1, itemsDeleted: 0 }]);
+    expect(await scheduler.getJobStats('cleanup-specs')).toMatchObject({ totalItemsArchived: 1, totalItemsDeleted: 0 });
+
+    await new SpecArchiveService(join(temp, 'project')).unarchiveSpec('old');
+    expect(await fs.readdir(join(workflow, 'approvals', 'old'))).toEqual(['a.json']);
+    // Restoring counts as use, or the next run would archive it again
+    expect(await scheduler.runJobManually('cleanup-specs')).toMatchObject({ itemsArchived: 0 });
+  });
+
+  it('get a number when the archive has that name, so that none is lost', async () => {
+    await writeSpec('archive/specs', 'old');
+    await fs.writeFile(archived('old'), '# First');
+    await writeSpec('specs', 'old');
+    daysLater(40);
+    expect(await run('cleanup-specs')).toMatchObject({ success: true, itemsArchived: 1 });
+    expect(await fs.readFile(archived('old'), 'utf-8')).toBe('# First');
+    expect(await fs.readFile(archived('old-2'), 'utf-8')).toBe('# Design');
+    expect(await fs.readdir(join(workflow, 'specs'))).toEqual([]);
+  });
+
+  it('stay in the archive for the whole age limit, however old their files are', async () => {
+    await writeSpec('specs', 'old');
+    // The clock moves but the file system does not, so its change time cannot help here. Some never set it.
+    daysLater(400);
+    expect(await run('cleanup-specs')).toMatchObject({ itemsArchived: 1 });
+    expect(await run('cleanup-archived-specs')).toMatchObject({ itemsProcessed: 1, itemsDeleted: 0 });
+    daysLater(29);
+    expect(await scheduler.runJobManually('cleanup-archived-specs')).toMatchObject({ itemsDeleted: 0 });
+    daysLater(2);
+    expect(await scheduler.runJobManually('cleanup-archived-specs')).toMatchObject({ itemsDeleted: 1 });
+    expect(await fs.readdir(join(workflow, 'archive', 'specs'))).toEqual([]);
+  });
+
+  it('stay where they are when archiving fails', async () => {
+    await writeSpec('specs', 'old');
+    daysLater(40);
+    const rename = fs.rename;
+    vi.spyOn(fs, 'rename').mockImplementation(async (from, to) => {
+      if (String(from).startsWith(workflow)) throw new Error('no');
+      await rename(from, to);
+    });
+    expect(await run('cleanup-specs')).toMatchObject({
+      success: false, error: expect.stringContaining('could not be cleaned up: 1'), itemsProcessed: 1, itemsArchived: 0, itemsDeleted: 0
+    });
+    expect(await fs.readdir(join(workflow, 'specs'))).toEqual(['old']);
+  });
+});
+
+describe('jobs saved by an older version', () => {
+  const saveJob = (schedule: string) => fs.mkdir(join(temp, 'home'), { recursive: true }).then(() => fs.writeFile(join(temp, 'home', 'settings.json'), JSON.stringify({
+    automationJobs: [{ id: 'saved', name: 'Weekly', type: 'cleanup-specs', enabled: true, config: { daysOld: 30 }, schedule, createdAt: '' }]
+  })));
+
+  it.each(['0 3 * * 0', '0 3 ? * SUN', '0 3 1 * ?'])('run at the start with the schedule %s and archive', async schedule => {
+    await writeSpec('specs', 'old');
+    await saveJob(schedule);
+    daysLater(40);
+    await scheduler.initialize();
+    expect(await scheduler.getJobExecutionHistory('saved')).toMatchObject([{ success: true, itemsArchived: 1, itemsDeleted: 0 }]);
+    expect(await scheduler.getJob('saved')).toMatchObject({ schedule, enabled: true });
+    expect(vi.mocked(console.error).mock.calls.flat().join('\n')).toContain(`Scheduled job "Weekly" with cron: ${schedule}`);
+  });
+
+  it('keep the old results in their history', async () => {
+    await fs.mkdir(join(temp, 'home'), { recursive: true });
+    await fs.writeFile(join(temp, 'home', 'job-execution-history.json'), JSON.stringify({
+      executions: [{ jobId: 'saved', jobName: 'Weekly', jobType: 'cleanup-specs', executedAt: '', success: true, duration: 1, itemsProcessed: 3, itemsDeleted: 2 }, { jobId: 'saved', jobName: 'Weekly', jobType: 'cleanup-specs', executedAt: '', success: false, duration: 1, itemsProcessed: 3, itemsDeleted: 1 }]
+    }));
+    expect(await scheduler.getJobStats('saved')).toMatchObject({ failedExecutions: 1, totalItemsDeleted: 3, totalItemsArchived: 0 });
+  });
+});
+
+it.each(['? 3 * * 0', '0 ? * * 0', '0 3 * ? 0', '0 3 ?? * 0', '? ? ? ? ?', '0 0 ? * * SUN', '0 0 2 ? * SUN', '@weekly'])('a schedule such as %s is refused', async schedule => {
+  await expect(scheduler.addJob({ id: 'x', name: 'x', type: 'cleanup-specs', enabled: false, config: { daysOld: 30 }, schedule, createdAt: '' })).rejects.toThrow('Invalid cron schedule');
 });
 
 it('one project with unreadable approvals does not stop the cleanup of the others', async () => {
   const contexts = ['one', 'two'].map(name => {
     const projectPath = join(temp, name);
-    return { projectId: name, projectPath, parser: new SpecParser(projectPath), approvalStorage: new ApprovalStorage(projectPath) };
+    return { projectId: name, projectPath, parser: new SpecParser(projectPath), approvalStorage: new ApprovalStorage(projectPath), archiveService: new SpecArchiveService(projectPath) };
   });
   for (const { projectPath } of contexts) await fs.mkdir(join(projectPath, '.spec-workflow', 'specs', 'old'), { recursive: true });
   await fs.mkdir(join(contexts[0].projectPath, '.spec-workflow', 'approvals', 'x'), { recursive: true });
   await fs.writeFile(join(contexts[0].projectPath, '.spec-workflow', 'approvals', 'x', 'a.json'), '{');
   scheduler = new JobScheduler({ getProjectsList: () => contexts, getProject: (id: string) => contexts.find(context => context.projectId === id) } as any);
   daysLater(40);
-  expect(await run('cleanup-specs')).toMatchObject({ success: false, itemsDeleted: 1 });
+  expect(await run('cleanup-specs')).toMatchObject({ success: false, itemsArchived: 1 });
+  expect(await scheduler.getJobStats('cleanup-specs')).toMatchObject({ failedExecutions: 1, totalItemsArchived: 1 });
   expect(await fs.readdir(join(contexts[0].projectPath, '.spec-workflow', 'specs'))).toEqual(['old']);
 });
 
