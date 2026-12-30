@@ -20,6 +20,7 @@ const SETTINGS = {
   'extensions.autoCheckUpdates': false,
   'extensions.ignoreRecommendations': true,
   'chat.disableAIFeatures': true,
+  'workbench.hover.delay': 5000,
   'security.workspace.trust.enabled': false,
 };
 
@@ -91,6 +92,8 @@ export const test = base.extend<Options & { workspace: Workspace; editor: Editor
       await page.locator('.quick-input-list .monaco-list-row').filter({ hasText: title }).first().click();
     };
     await page.getByRole('tab', { name: 'Spec Workflow' }).first().click();
+    // Away from the icon, whose tooltip would cover the view
+    await page.mouse.move(900, 700);
     await view.getByRole('tab').first().waitFor();
     await use({ app, page, view, command, problems });
     await app.close();

@@ -7,6 +7,8 @@
     "allTasks": "All tasks",
     "select": "Select",
     "openReview": "Open in the editor",
+    "showTasks": "Show tasks",
+    "showLogs": "Show logs",
     "sort": "Sort by",
     "sorts": {
       "newest": "Newest first",

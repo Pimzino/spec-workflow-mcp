@@ -7,6 +7,8 @@
     "allTasks": "모든 작업",
     "select": "선택",
     "openReview": "에디터에서 열기",
+    "showTasks": "작업 보기",
+    "showLogs": "로그 보기",
     "sort": "정렬 기준",
     "sorts": {
       "newest": "최신순",

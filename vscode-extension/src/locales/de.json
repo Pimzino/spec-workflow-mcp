@@ -7,6 +7,8 @@
     "allTasks": "Alle Aufgaben",
     "select": "Auswählen",
     "openReview": "Im Editor öffnen",
+    "showTasks": "Aufgaben anzeigen",
+    "showLogs": "Protokolle anzeigen",
     "sort": "Sortieren nach",
     "sorts": {
       "newest": "Neueste zuerst",

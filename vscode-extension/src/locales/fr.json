@@ -7,6 +7,8 @@
     "allTasks": "Toutes les tâches",
     "select": "Sélectionner",
     "openReview": "Ouvrir dans l’éditeur",
+    "showTasks": "Afficher les tâches",
+    "showLogs": "Afficher les journaux",
     "sort": "Trier par",
     "sorts": {
       "newest": "Plus récents d’abord",

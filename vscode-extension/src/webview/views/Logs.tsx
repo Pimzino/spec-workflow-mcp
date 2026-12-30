@@ -28,7 +28,7 @@ export function Logs({ state }: { state: ProjectState }) {
 }
 
 function Entries({ logs }: { logs: ImplementationLogEntry[] }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [query, setQuery] = useState('');
   const [task, setTask] = useState('');
   const [sort, setSort] = useState<keyof typeof SORTS>('newest');
@@ -43,7 +43,7 @@ function Entries({ logs }: { logs: ImplementationLogEntry[] }) {
       })
       .sort(SORTS[sort]);
   }, [logs, query, task, sort]);
-  const sum = (key: 'linesAdded' | 'linesRemoved') => shown.reduce((total, entry) => total + entry.statistics[key], 0);
+  const sum = (key: 'linesAdded' | 'linesRemoved') => shown.reduce((total, entry) => total + entry.statistics[key], 0).toLocaleString(i18n.language);
   return (
     <>
       <div className="toolbar">

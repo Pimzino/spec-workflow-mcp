@@ -7,6 +7,8 @@
     "allTasks": "所有任务",
     "select": "选择",
     "openReview": "在编辑器中打开",
+    "showTasks": "显示任务",
+    "showLogs": "显示日志",
     "sort": "排序方式",
     "sorts": {
       "newest": "最新的在前",

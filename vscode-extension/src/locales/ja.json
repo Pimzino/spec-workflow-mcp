@@ -7,6 +7,8 @@
     "allTasks": "すべてのタスク",
     "select": "選択",
     "openReview": "エディターで開く",
+    "showTasks": "タスクを表示",
+    "showLogs": "ログを表示",
     "sort": "並べ替え",
     "sorts": {
       "newest": "新しい順",

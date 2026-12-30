@@ -176,7 +176,7 @@ main {
 }
 
 .row.line {
-  flex-direction: row;
+  flex-flow: row wrap;
   justify-content: space-between;
   gap: 8px;
   padding-inline: 8px;
@@ -212,6 +212,10 @@ main {
   font-size: 0.92em;
 }
 
+.with-actions .meta:not(.indented) {
+  padding-inline-start: 12px;
+}
+
 .meta.indented {
   padding-inline-start: 18px;
 }
@@ -244,8 +248,14 @@ main {
     gap: 3px;
   }
 
-  .tabs button .tab-label {
+  /* The activity bar shows the same number */
+  .tabs button .tab-label,
+  .tabs .count {
     display: none;
+  }
+
+  .details {
+    padding-inline-start: 18px;
   }
 }
 
@@ -426,6 +436,10 @@ input::placeholder {
 
 input[type='checkbox'] {
   accent-color: var(--vscode-checkbox-selectBackground, var(--vscode-focusBorder));
+}
+
+.section-title .link {
+  flex: none;
 }
 
 .link {

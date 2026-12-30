@@ -73,12 +73,12 @@ function Spec({ spec, archived, open, onToggle }: { spec: SpecSummary; archived:
           <div className="buttons">
             {!archived && (
               <button type="button" className="secondary" onClick={() => go('tasks')}>
-                {t('nav.tasks')}
+                {t('list.showTasks')}
               </button>
             )}
             {!archived && (
               <button type="button" className="secondary" onClick={() => go('logs')}>
-                {t('list.logs')}
+                {t('list.showLogs')}
               </button>
             )}
             <button type="button" className="secondary" onClick={() => send({ type: archived ? 'restore' : 'archive', spec: spec.name })}>
