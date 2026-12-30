@@ -1,5 +1,6 @@
 import { promises as fs } from 'fs';
 import { join, resolve } from 'path';
+import { readProjectText } from './document-file.js';
 import { PathUtils } from './path-utils.js';
 import { ImplementationLog, ImplementationLogEntry } from '../types.js';
 import { appendFileSync, existsSync } from 'fs';
@@ -166,7 +167,7 @@ export class ImplementationLogMigrator {
       // Read the JSON file
       // jsonPath is <project>/.spec-workflow/specs/<name>/implementation-log.json
       const bases = PathUtils.getProjectBases(resolve(jsonPath, '..', '..', '..', '..'));
-      const content = await fs.readFile(await PathUtils.resolveRealPathWithinBases(jsonPath, bases), 'utf-8');
+      const content = await readProjectText(await PathUtils.resolveRealPathWithinBases(jsonPath, bases));
       const log: ImplementationLog = JSON.parse(content);
 
       // Ensure output directory exists

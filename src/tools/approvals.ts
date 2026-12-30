@@ -2,7 +2,8 @@ import type { Tool } from '@modelcontextprotocol/server';
 import { ToolContext, ToolResponse } from '../types.js';
 import { ApprovalStorage } from '../dashboard/approval-storage.js';
 import { validateProjectPath, PathUtils } from '../core/path-utils.js';
-import { readFile } from 'fs/promises';
+import { stat } from 'fs/promises';
+import { readProjectText } from '../core/document-file.js';
 import { resolveProject, START_DASHBOARD, toProjectRelativePath } from './project.js';
 import { validateTasksMarkdown, formatValidationErrors } from '../core/task-validator.js';
 
@@ -195,12 +196,17 @@ async function handleRequestApproval(
     }
     PathUtils.validateSimplePathSegment(args.categoryName, 'categoryName');
 
+    // A request may be about a file that is not there yet, but nobody can review a folder
+    const target = await stat(PathUtils.safeJoin(path, filePath)).catch(() => null);
+    if (target && !target.isFile()) {
+      return { success: false, message: `filePath must name a file, but "${filePath}" names a folder or something else that is not a file. Name the document to review.` };
+    }
+
     let content: string | undefined;
     if (/\.md$/i.test(filePath)) {
       try {
-        content = await readFile(
-          await PathUtils.resolveRealPathWithinBases(PathUtils.safeJoin(path, filePath), PathUtils.getProjectBases(path)),
-          'utf-8'
+        content = await readProjectText(
+          await PathUtils.resolveRealPathWithinBases(PathUtils.safeJoin(path, filePath), PathUtils.getProjectBases(path))
         );
       } catch (error) {
         return { success: false, message: `Failed to read the document: ${error instanceof Error ? error.message : String(error)}` };

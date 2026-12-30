@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ChatBubbleLeftRightIcon, PlusIcon, ViewColumnsIcon } from '@heroicons/react/24/outline';
 import { useApi } from '../../api/ApiProvider';
 import { approvalDoc, waitingReviews } from '../../api/phases';
-import { Page, useDocumentTitle, useItemTitle } from '../../app/Page';
+import { Page, PageHeader, useDocumentTitle, useItemTitle } from '../../app/Page';
 import { useMedia } from '../../lib/useMedia';
 import { useShortcuts } from '../../lib/useShortcuts';
 import { useStoredState } from '../../lib/useStoredState';
@@ -44,7 +44,7 @@ export default function ReviewPage({ id }: { id: string }) {
   const { notes, unsent, drafts, setDraft, save, remove } = useComments(review, content);
   const seen = useSeen(ready ? content : undefined);
   useRememberVersion(review, data?.version, seen);
-  const decision = useDecision({ approval, version: data?.version, unsent, seen, isCurrent });
+  const decision = useDecision({ approval, version: error ? undefined : data?.version, unsent, seen: seen || Boolean(error), isCurrent });
   const draft = drafts[NEW];
   const draftRange = useMemo(() => (draft?.selection ? find(draft.selection, content) : null), [draft?.selection, content]);
   const [discarding, setDiscarding] = useState<string | null>(null);
@@ -133,11 +133,18 @@ export default function ReviewPage({ id }: { id: string }) {
   if (error) {
     return (
       <Page>
-        <ErrorState
-          title={t(error.unreadable ? 'review.unreadable' : 'review.notFound')}
-          detail={error.unreadable ? undefined : t('review.notFoundHint')}
-          onRetry={reload}
-        />
+        {approval ? (
+          <>
+            <PageHeader
+              title={title}
+              // The request can be turned down, whatever happened to its document
+              actions={<DecisionActions rejectOnly review={review} ready commentCount={unsent.length} sending={decision.sending} decide={decision.decide} />}
+            />
+            <ErrorState title={t(error === 'failed' ? 'ui.loadFailed' : `review.${error}`)} detail={path} onRetry={reload} />
+          </>
+        ) : (
+          <ErrorState title={t('review.notFound')} detail={t('review.notFoundHint')} onRetry={reload} />
+        )}
         <ButtonLink to="/reviews" className="mt-4">
           {t('review.backToList')}
         </ButtonLink>

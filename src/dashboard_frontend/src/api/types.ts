@@ -32,6 +32,7 @@ export interface Approval {
   categoryName?: string;
   /** Names the text of the document when the list was sent. Empty without a document, null when it is unknown. */
   version?: string | null;
+  unknown?: 'too-large' | 'unreadable';
 }
 
 export interface SteeringStatus {

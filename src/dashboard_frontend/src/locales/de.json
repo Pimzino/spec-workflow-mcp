@@ -181,7 +181,8 @@
       "approveBody": "Die Agenten machen mit diesen Dokumenten weiter.",
       "rejectTitle": "Ausgewählte Dokumente ablehnen ({{count}})?",
       "changed": "Ein Dokument hat sich geändert, seit diese Liste geladen wurde. Prüfe es und versuche es noch einmal.",
-      "toOpen": "Öffne diese, um zu entscheiden. Ihre Dokumente sind zu groß für die Liste oder können gerade nicht gelesen werden:"
+      "tooLarge": "Öffne diese, um zu entscheiden. Ihre Dokumente sind zu groß für die Liste:",
+      "unreadable": "Diese können gerade nicht genehmigt werden, weil ihre Dokumente nicht gelesen werden können:"
     }
   },
   "review": {

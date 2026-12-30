@@ -182,7 +182,8 @@
       "approveBody": "Les agents continuent avec ces documents.",
       "rejectTitle": "Rejeter les documents sélectionnés ({{count}}) ?",
       "changed": "Un document a changé depuis le chargement de cette liste. Vérifiez-le et réessayez.",
-      "toOpen": "Ouvrez ceux-ci pour décider. Leurs documents sont trop volumineux pour la liste ou ne peuvent pas être lus pour le moment :"
+      "tooLarge": "Ouvrez ceux-ci pour décider. Leurs documents sont trop volumineux pour la liste :",
+      "unreadable": "Ceux-ci ne peuvent pas être approuvés pour le moment, car leurs documents ne peuvent pas être lus :"
     }
   },
   "review": {

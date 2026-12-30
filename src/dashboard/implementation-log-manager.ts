@@ -1,6 +1,7 @@
 import { promises as fs } from 'fs';
 import { join, resolve } from 'path';
 import { writeFileAtomic } from '../core/atomic-file.js';
+import { readProjectText } from '../core/document-file.js';
 import { hasCode } from '../core/errors.js';
 import { PathUtils } from '../core/path-utils.js';
 import { ImplementationLog, ImplementationLogEntry } from '../types.js';
@@ -252,7 +253,7 @@ export class ImplementationLogManager {
     for (const file of files.filter(name => name.endsWith('.md'))) {
       try {
         const filePath = await PathUtils.resolveRealPathWithinBases(join(this.logsDir, file), this.bases);
-        const entry = this.parseMarkdownContent(await fs.readFile(filePath, 'utf-8'));
+        const entry = this.parseMarkdownContent(await readProjectText(filePath));
         if (entry) entries.push(entry);
       } catch (error) {
         console.error(`Error reading log file ${file}:`, error);

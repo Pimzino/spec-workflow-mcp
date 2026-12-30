@@ -50,6 +50,8 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 - The highlight colour picker for comments and the rich text editor.
 
 ### Fixed
+- Approving can no longer cover a text that nobody read. An approval that names neither the text nor a snapshot of it, such as one made in the VS Code extension or in an older version, shows its document as a draft again after the project is cloned, copied or restored from a backup.
+- A request that names a folder is refused, and a review can be rejected whatever happened to its document.
 - A decision on a review applies only to the text you have read. If an agent changes the document in the same moment, nothing is recorded and the new text is shown.
 - Agents can send any valid Markdown for approval. Text such as `<5%`, `{x}`, `Promise<T>` or an HTML comment was refused before.
 - One damaged approval, log folder or document version no longer hides the others.

@@ -1,3 +1,4 @@
+import { chmod } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import type { Dashboard } from './helpers/dashboard';
 import { commentOn, expect, test } from './helpers/test';
@@ -150,7 +151,7 @@ test('a large document has to be opened before it is decided', async ({ page, da
   await page.getByRole('checkbox', { name: 'Select all rows' }).check();
   await page.getByRole('group', { name: 'Selected rows' }).getByRole('button', { name: 'Approve' }).click();
   const dialog = page.getByRole('dialog', { name: 'Approve the selected documents (2)?' });
-  await expect(dialog.getByText('Open these to decide')).toBeVisible();
+  await expect(dialog.getByText('too large for the list')).toBeVisible();
   await expect(dialog).toContainText('Product steering document');
   await dialog.getByRole('button', { name: 'Approve' }).click();
   await expect(page.getByText('Documents approved: 2')).toBeVisible();
@@ -163,7 +164,7 @@ test('a large document has to be opened before it is decided', async ({ page, da
 
 test.describe('a document that cannot be read', () => {
   // The browser logs the refusal
-  test.use({ allowErrors: [/423|410/] });
+  test.use({ allowErrors: [/423|410|404/] });
 
   test('stops the decision and keeps what was typed', async ({ page, dashboard }) => {
     await openOldest(page);
@@ -187,6 +188,59 @@ test.describe('a document that cannot be read', () => {
     await page.getByRole('button', { name: 'Approve' }).click();
     await expect(page.getByText('The document is missing')).toBeVisible();
   });
+
+  /** A request that replaces the one for the steering document. */
+  const requestAbout = async (dashboard: Dashboard, filePath: string) => {
+    const { id } = await dashboard.approval('shop', 'steering');
+    const file = `approvals/steering/${id}.json`;
+    await dashboard.write('shop', file, JSON.stringify({ ...JSON.parse(await dashboard.read('shop', file)), filePath }));
+    return id;
+  };
+  const rejectPage = async (page: Page) => {
+    await expect(page.getByRole('button', { name: 'Approve' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Reject' }).click();
+    await page.getByRole('textbox', { name: 'Reason' }).fill('Not like this');
+    await page.getByRole('dialog').getByRole('button', { name: 'Reject' }).click();
+  };
+
+  for (const from of ['list', 'page']) {
+    test(`a request about a folder can be rejected from the ${from}`, async ({ page, dashboard }) => {
+      const id = await requestAbout(dashboard, '.spec-workflow/specs');
+      if (from === 'list') {
+        await page.goto('/reviews');
+        await inList(page, 'Reject', 'Not like this');
+        await expect.poll(() => statuses(dashboard)).toEqual(['rejected', 'rejected', 'rejected']);
+      } else {
+        await page.goto(`/reviews/${id}`);
+        await expect(page.getByText('The document is missing')).toBeVisible();
+        await rejectPage(page);
+        await expect.poll(() => statuses(dashboard)).toEqual(['rejected', 'pending', 'pending']);
+      }
+    });
+
+    test(`a review of an unreadable file can be rejected from the ${from}`, async ({ page, dashboard }) => {
+      test.skip(process.platform === 'win32' || process.getuid?.() === 0, 'The file stays readable here');
+      const { id } = await dashboard.approval('shop', 'steering');
+      await chmod(dashboard.path('shop', 'steering/product.md'), 0);
+      if (from === 'list') {
+        await page.goto('/reviews');
+        await page.getByRole('checkbox', { name: 'Select all rows' }).check();
+        const bar = page.getByRole('group', { name: 'Selected rows' });
+        await bar.getByRole('button', { name: 'Approve' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Approve the selected documents (2)?' });
+        await expect(dialog.getByText('cannot be read')).toBeVisible();
+        await expect(dialog.getByText('too large')).toHaveCount(0);
+        await dialog.getByRole('button', { name: 'Cancel' }).click();
+        await inList(page, 'Reject', 'Not like this');
+        await expect.poll(() => statuses(dashboard)).toEqual(['rejected', 'rejected', 'rejected']);
+      } else {
+        await page.goto(`/reviews/${id}`);
+        await expect(page.getByText('The document cannot be read right now')).toBeVisible();
+        await rejectPage(page);
+        await expect.poll(() => statuses(dashboard)).toEqual(['rejected', 'pending', 'pending']);
+      }
+    });
+  }
 
   test('keeps the reason of a list decision', async ({ page }) => {
     await page.route('**/approvals/batch/reject', async (route) => {

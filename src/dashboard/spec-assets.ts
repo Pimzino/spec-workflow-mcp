@@ -1,5 +1,5 @@
-import { promises as fs } from 'fs';
 import { extname, join } from 'path';
+import { readProjectBytes } from '../core/document-file.js';
 import { UserError } from '../core/errors.js';
 import { PathUtils } from '../core/path-utils.js';
 import { getProjectBases } from './project-files.js';
@@ -38,7 +38,7 @@ export async function readSpecAsset(
       getProjectBases(project)
     );
     const realPath = await PathUtils.resolveRealPathWithinBases(join(specDir, ...segments), [specDir]);
-    return { content: await fs.readFile(realPath), contentType };
+    return { content: await readProjectBytes(realPath), contentType };
   } catch {
     throw new UserError('Asset not found', 404);
   }

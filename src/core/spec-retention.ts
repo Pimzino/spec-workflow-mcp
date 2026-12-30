@@ -1,6 +1,7 @@
 import { promises as fs } from 'fs';
 import { join } from 'path';
 import { isApprovalRecord, readSnapshotMetadata, refersToSpec } from './approval-files.js';
+import { NotAFileError, readProjectText } from './document-file.js';
 import { hasCode, UserError } from './errors.js';
 import { PathUtils } from './path-utils.js';
 
@@ -64,7 +65,7 @@ type FileTrace = Omit<ApprovalTrace, 'folder'>;
 
 async function readApprovalFile(path: string, bases: string[]): Promise<FileTrace> {
   const realPath = await PathUtils.resolveRealPathWithinBases(path, bases);
-  const approval: unknown = JSON.parse(await fs.readFile(realPath, 'utf-8'));
+  const approval: unknown = JSON.parse(await readProjectText(realPath));
   if (!isApprovalRecord(approval)) throw new Error('not an approval');
   const { status, filePath, categoryName, createdAt, respondedAt } = approval;
   const dates = [createdAt, ...(respondedAt ? [respondedAt] : [])].map(date => Date.parse(date));
@@ -81,7 +82,8 @@ async function readTrace(path: string, read: () => Promise<FileTrace>): Promise<
   try {
     return await read();
   } catch (error) {
-    if (hasCode(error, 'ENOENT')) return null; // Deleted a moment ago
+    // Something else in the place of an approval is no reason to delete a spec
+    if (hasCode(error, 'ENOENT') && !(error instanceof NotAFileError)) return null; // Deleted a moment ago
     throw cannotRead(path, error);
   }
 }

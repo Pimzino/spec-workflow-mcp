@@ -61,6 +61,8 @@ describe('review status', () => {
     expect(await status()).toBe('changes-requested');
     const later = new Date(Date.now() + 5000);
     await fs.utimes(join(project, specFile('design')), later, later);
+    expect(await status()).toBe('changes-requested');
+    await write('design', '# Design 2\n');
     expect(await status()).toBe('draft');
   });
 
