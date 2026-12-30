@@ -196,7 +196,8 @@ docker-compose up --build
 | `SPEC_WORKFLOW_BIND_ADDRESS` | `0.0.0.0` | IP address to bind to inside container (Docker requires 0.0.0.0 for port forwarding) |
 | `SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` | `true` | Set to true in Docker (external access controlled by port mapping) |
 | `SPEC_WORKFLOW_RATE_LIMIT_ENABLED` | `true` | Enable/disable rate limiting |
-| `SPEC_WORKFLOW_CORS_ENABLED` | `true` | Enable/disable CORS |
+| `SPEC_WORKFLOW_CORS_ENABLED` | `true` | Send CORS headers to allowed origins. Requests from other sites are rejected either way |
+| `SPEC_WORKFLOW_ALLOWED_HOSTS` | _(empty)_ | Comma-separated host names the dashboard may be opened on, besides `localhost` and IP addresses. Needed behind a reverse proxy or for a LAN host name |
 
 ### Volume Mounts
 

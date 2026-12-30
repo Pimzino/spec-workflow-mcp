@@ -230,8 +230,11 @@ export class ApprovalStorage extends EventEmitter {
     const candidates = this.getFilePathCandidates(filePath);
     for (const candidate of candidates) {
       try {
-        await fs.access(candidate);
-        return candidate;
+        return await PathUtils.resolveRealPathWithinBases(candidate, [
+          this.fileResolutionPath,
+          this.projectPath,
+          PathUtils.getWorkflowRoot(this.projectPath)
+        ]);
       } catch {
         // Try next candidate
       }
@@ -253,7 +256,10 @@ export class ApprovalStorage extends EventEmitter {
       return existingPath;
     }
 
-    return PathUtils.safeJoin(this.fileResolutionPath, filePath);
+    return PathUtils.resolveWritePathWithinBases(PathUtils.safeJoin(this.fileResolutionPath, filePath), [
+      this.fileResolutionPath,
+      this.projectPath
+    ]);
   }
 
   async createApproval(
@@ -698,6 +704,28 @@ export class ApprovalStorage extends EventEmitter {
   async getSnapshot(approvalId: string, version: number): Promise<DocumentSnapshot | null> {
     const snapshots = await this.getSnapshots(approvalId);
     return snapshots.find(s => s.version === version) || null;
+  }
+
+  /**
+   * Read the file under review. Older approvals may hold an absolute path or a path relative
+   * to .spec-workflow. Both still work, but only for files inside the project.
+   */
+  async readApprovalFile(filePath: string): Promise<{ content: string; filePath: string } | null> {
+    const workflowRoot = PathUtils.getWorkflowRoot(this.projectPath);
+    const bases = [this.fileResolutionPath, this.projectPath, workflowRoot];
+    const candidates = isAbsolute(filePath)
+      ? [filePath]
+      : bases.map(base => resolve(base, filePath));
+
+    for (const candidate of new Set(candidates)) {
+      try {
+        const realPath = await PathUtils.resolveRealPathWithinBases(candidate, bases);
+        return { content: await fs.readFile(realPath, 'utf-8'), filePath: candidate };
+      } catch {
+        // Try next candidate
+      }
+    }
+    return null;
   }
 
   async getCurrentFileContent(approvalId: string): Promise<string | null> {

@@ -18,6 +18,22 @@ export interface JobExecutionResult {
   error?: string;
 }
 
+const JOB_TYPES: readonly AutomationJob['type'][] = ['cleanup-approvals', 'cleanup-specs', 'cleanup-archived-specs'];
+const MAX_DAYS_OLD = 3650;
+
+/** These jobs delete files, so bad input must never reach them. */
+export function validateJob(job: Pick<AutomationJob, 'id' | 'name' | 'type' | 'enabled' | 'config' | 'schedule'>): void {
+  if (typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(job.id)) throw new Error('Invalid job id');
+  if (typeof job.name !== 'string' || !job.name.trim() || job.name.length > 200) throw new Error('Invalid job name');
+  if (!JOB_TYPES.includes(job.type)) throw new Error('Invalid job type');
+  if (typeof job.enabled !== 'boolean') throw new Error('enabled must be true or false');
+  const daysOld = job.config?.daysOld;
+  if (!Number.isInteger(daysOld) || daysOld < 1 || daysOld > MAX_DAYS_OLD) {
+    throw new Error(`daysOld must be a whole number between 1 and ${MAX_DAYS_OLD}`);
+  }
+  if (typeof job.schedule !== 'string' || !cron.validate(job.schedule)) throw new Error('Invalid cron schedule');
+}
+
 export class JobScheduler {
   private settingsManager: SettingsManager;
   private historyManager: ExecutionHistoryManager;
@@ -159,6 +175,8 @@ export class JobScheduler {
     let error: string | undefined;
 
     try {
+      // Settings may have been saved by an older version or edited by hand
+      validateJob(job);
       const projects = this.projectManager.getProjectsList();
 
       for (const project of projects) {
@@ -314,9 +332,17 @@ export class JobScheduler {
   /**
    * Update a job configuration and reschedule if needed
    */
-  async updateJob(jobId: string, updates: any): Promise<void> {
+  async updateJob(jobId: string, updates: Partial<AutomationJob>): Promise<void> {
+    const current = await this.settingsManager.getJob(jobId);
+    if (!current) {
+      throw new Error(`Job with ID ${jobId} not found`);
+    }
+    const { name = current.name, enabled = current.enabled, config = current.config, schedule = current.schedule } = updates ?? {};
+    const changes = { name, enabled, config: { daysOld: config?.daysOld }, schedule };
+    validateJob({ ...current, ...changes });
+
     // Update in settings
-    await this.settingsManager.updateJob(jobId, updates);
+    await this.settingsManager.updateJob(jobId, changes);
 
     // Reschedule if enabled status or schedule changed
     const job = await this.settingsManager.getJob(jobId);
@@ -353,6 +379,7 @@ export class JobScheduler {
    * Add a new job
    */
   async addJob(job: AutomationJob): Promise<void> {
+    validateJob(job);
     await this.settingsManager.addJob(job);
 
     // Schedule if enabled

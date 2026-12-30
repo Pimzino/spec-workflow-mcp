@@ -269,6 +269,7 @@ Spec-Workflow MCP includes enterprise-grade security features suitable for corpo
 | **Audit Logging** | Structured JSON logs with timestamp, actor, action, and result |
 | **Security Headers** | X-Content-Type-Options, X-Frame-Options, X-XSS-Protection, CSP, Referrer-Policy |
 | **CORS Protection** | Restricted to localhost origins by default |
+| **Host and Origin Checks** | Requests for unknown host names or from other websites are rejected. Set `SPEC_WORKFLOW_ALLOWED_HOSTS` to add a host name |
 | **Docker Hardening** | Non-root user, read-only filesystem, dropped capabilities, resource limits |
 
 ### ⚠️ Not Yet Implemented

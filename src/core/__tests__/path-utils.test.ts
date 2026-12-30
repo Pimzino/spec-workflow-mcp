@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { PathUtils } from '../path-utils.js';
+import { PathUtils, validateProjectPath } from '../path-utils.js';
 
 describe('PathUtils.translatePath', () => {
   const originalEnv = { ...process.env };
@@ -453,5 +453,15 @@ describe('PathUtils root prefix edge case', () => {
     process.env.SPEC_WORKFLOW_CONTAINER_PATH_PREFIX = '/projects';
 
     expect(PathUtils.translatePath('/app/src')).toBe('/projects/app/src');
+  });
+});
+
+describe.skipIf(process.platform === 'win32')('validateProjectPath system directories', () => {
+  it.each(['/etc', '/usr/lib', '/proc/self', '/var/log'])('blocks %s', async path => {
+    await expect(validateProjectPath(path)).rejects.toThrow('system directory');
+  });
+
+  it.each(['/var/home/user/project-x', '/var/www/project-x', '/etcetera/project-x'])('does not treat %s as a system directory', async path => {
+    await expect(validateProjectPath(path)).rejects.toThrow('does not exist');
   });
 });

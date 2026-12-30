@@ -10,7 +10,7 @@ import open from 'open';
 import { WebSocket } from 'ws';
 import { validateAndCheckPort, DASHBOARD_TEST_MESSAGE } from './utils.js';
 import { parseTasksFromMarkdown } from '../core/task-parser.js';
-import { ProjectManager } from './project-manager.js';
+import { ProjectContext, ProjectManager } from './project-manager.js';
 import { JobScheduler } from './job-scheduler.js';
 import { ImplementationLogManager } from './implementation-log-manager.js';
 import { DashboardSessionManager } from '../core/dashboard-session.js';
@@ -23,6 +23,8 @@ import {
   isLocalhostAddress,
   DEFAULT_SECURITY_CONFIG
 } from '../core/security-utils.js';
+import { createRequestGuard, getAllowedHostsFromEnv, validatePathParams } from '../core/request-guard.js';
+import { PathUtils } from '../core/path-utils.js';
 import { SecurityConfig } from '../types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -143,6 +145,10 @@ export class MultiProjectDashboardServer {
 
     // Initialize job scheduler
     await this.jobScheduler.initialize();
+
+    // Must come first, so nothing else runs for a request from another site
+    this.app.addHook('onRequest', createRequestGuard(this.securityConfig.allowedOrigins, getAllowedHostsFromEnv()));
+    this.app.addHook('preValidation', validatePathParams);
 
     // Register CORS plugin if enabled
     const corsConfig = getCorsConfig(this.securityConfig);
@@ -388,6 +394,23 @@ export class MultiProjectDashboardServer {
     });
   }
 
+  /** Read a project document. Refuses symlinks that lead out of the project. */
+  private async readProjectFile(project: ProjectContext, filePath: string) {
+    const realPath = await PathUtils.resolveRealPathWithinBases(filePath, this.getProjectBases(project));
+    const [content, stats] = await Promise.all([readFile(realPath, 'utf-8'), fs.stat(realPath)]);
+    return { content, stats };
+  }
+
+  private async writeProjectFile(project: ProjectContext, filePath: string, content: string) {
+    const realPath = await PathUtils.resolveWritePathWithinBases(filePath, this.getProjectBases(project));
+    await fs.writeFile(realPath, content, 'utf-8');
+  }
+
+  private getProjectBases(project: ProjectContext): string[] {
+    // .spec-workflow is listed separately because it may itself be a symlink to a shared folder
+    return [project.projectPath, project.workspacePath, PathUtils.getWorkflowRoot(project.projectPath)];
+  }
+
   private registerApiRoutes() {
     // Health check / test endpoint (used by utils.ts to detect running dashboard)
     this.app.get('/api/test', async () => {
@@ -484,15 +507,14 @@ export class MultiProjectDashboardServer {
         return reply.code(404).send({ error: 'Project not found' });
       }
 
-      const specDir = join(project.projectPath, '.spec-workflow', 'specs', name);
+      const specDir = PathUtils.getSpecPath(project.projectPath, name);
       const documents = ['requirements', 'design', 'tasks'];
       const result: Record<string, { content: string; lastModified: string } | null> = {};
 
       for (const doc of documents) {
         const docPath = join(specDir, `${doc}.md`);
         try {
-          const content = await readFile(docPath, 'utf-8');
-          const stats = await fs.stat(docPath);
+          const { content, stats } = await this.readProjectFile(project, docPath);
           result[doc] = {
             content,
             lastModified: stats.mtime.toISOString()
@@ -514,15 +536,14 @@ export class MultiProjectDashboardServer {
       }
 
       // Use archive path instead of active specs path
-      const specDir = join(project.projectPath, '.spec-workflow', 'archive', 'specs', name);
+      const specDir = PathUtils.getArchiveSpecPath(project.projectPath, name);
       const documents = ['requirements', 'design', 'tasks'];
       const result: Record<string, { content: string; lastModified: string } | null> = {};
 
       for (const doc of documents) {
         const docPath = join(specDir, `${doc}.md`);
         try {
-          const content = await readFile(docPath, 'utf-8');
-          const stats = await fs.stat(docPath);
+          const { content, stats } = await this.readProjectFile(project, docPath);
           result[doc] = {
             content,
             lastModified: stats.mtime.toISOString()
@@ -554,12 +575,12 @@ export class MultiProjectDashboardServer {
         return reply.code(400).send({ error: 'Content must be a string' });
       }
 
-      const docPath = join(project.projectPath, '.spec-workflow', 'specs', name, `${document}.md`);
+      const docPath = join(PathUtils.getSpecPath(project.projectPath, name), `${document}.md`);
 
       try {
-        const specDir = join(project.projectPath, '.spec-workflow', 'specs', name);
+        const specDir = PathUtils.getSpecPath(project.projectPath, name);
         await fs.mkdir(specDir, { recursive: true });
-        await fs.writeFile(docPath, content, 'utf-8');
+        await this.writeProjectFile(project, docPath, content);
         return { success: true, message: 'Document saved successfully' };
       } catch (error: any) {
         return reply.code(500).send({ error: `Failed to save document: ${error.message}` });
@@ -624,50 +645,12 @@ export class MultiProjectDashboardServer {
           return reply.code(404).send({ error: 'Approval not found or no file path' });
         }
 
-        const candidateSet = new Set<string>();
-        const p = approval.filePath;
-        const isAbsolutePath = p.startsWith('/') || p.match(/^[A-Za-z]:[\\\/]/);
-
-        if (!isAbsolutePath) {
-          // 1) Resolve against workspace/worktree first
-          candidateSet.add(join(project.workspacePath, p));
+        const file = await project.approvalStorage.readApprovalFile(approval.filePath);
+        if (!file) {
+          return reply.code(404).send({ error: `File not found in project: ${approval.filePath}` });
         }
 
-        // 2) Absolute path as-is
-        if (isAbsolutePath) {
-          candidateSet.add(p);
-        }
-
-        if (!isAbsolutePath) {
-          // 3) Resolve against workflow root
-          candidateSet.add(join(project.projectPath, p));
-
-          // 4) Legacy fallback for historical paths
-          if (!p.includes('.spec-workflow')) {
-            candidateSet.add(join(project.projectPath, '.spec-workflow', p));
-          }
-        }
-
-        const candidates = Array.from(candidateSet);
-
-        let content: string | null = null;
-        let resolvedPath: string | null = null;
-        for (const candidate of candidates) {
-          try {
-            const data = await fs.readFile(candidate, 'utf-8');
-            content = data;
-            resolvedPath = candidate;
-            break;
-          } catch {
-            // try next candidate
-          }
-        }
-
-        if (content == null) {
-          return reply.code(500).send({ error: `Failed to read file at any known location for ${approval.filePath}` });
-        }
-
-        return { content, filePath: resolvedPath || approval.filePath };
+        return file;
       } catch (error: any) {
         return reply.code(500).send({ error: `Failed to read file: ${error.message}` });
       }
@@ -969,8 +952,7 @@ export class MultiProjectDashboardServer {
       const docPath = join(project.projectPath, '.spec-workflow', 'steering', `${name}.md`);
 
       try {
-        const content = await readFile(docPath, 'utf-8');
-        const stats = await fs.stat(docPath);
+        const { content, stats } = await this.readProjectFile(project, docPath);
         return {
           content,
           lastModified: stats.mtime.toISOString()
@@ -1007,7 +989,7 @@ export class MultiProjectDashboardServer {
 
       try {
         await fs.mkdir(steeringDir, { recursive: true });
-        await fs.writeFile(docPath, content, 'utf-8');
+        await this.writeProjectFile(project, docPath, content);
         return { success: true, message: 'Steering document saved successfully' };
       } catch (error: any) {
         return reply.code(500).send({ error: `Failed to save steering document: ${error.message}` });
@@ -1029,8 +1011,8 @@ export class MultiProjectDashboardServer {
           return reply.code(404).send({ error: 'Spec or tasks not found' });
         }
 
-        const tasksPath = join(project.projectPath, '.spec-workflow', 'specs', name, 'tasks.md');
-        const tasksContent = await readFile(tasksPath, 'utf-8');
+        const tasksPath = join(PathUtils.getSpecPath(project.projectPath, name), 'tasks.md');
+        const { content: tasksContent } = await this.readProjectFile(project, tasksPath);
         const parseResult = parseTasksFromMarkdown(tasksContent);
 
         const totalTasks = parseResult.summary.total;
@@ -1065,11 +1047,11 @@ export class MultiProjectDashboardServer {
       }
 
       try {
-        const tasksPath = join(project.projectPath, '.spec-workflow', 'specs', name, 'tasks.md');
+        const tasksPath = join(PathUtils.getSpecPath(project.projectPath, name), 'tasks.md');
 
         let tasksContent: string;
         try {
-          tasksContent = await readFile(tasksPath, 'utf-8');
+          tasksContent = (await this.readProjectFile(project, tasksPath)).content;
         } catch (error: any) {
           if (error.code === 'ENOENT') {
             return reply.code(404).send({ error: 'Tasks file not found' });
@@ -1099,7 +1081,7 @@ export class MultiProjectDashboardServer {
           return reply.code(500).send({ error: `Failed to update task ${taskId} in markdown content` });
         }
 
-        await fs.writeFile(tasksPath, updatedContent, 'utf-8');
+        await this.writeProjectFile(project, tasksPath, updatedContent);
 
         this.broadcastTaskUpdate(projectId, name);
 
@@ -1129,7 +1111,7 @@ export class MultiProjectDashboardServer {
           return reply.code(400).send({ error: 'artifacts field is REQUIRED. Include apiEndpoints, components, functions, classes, or integrations in the artifacts object.' });
         }
 
-        const specPath = join(project.projectPath, '.spec-workflow', 'specs', name);
+        const specPath = PathUtils.getSpecPath(project.projectPath, name);
         const logManager = new ImplementationLogManager(specPath);
         const entry = await logManager.addLogEntry(logData);
 
@@ -1151,7 +1133,7 @@ export class MultiProjectDashboardServer {
       }
 
       try {
-        const specPath = join(project.projectPath, '.spec-workflow', 'specs', name);
+        const specPath = PathUtils.getSpecPath(project.projectPath, name);
         const logManager = new ImplementationLogManager(specPath);
         let logs = await logManager.getAllLogs();
 
@@ -1178,7 +1160,7 @@ export class MultiProjectDashboardServer {
       }
 
       try {
-        const specPath = join(project.projectPath, '.spec-workflow', 'specs', name);
+        const specPath = PathUtils.getSpecPath(project.projectPath, name);
         const logManager = new ImplementationLogManager(specPath);
         const stats = await logManager.getTaskStats(taskId);
 
@@ -1197,7 +1179,7 @@ export class MultiProjectDashboardServer {
         const content = await readFile(changelogPath, 'utf-8');
 
         // Extract the section for the requested version
-        const versionRegex = new RegExp(`## \\[${version}\\][^]*?(?=## \\[|$)`, 'i');
+        const versionRegex = new RegExp(`## \\[${version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\][^]*?(?=## \\[|$)`, 'i');
         const match = content.match(versionRegex);
 
         if (!match) {
@@ -1222,7 +1204,7 @@ export class MultiProjectDashboardServer {
         const content = await readFile(changelogPath, 'utf-8');
 
         // Extract the section for the requested version
-        const versionRegex = new RegExp(`## \\[${version}\\][^]*?(?=## \\[|$)`, 'i');
+        const versionRegex = new RegExp(`## \\[${version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\][^]*?(?=## \\[|$)`, 'i');
         const match = content.match(versionRegex);
 
         if (!match) {

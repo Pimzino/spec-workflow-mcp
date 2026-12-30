@@ -1,5 +1,5 @@
-import { join, normalize, sep, resolve, posix } from 'path';
-import { access, stat, mkdir } from 'fs/promises';
+import { basename, dirname, join, normalize, sep, resolve, posix } from 'path';
+import { access, lstat, stat, mkdir, realpath } from 'fs/promises';
 import { constants } from 'fs';
 
 export class PathUtils {
@@ -178,6 +178,27 @@ export class PathUtils {
   }
 
   /**
+   * Like validatePathWithinBases, but follows symlinks first. The path must exist.
+   * Returns the real path, so callers read exactly what was checked.
+   */
+  static async resolveRealPathWithinBases(targetPath: string, basePaths: string[]): Promise<string> {
+    const realTarget = await realpath(targetPath);
+    const realBases = await Promise.all(basePaths.map(base => realpath(base).catch(() => null)));
+    this.validatePathWithinBases(realTarget, realBases.filter((base): base is string => base !== null));
+    return realTarget;
+  }
+
+  /**
+   * Resolve a path for writing. A new file is checked by its parent directory.
+   */
+  static async resolveWritePathWithinBases(targetPath: string, basePaths: string[]): Promise<string> {
+    const exists = await lstat(targetPath).then(() => true, () => false);
+    if (exists) return this.resolveRealPathWithinBases(targetPath, basePaths);
+    const parent = await this.resolveRealPathWithinBases(dirname(targetPath), basePaths);
+    return join(parent, basename(targetPath));
+  }
+
+  /**
    * Validate a single path segment that must not contain traversal or separators.
    */
   static validateSimplePathSegment(pathSegment: string, label: string = 'path segment'): void {
@@ -219,7 +240,7 @@ export class PathUtils {
     const resolvedJoined = resolve(joined);
     
     // Ensure the joined path is within the base path
-    if (!resolvedJoined.startsWith(resolvedBase)) {
+    if (resolvedJoined !== resolvedBase && !resolvedJoined.startsWith(resolvedBase.endsWith(sep) ? resolvedBase : resolvedBase + sep)) {
       throw new Error('Path traversal detected in join operation');
     }
     
@@ -316,12 +337,15 @@ export async function validateProjectPath(projectPath: string): Promise<string> 
     const absolutePath = resolve(projectPath);
     
     // Security check: Ensure the path doesn't escape to system directories
-    const systemPaths = ['/etc', '/usr', '/bin', '/sbin', '/var', '/sys', '/proc'];
+    // /var itself is not listed: it holds real projects (/var/www) and home directories (/var/home on Fedora Atomic)
+    const systemPaths = ['/etc', '/usr', '/bin', '/sbin', '/sys', '/proc', '/var/log', '/var/run', '/var/spool', '/var/cache'];
     const windowsSystemPaths = ['C:\\Windows', 'C:\\Program Files', 'C:\\Program Files (x86)'];
     const allSystemPaths = process.platform === 'win32' ? windowsSystemPaths : systemPaths;
     
     for (const sysPath of allSystemPaths) {
-      if (absolutePath.toLowerCase().startsWith(sysPath.toLowerCase())) {
+      const candidate = absolutePath.toLowerCase();
+      const systemPath = sysPath.toLowerCase();
+      if (candidate === systemPath || candidate.startsWith(systemPath + sep)) {
         throw new Error(`Access to system directory not allowed: ${absolutePath}`);
       }
     }

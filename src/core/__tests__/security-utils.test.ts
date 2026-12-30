@@ -88,13 +88,11 @@ describe('security-utils', () => {
       expect(origins).toContain(`http://127.0.0.1:${VITE_DEV_PORT}`);
     });
 
-    it('should include Vite dev port when NODE_ENV is undefined', () => {
-      // This is the key test - when NODE_ENV is not set, we should still include Vite dev port
-      // because we check !== 'production' rather than === 'development'
+    it('should not trust the Vite dev port unless NODE_ENV is development', () => {
+      // Installed users have no NODE_ENV, and 5173 is the default port of any Vite project
       delete process.env.NODE_ENV;
       const origins = generateAllowedOrigins(5000);
-      expect(origins).toContain(`http://localhost:${VITE_DEV_PORT}`);
-      expect(origins).toContain(`http://127.0.0.1:${VITE_DEV_PORT}`);
+      expect(origins).toEqual(['http://localhost:5000', 'http://127.0.0.1:5000']);
     });
 
     it('should NOT include Vite dev port in production', () => {
@@ -282,7 +280,7 @@ describe('security-utils', () => {
       expect(callback).toHaveBeenCalledWith(null, true);
     });
 
-    it('should reject requests from non-allowed origins', () => {
+    it('should send no CORS headers to non-allowed origins', () => {
       const config: SecurityConfig = {
         ...DEFAULT_SECURITY_CONFIG,
         corsEnabled: true,
@@ -293,7 +291,7 @@ describe('security-utils', () => {
       const callback = vi.fn();
       corsConfig.origin('http://malicious:8080', callback);
       
-      expect(callback).toHaveBeenCalledWith(expect.any(Error));
+      expect(callback).toHaveBeenCalledWith(null, false);
     });
   });
 

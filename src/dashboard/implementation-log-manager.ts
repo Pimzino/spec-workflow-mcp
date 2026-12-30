@@ -306,7 +306,7 @@ export class ImplementationLogManager {
    * Generate markdown filename for a log entry
    */
   private generateFileName(taskId: string, id: string): string {
-    const sanitizedTaskId = taskId.replace(/[/.]/g, '-');
+    const sanitizedTaskId = taskId.replace(/[^A-Za-z0-9-]/g, '-');
     const timestamp = new Date().toISOString().replace(/[:.Z]/g, '').slice(0, 15); // YYYYMMDDHHmmss
     const idPrefix = id.substring(0, 8);
     return `task-${sanitizedTaskId}_${timestamp}_${idPrefix}.md`;
