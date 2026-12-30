@@ -7,6 +7,7 @@ import { ReviewStatus } from '../types.js';
 /** The part of an approval that decides the status of a document. ApprovalStorage owns the full format. */
 export interface ApprovalRecord {
   id: string;
+  title: string;
   filePath: string;
   categoryName?: string;
   status: 'pending' | 'approved' | 'rejected' | 'needs-revision';
@@ -28,8 +29,28 @@ export interface FileSnapshotMetadata {
   }[];
 }
 
+function isTextOrMissing(value: unknown): boolean {
+  return value === undefined || value === null || typeof value === 'string';
+}
+
+/** Approval files can come from anybody. Everything that is shown or compared somewhere must have its type. */
 export function isApprovalRecord(value: unknown): value is ApprovalRecord {
-  return isRecord(value) && ['id', 'filePath', 'status', 'createdAt'].every(key => typeof value[key] === 'string');
+  return isRecord(value) &&
+    ['id', 'title', 'filePath', 'status', 'createdAt'].every(key => typeof value[key] === 'string') &&
+    ['type', 'category', 'categoryName', 'respondedAt', 'response', 'annotations'].every(key => isTextOrMissing(value[key])) &&
+    areComments(value.comments);
+}
+
+/** VS Code writes other fields than the dashboard, such as `text` for `comment`. Neither has to be there. */
+export function areComments(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  return Array.isArray(value) && value.every(comment => isRecord(comment) &&
+    ['id', 'type', 'comment', 'text', 'selectedText', 'timestamp'].every(key => isTextOrMissing(comment[key])) &&
+    ['startOffset', 'endOffset', 'lineNumber'].every(key => comment[key] === undefined || comment[key] === null || Number.isFinite(comment[key])));
+}
+
+export function hasKnownStatus(status: unknown): boolean {
+  return typeof status === 'string' && ['pending', 'approved', 'rejected', 'needs-revision'].includes(status);
 }
 
 /** Whether a path names a file of this spec, with either kind of slash. */
@@ -45,7 +66,7 @@ export async function readApprovals(dir: string, bases: string[]): Promise<Appro
     try {
       const realPath = await PathUtils.resolveRealPathWithinBases(join(dir, file), bases);
       const approval: unknown = JSON.parse(await fs.readFile(realPath, 'utf-8'));
-      if (isApprovalRecord(approval)) approvals.push(approval);
+      if (isApprovalRecord(approval) && hasKnownStatus(approval.status)) approvals.push(approval);
     } catch {
       // Skip it
     }

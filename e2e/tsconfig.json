@@ -1,0 +1,5 @@
+{
+  "extends": "../src/dashboard_frontend/tsconfig.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": [".", "../playwright.config.ts"]
+}

@@ -15,6 +15,9 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 - Folders and documents inside `.spec-workflow` may no longer be links to a place outside the project. A linked document appears empty. A linked folder directly inside `.spec-workflow`, such as `specs` or `approvals`, is skipped with a message. To share specs, link the whole `.spec-workflow` folder or set `SPEC_WORKFLOW_SHARED_ROOT`.
 
 ### Added
+- Pages for projects, activity and implementation logs, and one list and board for the tasks of all specs.
+- Search for specs, documents, tasks and reviews with Ctrl+K or Cmd+K.
+- A Markdown editor with live preview. It warns you instead of overwriting when an agent changed the file in the meantime.
 - Support for MCP 2026-07-28. Clients on 2024-11-05 to 2025-11-25 keep working.
 - Specs show whether each document is a draft, in review, needs changes or is approved.
 - Images stored in a spec folder can be shown in its documents (#229).
@@ -25,6 +28,9 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 - npm releases are built and signed on GitHub, so you can check where a package comes from.
 
 ### Changed
+- **The dashboard has a new design**: an overview, sortable tables, reviews next to their document, light and dark themes, phone layouts and full keyboard use, in all 11 languages.
+- The dashboard loads nothing from other sites.
+- Automation shows archived and deleted items separately, and marks runs that partly failed.
 - Links inside Mermaid diagrams can no longer be clicked.
 - Much smaller install: about 300 packages and 68 MB, down from about 650 packages and 350 MB.
 - Tool answers are compact JSON. Tool arguments are checked, and the agent is told what is wrong.
@@ -40,8 +46,12 @@ Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 we
 
 ### Removed
 - The `config.toml` file and `--config` option from the docs. The server never read them.
+- The highlight colour picker for comments and the rich text editor.
 
 ### Fixed
+- One damaged approval, log folder or document version no longer hides the others.
+- Saving in the editor notices when an agent changed the document a moment before, and never brings back a spec that was archived or removed.
+- Text direction in Arabic.
 - The server answers every request before it exits when a client closes the connection (#234).
 - A missing project path is explained in the tool answer instead of "Connection closed" (#237).
 - Agents get full paths, so specs written from a git worktree appear in the dashboard (#228, thanks @Xingxing-Wang).

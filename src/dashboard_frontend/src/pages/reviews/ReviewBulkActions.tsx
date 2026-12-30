@@ -1,0 +1,109 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useApi } from '../../api/ApiProvider';
+import { useProjects } from '../../api/ProjectProvider';
+import { useNotifications } from '../../notifications/NotificationProvider';
+import { BulkBar } from '../../table/Toolbar';
+import { Button } from '../../ui/Button';
+import { Dialog } from '../../ui/Dialog';
+import { Field, Textarea } from '../../ui/Field';
+import type { Approval, ReviewComment } from '../../api/types';
+import { readUnsent, replaceUnsent } from '../review/comments';
+
+type Action = 'approve' | 'reject';
+
+interface Asking {
+  action: Action;
+  /** What the dialog names is what the decision applies to, also when the list changes behind it. */
+  reviews: Approval[];
+  /** Written, but not sent. */
+  unsent: Map<string, ReviewComment[]>;
+}
+
+export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; onDone: () => void }) {
+  const { t } = useTranslation();
+  const { approvalsActionBatch, approvalsUndoBatch, reloadAll } = useApi();
+  const { toast } = useNotifications();
+  const { currentProject } = useProjects();
+  const [asking, setAsking] = useState<Asking | null>(null);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const count = asking?.reviews.length ?? reviews.length;
+  const comments = [...(asking?.unsent.values() ?? [])].flat().length;
+
+  const undo = async (done: string[], unsent: Asking['unsent']) => {
+    const result = await approvalsUndoBatch(done);
+    if (!result.ok || result.data?.failed.length) toast({ tone: 'error', message: t('review.undoFailed'), detail: result.error });
+    else for (const [id, list] of unsent) replaceUnsent(id, list);
+    await reloadAll();
+  };
+  const run = async ({ action, reviews: chosen, unsent }: Asking) => {
+    setBusy(true);
+    const result = await approvalsActionBatch(chosen.map((review) => review.id), action, reason.trim() || 'Batch approved via dashboard');
+    setBusy(false);
+    setAsking(null);
+    if (!result.ok || !result.data) return toast({ tone: 'error', message: t('review.sendFailed'), detail: result.error });
+    const { succeeded, failed } = result.data;
+    for (const id of succeeded) if (unsent.has(id)) replaceUnsent(id, []);
+    toast({
+      tone: failed.length ? 'error' : action === 'approve' ? 'success' : 'info',
+      message: t(action === 'approve' ? 'reviews.batch.approved' : 'reviews.batch.rejected', { count: succeeded.length }),
+      detail: failed.length ? t('reviews.batch.failed', { count: failed.length }) : currentProject?.instances.length ? undefined : t('review.agentLater'),
+      action: succeeded.length ? { label: t('ui.undo'), run: () => void undo(succeeded, new Map([...unsent].filter(([id]) => succeeded.includes(id)))) } : undefined,
+    });
+    onDone();
+    await reloadAll();
+  };
+  const ask = (action: Action) => {
+    setReason('');
+    const written = reviews.map(({ id }) => [id, readUnsent(id)] as const).filter(([, list]) => list.length);
+    setAsking({ action, reviews, unsent: new Map(written) });
+  };
+
+  return (
+    <>
+      <BulkBar count={reviews.length} onClear={onDone}>
+        <Button variant="danger-quiet" onClick={() => ask('reject')}>
+          {t('review.reject')}
+        </Button>
+        <Button variant="primary" onClick={() => ask('approve')}>
+          {t('review.approve')}
+        </Button>
+      </BulkBar>
+      <Dialog
+        guarded
+        open={asking !== null}
+        onClose={() => setAsking(null)}
+        title={t(asking?.action === 'reject' ? 'reviews.batch.rejectTitle' : 'reviews.batch.approveTitle', { count })}
+        description={t(asking?.action === 'reject' ? 'review.rejectDialog.body' : 'reviews.batch.approveBody')}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setAsking(null)}>
+              {t('ui.cancel')}
+            </Button>
+            <Button
+              variant={asking?.action === 'reject' ? 'danger' : 'primary'}
+              loading={busy}
+              disabled={asking?.action === 'reject' && !reason.trim()}
+              onClick={() => asking && void run(asking)}
+            >
+              {t(asking?.action === 'reject' ? 'review.reject' : comments ? 'review.approveDialog.discard' : 'review.approve')}
+            </Button>
+          </>
+        }
+      >
+        <ul className="mb-3 max-h-48 list-disc space-y-0.5 overflow-y-auto ps-5">
+          {asking?.reviews.map((review) => (
+            <li key={review.id} className="break-words">
+              <bdi>{review.title}</bdi>
+            </li>
+          ))}
+        </ul>
+        {comments > 0 && <p className="mb-3">{t('review.commentsLost', { count: comments })}</p>}
+        {asking?.action === 'reject' && (
+          <Field label={t('review.rejectDialog.reason')}>{(props) => <Textarea {...props} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
+        )}
+      </Dialog>
+    </>
+  );
+}

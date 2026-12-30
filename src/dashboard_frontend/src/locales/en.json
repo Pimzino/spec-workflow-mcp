@@ -1,565 +1,608 @@
 {
-  "documentTitle": "{{projectName}} Dashboard",
-  "projectNameDefault": "Spec Workflow",
-  "projectDescription": "Development workflow dashboard",
   "nav": {
-    "statistics": "Statistics",
-    "steering": "Steering",
+    "label": "Main",
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "skip": "Skip to content",
+    "breadcrumb": "Breadcrumb",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "groups": {
+      "work": "Work",
+      "records": "Records",
+      "configure": "Configure"
+    },
+    "overview": "Overview",
+    "reviews": "Reviews",
+    "pending": "pending",
     "specs": "Specs",
     "tasks": "Tasks",
-    "approvals": "Approvals",
+    "logs": "Implementation logs",
+    "activity": "Activity",
+    "steering": "Steering",
+    "automation": "Automation",
     "settings": "Settings",
-    "logs": "Implementation Logs"
-  },
-  "connectionStatus": {
-    "connected": "Connected",
-    "disconnected": "Disconnected"
-  },
-  "theme": {
-    "toggle": "Toggle theme",
-    "dark": "Dark",
-    "light": "Light"
+    "docs": "Documentation"
   },
   "support": {
-    "me": "Support Me",
-    "project": "Support the project"
+    "project": "Support this project"
   },
-  "mobile": {
-    "menu": "Menu",
-    "closeMenu": "Close menu",
-    "notificationVolume": "Notification Volume",
-    "theme": "Theme"
+  "connection": {
+    "ok": "Connected",
+    "lost": "Not connected",
+    "detail": "Live updates stopped. Check that the dashboard is running. The page reconnects by itself."
   },
-  "stats": {
-    "specifications": {
-      "title": "Specifications",
-      "label": "Active specs"
+  "projects": {
+    "select": "Choose a project",
+    "current": "Project: {{name}}",
+    "search": "Search projects",
+    "noResults": "No project matches.",
+    "gone": "{{name}} is no longer in the list. This is its last known state.",
+    "unavailable": "{{name}} is not in the list, so {{current}} is open.",
+    "title": "Projects",
+    "all": "All projects",
+    "facts": "Projects: {{count}}, connected agents: {{agents}}, pending reviews: {{reviews}}, specs: {{specs}}",
+    "currentBadge": "Open",
+    "columns": {
+      "name": "Name",
+      "path": "Path",
+      "reviews": "Pending reviews",
+      "specs": "Specs",
+      "activity": "Last activity",
+      "state": "Agent"
     },
-    "taskProgress": {
-      "title": "Task Progress",
-      "summary_one": "{{count}} task across {{specs}} spec",
-      "summary_other": "{{count}} tasks across {{specs}} specs",
-      "noActiveSpecs": "No active specs"
+    "state": {
+      "connected_one": "Connected ({{count}} agent)",
+      "connected_other": "Connected ({{count}} agents)",
+      "idle": "No agent connected",
+      "missing": "Folder not found"
     },
-    "approvals": {
-      "title": "Approvals",
-      "awaiting": "Awaiting review",
-      "allClear": "All clear"
+    "remove": "Remove from list",
+    "removeTitle": "Remove {{name}} from the list?",
+    "removeBody": "No files are deleted. The project returns to the list when an agent opens it again.",
+    "removeFailed": "Not removed: {{name}}",
+    "folderMissing": "Folder not found:",
+    "folderMissingHint": "Reviews and specs of this project are not available. They return when the folder is back."
+  },
+  "noProjects": {
+    "title": "No project is connected yet",
+    "body": "Add the MCP server to your coding agent. The project shows up here as soon as the agent starts it.",
+    "hint": "This page updates by itself."
+  },
+  "ui": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "undo": "Undo",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copying was blocked",
+    "dismiss": "Dismiss",
+    "retry": "Try again",
+    "loading": "Loading",
+    "loadFailed": "This page could not load",
+    "crashed": "Something went wrong",
+    "showAll": "Show all {{count}}"
+  },
+  "status": {
+    "missing": "Not started",
+    "draft": "Draft",
+    "written": "Written",
+    "in-review": "Pending review",
+    "changes-requested": "Changes requested",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "pending": "To do",
+    "in-progress": "In progress",
+    "completed": "Done",
+    "blocked": "Blocked"
+  },
+  "phase": {
+    "requirements": "Requirements",
+    "design": "Design",
+    "tasks": "Tasks",
+    "build": "Build",
+    "progress": "{{done}} of {{total}} done"
+  },
+  "overview": {
+    "summary": "Summary",
+    "pending": "Pending reviews",
+    "oldest": "Oldest: {{age}}",
+    "queueEmpty": "Queue is empty",
+    "running": "Specs in progress",
+    "ofSpecs": "of {{count}}",
+    "done": "Tasks done",
+    "doneOf": "{{done}} of {{total}}",
+    "blocked": "Blocked tasks",
+    "inSpecs": "Specs affected: {{count}}",
+    "noneBlocked": "No blocked work",
+    "queue": "Review queue",
+    "queueHint": "Review requests from agents appear here.",
+    "delivery": "Spec delivery",
+    "viewAll": "View all {{count}}",
+    "allDone": "All specs are completed",
+    "specPrompt": "Create a spec for: a contact form with spam protection",
+    "specPromptHint": "Specs are created by the coding agent. Example prompt:",
+    "activity": "Recent activity",
+    "environment": "Environment",
+    "agents": "Agent",
+    "path": "Project path",
+    "latest": "Last change {{time}}"
+  },
+  "activity": {
+    "updated": "{{doc}} changed",
+    "requested": "Review requested",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "needs-revision": "Changes requested",
+    "logged": "Task {{task}} logged",
+    "none": "No activity recorded",
+    "facts": "Records: {{count}}",
+    "search": "Search activity",
+    "columns": {
+      "time": "Time",
+      "event": "Event",
+      "subject": "Subject",
+      "detail": "Details",
+      "lines": "Lines"
+    },
+    "types": {
+      "task-logged": "Task logged",
+      "review-requested": "Review requested",
+      "review-decided": "Review decided",
+      "document-changed": "Document changed"
     }
   },
-  "comingSoon": {
-    "title": "More Features Coming Soon",
-    "description": "We're working on additional analytics and insights for your development workflow. Stay tuned for updates!"
+  "reviews": {
+    "facts": "{{count}} pending, oldest {{age}}",
+    "none": "No pending reviews",
+    "openOldest": "Open oldest review",
+    "search": "Search reviews",
+    "columns": {
+      "document": "Document",
+      "type": "Type",
+      "spec": "Spec",
+      "file": "File",
+      "requested": "Requested",
+      "age": "Waiting"
+    },
+    "empty": "No pending reviews",
+    "emptyHint": "Agents request a review when a document is ready. Example prompt:",
+    "emptyPrompt": "Request approval in the dashboard for the document you just wrote",
+    "kind": {
+      "steering": "Steering",
+      "other": "Document"
+    },
+    "batch": {
+      "approved": "Documents approved: {{count}}",
+      "rejected": "Documents rejected: {{count}}",
+      "failed": "Not saved: {{count}}",
+      "approveTitle": "Approve the selected documents ({{count}})?",
+      "approveBody": "The agents continue with these documents.",
+      "rejectTitle": "Reject the selected documents ({{count}})?"
+    }
   },
-  "links": {
-    "npm": "npm package",
-    "github": "GitHub"
+  "review": {
+    "document": "Document",
+    "view": "View",
+    "views": {
+      "document": "Document",
+      "markdown": "Markdown",
+      "side": "Side by side",
+      "changes": "Changes",
+      "source": "Source"
+    },
+    "showChanges": "Show changes",
+    "closed": "This review is decided. The document is read-only.",
+    "notFound": "This review does not exist",
+    "notFoundHint": "It was decided or removed, or the file was deleted.",
+    "backToList": "Back to reviews",
+    "comment": "Comment",
+    "commentN": "Comment {{n}}",
+    "commentDiagram": "Comment on diagram",
+    "commentsTitle": "Comments",
+    "emptyRail": "Select text in the document to add a comment.",
+    "textChanged": "The commented text has changed",
+    "addGeneral": "General comment",
+    "addComment": "Add comment",
+    "commentLabel": "Your comment",
+    "commentPlaceholder": "What should change?",
+    "editComment": "Edit comment",
+    "deleteComment": "Delete comment",
+    "decision": "Decision",
+    "approve": "Approve",
+    "requestChanges": "Request changes",
+    "reject": "Reject",
+    "sent": {
+      "approve": "Approved: {{title}}",
+      "needs-revision": "Changes requested: {{title}}",
+      "reject": "Rejected: {{title}}"
+    },
+    "sendFailed": "Your decision was not saved",
+    "undoFailed": "Undo did not work",
+    "changesDialog": {
+      "withComments_one": "The agent receives {{count}} comment and revises the document.",
+      "withComments_other": "The agent receives {{count}} comments and revises the document.",
+      "noComments": "The agent receives this note and revises the document.",
+      "optionalNote": "Note (optional)",
+      "send": "Send to agent"
+    },
+    "rejectDialog": {
+      "title": "Reject this document?",
+      "body": "Rejecting stops this work. To get a revised version, request changes instead.",
+      "reason": "Reason"
+    },
+    "approveDialog": {
+      "title": "Unsent comments: {{count}}",
+      "body": "Approving does not send comments. Send them as a change request, or approve and discard them.",
+      "discard": "Approve and discard"
+    },
+    "queue": "Pending reviews",
+    "toggleQueue": "Show the queue",
+    "details": "Details",
+    "detailsAndComments": "Details and comments",
+    "history": "History",
+    "version": "Version",
+    "changesSince": "Since version {{version}}",
+    "compare": "Compare",
+    "noComments": "No comments",
+    "agentLater": "No agent is connected. It picks this up the next time it runs.",
+    "changed": "The document has changed. Read the new version before you decide.",
+    "commentsLost": "Unsent comments: {{count}}. This decision discards them."
+  },
+  "diff": {
+    "from": "Older version",
+    "to": "to",
+    "toLabel": "Newer version",
+    "current": "Current",
+    "version": "Version {{n}}",
+    "trigger": {
+      "initial": "first version",
+      "revision_requested": "before changes",
+      "approved": "approved",
+      "manual": "saved"
+    },
+    "layout": "Layout",
+    "split": "Split",
+    "unified": "Unified",
+    "same": "These versions are the same.",
+    "added_one": "{{count}} line added",
+    "added_other": "{{count}} lines added",
+    "removed_one": "{{count}} line removed",
+    "removed_other": "{{count}} lines removed",
+    "unfold": "Unchanged lines: {{count}}",
+    "addedLine": "Added: ",
+    "removedLine": "Removed: "
+  },
+  "markdown": {
+    "diagram": "Diagram",
+    "diagramFailed": "This diagram has an error, so here is its source.",
+    "remoteImage": "Image on another site: {{name}}",
+    "missingImage": "Image not found: {{name}}",
+    "failed": "This document cannot be shown with its formatting. This is its source text."
+  },
+  "notify": {
+    "region": "Messages",
+    "title": "Notifications",
+    "titleUnread": "New notifications: {{count}}",
+    "markRead": "Mark all as read",
+    "empty": "Nothing yet. New reviews and finished tasks are kept here.",
+    "openReview": "Open review",
+    "openTasks": "Show tasks",
+    "review": "Review requested: {{title}}",
+    "taskStarted": "{{spec}}: started {{task}}",
+    "taskDone": "{{spec}}: {{completed}} of {{total}} tasks done",
+    "specDone": "{{spec}}: all tasks are done",
+    "rateLimit": "Too many requests. Trying again in {{seconds}} s."
+  },
+  "prefs": {
+    "theme": "Theme",
+    "themes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "language": "Language",
+    "sound": "Notification sound",
+    "volume": "Volume",
+    "testSound": "Play",
+    "sections": "Settings sections",
+    "section": {
+      "general": "General",
+      "notifications": "Notifications",
+      "appearance": "Appearance",
+      "about": "About"
+    },
+    "soundHint": "Plays when a review arrives or a task changes.",
+    "compactHint": "Shows more rows in every table."
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "review": "In a review",
+    "everywhere": "Everywhere",
+    "block": "Next or previous paragraph",
+    "comment": "Comment on it",
+    "nextComment": "Next or previous comment",
+    "views": "Switch view",
+    "nextReview": "Previous or next review",
+    "search": "Search"
   },
   "editor": {
-    "markdown": {
-      "title": "Markdown Editor",
-      "saving": "Saving...",
-      "save": "Save",
-      "saved": "Saved",
-      "error": "Error",
-      "unsavedChanges": "Unsaved changes",
-      "hints": "Ctrl+S to save • Tab to indent",
-      "placeholder": "Start typing your markdown content...",
-      "lines": "Lines",
-      "characters": "Characters"
-    }
-  },
-  "specViewer": {
-    "header": { "title": "Spec Documents" },
-    "tooltips": { "viewRendered": "View rendered document", "viewSource": "View source markdown" },
-    "empty": { "docNotCreated": "This {{doc}} document hasn't been created yet." }
-  },
-  "language": {
-    "select": "Select language"
-  },
-  "common": {
-    "viewMode": {
-      "rendered": "Rendered",
-      "source": "Source",
-      "editor": "Editor"
-    },
-    "loadingContent": "Loading content...",
-    "noContentAvailable": "No content available",
-    "percentComplete": "{{percent}}% complete",
-    "lastModified": "Last modified {{date}}",
-    "never": "Never",
-    "unknown": "Unknown",
-    "close": "Close",
-    "keepEditing": "Keep Editing",
-    "cancel": "Cancel",
-    "delete": "Delete",
-    "processing": "Processing...",
-    "closeModalAria": "Close modal",
-    "ok": "OK",
-    "unsavedChanges": {
-      "title": "Unsaved Changes",
-      "message": "You have unsaved changes. Are you sure you want to close without saving?"
-    }
-  },
-  "tasksPage": {
-    "header": {
-      "title": "Task Management",
-      "subtitle": {
-        "selected": "Manage and track task completion",
-        "unselected": "Select a specification to view and manage its tasks"
-      }
-    },
-    "taskDetails": "Task Details",
-    "status": "Status",
-    "noTasksFound": "No tasks found",
-    "showAllTasks": "Show all tasks",
-    "noTasksWithStatus": "No tasks with status \"{{status}}\" found.",
-    "noTasksAvailable": "No tasks available for this specification",
-    "showingTasksWithStatus": "Showing {{count}} tasks with status \"{{status}}\"",
-    "filters": {
-      "all": "All",
-      "pending": "Pending",
-      "inProgress": "In Progress",
-      "completed": "Completed",
-      "blocked": "Blocked",
-      "filterByTooltip": "Filter by {{status}} tasks"
-    },
-    "sort": {
-      "label": "Sort",
-      "defaultOrder": "Default Order",
-      "defaultOrderDesc": "Original task order",
-      "status": "Status",
-      "statusDesc": "Group by task status",
-      "taskId": "Task ID",
-      "taskIdDesc": "Sort by task identifier",
-      "description": "Description",
-      "descriptionDesc": "Sort alphabetically by description",
-      "byStatus": "By Status",
-      "byTaskId": "By Task ID",
-      "byDescription": "By Description",
-      "changeSortOrder": "Change sort order",
-      "sortOrder": "Sort Order",
-      "ascending": "Ascending",
-      "descending": "Descending",
-      "sortAscending": "Sort ascending",
-      "sortDescending": "Sort descending"
-    },
-    "statusPill": {
-      "pending": "Pending",
-      "inProgress": "In Progress",
-      "completed": "Completed",
-      "blocked": "Blocked",
-      "clickToChange": "Click to change status"
-    },
-    "dropdown": {
-      "selectPlaceholder": "Select a spec...",
-      "completedOutOfTotal": "{{completed}} / {{total}} tasks completed",
-      "completedOutOfTotalShort": "{{completed}} / {{total}} tasks"
-    },
-    "search": {
-      "placeholder": "Search specs...",
-      "noSpecsFound": "No specs found",
-      "tryAdjusting": "Try adjusting your search"
-    },
-    "loading": "Loading task progress…",
-    "overallProgress": "Overall Progress",
-    "item": {
-      "section": "Section",
-      "task": "Task",
-      "groupBadge": "Task Group"
-    },
-    "files": { "label": "Files:" },
-    "implementation": { "label": "Implementation:" },
-    "labels": { "spec": "Spec:" },
-    "noSpecsFound": {
-      "title": "No specs found",
-      "noMatch": "No specs match \"{{query}}\"",
-      "noSpecsAvailable": "No specifications available to manage tasks for."
-    },
-    "copyFailed": {
-      "title": "Copy Failed",
-      "message": "Copy failed. Please copy this text manually:"
-    },
-    "copyPrompt": {
-      "tooltip": "Copy prompt for AI agent",
-      "copied": "Copied!",
-      "copyPrompt": "Copy Prompt",
-      "copy": "Copy"
-    },
-    "notifications": {
-      "statusUpdated": "Task {{taskId}} marked as {{status}}",
-      "updateFailed": "Failed to update task {{taskId}} status",
-      "updateError": "Error updating task {{taskId}} status"
-    },
-    "noTaskData": "No task data available",
-    "stats": {
-      "total": "Total",
-      "totalDesc": "All tasks",
-      "done": "Done",
-      "doneDesc": "Completed",
-      "left": "Left",
-      "leftDesc": "Remaining",
-      "progress": "Progress",
-      "progressDesc": "Complete"
-    },
-    "blockedReason": {
-      "title": "Why is this task blocked?",
-      "placeholder": "e.g., Waiting on API team to finalize schema...",
-      "submit": "Add Reason",
-      "skip": "Skip"
-    },
-    "kanban": {
-      "noBlockedTasks": "No blocked tasks"
-    }
-  },
-  "specsPage": {
-    "header": {
-      "title": "Specifications",
-      "subtitle": {
-        "active": "View and manage active requirements, design and task documents",
-        "archived": "View archived specifications"
-      }
-    },
-    "modal": {
-      "archivedBadge": "Archived",
-      "archivedNotice": "Archived specification (editing enabled)",
-      "closeAria": "Close spec viewer",
-      "docLabel": "Doc:",
-      "docSelectAria": "Select document type"
-    },
-    "documents": {
-      "requirements": "Requirements",
-      "design": "Design",
-      "tasks": "Tasks"
-    },
-    "table": {
-      "name": "Name",
-      "progress": "Progress",
-      "lastModified": "Last Modified",
-      "actions": "Actions"
-    },
-    "sort": {
-      "defaultOrder": "Default Order",
-      "defaultOrderDesc": "Original spec order",
-      "name": "Name",
-      "nameDesc": "Sort alphabetically by name",
-      "progress": "Progress",
-      "progressDesc": "Sort by task completion percentage",
-      "lastModified": "Last Modified",
-      "lastModifiedDesc": "Sort by modification date"
-    },
-    "noTasks": "No tasks",
-    "search": {
-      "placeholder": {
-        "active": "Search active specs...",
-        "archived": "Search archived specs..."
-      }
-    },
-    "empty": {
-      "title": "No Documents Available",
-      "description": "This spec doesn't have any documents created yet.",
-      "noResults": "No specs found",
-      "noResultsDescription": "Try adjusting your search or filters"
-    },
-    "tabs": {
-      "active": "Active",
-      "archived": "Archive"
-    }
-  },
-  "steeringPage": {
-    "header": {
-      "title": "Steering Documents",
-      "subtitle": "View and manage project steering documents for product guidance, technical architecture, and structure"
-    },
-    "table": {
-      "document": "Document",
-      "status": "Status",
-      "lastModified": "Last Modified",
-      "actions": "Actions"
-    },
-    "badge": {
-      "available": "Available",
-      "notCreated": "Not Created"
-    },
-    "modal": {
-      "title": "{{name}} Steering Document",
-      "closeAria": "Close steering document"
-    },
-    "controls": {
-      "documentLabel": "Document:"
-    },
-    "empty": {
-      "title": "No Steering Documents",
-      "description": "Steering documents provide project context and guidance. Click on any document above to create or view it."
-    }
-  },
-  "approvals": {
-    "status": {
-      "pending": "pending",
-      "needsRevision": "needs revision",
-      "approved": "approved",
-      "rejected": "rejected"
-    },
-    "annotator": {
-      "instructions": {
-        "title": "How to annotate:",
-        "mobile": "Select text → double tap selection → comment dialog appears. Tap highlighted text to edit comments.",
-        "step1": "• Select any text to add a comment - a dialog will appear automatically",
-        "step2": "• Click on existing highlights (colored text) to view or edit comments",
-        "step3": "• Use the \"Add General Comment\" button for document-wide feedback"
-      },
-      "editCommentTitle": "Edit Comment",
-      "addCommentTitle": "Add Comment",
-      "subtitle": "Comment on the highlighted text below",
-      "highlightedText": "Highlighted Text:",
-      "chooseHighlightColor": "Choose Highlight Color:",
-      "pickColorTooltip": "Pick highlight color",
-      "yourComment": "Your Comment:",
-      "commentPlaceholder": "Enter your comment here...",
-      "hints": {
-        "desktop": "Press Ctrl/Cmd + Enter to save, or Escape to cancel",
-        "mobile": "Tap Save to confirm"
-      },
-      "updateCommentButton": "Update Comment",
-      "addCommentButton": "Add Comment",
-      "updateShort": "Update",
-      "saveShort": "Save",
-      "tooltips": {
-        "viewEditComment": "Click to view/edit comment",
-        "editComment": "Edit comment",
-        "deleteComment": "Delete comment"
-      },
-      "badge": {
-        "textSelection": "Text Selection",
-        "generalComment": "General Comment"
-      },
-      "colorHighlight": "{{color}} highlight",
-      "addGeneralComment": {
-        "title": "Add General Comment",
-        "placeholder": "Enter a general comment...",
-        "submit": "Add Comment",
-        "button": "Add General Comment"
-      },
-      "addCommentShort": "Add Comment",
-      "empty": {
-        "title": "No comments yet",
-        "description": "Select text or add a general comment"
-      },
-      "switchHelp": "Switch to Annotate mode to add comments by selecting text or add general feedback.",
-      "viewMode": {
-        "preview": "Preview",
-        "annotate": "Annotate",
-        "sideBySide": "Side by Side"
-      },
-      "sideBySide": {
-        "title": "Side by Side View",
-        "buttonLabel": "Side by Side",
-        "tooltip": "View source and preview side by side",
-        "sourceLabel": "Source (Annotate)",
-        "previewLabel": "Preview",
-        "syncEnabled": "Scroll sync is enabled",
-        "syncDisabled": "Scroll sync is disabled",
-        "syncOn": "Sync On",
-        "syncOff": "Sync Off",
-        "instructions": "Select text in the source panel (left) to add comments. The preview panel (right) shows the rendered document."
-      },
-      "delete": {
-        "title": "Delete Comment",
-        "message": "Are you sure you want to remove this comment? This action cannot be undone."
-      }
-    }
-  },
-  "approvalsPage": {
-    "header": {
-      "title": "Approvals",
-      "subtitle": "Review and manage pending approval requests"
-    },
-    "pendingCount_one": "{{count}} pending",
-    "pendingCount_other": "{{count}} pending",
-    "messages": {
-      "approvedViaDashboard": "Approved via dashboard"
-    },
-    "actions": {
-      "openReview": "Review & Annotate",
-      "closeReview": "Close Review",
-      "reviewShort": "Review",
-      "quickApprove": "Quick Approve",
-      "approve": "Approve",
-      "quickReject": "Quick Reject",
-      "reject": "Reject",
-      "requestRevisions": "Request Revisions",
-      "revisions": "Revisions",
-      "useBatchActions": "Use batch actions for multiple items"
-    },
-    "tooltips": {
-      "goToAnnotations": "Go to annotations",
-      "goToComments": "Go to comments"
-    },
-    "filter": {
-      "label": "Filter by:",
-      "options": {
-        "all": "All Documents",
-        "steering": "Steering Documents"
-      }
-    },
-    "empty": {
-      "title": "No Pending Approvals",
-      "description": "All approvals have been processed. New approval requests will appear here."
-    },
-    "reject": {
-      "title": "Reject Approval",
-      "placeholder": "Please provide feedback explaining why this is being rejected...",
-      "submit": "Reject"
-    },
-    "batchReject": {
-      "title": "Reject {{count}} Items",
-      "placeholder": "Enter a rejection reason that will apply to all selected items (e.g., 'Needs Principal Engineer review')...",
-      "submit": "Reject All"
-    },
-    "approvalWarning": {
-      "title": "Cannot Approve",
-      "message": "Cannot approve when comments exist. Use \"Request Revisions\" to send feedback."
-    },
-    "revision": {
-      "noCommentsTitle": "No Comments Added",
-      "noCommentsMessage": "Please add at least one comment before requesting revisions."
-    },
-    "selection": {
-      "enterMode": "Select Items",
-      "exitMode": "Cancel Selection",
-      "select": "Select",
-      "selectAll": "Select All",
-      "selectedCount_one": "{{count}} selected",
-      "selectedCount_other": "{{count}} selected",
-      "selectItem": "Select {{title}}",
-      "approveSelected": "Approve Selected",
-      "rejectSelected": "Reject Selected"
-    },
-    "batchConfirm": {
-      "title": "Confirm Batch Action",
-      "message": "You are about to {{action}} {{count}} items. This action cannot be undone. Are you sure you want to continue?",
-      "confirm": "Yes, proceed"
-    },
-    "batchResult": {
-      "title": "{{succeeded}} of {{total}} items processed",
-      "failedCount_one": "{{count}} item failed",
-      "failedCount_other": "{{count}} items failed",
-      "undo": "Undo"
-    },
-    "notifications": {
-      "approved": "\"{{title}}\" has been approved",
-      "approveFailed": "Failed to approve \"{{title}}\"",
-      "rejected": "\"{{title}}\" has been rejected",
-      "rejectFailed": "Failed to reject \"{{title}}\"",
-      "revisionRequested": "Revisions requested for \"{{title}}\"",
-      "revisionFailed": "Failed to request revisions for \"{{title}}\""
-    }
-  },
-  "logsPage": {
-    "header": {
-      "title": "Implementation Logs"
-    },
-    "search": {
-      "placeholder": "Search logs..."
-    },
-    "specDropdown": {
-      "selectPlaceholder": "Select Specification",
-      "searchPlaceholder": "Search specs...",
-      "noSpecsFound": "No specs found"
-    },
-    "filter": {
-      "label": "Filter by Task",
-      "all": "All",
-      "taskPrefix": "Task"
-    },
-    "sort": {
-      "timestamp": "Date/Time",
-      "timestampDesc": "Sort by log timestamp",
-      "taskId": "Task ID",
-      "taskIdDesc": "Sort by task identifier",
-      "linesAdded": "Lines Added",
-      "linesAddedDesc": "Sort by lines of code added",
-      "filesChanged": "Files Changed",
-      "filesChangedDesc": "Sort by number of files modified"
-    },
-    "stats": {
-      "title": "Code Statistics",
-      "linesAdded": "Lines Added",
-      "linesRemoved": "Lines Removed",
-      "filesChanged": "Files Changed",
-      "netChange": "Net Change",
-      "totalEntries": "Total Entries"
-    },
-    "files": {
-      "modified": "Files Modified",
-      "created": "Files Created"
-    },
-    "artifacts": {
-      "title": "Artifacts",
-      "apiEndpoints": "API Endpoints",
-      "components": "Components",
-      "functions": "Functions",
-      "classes": "Classes",
-      "integrations": "Integrations",
-      "details": {
-        "request": "Request:",
-        "response": "Response:",
-        "props": "Props:",
-        "exports": "Exports:",
-        "exported": "Exported",
-        "private": "Private",
-        "methods": "Methods:",
-        "component": "Component:",
-        "endpoint": "Endpoint:",
-        "flow": "Flow:"
-      }
-    },
-    "empty": {
-      "selectSpec": "Select a specification to view implementation logs",
-      "noResults": "No logs match your search filters",
-      "noLogs": "No implementation logs yet for this specification"
-    },
-    "loading": "Loading logs...",
-    "taskBadge": "Task"
-  },
-  "volumeControl": {
-    "mute": "Mute notifications",
-    "enable": "Enable notification sounds",
-    "volumeLevel": "Volume: {{percentage}}%"
-  },
-  "settings": {
-    "title": "Settings",
-    "description": "Manage automated cleanup jobs that run across all connected projects",
-    "addJob": "Add Job",
-    "loading": "Loading jobs...",
-    "noJobs": "No automation jobs",
-    "noJobsDesc": "Create your first automation job to get started",
-    "createFirst": "Create First Job",
-    "addNewJob": "Add New Job",
-    "editJob": "Edit Job",
-    "deleteJob": "Delete Job",
-    "deleteConfirm": "Are you sure you want to delete this automation job? This action cannot be undone.",
-    "lastRun": "Last Run",
-    "schedule": "Schedule",
-    "runNow": "Run Now",
-    "running": "Running...",
     "edit": "Edit",
-    "delete": "Delete",
-    "cancel": "Cancel",
-    "close": "Close",
-    "jobDescription": "Delete records older than {{days}} days on schedule: {{schedule}}",
-    "section": {
-      "automatedCleanup": "Automated Cleanup",
-      "automatedCleanupDesc": "Automatically delete old approval records, specifications, and archived specifications based on a schedule. Configure cleanup jobs to run on a recurring basis across all connected projects."
+    "label": "Edit {{name}}",
+    "source": "Markdown of {{name}}",
+    "formatting": "Formatting",
+    "format": {
+      "bold": "Bold",
+      "list": "List",
+      "link": "Link",
+      "code": "Code",
+      "table": "Table",
+      "mermaid": "Mermaid diagram"
+    },
+    "write": "Write",
+    "preview": "Preview",
+    "saving": "Saving",
+    "unsaved": "Unsaved changes",
+    "upToDate": "No changes",
+    "saved": "Saved: {{name}}",
+    "saveFailed": "The document was not saved",
+    "changedOnDisk": "The file changed on disk. Your text is not saved yet.",
+    "conflictTitle": "The file changed on disk",
+    "conflictBody": "Nothing was saved. The comparison shows the version on disk and your changes to it.",
+    "useDisk": "Use the version on disk",
+    "overwrite": "Overwrite with my text",
+    "discardTitle": "Discard unsaved changes?",
+    "discardBody": "The changes to this document are not saved.",
+    "discard": "Discard changes",
+    "keepEditing": "Keep editing"
+  },
+  "version": {
+    "label": "Version",
+    "update": "{{version}} available",
+    "current": "Up to date"
+  },
+  "search": {
+    "open": "Search",
+    "placeholder": "Search specs, documents, tasks, reviews and pages",
+    "results": "Results",
+    "pages": "Pages",
+    "actions": "Actions",
+    "documents": "Documents",
+    "nextReview": "Open the oldest review",
+    "useLight": "Use the light theme",
+    "useDark": "Use the dark theme",
+    "none": "No results"
+  },
+  "table": {
+    "selectAll": "Select all rows",
+    "select": "Select {{name}}",
+    "actions": "Actions",
+    "actionsFor": "Actions for {{name}}",
+    "display": "Display options",
+    "compact": "Compact rows",
+    "columns": "Columns",
+    "found": "{{count}} of {{total}}",
+    "total": "{{count}} total",
+    "removeFilter": "Remove filter {{name}}",
+    "clear": "Clear filters",
+    "pages": "Pages",
+    "range": "{{from}} to {{to}} of {{total}}",
+    "previous": "Previous page",
+    "next": "Next page",
+    "noResults": "No results for these filters",
+    "bulk": "Selected rows",
+    "selected": "{{count}} selected",
+    "clearSelection": "Clear selection"
+  },
+  "specs": {
+    "facts": "{{count}} active, {{progress}} in progress, {{review}} pending review, {{done}} done",
+    "views": "Specs",
+    "active": "Active",
+    "archived": "Archived",
+    "search": "Search specs",
+    "none": "No specs",
+    "noArchived": "No archived specs",
+    "columns": {
+      "name": "Name",
+      "status": "Status",
+      "current": "Current document",
+      "progress": "Progress",
+      "changed": "Last change",
+      "folder": "Folder",
+      "phases": "Phases"
+    },
+    "archive": "Archive",
+    "restore": "Restore",
+    "archivedOne": "Archived: {{name}}",
+    "archivedMany": "Specs archived: {{count}}",
+    "archivedAs": "The name was taken in the archive. New name: {{name}}",
+    "archiveFailed": "Not archived: {{name}}",
+    "restoreFailed": "Not restored: {{name}}"
+  },
+  "spec": {
+    "notFound": "This spec does not exist",
+    "documents": "Documents",
+    "missing": "{{doc}} not written yet",
+    "backToList": "Back to specs",
+    "sections": "Sections of this spec",
+    "tabs": {
+      "overview": "Overview",
+      "logs": "Logs",
+      "history": "History"
+    },
+    "readOnly": "Archived, read-only",
+    "openReview": "Open review",
+    "created": "Created",
+    "missingHint": "The agent writes this document. Example prompt:",
+    "prompt": "Write the {{doc}} document for the spec {{name}}",
+    "gone": "This spec was archived or removed. Your text is still here, but it cannot be saved now."
+  },
+  "tasks": {
+    "facts": "{{done}} of {{total}} done, {{blocked}} blocked",
+    "search": "Search tasks",
+    "none": "No tasks",
+    "noneHint": "Tasks appear when a spec has a task breakdown.",
+    "columns": {
+      "id": "ID",
+      "task": "Task",
+      "reason": "Blocked by"
+    },
+    "changeStatus": "Change status",
+    "statusOf": "Status of task {{id}}: {{status}}",
+    "updateFailed": "Task {{id}} was not changed",
+    "blockTitle": "Block task {{id}}",
+    "blockReason": "Reason (optional)",
+    "blockHint": "The reason is saved in tasks.md, where the agent reads it.",
+    "markBlocked": "Mark as blocked",
+    "copyPrompt": "Copy prompt",
+    "promptCopied": "Prompt of task {{id}} copied",
+    "logs": "Implementation logs",
+    "implementation": "Implementation",
+    "purpose": "Purpose",
+    "files": "Files",
+    "leverage": "Existing code to use",
+    "prompt": "Prompt",
+    "panelTitle": "Task {{id}}",
+    "view": "View",
+    "list": "List",
+    "board": "Board",
+    "openCurrent": "Current task: {{id}}",
+    "openNext": "Next task: {{id}}",
+    "showMore": "Show {{count}} more"
+  },
+  "logs": {
+    "facts": "Records: {{count}}, lines added: {{added}}, removed: {{removed}}",
+    "search": "Search logs",
+    "searchFull": "Search logs, files and artifacts",
+    "none": "No implementation logs",
+    "noneHint": "Agents log each finished task. Example prompt:",
+    "prompt": "Log the implementation of the task you just finished",
+    "panelTitle": "Log of task {{task}}",
+    "columns": {
+      "summary": "Summary",
+      "task": "Task",
+      "files": "Files",
+      "added": "Added",
+      "removed": "Removed"
+    },
+    "net": "net {{count}}",
+    "created": "Files created",
+    "modified": "Files changed",
+    "endpoints": "API endpoints",
+    "components": "Components",
+    "functions": "Functions",
+    "classes": "Classes",
+    "integrations": "Integrations",
+    "request": "Request",
+    "response": "Response",
+    "props": "Props",
+    "exports": "Exports",
+    "signature": "Signature",
+    "methods": "Methods",
+    "component": "Component",
+    "endpoint": "Endpoint",
+    "dataFlow": "Data flow",
+    "exported": "Exported",
+    "private": "Private"
+  },
+  "steering": {
+    "facts": "{{done}} of {{total}} documents written",
+    "create": "Write document",
+    "prompt": "Create the steering documents for this project",
+    "product": {
+      "title": "Product",
+      "hint": "What the product does, for whom, and its goals. Agents read it before they plan."
+    },
+    "tech": {
+      "title": "Technology",
+      "hint": "Languages, frameworks, tools and technical rules. Agents read it before they design."
+    },
+    "structure": {
+      "title": "Structure",
+      "hint": "Folders, modules and naming. Agents read it before they add files."
     }
   },
-  "changelog": {
-    "viewChangelog": "View changelog",
-    "modal": {
-      "title": "Changelog",
-      "version": "Version",
-      "loading": "Loading changelog...",
-      "notFound": "Changelog not found for this version"
-    }
+  "automation": {
+    "facts": "Jobs run on schedule and each time the dashboard starts, for every project in the list.",
+    "new": "New job",
+    "newTitle": "New job",
+    "editTitle": "Edit job",
+    "none": "No jobs",
+    "noneHint": "A job archives or deletes old records on a schedule.",
+    "name": "Name",
+    "template": "Template",
+    "enabled": "Enabled",
+    "enabledOf": "Enabled: {{name}}",
+    "columns": {
+      "action": "Action",
+      "age": "Age limit",
+      "schedule": "Schedule",
+      "last": "Last run"
+    },
+    "types": {
+      "cleanup-approvals": "Delete decided approvals",
+      "cleanup-specs": "Move specs to the archive",
+      "cleanup-archived-specs": "Delete archived specs"
+    },
+    "effect": {
+      "cleanup-approvals": "Deletes approvals for good once their decision is old enough. Pending approvals stay.",
+      "cleanup-specs": "Moves specs without recent changes to the archive, together with their approvals. Nothing is deleted. Specs with a pending review stay.",
+      "cleanup-archived-specs": "Deletes archived specs and their approvals for good. This cannot be undone."
+    },
+    "age": {
+      "cleanup-approvals": "Days since the decision",
+      "cleanup-specs": "Days since the last change",
+      "cleanup-archived-specs": "Days since the last change"
+    },
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "olderThan_one": "older than {{count}} day",
+    "olderThan_other": "older than {{count}} days",
+    "badDays": "Enter a whole number above 0.",
+    "schedules": {
+      "sixHours": "Every 6 hours",
+      "twelveHours": "Every 12 hours",
+      "daily": "Daily at 02:00",
+      "weekly": "Sundays at 02:00",
+      "monthly": "Monthly, on the 1st at 02:00",
+      "quarterly": "Quarterly, on the 1st at 03:00",
+      "halfYearly": "January 1 and July 1 at 04:00",
+      "yearly": "January 1 at 04:00",
+      "custom": "Custom"
+    },
+    "cron": "Cron expression",
+    "cronHint": "Minute, hour, day of the month, month, day of the week. Example: 0 2 * * 0",
+    "runNow": "Run now",
+    "remove": "Delete job",
+    "runTitle": "Run {{name}} now?",
+    "runScope": "Age limit in days: {{count}}. The job checks every project.",
+    "removeTitle": "Delete {{name}}?",
+    "removeBody": "The job stops running. What it already archived or deleted stays that way.",
+    "runDone": "Finished: {{name}}",
+    "runPartlyFailed": "Partly failed: {{name}}",
+    "runFailed": "Failed: {{name}}",
+    "saveFailed": "Not saved: {{name}}",
+    "counts": "Archived: {{archived}}, deleted: {{deleted}}",
+    "totals": "All runs",
+    "runs": "Runs",
+    "successRate": "Success rate",
+    "archived": "Archived",
+    "deleted": "Deleted",
+    "recentRuns": "Recent runs",
+    "neverRun": "No runs yet",
+    "succeeded": "Succeeded",
+    "partlyFailed": "Partly failed",
+    "failed": "Failed",
+    "checked": "Checked: {{count}}",
+    "seconds": "{{value}} s"
+  },
+  "about": {
+    "latest": "Latest version",
+    "unknown": "Unknown",
+    "updateHint": "Restart the dashboard and your agents with the latest version:",
+    "report": "Report a problem",
+    "changelog": "Changelog",
+    "noNotes": "No release notes for this version."
   }
 }

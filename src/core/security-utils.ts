@@ -318,11 +318,11 @@ export function createSecurityHeadersMiddleware(port?: number) {
     reply.header('Referrer-Policy', 'strict-origin-when-cross-origin'); // Prevent referrer leakage
 
     // CSP for dashboard
-    // Note: cdn.jsdelivr.net is required for highlight.js stylesheets used by the MDX editor
+    // The dashboard loads nothing from other sites. Inline styles are needed for diagrams.
     // connect-src allows WebSocket connections to the dashboard on the actual port
     reply.header(
       'Content-Security-Policy',
-      `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src ${connectSrc}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';`
+      `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ${connectSrc}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';`
     );
   };
 }

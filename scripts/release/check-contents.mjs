@@ -15,7 +15,7 @@ const RULES = {
       /^package\/(package\.json|LICENSE|CHANGELOG\.md|README(\.[a-z]{2})?\.md)$/,
       /^package\/dist\/markdown\/(?:[\w-]+\/)*[\w-]+\.md$/,
       /^package\/dist\/locales\/[\w-]+\.json$/,
-      /^package\/dist\/dashboard\/public\/(index\.html|[\w-]+\.(svg|png|ico|webmanifest))$/,
+      /^package\/dist\/dashboard\/public\/(index\.html|theme\.js|[\w-]+\.(svg|png|ico|webmanifest))$/,
       /^package\/dist\/dashboard\/public\/assets\/[\w.-]+\.(js|css|woff2?|ttf|svg|png|webp|wav|mp3)$/,
     ],
     required: ['package/package.json', 'package/LICENSE', 'package/dist/index.js', 'package/dist/dashboard/public/index.html'],

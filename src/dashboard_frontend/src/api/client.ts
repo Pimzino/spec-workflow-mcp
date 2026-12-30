@@ -1,0 +1,109 @@
+import type {
+  ActivityEvent,
+  Approval,
+  BatchApprovalResult,
+  DiffResult,
+  DocumentState,
+  DocumentSnapshot,
+  DocumentVersion,
+  LogEntries,
+  ProjectInfo,
+  ProjectTask,
+  Result,
+  SpecSummary,
+  SpecTask,
+  StoredDocument,
+  TaskStatus,
+} from './types';
+
+/** Fired on window with the number of seconds to wait. */
+export const RATE_LIMIT_EVENT = 'swm:rate-limit';
+
+async function readError(res: Response): Promise<string> {
+  const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+  return body?.error ?? body?.message ?? `HTTP ${res.status}`;
+}
+
+const MAX_WAITS = 3;
+
+/** Fetch that respects the request limit: it waits as long as the server asks, says so, and then tries again. */
+export async function request(url: string, init?: RequestInit): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, init);
+    if (res.status !== 429 || attempt === MAX_WAITS) return res;
+    const seconds = Math.min(60, Number(res.headers.get('Retry-After')) || 5);
+    dispatchEvent(new CustomEvent(RATE_LIMIT_EVENT, { detail: seconds }));
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+  }
+}
+
+export async function getJson<T>(url: string): Promise<T> {
+  const res = await request(url);
+  if (!res.ok) throw new Error(await readError(res));
+  return (await res.json()) as T;
+}
+
+/** Never throws, so a lost connection and a refused request reach the caller the same way. */
+export async function send<T>(method: 'POST' | 'PUT' | 'DELETE', url: string, body?: unknown): Promise<Result<T>> {
+  try {
+    const res = await request(url, {
+      method,
+      ...(body !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+    });
+    if (!res.ok) return { ok: false, status: res.status, error: await readError(res) };
+    return { ok: true, status: res.status, data: (await res.json()) as T };
+  } catch (error) {
+    return { ok: false, status: 0, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+const seg = encodeURIComponent;
+
+export function createClient(projectId: string) {
+  const base = `/api/projects/${seg(projectId)}`;
+  const spec = (name: string) => `${base}/specs/${seg(name)}`;
+  const approval = (id: string) => `${base}/approvals/${seg(id)}`;
+  return {
+    getSpecs: () => getJson<SpecSummary[]>(`${base}/specs`),
+    getArchivedSpecs: () => getJson<SpecSummary[]>(`${base}/specs/archived`),
+    getApprovals: () => getJson<Approval[]>(`${base}/approvals`),
+    getTasks: () => getJson<ProjectTask[]>(`${base}/tasks`),
+    getActivity: (limit?: number) => getJson<{ total: number; events: ActivityEvent[] }>(`${base}/activity${limit ? `?limit=${limit}` : ''}`),
+    getInfo: () => getJson<ProjectInfo>(`${base}/info`),
+
+    getAllSpecDocuments: (name: string) => getJson<Record<string, StoredDocument>>(`${spec(name)}/all`),
+    getAllArchivedSpecDocuments: (name: string) => getJson<Record<string, StoredDocument>>(`${spec(name)}/all/archived`),
+    // `version` is the one the text started from, and empty for a new file. The server refuses with 409 when the file moved on.
+    saveSpecDocument: (name: string, doc: string, content: string, version: string) =>
+      send<DocumentState>('PUT', `${spec(name)}/${seg(doc)}`, { content, version }),
+    archiveSpec: (name: string) => send<{ archivedName?: string }>('POST', `${spec(name)}/archive`, {}),
+    unarchiveSpec: (name: string) => send<{ archivedName?: string }>('POST', `${spec(name)}/unarchive`, {}),
+    assetUrl: (name: string, path: string, archived = false) =>
+      `${spec(name)}/assets/${path.split('/').map(seg).join('/')}${archived ? '?archived=true' : ''}`,
+
+    getSpecTasksProgress: (name: string) => getJson<{ taskList: SpecTask[] }>(`${spec(name)}/tasks/progress`),
+    updateTaskStatus: (name: string, taskId: string, status: TaskStatus, reason?: string) =>
+      send('PUT', `${spec(name)}/tasks/${seg(taskId)}/status`, { status, ...(reason && { reason }) }),
+    getImplementationLogs: (name: string, query: { taskId?: string; search?: string } = {}) => {
+      const params = new URLSearchParams(Object.entries(query).filter(([, v]) => v) as [string, string][]);
+      return getJson<LogEntries>(`${spec(name)}/implementation-log${params.size ? `?${params}` : ''}`);
+    },
+
+    approvalsAction: (id: string, action: 'approve' | 'reject' | 'needs-revision', body: object) =>
+      send('POST', `${approval(id)}/${action}`, body),
+    approvalsActionBatch: (ids: string[], action: 'approve' | 'reject', response?: string) =>
+      send<BatchApprovalResult>('POST', `${base}/approvals/batch/${action}`, { ids, response }),
+    approvalsUndoBatch: (ids: string[]) => send<BatchApprovalResult>('POST', `${base}/approvals/batch/undo`, { ids }),
+    getApprovalContent: (id: string) => getJson<{ content: string; filePath?: string }>(`${approval(id)}/content`),
+    getApprovalSnapshots: (id: string) => getJson<DocumentSnapshot[]>(`${approval(id)}/snapshots`),
+    getApprovalDiff: (id: string, from: number, to: number | 'current' = 'current') =>
+      getJson<DiffResult>(`${approval(id)}/diff?from=${from}&to=${to}`),
+
+    getSteeringDocument: (name: string) => getJson<DocumentVersion>(`${base}/steering/${seg(name)}`),
+    saveSteeringDocument: (name: string, content: string, version: string) =>
+      send<DocumentState>('PUT', `${base}/steering/${seg(name)}`, { content, version }),
+    getChangelog: (version: string) => getJson<{ content: string }>(`${base}/changelog/${seg(version)}`),
+  };
+}
+
+export type Client = ReturnType<typeof createClient>;

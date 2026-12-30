@@ -1,0 +1,143 @@
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useApi } from '../../api/ApiProvider';
+import type { ActivityEvent } from '../../api/types';
+import { DataTable, FILL } from '../../table/DataTable';
+import { RowLink } from '../../table/RowLink';
+import { NoResults, Pager, Toolbar } from '../../table/Toolbar';
+import { useTable, type Column, type Filter } from '../../table/useTable';
+import type { ImplementationLogEntry } from '../../types';
+import { WithSidePanel } from '../../ui/SidePanel';
+import { EmptyState, ErrorState, Skeleton, SkeletonRows } from '../../ui/states';
+import { Time } from '../../ui/Time';
+import { useActivity } from '../activity/useActivity';
+import { LogDetails } from './LogDetails';
+
+export type LogRow = Extract<ActivityEvent, { type: 'task-logged' }>;
+const NONE: LogRow[] = [];
+const rowId = (log: LogRow) => log.logId;
+
+/** The full records of one spec. The list itself only needs a line per record. */
+function useSpecLogs(specName: string | null, revision: number) {
+  const { getImplementationLogs } = useApi();
+  const [data, setData] = useState<{ specName: string; entries: ImplementationLogEntry[]; error?: string } | null>(null);
+  useEffect(() => {
+    if (!specName) return;
+    let live = true;
+    getImplementationLogs(specName).then(
+      ({ entries }) => live && setData({ specName, entries }),
+      (e: Error) => live && setData({ specName, entries: [], error: e.message }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [getImplementationLogs, specName, revision]);
+  return data && data.specName === specName ? data : null;
+}
+
+interface Props {
+  specName?: string;
+  header?: (logs: LogRow[] | undefined) => ReactNode;
+}
+
+/** What agents did for each task, as they reported it. */
+export function LogsView({ specName, header }: Props) {
+  const { t } = useTranslation();
+  const { specs } = useApi();
+  const { data, error, refresh } = useActivity();
+  const [params, setParams] = useSearchParams();
+
+  const logs = useMemo(
+    () => data?.events.filter((e): e is LogRow => e.type === 'task-logged' && (!specName || e.specName === specName)),
+    [data, specName],
+  );
+  const titles = useMemo(() => new Map(specs.map((s) => [s.name, s.displayName])), [specs]);
+  const titleOf = (name: string) => titles.get(name) ?? name;
+  const chosen = params.get('spec')?.split(',') ?? [];
+  const single = specName ?? (chosen.length === 1 ? chosen[0]! : null);
+  const open = logs?.find((log) => log.logId === params.get('log')) ?? null;
+  const full = useSpecLogs(open?.specName ?? single, logs?.length ?? 0);
+  // With the full records at hand, the search also finds files and artifacts
+  const texts = useMemo(() => new Map(full?.entries.map((entry) => [entry.id, JSON.stringify([entry.filesCreated, entry.filesModified, entry.artifacts])])), [full]);
+
+  const hrefOf = (log: LogRow) => {
+    const next = new URLSearchParams(params);
+    next.set('log', log.logId);
+    return `?${next}`;
+  };
+  const columns: Column<LogRow>[] = [
+    { id: 'at', header: t('activity.columns.time'), sort: (x) => x.at, cell: (x) => <Time at={x.at} absolute />, className: 'tabular whitespace-nowrap text-ink-2' },
+    { id: 'summary', header: t('logs.columns.summary'), phone: true, className: FILL, sort: (x) => x.summary, cell: (x) => <RowLink to={hrefOf(x)} title={x.summary}>{x.summary}</RowLink> },
+    ...(specName ? [] : [{ id: 'specName', header: t('reviews.columns.spec'), room: 'medium' as const, optional: true, sort: (x: LogRow) => titleOf(x.specName), cell: (x: LogRow) => titleOf(x.specName), className: 'max-w-72 truncate text-ink-2' }]),
+    { id: 'taskId', header: t('logs.columns.task'), phone: true, align: 'end', sort: (x) => x.taskId, cell: (x) => x.taskId, className: 'tabular' },
+    { id: 'files', header: t('logs.columns.files'), align: 'end', room: 'medium', optional: true, sort: (x) => x.files, cell: (x) => x.files, className: 'tabular' },
+    { id: 'added', header: t('logs.columns.added'), align: 'end', optional: true, sort: (x) => x.linesAdded, cell: (x) => <bdi dir="ltr" className="text-ok">+{x.linesAdded}</bdi>, className: 'tabular' },
+    { id: 'removed', header: t('logs.columns.removed'), align: 'end', optional: true, sort: (x) => x.linesRemoved, cell: (x) => <bdi dir="ltr" className="text-bad">−{x.linesRemoved}</bdi>, className: 'tabular' },
+  ];
+  const taskIds = single ? [...new Set(logs?.filter((x) => x.specName === single).map((x) => x.taskId))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })) : [];
+  const filters: Filter<LogRow>[] = [
+    ...(specName ? [] : [{ id: 'spec', label: t('reviews.columns.spec'), value: (x: LogRow) => x.specName, options: [...new Set(logs?.map((x) => x.specName))].sort().map((value) => ({ value, label: titleOf(value) })) }]),
+    // Task numbers only mean something inside one spec
+    ...(single ? [{ id: 'task', label: t('logs.columns.task'), value: (x: LogRow) => x.taskId, options: taskIds.map((value) => ({ value, label: value })) }] : []),
+  ];
+  const table = useTable({
+    name: specName ? 'spec-logs' : 'logs',
+    rows: logs ?? NONE,
+    rowId,
+    columns,
+    filters,
+    search: (x) => `${x.summary} ${x.taskId} ${titleOf(x.specName)} ${texts.get(x.logId) ?? ''}`,
+    defaultSort: '-at',
+  });
+  const entry = open && full?.entries.find((item) => item.id === open.logId);
+
+  return (
+    <WithSidePanel
+      onClose={() => {
+        const next = new URLSearchParams(params);
+        next.delete('log');
+        setParams(next, { replace: true });
+      }}
+      panel={
+        open && {
+          title: t('logs.panelTitle', { task: open.taskId }),
+          content: entry ? (
+            <LogDetails entry={entry} specName={open.specName} specTitle={titleOf(open.specName)} />
+          ) : (
+            <div className="p-4">{full ? <ErrorState title={t('ui.loadFailed')} detail={full.error} /> : <Skeleton />}</div>
+          ),
+        }
+      }
+    >
+      <div className="mx-auto w-full max-w-[105rem] px-4 py-5 sm:px-6">
+        {header?.(logs)}
+        {!logs && (error ? <ErrorState title={t('ui.loadFailed')} detail={error} onRetry={refresh} /> : <SkeletonRows rows={8} />)}
+        {logs?.length === 0 && (
+          <EmptyState title={t('logs.none')} command={t('logs.prompt')}>
+            {t('logs.noneHint')}
+          </EmptyState>
+        )}
+        {logs && logs.length > 0 && (
+          <>
+            <Toolbar table={table} searchLabel={t(single ? 'logs.searchFull' : 'logs.search')} />
+            <DataTable
+              label={t('nav.logs')}
+              columns={table.columns}
+              rows={table.rows}
+              rowId={rowId}
+              rowHref={hrefOf}
+              activeId={open?.logId}
+              sort={table.sort}
+              onSort={table.setSort}
+              compact={table.compact}
+              sticky
+              empty={<NoResults table={table} />}
+              footer={<Pager table={table} />}
+            />
+          </>
+        )}
+      </div>
+    </WithSidePanel>
+  );
+}

@@ -90,7 +90,7 @@ describe('specs', () => {
   const summary = {
     name: 'demo', displayName: 'Demo', createdAt: ISO, lastModified: ISO,
     phases: { requirements: { exists: true, lastModified: ISO }, design: { exists: false }, tasks: { exists: true, lastModified: ISO }, implementation: { exists: true } },
-    taskProgress: { total: 3, completed: 1, pending: 1 }
+    taskProgress: { total: 3, completed: 1, pending: 1, inProgress: 1, blocked: 0 }
   };
 
   it('lists and describes', async () => {
@@ -102,7 +102,7 @@ describe('specs', () => {
 
   it('reads and saves documents', async () => {
     expect((await get(`${base}/specs/demo/all`)).body).toEqual({
-      requirements: { content: '# Demo\n', lastModified: ISO }, design: null, tasks: { content: TASKS, lastModified: ISO }
+      requirements: { content: '# Demo\n', lastModified: ISO, version: expect.any(String) }, design: null, tasks: { content: TASKS, lastModified: ISO, version: expect.any(String) }
     });
     expect(await put(`${base}/specs/demo/design`, { content: '# Design' })).toMatchObject({ status: 200, body: { success: true, message: 'Document saved successfully' } });
     expect((await get(`${base}/specs/demo/all`)).body.design.content).toBe('# Design');
@@ -229,9 +229,9 @@ describe('approvals', () => {
 
 describe('steering', () => {
   it('reads and saves', async () => {
-    expect((await get(`${base}/steering/tech`)).body).toEqual({ content: '', lastModified: ISO });
+    expect((await get(`${base}/steering/tech`)).body).toEqual({ content: '', lastModified: ISO, version: '' });
     expect(await put(`${base}/steering/tech`, { content: '# Tech' })).toMatchObject({ status: 200, body: { success: true, message: 'Steering document saved successfully' } });
-    expect((await get(`${base}/steering/tech`)).body).toEqual({ content: '# Tech', lastModified: ISO });
+    expect((await get(`${base}/steering/tech`)).body).toEqual({ content: '# Tech', lastModified: ISO, version: expect.any(String) });
     expect((await get(`${base}/steering/other`)).status).toBe(400);
     expect((await put(`${base}/steering/other`, { content: '' })).status).toBe(400);
     expect((await put(`${base}/steering/tech`, {})).status).toBe(400);
@@ -271,5 +271,64 @@ describe('changelog', () => {
     expect(reply.body.content).toMatch(/^## \[2\.2\.7\]/);
     expect(reply.body.content.match(/^## \[/gm)).toHaveLength(1);
     expect(await get(`${path}/changelog/0.0.0`)).toMatchObject({ status: 404, body: { error: 'Changelog for version 0.0.0 not found' } });
+  });
+});
+
+describe('saving over a file that changed on disk', () => {
+  it.each([['specs/demo/requirements', 'specs/demo/requirements.md'], ['steering/tech', 'steering/tech.md']])('%s', async (route, file) => {
+    await dashboard.write(file, 'first');
+    const path = `${base}/${route}`;
+    const opened = route.startsWith('steering')
+      ? (await get(path)).body.lastModified
+      : (await get(`${base}/specs/demo/all`)).body.requirements.lastModified;
+
+    const saved = await put(path, { content: 'mine', lastModified: opened });
+    expect(saved).toMatchObject({ status: 200, body: { success: true, lastModified: ISO } });
+
+    await dashboard.write(file, 'from the agent');
+    await fs.utimes(dashboard.workflowPath(file), new Date(), new Date(Date.now() + 5000));
+    const refused = await put(path, { content: 'mine again', lastModified: saved.body.lastModified });
+    expect(refused).toMatchObject({ status: 409, body: { error: expect.stringContaining('changed on disk') } });
+    expect(await fs.readFile(dashboard.workflowPath(file), 'utf-8')).toBe('from the agent');
+
+    // Without a version the save still goes through, as before
+    expect((await put(path, { content: 'forced' })).status).toBe(200);
+  });
+});
+
+describe('overview data', () => {
+  it('merges documents, reviews and logs into one activity list, newest first', async () => {
+    await dashboard.writeApproval('approval_1', { status: 'approved', category: 'spec', categoryName: 'demo', createdAt: '2020-01-01T00:00:00.000Z', respondedAt: '2020-01-02T00:00:00.000Z' });
+    await post(`${base}/specs/demo/implementation-log`, {
+      taskId: '1', summary: 'Built it', timestamp: '2020-01-03T00:00:00.000Z', filesModified: ['a.ts'], filesCreated: ['b.ts'],
+      statistics: { linesAdded: 5, linesRemoved: 2, filesChanged: 2 }, artifacts: {}
+    });
+    const { status, body } = await get(`${base}/activity`);
+    expect(status).toBe(200);
+    expect(body.total).toBe(5);
+    expect(body.events.slice(-3)).toEqual([
+      expect.objectContaining({ type: 'task-logged', specName: 'demo', taskId: '1', summary: 'Built it', linesAdded: 5, linesRemoved: 2, files: 2 }),
+      expect.objectContaining({ type: 'review-decided', status: 'approved', specName: 'demo' }),
+      expect.objectContaining({ type: 'review-requested', pending: false })
+    ]);
+    expect((await get(`${base}/activity?limit=1`)).body.events).toHaveLength(1);
+    expect((await get(`${base}/activity?limit=x`)).status).toBe(400);
+  });
+
+  it('lists the tasks of all specs', async () => {
+    expect((await get(`${base}/tasks`)).body.map((task: { specName: string; id: string; status: string }) => [task.specName, task.id, task.status]))
+      .toEqual([['demo', '1', 'completed'], ['demo', '2', 'in-progress'], ['demo', '3', 'pending']]);
+  });
+
+  it('counts blocked and running tasks', async () => {
+    await put(`${base}/specs/demo/tasks/3/status`, { status: 'blocked', reason: 'keys' });
+    expect((await get(`${base}/specs/demo`)).body.taskProgress).toMatchObject({ total: 3, completed: 1, inProgress: 1, blocked: 1 });
+  });
+
+  it('summarises every project', async () => {
+    await dashboard.writeApproval('approval_1');
+    expect((await get('/api/projects/summary')).body).toEqual([
+      { projectId: dashboard.projectId, specs: 1, pendingReviews: 1, lastActivity: ISO }
+    ]);
   });
 });

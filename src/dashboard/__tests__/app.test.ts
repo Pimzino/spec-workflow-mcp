@@ -121,7 +121,7 @@ describe('pages of the UI', () => {
 describe('rate limit', () => {
   it('counts requests to the API, not the files of the UI', async () => {
     dashboard = await DashboardHarness.start(undefined, { rateLimitEnabled: true, rateLimitPerMinute: 3 });
-    for (let index = 0; index < 10; index++) expect((await dashboard.send('GET', '/claude-icon.svg')).status).toBe(200);
+    for (let index = 0; index < 10; index++) expect((await dashboard.send('GET', '/favicon.svg')).status).toBe(200);
     const statuses = [];
     for (let index = 0; index < 4; index++) statuses.push((await dashboard.send('GET', '/api/test')).status);
     expect(statuses).toEqual([200, 200, 200, 429]);
