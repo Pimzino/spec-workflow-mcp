@@ -7,6 +7,7 @@ import en from '../locales/en.json';
 import { readable } from '../api/ApiProvider';
 import type { Approval } from '../api/types';
 import { isTooComplex } from '../markdown/limits';
+import { hasCodeBlock } from '../markdown/useLowlight';
 import { Markdown } from '../markdown/Markdown';
 import { alignText } from '../markdown/sourceMap';
 import { SourceView } from '../markdown/SourceView';
@@ -31,6 +32,12 @@ function expectMapped(markup: string, source: string) {
   }
 }
 
+const timed = (run: () => void) => {
+  const start = performance.now();
+  run();
+  return performance.now() - start;
+};
+
 describe('Markdown', () => {
   it('treats the document as untrusted', () => {
     const out = html('<img src=x onerror=alert(1)>\n\n<script>alert(1)</script>\n\n[x](javascript:alert(1)) ![y](https://evil.test/p.png) ![z](data:image/svg+xml;base64,AAAA)');
@@ -52,6 +59,10 @@ describe('Markdown', () => {
     const assetUrl = (path: string) => `/assets-api/${path}`;
     expect(html('![d](./assets/flow.svg)', { assetUrl })).toContain('src="/assets-api/flow.svg"');
     expect(html('![d](../secret.svg)', { assetUrl })).not.toContain('<img');
+    expect(html('![d](assets/a..b/v1..2.svg)', { assetUrl })).toContain('src="/assets-api/a..b/v1..2.svg"');
+    for (const path of ['../x.svg', 'a/../../x.svg', '%2e%2e/x.svg', '.%2E/x.svg', '..\\\\x.svg', 'a/..', '..%5Cx.svg', '%2e%2e%2fx.svg']) {
+      expect(html(`![d](assets/${path})`, { assetUrl }), path).not.toContain('<img');
+    }
   });
 
   it('maps rendered text to the source', () => {
@@ -78,11 +89,6 @@ describe('Markdown', () => {
 });
 
 describe('unusual documents', () => {
-  const timed = (run: () => void) => {
-    const start = performance.now();
-    run();
-    return performance.now() - start;
-  };
 
   it('shows the name of an image with a broken address', () => {
     expect(html('a ![plan](assets/%E0.png) b', { assetUrl: (path: string) => path })).toContain('plan');
@@ -101,6 +107,8 @@ describe('unusual documents', () => {
     ['deep lists', Array.from({ length: 400 }, (_, i) => `${'  '.repeat(i)}- item ${i}`).join('\n')],
     ['lists on one line', `${'- '.repeat(400)}x`],
     ['a very long table', `| a | b |\n|---|---|\n${'| x | y |\n'.repeat(5000)}`],
+    ['a table with many cells', `${'|a'.repeat(99)}|\n${'|-'.repeat(99)}|\n${`${'|b'.repeat(99)}|\n`.repeat(60)}`],
+    ['a table with many short rows', `${'|a'.repeat(99)}|\n${'|-'.repeat(99)}|\n${'b\n'.repeat(200)}`],
     ['a very wide table', `${'|a'.repeat(3000)}|\n`],
   ])('shows the source of a document with %s, with its comments', (_name, content) => {
     const source = `# Title\n\nCommented words\n\n${content}`;
@@ -111,12 +119,33 @@ describe('unusual documents', () => {
     expect(out).toContain('data-n="1"');
   });
 
+  it('decides quickly about long lines', () => {
+    for (const part of ['-', '| ', '> ', ' ', '\t']) expect(timed(() => isTooComplex(`|${part.repeat(200_000)}x`))).toBeLessThan(300);
+  });
+
   it('formats what people really write', () => {
     const nested = Array.from({ length: 20 }, (_, i) => `${'  '.repeat(i)}- [ ] ${i + 1}. Task\n${'  '.repeat(i + 1)}> Note`).join('\n');
     expect(isTooComplex(nested)).toBe(false);
     expect(isTooComplex('1. a\n'.repeat(5000))).toBe(false);
     expect(isTooComplex(`${'| x | y |\n'.repeat(900)}\n${'| x | y |\n'.repeat(900)}`)).toBe(false);
     expect(isTooComplex('---\n***\n- - -\n'.repeat(100))).toBe(false);
+    const row = (cells: number) => `${'| x '.repeat(cells)}|\n`;
+    const table = (columns: number, rows: number) => `${row(columns)}${'|---'.repeat(columns)}|\n${row(columns).repeat(rows)}`;
+    expect(isTooComplex(table(12, 200))).toBe(false);
+    expect(isTooComplex(`${table(12, 200)}\n`.repeat(5))).toBe(false);
+    // A list right below a table, and prompts with separators, are not cells
+    expect(isTooComplex(`${table(12, 3)}${'- [ ] 1. Task\n'.repeat(900)}`)).toBe(false);
+    expect(isTooComplex('- [ ] 1. Task\n  - _Prompt: Role: a | Task: b | Success: c_\n'.repeat(2000))).toBe(false);
+  });
+});
+
+describe('hasCodeBlock', () => {
+  it('finds a language after a fence, also when it is indented', () => {
+    for (const source of ['```ts\na\n```', 'a\r\n   ~~~js\r\n', '\t```x']) expect(hasCodeBlock(source)).toBe(true);
+    for (const source of ['```\na\n```', 'a ```ts', '']) expect(hasCodeBlock(source)).toBe(false);
+  });
+  it.each(['\n', '\r', '\r\n', '\u2028', ' ', ' \n', '\t'])('takes no time for many of %j', (blank) => {
+    expect(timed(() => hasCodeBlock(blank.repeat(200_000)))).toBeLessThan(300);
   });
 });
 
