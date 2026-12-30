@@ -1,59 +1,243 @@
 {
-  "documentTitle": "{{projectName}} Panel de Control",
-  "projectNameDefault": "Spec Workflow",
-  "projectDescription": "Panel de flujo de trabajo de desarrollo",
   "nav": {
-    "statistics": "Estadísticas",
-    "steering": "Dirección",
+    "label": "Principal",
+    "menu": "Menú",
+    "openMenu": "Abrir menú",
+    "skip": "Ir al contenido",
+    "overview": "Resumen",
+    "reviews": "Revisiones",
+    "waiting": "en espera",
     "specs": "Especificaciones",
     "tasks": "Tareas",
-    "approvals": "Aprobaciones",
-    "settings": "Configuración",
-    "logs": "Registros de Implementación"
-  },
-  "connectionStatus": {
-    "connected": "Conectado",
-    "disconnected": "Desconectado"
-  },
-  "theme": {
-    "toggle": "Cambiar tema",
-    "dark": "Oscuro",
-    "light": "Claro"
+    "logs": "Registros de Implementación",
+    "steering": "Dirección",
+    "settings": "Configuración"
   },
   "support": {
-    "me": "Apóyame",
     "project": "Apoya el proyecto"
   },
-  "mobile": {
-    "menu": "Menú",
-    "closeMenu": "Cerrar menú",
-    "notificationVolume": "Volumen de Notificaciones",
-    "theme": "Tema"
+  "connection": {
+    "lost": "Las actualizaciones en vivo se detuvieron.",
+    "detail": "Comprueba que el panel sigue en marcha. Esta página se reconecta sola."
   },
-  "stats": {
-    "specifications": {
-      "title": "Especificaciones",
-      "label": "Especificaciones activas"
+  "projects": {
+    "select": "Elegir un proyecto",
+    "current": "Proyecto: {{name}}",
+    "search": "Buscar proyectos",
+    "noResults": "Ningún proyecto coincide."
+  },
+  "noProjects": {
+    "title": "Aún no hay ningún proyecto conectado",
+    "body": "Añade el servidor MCP a tu agente de programación. El proyecto aparece aquí en cuanto el agente lo inicia.",
+    "hint": "Esta página se actualiza sola."
+  },
+  "ui": {
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "undo": "Deshacer",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyFailed": "No se permitió copiar",
+    "dismiss": "Descartar",
+    "retry": "Reintentar",
+    "loading": "Cargando",
+    "loadFailed": "No se pudo cargar esta página",
+    "crashed": "Algo salió mal",
+    "sort": "Ordenar"
+  },
+  "status": {
+    "missing": "Sin empezar",
+    "draft": "Borrador",
+    "written": "Escrito",
+    "in-review": "Te espera",
+    "changes-requested": "Cambios solicitados",
+    "approved": "Aprobado",
+    "rejected": "Rechazado",
+    "pending": "Pendiente",
+    "in-progress": "En curso",
+    "completed": "Hecho",
+    "blocked": "Bloqueado"
+  },
+  "phase": {
+    "requirements": "Requisitos",
+    "design": "Diseño",
+    "tasks": "Tareas",
+    "build": "Desarrollo",
+    "progress": "{{done}} de {{total}} hechas"
+  },
+  "overview": {
+    "waiting_one": "{{count}} documento espera tu revisión",
+    "waiting_many": "{{count}} de documentos esperan tu revisión",
+    "waiting_other": "{{count}} documentos esperan tu revisión",
+    "waitingHint": "Tu agente continúa cuando decides.",
+    "start": "Empezar a revisar",
+    "clear": "Ahora no hay nada que te espere",
+    "clearHint": "Las nuevas revisiones aparecen aquí en cuanto tu agente las pide.",
+    "showAll": "Ver todo ({{count}})",
+    "activeSpecs": "Especificaciones activas",
+    "allDone": "Todas las especificaciones están desarrolladas. Empieza la siguiente.",
+    "noSpecs": "Empieza tu primera especificación",
+    "specPrompt": "Crea una especificación para: un formulario de contacto con protección contra spam",
+    "specPromptHint": "Dile a tu agente qué quieres crear. Primero escribe los requisitos y te pide que los revises.",
+    "activity": "Actividad reciente"
+  },
+  "activity": {
+    "updated": "{{doc}}: actualizado",
+    "review": "Revisión solicitada",
+    "logged": "Tarea {{task}} registrada en {{spec}}"
+  },
+  "reviews": {
+    "subtitle": "Lee lo que escribió tu agente y apruébalo o pide cambios.",
+    "filter": "Filtrar",
+    "all": "Todos los documentos",
+    "newest": "Más recientes primero",
+    "oldest": "Más antiguos primero",
+    "selectAll": "Seleccionar todo",
+    "select": "Seleccionar {{title}}",
+    "empty": "No hay revisiones en espera",
+    "emptyHint": "Tu agente pide una revisión cuando un documento está listo. Si siguió sin preguntar, dile:",
+    "emptyPrompt": "Solicita en el panel la aprobación del documento que acabas de escribir",
+    "kind": {
+      "steering": "Directrices",
+      "other": "Documento"
     },
-    "taskProgress": {
-      "title": "Progreso de Tareas",
-      "summary_one": "{{count}} tarea en {{specs}} especificación",
-      "summary_other": "{{count}} tareas en {{specs}} especificaciones",
-      "noActiveSpecs": "No hay especificaciones activas"
-    },
-    "approvals": {
-      "title": "Aprobaciones",
-      "awaiting": "En espera de revisión",
-      "allClear": "Todo despejado"
+    "batch": {
+      "label": "Revisiones seleccionadas",
+      "selected": "Seleccionados: {{count}}",
+      "clear": "Quitar selección",
+      "approved": "Documentos aprobados: {{count}}",
+      "rejected": "Documentos rechazados: {{count}}",
+      "failed": "Sin guardar: {{count}}",
+      "approveTitle": "¿Aprobar los documentos seleccionados ({{count}})?",
+      "approveBody": "Tu agente continúa con todos ellos.",
+      "rejectTitle": "¿Rechazar los documentos seleccionados ({{count}})?"
     }
   },
-  "comingSoon": {
-    "title": "Más Funciones Próximamente",
-    "description": "Estamos trabajando en análisis e información adicional para su flujo de trabajo de desarrollo. ¡Manténgase atento a las actualizaciones!"
+  "review": {
+    "document": "Documento",
+    "view": "Vista",
+    "views": {
+      "document": "Documento",
+      "markdown": "Markdown",
+      "side": "En paralelo",
+      "changes": "Cambios"
+    },
+    "sentAt": "Enviado {{time}}",
+    "changedSince": "Desde la versión {{version}}:",
+    "showChanges": "Ver cambios",
+    "closed": "Esta revisión ya está decidida. Puedes leer el documento, pero no cambiar la decisión aquí.",
+    "notFound": "Esta revisión ya no existe",
+    "notFoundHint": "Se decidió o se eliminó, o se borró el archivo.",
+    "backToList": "Volver a las revisiones",
+    "comment": "Comentar",
+    "commentN": "Comentario {{n}}",
+    "commentDiagram": "Comentar el diagrama",
+    "commentsTitle": "Comentarios",
+    "comments": "Comentarios: {{count}}",
+    "emptyRail": "Selecciona texto en el documento para comentarlo.",
+    "textChanged": "El texto comentado ha cambiado",
+    "addGeneral": "Comentario general",
+    "addComment": "Añadir comentario",
+    "commentLabel": "Tu comentario",
+    "commentPlaceholder": "¿Qué debería cambiar?",
+    "editComment": "Editar comentario",
+    "deleteComment": "Eliminar comentario",
+    "decision": "Decisión",
+    "approve": "Aprobar",
+    "requestChanges": "Pedir cambios",
+    "reject": "Rechazar",
+    "sent": {
+      "approve": "Aprobado: {{title}}",
+      "needs-revision": "Cambios solicitados: {{title}}",
+      "reject": "Rechazado: {{title}}"
+    },
+    "sendFailed": "Tu decisión no se guardó",
+    "undoFailed": "No se pudo deshacer",
+    "changesDialog": {
+      "withComments": "Tu agente recibe tus comentarios ({{count}}) y reescribe el documento.",
+      "noComments": "Tu agente recibe esta nota y reescribe el documento.",
+      "optionalNote": "¿Algo más? (opcional)",
+      "send": "Enviar al agente"
+    },
+    "rejectDialog": {
+      "title": "¿Rechazar este documento?",
+      "body": "Rechazar detiene este trabajo. Para obtener una versión mejor, pide cambios.",
+      "reason": "¿Por qué?"
+    },
+    "approveDialog": {
+      "title": "Comentarios sin enviar: {{count}}",
+      "body": "Al aprobar no se envían los comentarios. Envíalos como petición de cambios, o descártalos y aprueba.",
+      "discard": "Descartar y aprobar"
+    }
   },
-  "links": {
-    "npm": "paquete npm",
-    "github": "GitHub"
+  "diff": {
+    "from": "Versión anterior",
+    "to": "a",
+    "toLabel": "Versión posterior",
+    "current": "Actual",
+    "version": "Versión {{n}}",
+    "trigger": {
+      "initial": "primera versión",
+      "revision_requested": "antes de los cambios",
+      "approved": "aprobada",
+      "manual": "guardada"
+    },
+    "layout": "Diseño",
+    "split": "Dividido",
+    "unified": "Unificado",
+    "same": "Estas versiones son iguales.",
+    "added_one": "{{count}} línea añadida",
+    "added_many": "{{count}} de líneas añadidas",
+    "added_other": "{{count}} líneas añadidas",
+    "removed_one": "{{count}} línea eliminada",
+    "removed_many": "{{count}} de líneas eliminadas",
+    "removed_other": "{{count}} líneas eliminadas",
+    "unfold": "Líneas sin cambios: {{count}}",
+    "addedLine": "Añadido: ",
+    "removedLine": "Eliminado: "
+  },
+  "markdown": {
+    "diagram": "Diagrama",
+    "diagramFailed": "Este diagrama tiene un error, así que se muestra su código.",
+    "remoteImage": "Imagen en otro sitio: {{name}}",
+    "missingImage": "Imagen no encontrada: {{name}}"
+  },
+  "notify": {
+    "region": "Mensajes",
+    "title": "Notificaciones",
+    "titleUnread": "Notificaciones nuevas: {{count}}",
+    "markRead": "Marcar todo como leído",
+    "empty": "Aún no hay nada. Aquí se guardan las nuevas revisiones y las tareas terminadas.",
+    "openReview": "Abrir revisión",
+    "openTasks": "Ver tareas",
+    "review": "Revisión solicitada: {{title}}",
+    "taskStarted": "{{spec}}: {{task}} iniciada",
+    "taskDone": "{{spec}}: {{completed}} de {{total}} tareas hechas",
+    "specDone": "{{spec}}: las {{total}} tareas están hechas"
+  },
+  "prefs": {
+    "theme": "Tema",
+    "themes": {
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Oscuro"
+    },
+    "language": "Idioma",
+    "sound": "Sonido de notificación",
+    "volume": "Volumen",
+    "testSound": "Reproducir"
+  },
+  "shortcuts": {
+    "title": "Atajos de teclado",
+    "review": "En una revisión",
+    "everywhere": "En todas partes",
+    "block": "Párrafo siguiente o anterior",
+    "comment": "Comentarlo",
+    "nextComment": "Comentario siguiente o anterior",
+    "views": "Cambiar de vista",
+    "nextReview": "Revisión anterior o siguiente",
+    "search": "Buscar"
   },
   "editor": {
     "markdown": {
@@ -70,12 +254,16 @@
     }
   },
   "specViewer": {
-    "header": { "title": "Documentos de Especificación" },
-    "tooltips": { "viewRendered": "Ver documento renderizado", "viewSource": "Ver markdown fuente" },
-    "empty": { "docNotCreated": "Este documento {{doc}} aún no ha sido creado." }
-  },
-  "language": {
-    "select": "Seleccionar idioma"
+    "header": {
+      "title": "Documentos de Especificación"
+    },
+    "tooltips": {
+      "viewRendered": "Ver documento renderizado",
+      "viewSource": "Ver markdown fuente"
+    },
+    "empty": {
+      "docNotCreated": "Este documento {{doc}} aún no ha sido creado."
+    }
   },
   "common": {
     "viewMode": {
@@ -168,9 +356,15 @@
       "task": "Tarea",
       "groupBadge": "Grupo de Tareas"
     },
-    "files": { "label": "Archivos:" },
-    "implementation": { "label": "Implementación:" },
-    "labels": { "spec": "Especificación:" },
+    "files": {
+      "label": "Archivos:"
+    },
+    "implementation": {
+      "label": "Implementación:"
+    },
+    "labels": {
+      "spec": "Especificación:"
+    },
     "noSpecsFound": {
       "title": "No se encontraron especificaciones",
       "noMatch": "Ninguna especificación coincide con \"{{query}}\"",
@@ -293,167 +487,6 @@
       "description": "Los documentos de dirección proporcionan contexto y guía del proyecto. Haz clic en cualquier documento arriba para crear o verlo."
     }
   },
-  "approvals": {
-    "status": {
-      "pending": "pendiente",
-      "needsRevision": "necesita revisión",
-      "approved": "aprobado",
-      "rejected": "rechazado"
-    },
-    "annotator": {
-      "instructions": {
-        "title": "Cómo anotar:",
-        "mobile": "Selecciona texto → doble toque en selección → aparece diálogo de comentario. Toca texto resaltado para editar comentarios.",
-        "step1": "• Selecciona cualquier texto para agregar un comentario - aparecerá un diálogo automáticamente",
-        "step2": "• Haz clic en resaltados existentes (texto coloreado) para ver o editar comentarios",
-        "step3": "• Usa el botón \"Agregar Comentario General\" para comentarios del documento completo"
-      },
-      "editCommentTitle": "Editar Comentario",
-      "addCommentTitle": "Agregar Comentario",
-      "subtitle": "Comenta el texto resaltado abajo",
-      "highlightedText": "Texto Resaltado:",
-      "chooseHighlightColor": "Elegir Color de Resaltado:",
-      "pickColorTooltip": "Elegir color de resaltado",
-      "yourComment": "Tu Comentario:",
-      "commentPlaceholder": "Ingresa tu comentario aquí...",
-      "hints": {
-        "desktop": "Presiona Ctrl/Cmd + Enter para guardar, o Escape para cancelar",
-        "mobile": "Toca Guardar para confirmar"
-      },
-      "updateCommentButton": "Actualizar Comentario",
-      "addCommentButton": "Agregar Comentario",
-      "updateShort": "Actualizar",
-      "saveShort": "Guardar",
-      "tooltips": {
-        "viewEditComment": "Haz clic para ver/editar comentario",
-        "deleteComment": "Eliminar comentario"
-      },
-      "badge": {
-        "textSelection": "Selección de Texto",
-        "generalComment": "Comentario General"
-      },
-      "colorHighlight": "resaltado {{color}}",
-      "addGeneralComment": {
-        "title": "Agregar Comentario General",
-        "placeholder": "Ingresa un comentario general...",
-        "submit": "Agregar Comentario",
-        "button": "Agregar Comentario General"
-      },
-      "addCommentShort": "Agregar Comentario",
-      "empty": {
-        "title": "Aún no hay comentarios",
-        "description": "Selecciona texto o agrega un comentario general"
-      },
-      "switchHelp": "Cambia al modo Anotar para agregar comentarios seleccionando texto o agregar comentarios generales.",
-      "viewMode": {
-        "preview": "Vista previa",
-        "annotate": "Anotar",
-        "sideBySide": "Lado a Lado"
-      },
-      "sideBySide": {
-        "title": "Vista Lado a Lado",
-        "buttonLabel": "Lado a Lado",
-        "tooltip": "Ver fuente y vista previa lado a lado",
-        "sourceLabel": "Fuente (Anotar)",
-        "previewLabel": "Vista Previa",
-        "syncEnabled": "Sincronización de desplazamiento activada",
-        "syncDisabled": "Sincronización de desplazamiento desactivada",
-        "syncOn": "Sinc. Activada",
-        "syncOff": "Sinc. Desactivada",
-        "instructions": "Selecciona texto en el panel fuente (izquierda) para agregar comentarios. El panel de vista previa (derecha) muestra el documento renderizado."
-      },
-      "delete": {
-        "title": "Eliminar Comentario",
-        "message": "¿Estás seguro de que quieres eliminar este comentario? Esta acción no se puede deshacer."
-      }
-    }
-  },
-  "approvalsPage": {
-    "header": {
-      "title": "Aprobaciones",
-      "subtitle": "Revisar y gestionar solicitudes de aprobación pendientes"
-    },
-    "pendingCount_one": "{{count}} pendiente",
-    "pendingCount_other": "{{count}} pendientes",
-    "messages": {
-      "approvedViaDashboard": "Aprobado vía panel de control"
-    },
-    "actions": {
-      "openReview": "Revisar y Anotar",
-      "closeReview": "Cerrar Revisión",
-      "reviewShort": "Revisar",
-      "quickApprove": "Aprobación Rápida",
-      "approve": "Aprobar",
-      "quickReject": "Rechazo Rápido",
-      "reject": "Rechazar",
-      "requestRevisions": "Solicitar Revisiones",
-      "revisions": "Revisiones",
-      "useBatchActions": "Usar acciones por lotes para múltiples elementos"
-    },
-    "tooltips": {
-      "goToAnnotations": "Ir a anotaciones",
-      "goToComments": "Ir a comentarios"
-    },
-    "filter": {
-      "label": "Filtrar por:",
-      "options": {
-        "all": "Todos los Documentos",
-        "steering": "Documentos de Dirección"
-      }
-    },
-    "empty": {
-      "title": "No Hay Aprobaciones Pendientes",
-      "description": "Todas las aprobaciones han sido procesadas. Las nuevas solicitudes de aprobación aparecerán aquí."
-    },
-    "reject": {
-      "title": "Rechazar Aprobación",
-      "placeholder": "Por favor proporciona comentarios explicando por qué esto está siendo rechazado...",
-      "submit": "Rechazar"
-    },
-    "batchReject": {
-      "title": "Rechazar {{count}} elementos",
-      "placeholder": "Ingrese un motivo de rechazo que se aplicará a todos los elementos seleccionados (ej.: 'Requiere revisión del Ingeniero Principal')...",
-      "submit": "Rechazar todo"
-    },
-    "approvalWarning": {
-      "title": "No Se Puede Aprobar",
-      "message": "No se puede aprobar cuando existen comentarios. Usa \"Solicitar Revisiones\" para enviar comentarios."
-    },
-    "revision": {
-      "noCommentsTitle": "No Se Agregaron Comentarios",
-      "noCommentsMessage": "Por favor agrega al menos un comentario antes de solicitar revisiones."
-    },
-    "selection": {
-      "enterMode": "Seleccionar Elementos",
-      "exitMode": "Cancelar Selección",
-      "select": "Seleccionar",
-      "selectAll": "Seleccionar Todo",
-      "selectedCount_one": "{{count}} seleccionado",
-      "selectedCount_other": "{{count}} seleccionados",
-      "selectItem": "Seleccionar {{title}}",
-      "approveSelected": "Aprobar Seleccionados",
-      "rejectSelected": "Rechazar Seleccionados"
-    },
-    "batchConfirm": {
-      "title": "Confirmar Acción en Lote",
-      "message": "Está a punto de {{action}} {{count}} elementos. Esta acción no se puede deshacer. ¿Está seguro de que desea continuar?",
-      "confirm": "Sí, continuar"
-    },
-    "batchResult": {
-      "title": "{{succeeded}} de {{total}} elementos procesados",
-      "failedCount_one": "{{count}} elemento falló",
-      "failedCount_other": "{{count}} elementos fallaron",
-      "undo": "Deshacer"
-    },
-    "notifications": {
-      "approved": "\"{{title}}\" ha sido aprobado",
-      "approveFailed": "Error al aprobar \"{{title}}\"",
-      "rejected": "\"{{title}}\" ha sido rechazado",
-      "rejectFailed": "Error al rechazar \"{{title}}\"",
-      "revisionRequested": "Revisiones solicitadas para \"{{title}}\"",
-      "revisionFailed": "Error al solicitar revisiones para \"{{title}}\""
-    }
-  },
   "logsPage": {
     "header": {
       "title": "Registros de Implementación"
@@ -521,17 +554,8 @@
     "loading": "Cargando registros...",
     "taskBadge": "Tarea"
   },
-  "volumeControl": {
-    "mute": "Silenciar notificaciones",
-    "enable": "Habilitar sonidos de notificación",
-    "volumeLevel": "Volumen: {{percentage}}%"
-  },
   "settings": {
     "title": "Configuración",
-    "section": {
-      "automatedCleanup": "Limpieza Automatizada",
-      "automatedCleanupDesc": "Elimine automáticamente registros de aprobación antiguos, especificaciones y especificaciones archivadas según un horario. Configure trabajos de limpieza para ejecutarse de forma recurrente en todos los proyectos conectados."
-    },
     "description": "Gestionar trabajos de limpieza automatizados en todos los proyectos conectados",
     "addJob": "Añadir Trabajo",
     "loading": "Cargando trabajos...",
@@ -548,10 +572,13 @@
     "running": "Ejecutando...",
     "edit": "Editar",
     "delete": "Eliminar",
-    "processing": "Procesando...",
     "cancel": "Cancelar",
     "close": "Cerrar",
-    "jobDescription": "Eliminar registros más antiguos que {{days}} días según el horario: {{schedule}}"
+    "jobDescription": "Eliminar registros más antiguos que {{days}} días según el horario: {{schedule}}",
+    "section": {
+      "automatedCleanup": "Limpieza Automatizada",
+      "automatedCleanupDesc": "Elimine automáticamente registros de aprobación antiguos, especificaciones y especificaciones archivadas según un horario. Configure trabajos de limpieza para ejecutarse de forma recurrente en todos los proyectos conectados."
+    }
   },
   "changelog": {
     "viewChangelog": "Ver historial de cambios",

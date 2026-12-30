@@ -51,7 +51,7 @@ export function DecisionBar({ commentCount, sending, decide, onAddGeneral, onSho
         >
           {onShowComments ? (
             <Button variant="ghost" icon={<ChatBubbleLeftRightIcon className="size-4" />} onClick={onShowComments}>
-              <span className="max-sm:sr-only">{commentCount ? t('review.comments', { count: commentCount }) : t('review.noComments')}</span>
+              <span className="max-sm:sr-only">{commentCount ? t('review.comments', { count: commentCount }) : t('review.commentsTitle')}</span>
               {commentCount > 0 && <span aria-hidden className="sm:hidden">{commentCount}</span>}
             </Button>
           ) : (
@@ -76,7 +76,7 @@ export function DecisionBar({ commentCount, sending, decide, onAddGeneral, onSho
       <Dialog
         open={dialog === 'needs-revision'}
         onClose={close}
-        title={t('review.changesDialog.title')}
+        title={t('review.requestChanges')}
         description={commentCount ? t('review.changesDialog.withComments', { count: commentCount }) : t('review.changesDialog.noComments')}
         footer={
           <>
@@ -87,7 +87,7 @@ export function DecisionBar({ commentCount, sending, decide, onAddGeneral, onSho
           </>
         }
       >
-        <Field label={commentCount ? t('review.changesDialog.optionalNote') : t('review.changesDialog.note')}>
+        <Field label={commentCount ? t('review.changesDialog.optionalNote') : t('review.commentPlaceholder')}>
           {(props) => <Textarea {...props} value={note} onChange={(e) => setNote(e.target.value)} />}
         </Field>
       </Dialog>
@@ -101,7 +101,7 @@ export function DecisionBar({ commentCount, sending, decide, onAddGeneral, onSho
           <>
             {cancel}
             <Button variant="danger" loading={sending === 'reject'} disabled={!note.trim()} onClick={() => void send('reject')}>
-              {t('review.rejectDialog.confirm')}
+              {t('review.reject')}
             </Button>
           </>
         }
@@ -122,7 +122,7 @@ export function DecisionBar({ commentCount, sending, decide, onAddGeneral, onSho
               {t('review.approveDialog.discard')}
             </Button>
             <Button variant="primary" onClick={() => void send('needs-revision')}>
-              {t('review.approveDialog.sendInstead')}
+              {t('review.requestChanges')}
             </Button>
           </>
         }

@@ -1,59 +1,237 @@
 {
-  "documentTitle": "{{projectName}} 대시보드",
-  "projectNameDefault": "Spec Workflow",
-  "projectDescription": "개발 워크플로우 대시보드",
   "nav": {
-    "statistics": "통계",
-    "steering": "가이드",
+    "label": "기본",
+    "menu": "메뉴",
+    "openMenu": "메뉴 열기",
+    "skip": "본문으로 건너뛰기",
+    "overview": "개요",
+    "reviews": "리뷰",
+    "waiting": "대기 중",
     "specs": "스펙",
     "tasks": "태스크",
-    "approvals": "승인",
-    "settings": "설정",
-    "logs": "구현 로그"
-  },
-  "connectionStatus": {
-    "connected": "연결됨",
-    "disconnected": "연결 끊김"
-  },
-  "theme": {
-    "toggle": "테마 전환",
-    "dark": "다크",
-    "light": "라이트"
+    "logs": "구현 로그",
+    "steering": "가이드",
+    "settings": "설정"
   },
   "support": {
-    "me": "나를 지원하기",
     "project": "프로젝트 지원하기"
   },
-  "mobile": {
-    "menu": "메뉴",
-    "closeMenu": "메뉴 닫기",
-    "notificationVolume": "알림 볼륨",
-    "theme": "테마"
+  "connection": {
+    "lost": "실시간 업데이트가 멈췄습니다.",
+    "detail": "대시보드가 실행 중인지 확인하세요. 이 페이지는 자동으로 다시 연결됩니다."
   },
-  "stats": {
-    "specifications": {
-      "title": "명세서",
-      "label": "활성 스펙"
+  "projects": {
+    "select": "프로젝트 선택",
+    "current": "프로젝트: {{name}}",
+    "search": "프로젝트 검색",
+    "noResults": "일치하는 프로젝트가 없습니다."
+  },
+  "noProjects": {
+    "title": "아직 연결된 프로젝트가 없습니다",
+    "body": "코딩 에이전트에 MCP 서버를 추가하세요. 에이전트가 서버를 시작하면 프로젝트가 여기에 표시됩니다.",
+    "hint": "이 페이지는 자동으로 업데이트됩니다."
+  },
+  "ui": {
+    "close": "닫기",
+    "cancel": "취소",
+    "save": "저장",
+    "undo": "실행 취소",
+    "copy": "복사",
+    "copied": "복사됨",
+    "copyFailed": "복사가 차단되었습니다",
+    "dismiss": "닫기",
+    "retry": "다시 시도",
+    "loading": "불러오는 중",
+    "loadFailed": "이 페이지를 불러오지 못했습니다",
+    "crashed": "문제가 발생했습니다",
+    "sort": "정렬"
+  },
+  "status": {
+    "missing": "시작 전",
+    "draft": "초안",
+    "written": "작성됨",
+    "in-review": "확인 필요",
+    "changes-requested": "수정 요청됨",
+    "approved": "승인됨",
+    "rejected": "거부됨",
+    "pending": "할 일",
+    "in-progress": "진행 중",
+    "completed": "완료",
+    "blocked": "차단됨"
+  },
+  "phase": {
+    "requirements": "요구 사항",
+    "design": "설계",
+    "tasks": "작업",
+    "build": "구현",
+    "progress": "{{total}}개 중 {{done}}개 완료"
+  },
+  "overview": {
+    "waiting_other": "문서 {{count}}개가 리뷰를 기다리고 있습니다",
+    "waitingHint": "결정하면 에이전트가 작업을 계속합니다.",
+    "start": "리뷰 시작",
+    "clear": "지금은 확인할 것이 없습니다",
+    "clearHint": "에이전트가 리뷰를 요청하면 바로 여기에 표시됩니다.",
+    "showAll": "모두 보기 ({{count}})",
+    "activeSpecs": "진행 중인 스펙",
+    "allDone": "모든 스펙의 구현이 끝났습니다. 다음 스펙을 시작하세요.",
+    "noSpecs": "첫 스펙을 시작하세요",
+    "specPrompt": "다음 기능의 스펙을 만들어 줘: 스팸 방지 기능이 있는 문의 양식",
+    "specPromptHint": "만들고 싶은 것을 에이전트에게 말하세요. 먼저 요구 사항을 작성하고 리뷰를 요청합니다.",
+    "activity": "최근 활동"
+  },
+  "activity": {
+    "updated": "{{doc}} 업데이트됨",
+    "review": "리뷰 요청됨",
+    "logged": "{{spec}}의 작업 {{task}} 기록됨"
+  },
+  "reviews": {
+    "subtitle": "에이전트가 쓴 내용을 읽고 승인하거나 수정을 요청하세요.",
+    "filter": "필터",
+    "all": "모든 문서",
+    "newest": "최신순",
+    "oldest": "오래된순",
+    "selectAll": "모두 선택",
+    "select": "{{title}} 선택",
+    "empty": "대기 중인 리뷰가 없습니다",
+    "emptyHint": "문서가 준비되면 에이전트가 리뷰를 요청합니다. 묻지 않고 넘어갔다면 이렇게 말하세요:",
+    "emptyPrompt": "방금 작성한 문서의 승인을 대시보드에서 요청해 줘",
+    "kind": {
+      "steering": "스티어링",
+      "other": "문서"
     },
-    "taskProgress": {
-      "title": "태스크 진행률",
-      "summary_one": "{{specs}}개 스펙의 {{count}}개 태스크",
-      "summary_other": "{{specs}}개 스펙의 {{count}}개 태스크",
-      "noActiveSpecs": "활성 스펙 없음"
-    },
-    "approvals": {
-      "title": "승인",
-      "awaiting": "검토 대기 중",
-      "allClear": "모두 완료"
+    "batch": {
+      "label": "선택한 리뷰",
+      "selected": "선택됨: {{count}}",
+      "clear": "선택 해제",
+      "approved": "승인된 문서: {{count}}",
+      "rejected": "거부된 문서: {{count}}",
+      "failed": "저장되지 않음: {{count}}",
+      "approveTitle": "선택한 문서({{count}})를 승인할까요?",
+      "approveBody": "에이전트가 모든 문서의 작업을 계속합니다.",
+      "rejectTitle": "선택한 문서({{count}})를 거부할까요?"
     }
   },
-  "comingSoon": {
-    "title": "더 많은 기능이 곧 제공됩니다",
-    "description": "개발 워크플로우를 위한 추가 분석과 인사이트를 개발 중입니다. 업데이트를 기대해 주세요!"
+  "review": {
+    "document": "문서",
+    "view": "보기",
+    "views": {
+      "document": "문서",
+      "markdown": "Markdown",
+      "side": "나란히 보기",
+      "changes": "변경 사항"
+    },
+    "sentAt": "{{time}} 보냄",
+    "changedSince": "버전 {{version}} 이후:",
+    "showChanges": "변경 사항 보기",
+    "closed": "이미 결정된 리뷰입니다. 문서는 읽을 수 있지만 여기서 결정을 바꿀 수는 없습니다.",
+    "notFound": "이 리뷰는 더 이상 없습니다",
+    "notFoundHint": "이미 결정되었거나 제거되었거나 파일이 삭제되었습니다.",
+    "backToList": "리뷰 목록으로",
+    "comment": "댓글",
+    "commentN": "댓글 {{n}}",
+    "commentDiagram": "다이어그램에 댓글 달기",
+    "commentsTitle": "댓글",
+    "comments": "댓글: {{count}}",
+    "emptyRail": "문서에서 텍스트를 선택하면 댓글을 달 수 있습니다.",
+    "textChanged": "댓글이 가리키던 텍스트가 바뀌었습니다",
+    "addGeneral": "전체 댓글",
+    "addComment": "댓글 추가",
+    "commentLabel": "내 댓글",
+    "commentPlaceholder": "무엇을 바꿔야 하나요?",
+    "editComment": "댓글 편집",
+    "deleteComment": "댓글 삭제",
+    "decision": "결정",
+    "approve": "승인",
+    "requestChanges": "수정 요청",
+    "reject": "거부",
+    "sent": {
+      "approve": "승인됨: {{title}}",
+      "needs-revision": "수정 요청됨: {{title}}",
+      "reject": "거부됨: {{title}}"
+    },
+    "sendFailed": "결정이 저장되지 않았습니다",
+    "undoFailed": "실행 취소하지 못했습니다",
+    "changesDialog": {
+      "withComments": "에이전트가 댓글({{count}})을 받아 문서를 다시 작성합니다.",
+      "noComments": "에이전트가 이 메모를 받아 문서를 다시 작성합니다.",
+      "optionalNote": "더 할 말이 있나요? (선택)",
+      "send": "에이전트에게 보내기"
+    },
+    "rejectDialog": {
+      "title": "이 문서를 거부할까요?",
+      "body": "거부하면 이 작업이 중단됩니다. 더 나은 버전을 원하면 수정을 요청하세요.",
+      "reason": "이유"
+    },
+    "approveDialog": {
+      "title": "보내지 않은 댓글: {{count}}",
+      "body": "승인하면 댓글이 전송되지 않습니다. 수정 요청으로 보내거나, 댓글을 버리고 승인하세요.",
+      "discard": "버리고 승인"
+    }
   },
-  "links": {
-    "npm": "npm 패키지",
-    "github": "GitHub"
+  "diff": {
+    "from": "이전 버전",
+    "to": "→",
+    "toLabel": "새 버전",
+    "current": "현재",
+    "version": "버전 {{n}}",
+    "trigger": {
+      "initial": "첫 버전",
+      "revision_requested": "수정 전",
+      "approved": "승인됨",
+      "manual": "저장됨"
+    },
+    "layout": "레이아웃",
+    "split": "분할",
+    "unified": "통합",
+    "same": "두 버전이 같습니다.",
+    "added_other": "{{count}}줄 추가됨",
+    "removed_other": "{{count}}줄 삭제됨",
+    "unfold": "바뀌지 않은 줄: {{count}}",
+    "addedLine": "추가됨: ",
+    "removedLine": "삭제됨: "
+  },
+  "markdown": {
+    "diagram": "다이어그램",
+    "diagramFailed": "이 다이어그램에 오류가 있어 원본을 표시합니다.",
+    "remoteImage": "다른 사이트의 이미지: {{name}}",
+    "missingImage": "이미지를 찾을 수 없음: {{name}}"
+  },
+  "notify": {
+    "region": "메시지",
+    "title": "알림",
+    "titleUnread": "새 알림: {{count}}",
+    "markRead": "모두 읽음으로 표시",
+    "empty": "아직 없습니다. 새 리뷰와 완료된 작업이 여기에 남습니다.",
+    "openReview": "리뷰 열기",
+    "openTasks": "작업 보기",
+    "review": "리뷰 요청됨: {{title}}",
+    "taskStarted": "{{spec}}: {{task}} 시작됨",
+    "taskDone": "{{spec}}: 작업 {{total}}개 중 {{completed}}개 완료",
+    "specDone": "{{spec}}: 작업 {{total}}개 모두 완료"
+  },
+  "prefs": {
+    "theme": "테마",
+    "themes": {
+      "system": "시스템",
+      "light": "라이트",
+      "dark": "다크"
+    },
+    "language": "언어",
+    "sound": "알림 소리",
+    "volume": "음량",
+    "testSound": "재생"
+  },
+  "shortcuts": {
+    "title": "키보드 단축키",
+    "review": "리뷰에서",
+    "everywhere": "어디서나",
+    "block": "다음 또는 이전 단락",
+    "comment": "댓글 달기",
+    "nextComment": "다음 또는 이전 댓글",
+    "views": "보기 전환",
+    "nextReview": "이전 또는 다음 리뷰",
+    "search": "검색"
   },
   "editor": {
     "markdown": {
@@ -70,12 +248,16 @@
     }
   },
   "specViewer": {
-    "header": { "title": "스펙 문서" },
-    "tooltips": { "viewRendered": "렌더된 문서 보기", "viewSource": "소스 마크다운 보기" },
-    "empty": { "docNotCreated": "이 {{doc}} 문서는 아직 생성되지 않았습니다." }
-  },
-  "language": {
-    "select": "언어 선택"
+    "header": {
+      "title": "스펙 문서"
+    },
+    "tooltips": {
+      "viewRendered": "렌더된 문서 보기",
+      "viewSource": "소스 마크다운 보기"
+    },
+    "empty": {
+      "docNotCreated": "이 {{doc}} 문서는 아직 생성되지 않았습니다."
+    }
   },
   "common": {
     "viewMode": {
@@ -168,9 +350,15 @@
       "task": "태스크",
       "groupBadge": "태스크 그룹"
     },
-    "files": { "label": "파일:" },
-    "implementation": { "label": "구현:" },
-    "labels": { "spec": "스펙:" },
+    "files": {
+      "label": "파일:"
+    },
+    "implementation": {
+      "label": "구현:"
+    },
+    "labels": {
+      "spec": "스펙:"
+    },
     "noSpecsFound": {
       "title": "스펙을 찾을 수 없음",
       "noMatch": "\"{{query}}\"와 일치하는 스펙이 없습니다",
@@ -293,167 +481,6 @@
       "description": "가이드 문서는 프로젝트 컨텍스트와 가이드를 제공합니다. 생성하거나 보려면 위의 문서를 클릭하세요."
     }
   },
-  "approvals": {
-    "status": {
-      "pending": "대기 중",
-      "needsRevision": "수정 필요",
-      "approved": "승인됨",
-      "rejected": "거부됨"
-    },
-    "annotator": {
-      "instructions": {
-        "title": "주석 추가 방법:",
-        "mobile": "텍스트 선택 → 선택 영역 두 번 탭 → 코멘트 대화상자 나타남. 강조된 텍스트를 탭하여 코멘트를 편집하세요.",
-        "step1": "• 코멘트를 추가하려면 텍스트를 선택하면 대화상자가 자동으로 나타납니다",
-        "step2": "• 기존 강조 표시(색상 텍스트)를 클릭하여 코멘트를 보거나 편집하세요",
-        "step3": "• 문서 전체 피드백을 위해 \"일반 코멘트 추가\" 버튼을 사용하세요"
-      },
-      "editCommentTitle": "코멘트 편집",
-      "addCommentTitle": "코멘트 추가",
-      "subtitle": "아래 강조된 텍스트에 대한 코멘트",
-      "highlightedText": "강조된 텍스트:",
-      "chooseHighlightColor": "강조 색상 선택:",
-      "pickColorTooltip": "강조 색상 선택",
-      "yourComment": "귀하의 코멘트:",
-      "commentPlaceholder": "여기에 코멘트를 입력하세요...",
-      "hints": {
-        "desktop": "Ctrl/Cmd + Enter로 저장하거나 Escape로 취소",
-        "mobile": "저장을 탭하여 확인"
-      },
-      "updateCommentButton": "코멘트 업데이트",
-      "addCommentButton": "코멘트 추가",
-      "updateShort": "업데이트",
-      "saveShort": "저장",
-      "tooltips": {
-        "viewEditComment": "코멘트 보기/편집하려면 클릭",
-        "deleteComment": "코멘트 삭제"
-      },
-      "badge": {
-        "textSelection": "텍스트 선택",
-        "generalComment": "일반 코멘트"
-      },
-      "colorHighlight": "{{color}} 강조",
-      "addGeneralComment": {
-        "title": "일반 코멘트 추가",
-        "placeholder": "일반 코멘트를 입력하세요...",
-        "submit": "코멘트 추가",
-        "button": "일반 코멘트 추가"
-      },
-      "addCommentShort": "코멘트 추가",
-      "empty": {
-        "title": "아직 코멘트 없음",
-        "description": "텍스트를 선택하거나 일반 코멘트를 추가하세요"
-      },
-      "switchHelp": "텍스트를 선택하여 코멘트를 추가하거나 일반 피드백을 추가하려면 주석 모드로 전환하세요.",
-      "viewMode": {
-        "preview": "미리보기",
-        "annotate": "주석",
-        "sideBySide": "나란히 보기"
-      },
-      "sideBySide": {
-        "title": "나란히 보기",
-        "buttonLabel": "나란히",
-        "tooltip": "소스와 미리보기를 나란히 보기",
-        "sourceLabel": "소스 (주석)",
-        "previewLabel": "미리보기",
-        "syncEnabled": "스크롤 동기화 활성화됨",
-        "syncDisabled": "스크롤 동기화 비활성화됨",
-        "syncOn": "동기화 켜기",
-        "syncOff": "동기화 끄기",
-        "instructions": "소스 패널(왼쪽)에서 텍스트를 선택하여 코멘트를 추가하세요. 미리보기 패널(오른쪽)에는 렌더링된 문서가 표시됩니다."
-      },
-      "delete": {
-        "title": "코멘트 삭제",
-        "message": "이 코멘트를 제거하시겠습니까? 이 작업은 실행 취소할 수 없습니다."
-      }
-    }
-  },
-  "approvalsPage": {
-    "header": {
-      "title": "승인",
-      "subtitle": "승인 대기 중인 요청을 검토하고 관리하세요"
-    },
-    "pendingCount_one": "{{count}}개 대기 중",
-    "pendingCount_other": "{{count}}개 대기 중",
-    "messages": {
-      "approvedViaDashboard": "대시보드를 통해 승인됨"
-    },
-    "actions": {
-      "openReview": "검토 및 주석",
-      "closeReview": "검토 닫기",
-      "reviewShort": "검토",
-      "quickApprove": "빠른 승인",
-      "approve": "승인",
-      "quickReject": "빠른 거부",
-      "reject": "거부",
-      "requestRevisions": "수정 요청",
-      "revisions": "수정",
-      "useBatchActions": "여러 항목에는 일괄 작업 사용"
-    },
-    "tooltips": {
-      "goToAnnotations": "주석으로 이동",
-      "goToComments": "코멘트로 이동"
-    },
-    "filter": {
-      "label": "필터:",
-      "options": {
-        "all": "모든 문서",
-        "steering": "가이드 문서"
-      }
-    },
-    "empty": {
-      "title": "승인 대기 중인 항목 없음",
-      "description": "모든 승인이 처리되었습니다. 새로운 승인 요청이 여기에 나타납니다."
-    },
-    "reject": {
-      "title": "승인 거부",
-      "placeholder": "이것이 거부되는 이유에 대한 피드백을 제공해 주세요...",
-      "submit": "거부"
-    },
-    "batchReject": {
-      "title": "{{count}}개 항목 거부",
-      "placeholder": "선택한 모든 항목에 적용될 거부 사유를 입력하세요 (예: '수석 엔지니어 검토 필요')...",
-      "submit": "모두 거부"
-    },
-    "approvalWarning": {
-      "title": "승인할 수 없음",
-      "message": "코멘트가 있을 때는 승인할 수 없습니다. 피드백을 보내려면 \"수정 요청\"을 사용하세요."
-    },
-    "revision": {
-      "noCommentsTitle": "추가된 코멘트 없음",
-      "noCommentsMessage": "수정을 요청하기 전에 최소 하나의 코멘트를 추가해 주세요."
-    },
-    "selection": {
-      "enterMode": "항목 선택",
-      "exitMode": "선택 취소",
-      "select": "선택",
-      "selectAll": "모두 선택",
-      "selectedCount_one": "{{count}}개 선택됨",
-      "selectedCount_other": "{{count}}개 선택됨",
-      "selectItem": "{{title}} 선택",
-      "approveSelected": "선택 항목 승인",
-      "rejectSelected": "선택 항목 거부"
-    },
-    "batchConfirm": {
-      "title": "일괄 작업 확인",
-      "message": "{{count}}개 항목을 {{action}}하려고 합니다. 이 작업은 취소할 수 없습니다. 계속하시겠습니까?",
-      "confirm": "예, 계속합니다"
-    },
-    "batchResult": {
-      "title": "{{total}}개 중 {{succeeded}}개 처리 완료",
-      "failedCount_one": "{{count}}개 실패",
-      "failedCount_other": "{{count}}개 실패",
-      "undo": "실행 취소"
-    },
-    "notifications": {
-      "approved": "\"{{title}}\"이(가) 승인되었습니다",
-      "approveFailed": "\"{{title}}\" 승인에 실패했습니다",
-      "rejected": "\"{{title}}\"이(가) 거부되었습니다",
-      "rejectFailed": "\"{{title}}\" 거부에 실패했습니다",
-      "revisionRequested": "\"{{title}}\"에 대한 수정이 요청되었습니다",
-      "revisionFailed": "\"{{title}}\" 수정 요청에 실패했습니다"
-    }
-  },
   "logsPage": {
     "header": {
       "title": "구현 로그"
@@ -521,17 +548,8 @@
     "loading": "로그 로딩 중...",
     "taskBadge": "작업"
   },
-  "volumeControl": {
-    "mute": "Mute notifications",
-    "enable": "Enable notification sounds",
-    "volumeLevel": "Volume: {{percentage}}%"
-  },
   "settings": {
     "title": "설정",
-    "section": {
-      "automatedCleanup": "자동 정리",
-      "automatedCleanupDesc": "일정에 따라 이전 승인 레코드, 사양 및 보관된 사양을 자동으로 삭제합니다. 연결된 모든 프로젝트 전체에서 반복적으로 실행되도록 정리 작업을 구성합니다."
-    },
     "description": "연결된 모든 프로젝트에서 자동 정리 작업 관리",
     "addJob": "작업 추가",
     "loading": "작업 로드 중...",
@@ -548,10 +566,13 @@
     "running": "실행 중...",
     "edit": "편집",
     "delete": "삭제",
-    "processing": "처리 중...",
     "cancel": "취소",
     "close": "닫기",
-    "jobDescription": "{{schedule}} 일정에 따라 {{days}}일 이상 된 레코드 삭제"
+    "jobDescription": "{{schedule}} 일정에 따라 {{days}}일 이상 된 레코드 삭제",
+    "section": {
+      "automatedCleanup": "자동 정리",
+      "automatedCleanupDesc": "일정에 따라 이전 승인 레코드, 사양 및 보관된 사양을 자동으로 삭제합니다. 연결된 모든 프로젝트 전체에서 반복적으로 실행되도록 정리 작업을 구성합니다."
+    }
   },
   "changelog": {
     "viewChangelog": "변경 로그 보기",

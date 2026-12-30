@@ -1,59 +1,252 @@
 {
-  "documentTitle": "لوحة تحكم {{projectName}}",
-  "projectNameDefault": "Spec Workflow",
-  "projectDescription": "لوحة تحكم سير عمل التطوير",
   "nav": {
-    "statistics": "الإحصائيات",
-    "steering": "التوجيه",
+    "label": "القائمة الرئيسية",
+    "menu": "القائمة",
+    "openMenu": "فتح القائمة",
+    "skip": "الانتقال إلى المحتوى",
+    "overview": "نظرة عامة",
+    "reviews": "المراجعات",
+    "waiting": "في الانتظار",
     "specs": "المواصفات",
     "tasks": "المهام",
-    "approvals": "الموافقات",
     "logs": "سجلات التنفيذ",
+    "steering": "التوجيه",
     "settings": "الإعدادات"
   },
-  "connectionStatus": {
-    "connected": "متصل",
-    "disconnected": "منقطع"
-  },
-  "theme": {
-    "toggle": "تبديل المظهر",
-    "dark": "مظلم",
-    "light": "فاتح"
-  },
   "support": {
-    "me": "ادعمني",
     "project": "ادعم المشروع"
   },
-  "mobile": {
-    "menu": "القائمة",
-    "closeMenu": "إغلاق القائمة",
-    "notificationVolume": "مستوى صوت الإشعارات",
-    "theme": "المظهر"
+  "connection": {
+    "lost": "توقفت التحديثات المباشرة.",
+    "detail": "تأكد من أن لوحة التحكم ما زالت تعمل. تعيد هذه الصفحة الاتصال تلقائيًا."
   },
-  "stats": {
-    "specifications": {
-      "title": "المواصفات",
-      "label": "المواصفات النشطة"
+  "projects": {
+    "select": "اختر مشروعًا",
+    "current": "المشروع: {{name}}",
+    "search": "البحث في المشاريع",
+    "noResults": "لا يوجد مشروع مطابق."
+  },
+  "noProjects": {
+    "title": "لا يوجد مشروع متصل بعد",
+    "body": "أضف خادم MCP إلى وكيل البرمجة لديك. يظهر المشروع هنا بمجرد أن يشغّله الوكيل.",
+    "hint": "تتحدث هذه الصفحة تلقائيًا."
+  },
+  "ui": {
+    "close": "إغلاق",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "undo": "تراجع",
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "copyFailed": "تم حظر النسخ",
+    "dismiss": "إخفاء",
+    "retry": "إعادة المحاولة",
+    "loading": "جارٍ التحميل",
+    "loadFailed": "تعذّر تحميل هذه الصفحة",
+    "crashed": "حدث خطأ ما",
+    "sort": "ترتيب"
+  },
+  "status": {
+    "missing": "لم يبدأ",
+    "draft": "مسودة",
+    "written": "مكتوب",
+    "in-review": "بانتظارك",
+    "changes-requested": "طُلبت تعديلات",
+    "approved": "تمت الموافقة",
+    "rejected": "مرفوض",
+    "pending": "للتنفيذ",
+    "in-progress": "قيد التنفيذ",
+    "completed": "مكتمل",
+    "blocked": "متوقف"
+  },
+  "phase": {
+    "requirements": "المتطلبات",
+    "design": "التصميم",
+    "tasks": "المهام",
+    "build": "البناء",
+    "progress": "اكتمل {{done}} من {{total}}"
+  },
+  "overview": {
+    "waiting_zero": "لا توجد مستندات بانتظار مراجعتك",
+    "waiting_one": "مستند واحد بانتظار مراجعتك",
+    "waiting_two": "مستندان بانتظار مراجعتك",
+    "waiting_few": "{{count}} مستندات بانتظار مراجعتك",
+    "waiting_many": "{{count}} مستندًا بانتظار مراجعتك",
+    "waiting_other": "{{count}} مستند بانتظار مراجعتك",
+    "waitingHint": "يتابع وكيلك العمل عندما تقرر.",
+    "start": "بدء المراجعة",
+    "clear": "لا شيء بانتظارك الآن",
+    "clearHint": "تظهر المراجعات الجديدة هنا بمجرد أن يطلبها وكيلك.",
+    "showAll": "عرض الكل ({{count}})",
+    "activeSpecs": "المواصفات النشطة",
+    "allDone": "تم بناء جميع المواصفات. ابدأ التالية.",
+    "noSpecs": "ابدأ أول مواصفة",
+    "specPrompt": "أنشئ مواصفة من أجل: نموذج تواصل مع حماية من الرسائل المزعجة",
+    "specPromptHint": "أخبر وكيلك بما تريد بناءه. يكتب المتطلبات أولًا ثم يطلب منك مراجعتها.",
+    "activity": "النشاط الأخير"
+  },
+  "activity": {
+    "updated": "تم تحديث {{doc}}",
+    "review": "طُلبت مراجعة",
+    "logged": "سُجلت المهمة {{task}} في {{spec}}"
+  },
+  "reviews": {
+    "subtitle": "اقرأ ما كتبه وكيلك، ثم وافق عليه أو اطلب تعديلات.",
+    "filter": "تصفية",
+    "all": "كل المستندات",
+    "newest": "الأحدث أولًا",
+    "oldest": "الأقدم أولًا",
+    "selectAll": "تحديد الكل",
+    "select": "تحديد {{title}}",
+    "empty": "لا توجد مراجعات في الانتظار",
+    "emptyHint": "يطلب وكيلك مراجعة عندما يصبح المستند جاهزًا. إذا تابع دون أن يسأل، فقل له:",
+    "emptyPrompt": "اطلب الموافقة في لوحة التحكم على المستند الذي كتبته للتو",
+    "kind": {
+      "steering": "التوجيه",
+      "other": "مستند"
     },
-    "taskProgress": {
-      "title": "تقدم المهام",
-      "summary_one": "{{count}} مهمة عبر {{specs}} مواصفة",
-      "summary_other": "{{count}} مهام عبر {{specs}} مواصفات",
-      "noActiveSpecs": "لا توجد مواصفات نشطة"
-    },
-    "approvals": {
-      "title": "الموافقات",
-      "awaiting": "في انتظار المراجعة",
-      "allClear": "الكل واضح"
+    "batch": {
+      "label": "المراجعات المحددة",
+      "selected": "المحدد: {{count}}",
+      "clear": "إلغاء التحديد",
+      "approved": "المستندات الموافق عليها: {{count}}",
+      "rejected": "المستندات المرفوضة: {{count}}",
+      "failed": "لم يُحفظ: {{count}}",
+      "approveTitle": "هل توافق على المستندات المحددة ({{count}})؟",
+      "approveBody": "يتابع وكيلك العمل عليها جميعًا.",
+      "rejectTitle": "هل ترفض المستندات المحددة ({{count}})؟"
     }
   },
-  "comingSoon": {
-    "title": "المزيد من الميزات قريباً",
-    "description": "نحن نعمل على تحليلات ورؤى إضافية لسير عمل التطوير الخاص بك. ترقبوا التحديثات!"
+  "review": {
+    "document": "المستند",
+    "view": "العرض",
+    "views": {
+      "document": "المستند",
+      "markdown": "Markdown",
+      "side": "جنبًا إلى جنب",
+      "changes": "التغييرات"
+    },
+    "sentAt": "أُرسل {{time}}",
+    "changedSince": "منذ الإصدار {{version}}:",
+    "showChanges": "عرض التغييرات",
+    "closed": "اتُّخذ القرار في هذه المراجعة. يمكنك قراءة المستند، لكن لا يمكنك تغيير القرار هنا.",
+    "notFound": "لم تعد هذه المراجعة موجودة",
+    "notFoundHint": "اتُّخذ القرار فيها أو أُزيلت، أو حُذف الملف.",
+    "backToList": "العودة إلى المراجعات",
+    "comment": "تعليق",
+    "commentN": "التعليق {{n}}",
+    "commentDiagram": "التعليق على المخطط",
+    "commentsTitle": "التعليقات",
+    "comments": "التعليقات: {{count}}",
+    "emptyRail": "حدد نصًا في المستند للتعليق عليه.",
+    "textChanged": "تغيّر النص الذي يخصه التعليق",
+    "addGeneral": "تعليق عام",
+    "addComment": "إضافة تعليق",
+    "commentLabel": "تعليقك",
+    "commentPlaceholder": "ما الذي يجب تغييره؟",
+    "editComment": "تعديل التعليق",
+    "deleteComment": "حذف التعليق",
+    "decision": "القرار",
+    "approve": "موافقة",
+    "requestChanges": "طلب تعديلات",
+    "reject": "رفض",
+    "sent": {
+      "approve": "تمت الموافقة: {{title}}",
+      "needs-revision": "طُلبت تعديلات: {{title}}",
+      "reject": "مرفوض: {{title}}"
+    },
+    "sendFailed": "لم يُحفظ قرارك",
+    "undoFailed": "تعذّر التراجع",
+    "changesDialog": {
+      "withComments": "يستلم وكيلك تعليقاتك ({{count}}) ويعيد كتابة المستند.",
+      "noComments": "يستلم وكيلك هذه الملاحظة ويعيد كتابة المستند.",
+      "optionalNote": "هل هناك شيء آخر؟ (اختياري)",
+      "send": "إرسال إلى الوكيل"
+    },
+    "rejectDialog": {
+      "title": "هل ترفض هذا المستند؟",
+      "body": "الرفض يوقف هذا العمل. للحصول على نسخة أفضل، اطلب تعديلات بدلًا من ذلك.",
+      "reason": "لماذا؟"
+    },
+    "approveDialog": {
+      "title": "تعليقات لم تُرسل: {{count}}",
+      "body": "الموافقة لا ترسل التعليقات. أرسلها كطلب تعديل، أو تجاهلها ووافق.",
+      "discard": "تجاهلها ووافق"
+    }
   },
-  "links": {
-    "npm": "حزمة npm",
-    "github": "GitHub"
+  "diff": {
+    "from": "الإصدار الأقدم",
+    "to": "إلى",
+    "toLabel": "الإصدار الأحدث",
+    "current": "الحالي",
+    "version": "الإصدار {{n}}",
+    "trigger": {
+      "initial": "الإصدار الأول",
+      "revision_requested": "قبل التعديلات",
+      "approved": "موافق عليه",
+      "manual": "محفوظ"
+    },
+    "layout": "التخطيط",
+    "split": "مقسّم",
+    "unified": "موحّد",
+    "same": "هذان الإصداران متطابقان.",
+    "added_zero": "لم تُضف أسطر",
+    "added_one": "أُضيف سطر واحد",
+    "added_two": "أُضيف سطران",
+    "added_few": "أُضيفت {{count}} أسطر",
+    "added_many": "أُضيف {{count}} سطرًا",
+    "added_other": "أُضيف {{count}} سطر",
+    "removed_zero": "لم تُحذف أسطر",
+    "removed_one": "حُذف سطر واحد",
+    "removed_two": "حُذف سطران",
+    "removed_few": "حُذفت {{count}} أسطر",
+    "removed_many": "حُذف {{count}} سطرًا",
+    "removed_other": "حُذف {{count}} سطر",
+    "unfold": "أسطر دون تغيير: {{count}}",
+    "addedLine": "مضاف: ",
+    "removedLine": "محذوف: "
+  },
+  "markdown": {
+    "diagram": "مخطط",
+    "diagramFailed": "يحتوي هذا المخطط على خطأ، لذا يظهر مصدره.",
+    "remoteImage": "صورة على موقع آخر: {{name}}",
+    "missingImage": "لم يتم العثور على الصورة: {{name}}"
+  },
+  "notify": {
+    "region": "الرسائل",
+    "title": "الإشعارات",
+    "titleUnread": "إشعارات جديدة: {{count}}",
+    "markRead": "تحديد الكل كمقروء",
+    "empty": "لا شيء بعد. تُحفظ هنا المراجعات الجديدة والمهام المكتملة.",
+    "openReview": "فتح المراجعة",
+    "openTasks": "عرض المهام",
+    "review": "طُلبت مراجعة: {{title}}",
+    "taskStarted": "{{spec}}: بدأت {{task}}",
+    "taskDone": "{{spec}}: اكتملت {{completed}} من {{total}} من المهام",
+    "specDone": "{{spec}}: اكتملت جميع المهام ({{total}})"
+  },
+  "prefs": {
+    "theme": "السمة",
+    "themes": {
+      "system": "النظام",
+      "light": "فاتح",
+      "dark": "داكن"
+    },
+    "language": "اللغة",
+    "sound": "صوت الإشعارات",
+    "volume": "مستوى الصوت",
+    "testSound": "تشغيل"
+  },
+  "shortcuts": {
+    "title": "اختصارات لوحة المفاتيح",
+    "review": "أثناء المراجعة",
+    "everywhere": "في كل مكان",
+    "block": "الفقرة التالية أو السابقة",
+    "comment": "التعليق عليها",
+    "nextComment": "التعليق التالي أو السابق",
+    "views": "تبديل العرض",
+    "nextReview": "المراجعة السابقة أو التالية",
+    "search": "بحث"
   },
   "editor": {
     "markdown": {
@@ -70,12 +263,16 @@
     }
   },
   "specViewer": {
-    "header": { "title": "وثائق المواصفة" },
-    "tooltips": { "viewRendered": "عرض الوثيقة المعروضة", "viewSource": "عرض مصدر الماركداون" },
-    "empty": { "docNotCreated": "لم يتم إنشاء وثيقة {{doc}} هذه بعد." }
-  },
-  "language": {
-    "select": "اختر اللغة"
+    "header": {
+      "title": "وثائق المواصفة"
+    },
+    "tooltips": {
+      "viewRendered": "عرض الوثيقة المعروضة",
+      "viewSource": "عرض مصدر الماركداون"
+    },
+    "empty": {
+      "docNotCreated": "لم يتم إنشاء وثيقة {{doc}} هذه بعد."
+    }
   },
   "common": {
     "viewMode": {
@@ -168,9 +365,15 @@
       "task": "المهمة",
       "groupBadge": "مجموعة المهام"
     },
-    "files": { "label": "الملفات:" },
-    "implementation": { "label": "التنفيذ:" },
-    "labels": { "spec": "المواصفة:" },
+    "files": {
+      "label": "الملفات:"
+    },
+    "implementation": {
+      "label": "التنفيذ:"
+    },
+    "labels": {
+      "spec": "المواصفة:"
+    },
     "noSpecsFound": {
       "title": "لم توجد مواصفات",
       "noMatch": "لا توجد مواصفات تطابق \"{{query}}\"",
@@ -293,167 +496,6 @@
       "description": "وثائق التوجيه توفر سياق المشروع والإرشاد. انقر على أي وثيقة أعلاه لإنشائها أو عرضها."
     }
   },
-  "approvals": {
-    "status": {
-      "pending": "معلق",
-      "needsRevision": "يحتاج مراجعة",
-      "approved": "موافق",
-      "rejected": "مرفوض"
-    },
-    "annotator": {
-      "instructions": {
-        "title": "كيفية التعليق:",
-        "mobile": "اختر النص ← نقر مزدوج على الاختيار ← يظهر مربع حوار التعليق. اضغط على النص المميز لتحرير التعليقات.",
-        "step1": "• اختر أي نص لإضافة تعليق - سيظهر مربع حوار تلقائياً",
-        "step2": "• انقر على التمييزات الموجودة (النص الملون) لعرض أو تحرير التعليقات",
-        "step3": "• استخدم زر \"إضافة تعليق عام\" للتغذية الراجعة على مستوى الوثيقة"
-      },
-      "editCommentTitle": "تحرير التعليق",
-      "addCommentTitle": "إضافة تعليق",
-      "subtitle": "علق على النص المميز أدناه",
-      "highlightedText": "النص المميز:",
-      "chooseHighlightColor": "اختر لون التمييز:",
-      "pickColorTooltip": "اختر لون التمييز",
-      "yourComment": "تعليقك:",
-      "commentPlaceholder": "أدخل تعليقك هنا...",
-      "hints": {
-        "desktop": "اضغط Ctrl/Cmd + Enter للحفظ، أو Escape للإلغاء",
-        "mobile": "اضغط حفظ للتأكيد"
-      },
-      "updateCommentButton": "تحديث التعليق",
-      "addCommentButton": "إضافة تعليق",
-      "updateShort": "تحديث",
-      "saveShort": "حفظ",
-      "tooltips": {
-        "viewEditComment": "انقر لعرض/تحرير التعليق",
-        "deleteComment": "حذف التعليق"
-      },
-      "badge": {
-        "textSelection": "اختيار النص",
-        "generalComment": "تعليق عام"
-      },
-      "colorHighlight": "تمييز {{color}}",
-      "addGeneralComment": {
-        "title": "إضافة تعليق عام",
-        "placeholder": "أدخل تعليقاً عاماً...",
-        "submit": "إضافة تعليق",
-        "button": "إضافة تعليق عام"
-      },
-      "addCommentShort": "إضافة تعليق",
-      "empty": {
-        "title": "لا توجد تعليقات بعد",
-        "description": "اختر نصاً أو أضف تعليقاً عاماً"
-      },
-      "switchHelp": "التبديل لوضع التعليق لإضافة تعليقات بتحديد النص أو إضافة تغذية راجعة عامة.",
-      "viewMode": {
-        "preview": "معاينة",
-        "annotate": "تعليق",
-        "sideBySide": "جنباً إلى جنب"
-      },
-      "sideBySide": {
-        "title": "عرض جنباً إلى جنب",
-        "buttonLabel": "جنباً إلى جنب",
-        "tooltip": "عرض المصدر والمعاينة جنباً إلى جنب",
-        "sourceLabel": "المصدر (تعليق)",
-        "previewLabel": "معاينة",
-        "syncEnabled": "مزامنة التمرير مفعلة",
-        "syncDisabled": "مزامنة التمرير معطلة",
-        "syncOn": "المزامنة مفعلة",
-        "syncOff": "المزامنة معطلة",
-        "instructions": "حدد النص في لوحة المصدر (اليسار) لإضافة التعليقات. تعرض لوحة المعاينة (اليمين) المستند المعروض."
-      },
-      "delete": {
-        "title": "حذف التعليق",
-        "message": "هل أنت متأكد من أنك تريد إزالة هذا التعليق؟ هذا الإجراء لا يمكن التراجع عنه."
-      }
-    }
-  },
-  "approvalsPage": {
-    "header": {
-      "title": "الموافقات",
-      "subtitle": "مراجعة وإدارة طلبات الموافقة المعلقة"
-    },
-    "pendingCount_one": "{{count}} معلق",
-    "pendingCount_other": "{{count}} معلق",
-    "messages": {
-      "approvedViaDashboard": "تمت الموافقة عبر لوحة التحكم"
-    },
-    "actions": {
-      "openReview": "مراجعة وتعليق",
-      "closeReview": "إغلاق المراجعة",
-      "reviewShort": "مراجعة",
-      "quickApprove": "موافقة سريعة",
-      "approve": "موافق",
-      "quickReject": "رفض سريع",
-      "reject": "رفض",
-      "requestRevisions": "طلب مراجعات",
-      "revisions": "مراجعات",
-      "useBatchActions": "استخدم الإجراءات المجمعة للعناصر المتعددة"
-    },
-    "tooltips": {
-      "goToAnnotations": "الذهاب للتعليقات التوضيحية",
-      "goToComments": "الذهاب للتعليقات"
-    },
-    "filter": {
-      "label": "تصفية بـ:",
-      "options": {
-        "all": "جميع الوثائق",
-        "steering": "وثائق التوجيه"
-      }
-    },
-    "empty": {
-      "title": "لا توجد موافقات معلقة",
-      "description": "تمت معالجة جميع الموافقات. طلبات الموافقة الجديدة ستظهر هنا."
-    },
-    "reject": {
-      "title": "رفض الموافقة",
-      "placeholder": "يرجى تقديم تغذية راجعة توضح سبب الرفض...",
-      "submit": "رفض"
-    },
-    "batchReject": {
-      "title": "رفض {{count}} عنصر",
-      "placeholder": "أدخل سبب الرفض الذي سيتم تطبيقه على جميع العناصر المحددة (مثال: 'يتطلب مراجعة المهندس الرئيسي')...",
-      "submit": "رفض الكل"
-    },
-    "approvalWarning": {
-      "title": "لا يمكن الموافقة",
-      "message": "لا يمكن الموافقة عند وجود تعليقات. استخدم \"طلب مراجعات\" لإرسال التغذية الراجعة."
-    },
-    "revision": {
-      "noCommentsTitle": "لم تُضاف تعليقات",
-      "noCommentsMessage": "يرجى إضافة تعليق واحد على الأقل قبل طلب المراجعات."
-    },
-    "selection": {
-      "enterMode": "تحديد العناصر",
-      "exitMode": "إلغاء التحديد",
-      "select": "تحديد",
-      "selectAll": "تحديد الكل",
-      "selectedCount_one": "{{count}} محدد",
-      "selectedCount_other": "{{count}} محددة",
-      "selectItem": "تحديد {{title}}",
-      "approveSelected": "الموافقة على المحدد",
-      "rejectSelected": "رفض المحدد"
-    },
-    "batchConfirm": {
-      "title": "تأكيد الإجراء المجمع",
-      "message": "أنت على وشك {{action}} {{count}} عناصر. لا يمكن التراجع عن هذا الإجراء. هل أنت متأكد أنك تريد المتابعة؟",
-      "confirm": "نعم، تابع"
-    },
-    "batchResult": {
-      "title": "تمت معالجة {{succeeded}} من {{total}} عنصر",
-      "failedCount_one": "فشل {{count}} عنصر",
-      "failedCount_other": "فشل {{count}} عناصر",
-      "undo": "تراجع"
-    },
-    "notifications": {
-      "approved": "تمت الموافقة على \"{{title}}\"",
-      "approveFailed": "فشل في الموافقة على \"{{title}}\"",
-      "rejected": "تم رفض \"{{title}}\"",
-      "rejectFailed": "فشل في رفض \"{{title}}\"",
-      "revisionRequested": "تم طلب مراجعات لـ \"{{title}}\"",
-      "revisionFailed": "فشل في طلب مراجعات لـ \"{{title}}\""
-    }
-  },
   "logsPage": {
     "header": {
       "title": "سجلات التنفيذ"
@@ -521,17 +563,8 @@
     "loading": "جاري تحميل السجلات...",
     "taskBadge": "المهمة"
   },
-  "volumeControl": {
-    "mute": "Mute notifications",
-    "enable": "Enable notification sounds",
-    "volumeLevel": "Volume: {{percentage}}%"
-  },
   "settings": {
     "title": "الإعدادات",
-    "section": {
-      "automatedCleanup": "التنظيف الآلي",
-      "automatedCleanupDesc": "حذف سجلات الموافقة القديمة والمواصفات والمواصفات المؤرشفة تلقائياً وفقاً لجدول زمني. قم بتكوين مهام التنظيف للتشغيل بشكل متكرر عبر جميع المشاريع المتصلة."
-    },
     "description": "إدارة وظائف التنظيف التلقائية عبر جميع المشاريع المتصلة",
     "addJob": "إضافة وظيفة",
     "loading": "جاري تحميل الوظائف...",
@@ -548,10 +581,13 @@
     "running": "قيد التشغيل...",
     "edit": "تحرير",
     "delete": "حذف",
-    "processing": "جارٍ المعالجة...",
     "cancel": "إلغاء",
     "close": "إغلاق",
-    "jobDescription": "حذف السجلات الأقدم من {{days}} يوم حسب الجدول الزمني: {{schedule}}"
+    "jobDescription": "حذف السجلات الأقدم من {{days}} يوم حسب الجدول الزمني: {{schedule}}",
+    "section": {
+      "automatedCleanup": "التنظيف الآلي",
+      "automatedCleanupDesc": "حذف سجلات الموافقة القديمة والمواصفات والمواصفات المؤرشفة تلقائياً وفقاً لجدول زمني. قم بتكوين مهام التنظيف للتشغيل بشكل متكرر عبر جميع المشاريع المتصلة."
+    }
   },
   "changelog": {
     "viewChangelog": "عرض سجل التغييرات",

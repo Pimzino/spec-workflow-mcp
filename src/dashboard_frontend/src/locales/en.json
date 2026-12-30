@@ -73,17 +73,13 @@
     "start": "Start reviewing",
     "clear": "Nothing needs you right now",
     "clearHint": "New reviews show up here as soon as your agent asks for one.",
-    "allReviews_one": "Show all {{count}} review",
-    "allReviews_other": "Show all {{count}} reviews",
+    "showAll": "Show all ({{count}})",
     "activeSpecs": "Active specs",
-    "allDone_one": "Your spec is built. Start the next one.",
-    "allDone_other": "All {{count}} specs are built. Start the next one.",
+    "allDone": "All specs are built. Start the next one.",
     "noSpecs": "Start your first spec",
     "specPrompt": "Create a spec for: a contact form with spam protection",
     "specPromptHint": "Tell your agent what you want to build. It writes the requirements first and asks you to review them.",
-    "activity": "Recent activity",
-    "allSpecs_one": "Show {{count}} spec",
-    "allSpecs_other": "Show all {{count}} specs"
+    "activity": "Recent activity"
   },
   "activity": {
     "updated": "{{doc}} updated",
@@ -107,20 +103,14 @@
     },
     "batch": {
       "label": "Selected reviews",
-      "selected_one": "{{count}} selected",
-      "selected_other": "{{count}} selected",
+      "selected": "Selected: {{count}}",
       "clear": "Clear",
-      "approved_one": "{{count}} document approved",
-      "approved_other": "{{count}} documents approved",
-      "rejected_one": "{{count}} document rejected",
-      "rejected_other": "{{count}} documents rejected",
-      "failed_one": "{{count}} could not be saved",
-      "failed_other": "{{count}} could not be saved",
-      "approveTitle_one": "Approve {{count}} document?",
-      "approveTitle_other": "Approve {{count}} documents?",
+      "approved": "Documents approved: {{count}}",
+      "rejected": "Documents rejected: {{count}}",
+      "failed": "Not saved: {{count}}",
+      "approveTitle": "Approve the selected documents ({{count}})?",
       "approveBody": "Your agent continues with all of them.",
-      "rejectTitle_one": "Reject {{count}} document?",
-      "rejectTitle_other": "Reject {{count}} documents?"
+      "rejectTitle": "Reject the selected documents ({{count}})?"
     }
   },
   "review": {
@@ -143,11 +133,8 @@
     "commentN": "Comment {{n}}",
     "commentDiagram": "Comment on diagram",
     "commentsTitle": "Comments",
-    "comments_one": "{{count}} comment",
-    "comments_other": "{{count}} comments",
-    "noComments": "Comments",
+    "comments": "Comments: {{count}}",
     "emptyRail": "Select text in the document to comment on it.",
-    "general": "General comment",
     "textChanged": "The text it was about has changed",
     "addGeneral": "General comment",
     "addComment": "Add comment",
@@ -167,26 +154,20 @@
     "sendFailed": "Your decision was not saved",
     "undoFailed": "Undo did not work",
     "changesDialog": {
-      "title": "Request changes",
-      "withComments_one": "Your agent gets your {{count}} comment and rewrites the document.",
-      "withComments_other": "Your agent gets your {{count}} comments and rewrites the document.",
+      "withComments": "Your agent gets your comments ({{count}}) and rewrites the document.",
       "noComments": "Your agent gets this note and rewrites the document.",
-      "note": "What should change?",
       "optionalNote": "Anything else? (optional)",
       "send": "Send to agent"
     },
     "rejectDialog": {
       "title": "Reject this document?",
       "body": "Rejecting stops this work. To get a better version, request changes instead.",
-      "reason": "Why?",
-      "confirm": "Reject"
+      "reason": "Why?"
     },
     "approveDialog": {
-      "title_one": "You have {{count}} unsent comment",
-      "title_other": "You have {{count}} unsent comments",
+      "title": "Unsent comments: {{count}}",
       "body": "Approving does not send comments. Send them as a change request, or approve and discard them.",
-      "discard": "Approve and discard",
-      "sendInstead": "Request changes"
+      "discard": "Approve and discard"
     }
   },
   "diff": {
@@ -209,8 +190,7 @@
     "added_other": "{{count}} lines added",
     "removed_one": "{{count}} line removed",
     "removed_other": "{{count}} lines removed",
-    "unfold_one": "Show {{count}} unchanged line",
-    "unfold_other": "Show {{count}} unchanged lines",
+    "unfold": "Unchanged lines: {{count}}",
     "addedLine": "Added: ",
     "removedLine": "Removed: "
   },
@@ -223,16 +203,14 @@
   "notify": {
     "region": "Messages",
     "title": "Notifications",
-    "titleUnread_one": "Notifications, {{count}} new",
-    "titleUnread_other": "Notifications, {{count}} new",
+    "titleUnread": "New notifications: {{count}}",
     "markRead": "Mark all as read",
     "empty": "Nothing yet. New reviews and finished tasks are kept here.",
     "openReview": "Open review",
     "openTasks": "Show tasks",
     "review": "Review requested: {{title}}",
     "taskStarted": "{{spec}}: started {{task}}",
-    "taskDone": "{{spec}}: task done ({{completed}} of {{total}})",
-    "tasksDone": "{{spec}}: {{count}} tasks done ({{completed}} of {{total}})",
+    "taskDone": "{{spec}}: {{completed}} of {{total}} tasks done",
     "specDone": "{{spec}}: all {{total}} tasks are done"
   },
   "prefs": {

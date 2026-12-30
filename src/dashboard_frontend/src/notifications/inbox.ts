@@ -4,7 +4,7 @@ export interface InboxItem {
   /** Names the event, not the moment. The same event never notifies twice, not even after a reload. */
   key: string;
   projectId: string;
-  text: 'review' | 'taskStarted' | 'taskDone' | 'tasksDone' | 'specDone';
+  text: 'review' | 'taskStarted' | 'taskDone' | 'specDone';
   params: Record<string, string | number>;
   href: string;
   at: string;
@@ -52,8 +52,7 @@ export function taskEvents({ projectId, spec, specTitle, before, after, now }: T
   }
   const events: InboxItem[] = [];
   if (done > 0) {
-    const text = done === 1 ? 'taskDone' : 'tasksDone';
-    events.push({ ...base, key: key(`done:${after.completed}/${after.total}`), text, params: { ...params, count: done } });
+    events.push({ ...base, key: key(`done:${after.completed}/${after.total}`), text: 'taskDone', params });
   }
   if (after.inProgress && after.inProgress !== before.inProgress) {
     const task = after.taskTitle ?? after.inProgress;

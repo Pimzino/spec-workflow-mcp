@@ -84,7 +84,7 @@ export function OverviewPage() {
           </List>
           {pending.length > 6 && (
             <Link to="/reviews" className="mt-3 inline-block px-4 text-[0.8125rem] text-ink-3 hover:text-ink">
-              {t('overview.allReviews', { count: pending.length })}
+              {t('overview.showAll', { count: pending.length })}
             </Link>
           )}
         </section>
@@ -110,7 +110,7 @@ export function OverviewPage() {
           </List>
         ) : (
           <EmptyState
-            title={finished ? t('overview.allDone', { count: finished }) : t('overview.noSpecs')}
+            title={finished ? t('overview.allDone') : t('overview.noSpecs')}
             command={t('overview.specPrompt')}
           >
             {t('overview.specPromptHint')}
@@ -120,7 +120,7 @@ export function OverviewPage() {
 
       {specs.length > 0 && (
         <Link to="/specs" className="-mt-7 mb-10 block w-fit px-4 text-[0.8125rem] text-ink-3 hover:text-ink">
-          {t('overview.allSpecs', { count: specs.length })}
+          {t('overview.showAll', { count: specs.length })}
         </Link>
       )}
 

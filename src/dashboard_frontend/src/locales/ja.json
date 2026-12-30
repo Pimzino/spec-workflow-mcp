@@ -1,59 +1,237 @@
 {
-  "documentTitle": "{{projectName}} ダッシュボード",
-  "projectNameDefault": "スペックワークフロー",
-  "projectDescription": "開発ワークフローダッシュボード",
   "nav": {
-    "statistics": "統計",
-    "steering": "ステアリング",
+    "label": "メイン",
+    "menu": "メニュー",
+    "openMenu": "メニューを開く",
+    "skip": "本文へ移動",
+    "overview": "概要",
+    "reviews": "レビュー",
+    "waiting": "待機中",
     "specs": "仕様書",
     "tasks": "タスク",
-    "approvals": "承認",
-    "settings": "設定",
-    "logs": "実装ログ"
-  },
-  "connectionStatus": {
-    "connected": "接続済み",
-    "disconnected": "切断されました"
-  },
-  "theme": {
-    "toggle": "テーマの切り替え",
-    "dark": "ダーク",
-    "light": "ライト"
+    "logs": "実装ログ",
+    "steering": "ステアリング",
+    "settings": "設定"
   },
   "support": {
-    "me": "サポートする",
     "project": "プロジェクトをサポート"
   },
-  "mobile": {
-    "menu": "メニュー",
-    "closeMenu": "メニューを閉じる",
-    "notificationVolume": "通知音量",
-    "theme": "テーマ"
+  "connection": {
+    "lost": "ライブ更新が止まりました。",
+    "detail": "ダッシュボードが起動しているか確認してください。このページは自動で再接続します。"
   },
-  "stats": {
-    "specifications": {
-      "title": "仕様書",
-      "label": "アクティブな仕様書"
+  "projects": {
+    "select": "プロジェクトを選択",
+    "current": "プロジェクト: {{name}}",
+    "search": "プロジェクトを検索",
+    "noResults": "一致するプロジェクトはありません。"
+  },
+  "noProjects": {
+    "title": "接続中のプロジェクトはまだありません",
+    "body": "コーディングエージェントに MCP サーバーを追加してください。エージェントが起動すると、プロジェクトがここに表示されます。",
+    "hint": "このページは自動で更新されます。"
+  },
+  "ui": {
+    "close": "閉じる",
+    "cancel": "キャンセル",
+    "save": "保存",
+    "undo": "元に戻す",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "copyFailed": "コピーがブロックされました",
+    "dismiss": "閉じる",
+    "retry": "再試行",
+    "loading": "読み込み中",
+    "loadFailed": "このページを読み込めませんでした",
+    "crashed": "問題が発生しました",
+    "sort": "並べ替え"
+  },
+  "status": {
+    "missing": "未着手",
+    "draft": "下書き",
+    "written": "作成済み",
+    "in-review": "確認待ち",
+    "changes-requested": "修正依頼中",
+    "approved": "承認済み",
+    "rejected": "却下",
+    "pending": "未着手",
+    "in-progress": "進行中",
+    "completed": "完了",
+    "blocked": "ブロック中"
+  },
+  "phase": {
+    "requirements": "要件",
+    "design": "設計",
+    "tasks": "タスク",
+    "build": "実装",
+    "progress": "{{total}} 件中 {{done}} 件完了"
+  },
+  "overview": {
+    "waiting_other": "{{count}} 件のドキュメントがレビューを待っています",
+    "waitingHint": "あなたが判断すると、エージェントが作業を続けます。",
+    "start": "レビューを始める",
+    "clear": "今、対応が必要なものはありません",
+    "clearHint": "エージェントがレビューを依頼すると、すぐここに表示されます。",
+    "showAll": "すべて表示 ({{count}})",
+    "activeSpecs": "進行中の仕様",
+    "allDone": "すべての仕様の実装が終わりました。次を始めましょう。",
+    "noSpecs": "最初の仕様を作りましょう",
+    "specPrompt": "次の仕様を作成して: スパム対策付きのお問い合わせフォーム",
+    "specPromptHint": "作りたいものをエージェントに伝えてください。最初に要件を書き、レビューを依頼します。",
+    "activity": "最近の動き"
+  },
+  "activity": {
+    "updated": "{{doc}}を更新",
+    "review": "レビュー依頼",
+    "logged": "{{spec}}のタスク {{task}} を記録"
+  },
+  "reviews": {
+    "subtitle": "エージェントが書いた内容を読み、承認するか修正を依頼してください。",
+    "filter": "絞り込み",
+    "all": "すべてのドキュメント",
+    "newest": "新しい順",
+    "oldest": "古い順",
+    "selectAll": "すべて選択",
+    "select": "{{title}} を選択",
+    "empty": "待機中のレビューはありません",
+    "emptyHint": "ドキュメントができると、エージェントがレビューを依頼します。依頼せずに先へ進んだ場合は、次のように伝えてください:",
+    "emptyPrompt": "今書いたドキュメントの承認をダッシュボードで依頼して",
+    "kind": {
+      "steering": "ステアリング",
+      "other": "ドキュメント"
     },
-    "taskProgress": {
-      "title": "タスク進捗",
-      "summary_one": "{{specs}}個の仕様書にわたる{{count}}個のタスク",
-      "summary_other": "{{specs}}個の仕様書にわたる{{count}}個のタスク",
-      "noActiveSpecs": "アクティブな仕様書がありません"
-    },
-    "approvals": {
-      "title": "承認",
-      "awaiting": "レビュー待ち",
-      "allClear": "すべてクリア"
+    "batch": {
+      "label": "選択したレビュー",
+      "selected": "選択中: {{count}}",
+      "clear": "選択を解除",
+      "approved": "承認したドキュメント: {{count}}",
+      "rejected": "却下したドキュメント: {{count}}",
+      "failed": "保存できなかった件数: {{count}}",
+      "approveTitle": "選択したドキュメント ({{count}}) を承認しますか?",
+      "approveBody": "エージェントはこれらすべての作業を続けます。",
+      "rejectTitle": "選択したドキュメント ({{count}}) を却下しますか?"
     }
   },
-  "comingSoon": {
-    "title": "その他の機能は近日公開予定",
-    "description": "開発ワークフローのための追加の分析とインサイトに取り組んでいます。更新をお楽しみに！"
+  "review": {
+    "document": "ドキュメント",
+    "view": "表示",
+    "views": {
+      "document": "ドキュメント",
+      "markdown": "Markdown",
+      "side": "左右に並べる",
+      "changes": "変更点"
+    },
+    "sentAt": "{{time}}に送信",
+    "changedSince": "バージョン {{version}} からの変更:",
+    "showChanges": "変更点を見る",
+    "closed": "このレビューはすでに決定済みです。ドキュメントは読めますが、ここで決定は変更できません。",
+    "notFound": "このレビューはもうありません",
+    "notFoundHint": "決定済みか削除済み、またはファイルが削除されました。",
+    "backToList": "レビュー一覧に戻る",
+    "comment": "コメント",
+    "commentN": "コメント {{n}}",
+    "commentDiagram": "図にコメント",
+    "commentsTitle": "コメント",
+    "comments": "コメント: {{count}}",
+    "emptyRail": "ドキュメントのテキストを選択するとコメントできます。",
+    "textChanged": "対象のテキストが変わりました",
+    "addGeneral": "全体へのコメント",
+    "addComment": "コメントを追加",
+    "commentLabel": "あなたのコメント",
+    "commentPlaceholder": "どこを直しますか?",
+    "editComment": "コメントを編集",
+    "deleteComment": "コメントを削除",
+    "decision": "決定",
+    "approve": "承認",
+    "requestChanges": "修正を依頼",
+    "reject": "却下",
+    "sent": {
+      "approve": "承認しました: {{title}}",
+      "needs-revision": "修正を依頼しました: {{title}}",
+      "reject": "却下しました: {{title}}"
+    },
+    "sendFailed": "決定を保存できませんでした",
+    "undoFailed": "元に戻せませんでした",
+    "changesDialog": {
+      "withComments": "エージェントはあなたのコメント ({{count}}) を受け取り、ドキュメントを書き直します。",
+      "noComments": "エージェントはこのメモを受け取り、ドキュメントを書き直します。",
+      "optionalNote": "ほかに伝えたいことは? (任意)",
+      "send": "エージェントに送信"
+    },
+    "rejectDialog": {
+      "title": "このドキュメントを却下しますか?",
+      "body": "却下するとこの作業は止まります。より良い版がほしい場合は、修正を依頼してください。",
+      "reason": "理由"
+    },
+    "approveDialog": {
+      "title": "未送信のコメント: {{count}}",
+      "body": "承認するとコメントは送信されません。修正依頼として送るか、コメントを破棄して承認してください。",
+      "discard": "破棄して承認"
+    }
   },
-  "links": {
-    "npm": "npm パッケージ",
-    "github": "GitHub"
+  "diff": {
+    "from": "古いバージョン",
+    "to": "から",
+    "toLabel": "新しいバージョン",
+    "current": "現在",
+    "version": "バージョン {{n}}",
+    "trigger": {
+      "initial": "最初の版",
+      "revision_requested": "修正前",
+      "approved": "承認済み",
+      "manual": "保存済み"
+    },
+    "layout": "レイアウト",
+    "split": "左右",
+    "unified": "統合",
+    "same": "この 2 つのバージョンは同じです。",
+    "added_other": "{{count}} 行追加",
+    "removed_other": "{{count}} 行削除",
+    "unfold": "変更のない行: {{count}}",
+    "addedLine": "追加: ",
+    "removedLine": "削除: "
+  },
+  "markdown": {
+    "diagram": "図",
+    "diagramFailed": "この図には誤りがあるため、ソースを表示しています。",
+    "remoteImage": "別サイトの画像: {{name}}",
+    "missingImage": "画像が見つかりません: {{name}}"
+  },
+  "notify": {
+    "region": "メッセージ",
+    "title": "通知",
+    "titleUnread": "新しい通知: {{count}}",
+    "markRead": "すべて既読にする",
+    "empty": "まだありません。新しいレビューと完了したタスクがここに残ります。",
+    "openReview": "レビューを開く",
+    "openTasks": "タスクを見る",
+    "review": "レビュー依頼: {{title}}",
+    "taskStarted": "{{spec}}: {{task}} を開始",
+    "taskDone": "{{spec}}: {{total}} 件中 {{completed}} 件のタスクが完了",
+    "specDone": "{{spec}}: 全 {{total}} 件のタスクが完了しました"
+  },
+  "prefs": {
+    "theme": "テーマ",
+    "themes": {
+      "system": "システム",
+      "light": "ライト",
+      "dark": "ダーク"
+    },
+    "language": "言語",
+    "sound": "通知音",
+    "volume": "音量",
+    "testSound": "再生"
+  },
+  "shortcuts": {
+    "title": "キーボードショートカット",
+    "review": "レビュー中",
+    "everywhere": "どこでも",
+    "block": "次または前の段落",
+    "comment": "コメントする",
+    "nextComment": "次または前のコメント",
+    "views": "表示を切り替え",
+    "nextReview": "前または次のレビュー",
+    "search": "検索"
   },
   "editor": {
     "markdown": {
@@ -70,12 +248,16 @@
     }
   },
   "specViewer": {
-    "header": { "title": "仕様ドキュメント" },
-    "tooltips": { "viewRendered": "レンダリング表示", "viewSource": "ソース(Markdown)を表示" },
-    "empty": { "docNotCreated": "この {{doc}} ドキュメントはまだ作成されていません。" }
-  },
-  "language": {
-    "select": "言語を選択"
+    "header": {
+      "title": "仕様ドキュメント"
+    },
+    "tooltips": {
+      "viewRendered": "レンダリング表示",
+      "viewSource": "ソース(Markdown)を表示"
+    },
+    "empty": {
+      "docNotCreated": "この {{doc}} ドキュメントはまだ作成されていません。"
+    }
   },
   "common": {
     "viewMode": {
@@ -109,26 +291,6 @@
         "unselected": "仕様を選択してタスクを表示・管理します"
       }
     },
-    "dropdown": {
-      "selectPlaceholder": "仕様を選択...",
-      "completedOutOfTotal": "{{completed}} / {{total}} 件のタスクが完了",
-      "completedOutOfTotalShort": "{{completed}} / {{total}} タスク"
-    },
-    "search": {
-      "placeholder": "仕様を検索...",
-      "noSpecsFound": "仕様が見つかりません",
-      "tryAdjusting": "検索条件を変更してみてください"
-    },
-    "loading": "タスク進捗を読み込み中…",
-    "overallProgress": "全体の進捗",
-    "item": {
-      "section": "セクション",
-      "task": "タスク",
-      "groupBadge": "タスクグループ"
-    },
-    "files": { "label": "ファイル:" },
-    "implementation": { "label": "実装:" },
-    "labels": { "spec": "仕様:" },
     "taskDetails": "タスクの詳細",
     "status": "ステータス",
     "noTasksFound": "タスクが見つかりません",
@@ -170,6 +332,32 @@
       "completed": "完了",
       "blocked": "ブロック中",
       "clickToChange": "クリックしてステータスを変更"
+    },
+    "dropdown": {
+      "selectPlaceholder": "仕様を選択...",
+      "completedOutOfTotal": "{{completed}} / {{total}} 件のタスクが完了",
+      "completedOutOfTotalShort": "{{completed}} / {{total}} タスク"
+    },
+    "search": {
+      "placeholder": "仕様を検索...",
+      "noSpecsFound": "仕様が見つかりません",
+      "tryAdjusting": "検索条件を変更してみてください"
+    },
+    "loading": "タスク進捗を読み込み中…",
+    "overallProgress": "全体の進捗",
+    "item": {
+      "section": "セクション",
+      "task": "タスク",
+      "groupBadge": "タスクグループ"
+    },
+    "files": {
+      "label": "ファイル:"
+    },
+    "implementation": {
+      "label": "実装:"
+    },
+    "labels": {
+      "spec": "仕様:"
     },
     "noSpecsFound": {
       "title": "スペックが見つかりません",
@@ -293,167 +481,6 @@
       "description": "ステアリング文書はプロジェクトの文脈と指針を提供します。上の任意の文書をクリックして作成または表示します。"
     }
   },
-  "approvals": {
-    "status": {
-      "pending": "保留中",
-      "needsRevision": "修正が必要",
-      "approved": "承認済み",
-      "rejected": "却下"
-    },
-    "annotator": {
-      "instructions": {
-        "title": "注釈の方法:",
-        "mobile": "テキストを選択 → ダブルタップでダイアログが表示。ハイライトをタップして編集",
-        "step1": "• テキストを選択するとコメントを追加できます（自動でダイアログが開きます）",
-        "step2": "• 既存のハイライト（色付きのテキスト）をクリックしてコメントを表示/編集",
-        "step3": "• 『全般コメントを追加』ボタンで文書全体へのフィードバック"
-      },
-      "editCommentTitle": "コメントを編集",
-      "addCommentTitle": "コメントを追加",
-      "subtitle": "以下のハイライトされたテキストにコメントします",
-      "highlightedText": "ハイライトされたテキスト:",
-      "chooseHighlightColor": "ハイライト色を選択:",
-      "pickColorTooltip": "ハイライト色を選択",
-      "yourComment": "コメント:",
-      "commentPlaceholder": "ここにコメントを入力...",
-      "hints": {
-        "desktop": "Ctrl/Cmd + Enter で保存、Esc でキャンセル",
-        "mobile": "保存をタップして確定"
-      },
-      "updateCommentButton": "コメントを更新",
-      "addCommentButton": "コメントを追加",
-      "updateShort": "更新",
-      "saveShort": "保存",
-      "tooltips": {
-        "viewEditComment": "クリックしてコメントを表示/編集",
-        "deleteComment": "コメントを削除"
-      },
-      "badge": {
-        "textSelection": "テキスト選択",
-        "generalComment": "全般コメント"
-      },
-      "colorHighlight": "{{color}} のハイライト",
-      "addGeneralComment": {
-        "title": "全般コメントを追加",
-        "placeholder": "全般コメントを入力...",
-        "submit": "コメントを追加",
-        "button": "全般コメントを追加"
-      },
-      "addCommentShort": "コメント追加",
-      "empty": {
-        "title": "コメントはまだありません",
-        "description": "テキストを選択してコメントを追加するか、全般コメントを追加してください"
-      },
-      "switchHelp": "注釈モードに切り替えて、テキスト選択でコメントを追加するか、全般フィードバックを追加してください。",
-      "viewMode": {
-        "preview": "プレビュー",
-        "annotate": "注釈",
-        "sideBySide": "並列表示"
-      },
-      "sideBySide": {
-        "title": "並列表示",
-        "buttonLabel": "並列表示",
-        "tooltip": "ソースとプレビューを並べて表示",
-        "sourceLabel": "ソース (注釈)",
-        "previewLabel": "プレビュー",
-        "syncEnabled": "スクロール同期が有効",
-        "syncDisabled": "スクロール同期が無効",
-        "syncOn": "同期オン",
-        "syncOff": "同期オフ",
-        "instructions": "左側のソースパネルでテキストを選択してコメントを追加します。右側のプレビューパネルにはレンダリングされたドキュメントが表示されます。"
-      },
-      "delete": {
-        "title": "コメントを削除",
-        "message": "このコメントを削除してもよろしいですか？この操作は元に戻せません。"
-      }
-    }
-  },
-  "approvalsPage": {
-    "header": {
-      "title": "承認",
-      "subtitle": "保留中の承認リクエストをレビュー・管理"
-    },
-    "pendingCount_one": "保留中 {{count}} 件",
-    "pendingCount_other": "保留中 {{count}} 件",
-    "messages": {
-      "approvedViaDashboard": "ダッシュボードから承認"
-    },
-    "actions": {
-      "openReview": "レビューと注釈",
-      "closeReview": "レビューを閉じる",
-      "reviewShort": "レビュー",
-      "quickApprove": "即時承認",
-      "approve": "承認",
-      "quickReject": "即時却下",
-      "reject": "却下",
-      "requestRevisions": "修正を依頼",
-      "revisions": "修正",
-      "useBatchActions": "複数アイテムにはバッチアクションを使用"
-    },
-    "tooltips": {
-      "goToAnnotations": "注釈に移動",
-      "goToComments": "コメントに移動"
-    },
-    "filter": {
-      "label": "フィルター:",
-      "options": {
-        "all": "すべてのドキュメント",
-        "steering": "ステアリング文書"
-      }
-    },
-    "empty": {
-      "title": "保留中の承認はありません",
-      "description": "すべての承認が処理されました。新しい承認リクエストはここに表示されます。"
-    },
-    "reject": {
-      "title": "承認を却下",
-      "placeholder": "却下する理由やフィードバックを入力してください...",
-      "submit": "却下"
-    },
-    "batchReject": {
-      "title": "{{count}}件のアイテムを却下",
-      "placeholder": "選択したすべてのアイテムに適用される却下理由を入力してください（例：'主任エンジニアのレビューが必要'）...",
-      "submit": "すべて却下"
-    },
-    "approvalWarning": {
-      "title": "承認できません",
-      "message": "コメントが存在する場合は承認できません。\"修正を依頼\"を使用してフィードバックを送信してください。"
-    },
-    "revision": {
-      "noCommentsTitle": "コメントが追加されていません",
-      "noCommentsMessage": "修正を依頼する前に少なくとも1つコメントを追加してください。"
-    },
-    "selection": {
-      "enterMode": "項目を選択",
-      "exitMode": "選択をキャンセル",
-      "select": "選択",
-      "selectAll": "すべて選択",
-      "selectedCount_one": "{{count}}件選択",
-      "selectedCount_other": "{{count}}件選択",
-      "selectItem": "{{title}}を選択",
-      "approveSelected": "選択項目を承認",
-      "rejectSelected": "選択項目を却下"
-    },
-    "batchConfirm": {
-      "title": "一括操作の確認",
-      "message": "{{count}}件の項目を{{action}}しようとしています。この操作は取り消せません。続行しますか？",
-      "confirm": "はい、続行します"
-    },
-    "batchResult": {
-      "title": "{{total}}件中{{succeeded}}件処理完了",
-      "failedCount_one": "{{count}}件失敗",
-      "failedCount_other": "{{count}}件失敗",
-      "undo": "元に戻す"
-    },
-    "notifications": {
-      "approved": "「{{title}}」が承認されました",
-      "approveFailed": "「{{title}}」の承認に失敗しました",
-      "rejected": "「{{title}}」が却下されました",
-      "rejectFailed": "「{{title}}」の却下に失敗しました",
-      "revisionRequested": "「{{title}}」の修正が要求されました",
-      "revisionFailed": "「{{title}}」の修正要求に失敗しました"
-    }
-  },
   "logsPage": {
     "header": {
       "title": "実装ログ"
@@ -521,17 +548,8 @@
     "loading": "ログを読み込み中...",
     "taskBadge": "タスク"
   },
-  "volumeControl": {
-    "mute": "通知をミュート",
-    "enable": "通知音を有効にする",
-    "volumeLevel": "音量: {{percentage}}%"
-  },
   "settings": {
     "title": "設定",
-    "section": {
-      "automatedCleanup": "自動クリーンアップ",
-      "automatedCleanupDesc": "スケジュールに基づいて、古い承認レコード、仕様、およびアーカイブされた仕様を自動的に削除します。接続されているすべてのプロジェクト全体で定期的に実行されるようにクリーンアップジョブを構成します。"
-    },
     "description": "接続されているすべてのプロジェクト全体で自動クリーンアップジョブを管理",
     "addJob": "ジョブを追加",
     "loading": "ジョブを読み込み中...",
@@ -548,10 +566,13 @@
     "running": "実行中...",
     "edit": "編集",
     "delete": "削除",
-    "processing": "処理中...",
     "cancel": "キャンセル",
     "close": "閉じる",
-    "jobDescription": "{{schedule}}のスケジュールに従い、{{days}}日以上古いレコードを削除"
+    "jobDescription": "{{schedule}}のスケジュールに従い、{{days}}日以上古いレコードを削除",
+    "section": {
+      "automatedCleanup": "自動クリーンアップ",
+      "automatedCleanupDesc": "スケジュールに基づいて、古い承認レコード、仕様、およびアーカイブされた仕様を自動的に削除します。接続されているすべてのプロジェクト全体で定期的に実行されるようにクリーンアップジョブを構成します。"
+    }
   },
   "changelog": {
     "viewChangelog": "変更履歴を表示",

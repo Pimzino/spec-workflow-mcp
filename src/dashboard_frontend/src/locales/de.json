@@ -1,59 +1,240 @@
 {
-  "documentTitle": "{{projectName}} Dashboard",
-  "projectNameDefault": "Spec Workflow",
-  "projectDescription": "Entwicklungsworkflow-Dashboard",
   "nav": {
-    "statistics": "Statistiken",
-    "steering": "Steuerung",
+    "label": "Hauptmenü",
+    "menu": "Menü",
+    "openMenu": "Menü öffnen",
+    "skip": "Zum Inhalt springen",
+    "overview": "Übersicht",
+    "reviews": "Reviews",
+    "waiting": "wartend",
     "specs": "Spezifikationen",
     "tasks": "Aufgaben",
-    "approvals": "Genehmigungen",
-    "settings": "Einstellungen",
-    "logs": "Implementierungsprotokolle"
-  },
-  "connectionStatus": {
-    "connected": "Verbunden",
-    "disconnected": "Nicht verbunden"
-  },
-  "theme": {
-    "toggle": "Design umschalten",
-    "dark": "Dunkel",
-    "light": "Hell"
+    "logs": "Implementierungsprotokolle",
+    "steering": "Steuerung",
+    "settings": "Einstellungen"
   },
   "support": {
-    "me": "Mich unterstützen",
     "project": "Das Projekt unterstützen"
   },
-  "mobile": {
-    "menu": "Menü",
-    "closeMenu": "Menü schließen",
-    "notificationVolume": "Benachrichtigungslautstärke",
-    "theme": "Design"
+  "connection": {
+    "lost": "Live-Aktualisierung gestoppt.",
+    "detail": "Prüfe, ob das Dashboard noch läuft. Diese Seite verbindet sich von selbst wieder."
   },
-  "stats": {
-    "specifications": {
-      "title": "Spezifikationen",
-      "label": "Aktive Spezifikationen"
+  "projects": {
+    "select": "Projekt auswählen",
+    "current": "Projekt: {{name}}",
+    "search": "Projekte suchen",
+    "noResults": "Kein passendes Projekt."
+  },
+  "noProjects": {
+    "title": "Noch kein Projekt verbunden",
+    "body": "Füge den MCP-Server zu deinem Coding-Agenten hinzu. Das Projekt erscheint hier, sobald der Agent ihn startet.",
+    "hint": "Diese Seite aktualisiert sich von selbst."
+  },
+  "ui": {
+    "close": "Schließen",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "undo": "Rückgängig",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copyFailed": "Kopieren wurde blockiert",
+    "dismiss": "Ausblenden",
+    "retry": "Erneut versuchen",
+    "loading": "Wird geladen",
+    "loadFailed": "Diese Seite konnte nicht geladen werden",
+    "crashed": "Etwas ist schiefgelaufen",
+    "sort": "Sortieren"
+  },
+  "status": {
+    "missing": "Nicht begonnen",
+    "draft": "Entwurf",
+    "written": "Geschrieben",
+    "in-review": "Wartet auf dich",
+    "changes-requested": "Änderungen angefordert",
+    "approved": "Genehmigt",
+    "rejected": "Abgelehnt",
+    "pending": "Offen",
+    "in-progress": "In Arbeit",
+    "completed": "Erledigt",
+    "blocked": "Blockiert"
+  },
+  "phase": {
+    "requirements": "Anforderungen",
+    "design": "Design",
+    "tasks": "Aufgaben",
+    "build": "Umsetzung",
+    "progress": "{{done}} von {{total}} erledigt"
+  },
+  "overview": {
+    "waiting_one": "{{count}} Dokument wartet auf dein Review",
+    "waiting_other": "{{count}} Dokumente warten auf dein Review",
+    "waitingHint": "Dein Agent macht weiter, sobald du entscheidest.",
+    "start": "Review starten",
+    "clear": "Gerade wartet nichts auf dich",
+    "clearHint": "Neue Reviews erscheinen hier, sobald dein Agent darum bittet.",
+    "showAll": "Alle anzeigen ({{count}})",
+    "activeSpecs": "Aktive Spezifikationen",
+    "allDone": "Alle Spezifikationen sind umgesetzt. Starte die nächste.",
+    "noSpecs": "Starte deine erste Spezifikation",
+    "specPrompt": "Erstelle eine Spezifikation für: ein Kontaktformular mit Spamschutz",
+    "specPromptHint": "Sag deinem Agenten, was du bauen willst. Er schreibt zuerst die Anforderungen und bittet dich um ein Review.",
+    "activity": "Letzte Aktivität"
+  },
+  "activity": {
+    "updated": "{{doc}} aktualisiert",
+    "review": "Review angefordert",
+    "logged": "Aufgabe {{task}} in {{spec}} protokolliert"
+  },
+  "reviews": {
+    "subtitle": "Lies, was dein Agent geschrieben hat. Genehmige es oder fordere Änderungen an.",
+    "filter": "Filter",
+    "all": "Alle Dokumente",
+    "newest": "Neueste zuerst",
+    "oldest": "Älteste zuerst",
+    "selectAll": "Alle auswählen",
+    "select": "{{title}} auswählen",
+    "empty": "Keine Reviews offen",
+    "emptyHint": "Dein Agent bittet um ein Review, wenn ein Dokument fertig ist. Hat er ohne Rückfrage weitergemacht, sag ihm:",
+    "emptyPrompt": "Fordere im Dashboard die Genehmigung für das Dokument an, das du gerade geschrieben hast",
+    "kind": {
+      "steering": "Steering",
+      "other": "Dokument"
     },
-    "taskProgress": {
-      "title": "Aufgabenfortschritt",
-      "summary_one": "{{count}} Aufgabe über {{specs}} Spezifikation",
-      "summary_other": "{{count}} Aufgaben über {{specs}} Spezifikationen",
-      "noActiveSpecs": "Keine aktiven Spezifikationen"
-    },
-    "approvals": {
-      "title": "Genehmigungen",
-      "awaiting": "Warten auf Überprüfung",
-      "allClear": "Alles erledigt"
+    "batch": {
+      "label": "Ausgewählte Reviews",
+      "selected": "Ausgewählt: {{count}}",
+      "clear": "Auswahl aufheben",
+      "approved": "Genehmigte Dokumente: {{count}}",
+      "rejected": "Abgelehnte Dokumente: {{count}}",
+      "failed": "Nicht gespeichert: {{count}}",
+      "approveTitle": "Ausgewählte Dokumente genehmigen ({{count}})?",
+      "approveBody": "Dein Agent macht mit allen weiter.",
+      "rejectTitle": "Ausgewählte Dokumente ablehnen ({{count}})?"
     }
   },
-  "comingSoon": {
-    "title": "Weitere Features kommen bald",
-    "description": "Wir arbeiten an zusätzlichen Analysen und Einblicken für Ihren Entwicklungsworkflow. Bleiben Sie dran für Updates!"
+  "review": {
+    "document": "Dokument",
+    "view": "Ansicht",
+    "views": {
+      "document": "Dokument",
+      "markdown": "Markdown",
+      "side": "Nebeneinander",
+      "changes": "Änderungen"
+    },
+    "sentAt": "Gesendet {{time}}",
+    "changedSince": "Seit Version {{version}}:",
+    "showChanges": "Änderungen anzeigen",
+    "closed": "Dieses Review ist schon entschieden. Du kannst das Dokument lesen, die Entscheidung hier aber nicht ändern.",
+    "notFound": "Dieses Review gibt es nicht mehr",
+    "notFoundHint": "Es wurde entschieden oder entfernt, oder die Datei wurde gelöscht.",
+    "backToList": "Zurück zu den Reviews",
+    "comment": "Kommentieren",
+    "commentN": "Kommentar {{n}}",
+    "commentDiagram": "Diagramm kommentieren",
+    "commentsTitle": "Kommentare",
+    "comments": "Kommentare: {{count}}",
+    "emptyRail": "Markiere Text im Dokument, um ihn zu kommentieren.",
+    "textChanged": "Der kommentierte Text hat sich geändert",
+    "addGeneral": "Allgemeiner Kommentar",
+    "addComment": "Kommentar hinzufügen",
+    "commentLabel": "Dein Kommentar",
+    "commentPlaceholder": "Was soll sich ändern?",
+    "editComment": "Kommentar bearbeiten",
+    "deleteComment": "Kommentar löschen",
+    "decision": "Entscheidung",
+    "approve": "Genehmigen",
+    "requestChanges": "Änderungen anfordern",
+    "reject": "Ablehnen",
+    "sent": {
+      "approve": "Genehmigt: {{title}}",
+      "needs-revision": "Änderungen angefordert: {{title}}",
+      "reject": "Abgelehnt: {{title}}"
+    },
+    "sendFailed": "Deine Entscheidung wurde nicht gespeichert",
+    "undoFailed": "Rückgängig machen hat nicht geklappt",
+    "changesDialog": {
+      "withComments": "Dein Agent bekommt deine Kommentare ({{count}}) und schreibt das Dokument neu.",
+      "noComments": "Dein Agent bekommt diese Notiz und schreibt das Dokument neu.",
+      "optionalNote": "Noch etwas? (optional)",
+      "send": "An Agenten senden"
+    },
+    "rejectDialog": {
+      "title": "Dieses Dokument ablehnen?",
+      "body": "Ablehnen beendet diese Arbeit. Für eine bessere Version fordere stattdessen Änderungen an.",
+      "reason": "Warum?"
+    },
+    "approveDialog": {
+      "title": "Nicht gesendete Kommentare: {{count}}",
+      "body": "Beim Genehmigen werden keine Kommentare gesendet. Sende sie als Änderungswunsch oder verwirf sie und genehmige.",
+      "discard": "Verwerfen und genehmigen"
+    }
   },
-  "links": {
-    "npm": "npm-Paket",
-    "github": "GitHub"
+  "diff": {
+    "from": "Ältere Version",
+    "to": "bis",
+    "toLabel": "Neuere Version",
+    "current": "Aktuell",
+    "version": "Version {{n}}",
+    "trigger": {
+      "initial": "erste Version",
+      "revision_requested": "vor Änderungen",
+      "approved": "genehmigt",
+      "manual": "gespeichert"
+    },
+    "layout": "Layout",
+    "split": "Geteilt",
+    "unified": "Zusammen",
+    "same": "Diese Versionen sind gleich.",
+    "added_one": "{{count}} Zeile hinzugefügt",
+    "added_other": "{{count}} Zeilen hinzugefügt",
+    "removed_one": "{{count}} Zeile entfernt",
+    "removed_other": "{{count}} Zeilen entfernt",
+    "unfold": "Unveränderte Zeilen: {{count}}",
+    "addedLine": "Hinzugefügt: ",
+    "removedLine": "Entfernt: "
+  },
+  "markdown": {
+    "diagram": "Diagramm",
+    "diagramFailed": "Dieses Diagramm enthält einen Fehler, hier ist der Quelltext.",
+    "remoteImage": "Bild auf einer anderen Website: {{name}}",
+    "missingImage": "Bild nicht gefunden: {{name}}"
+  },
+  "notify": {
+    "region": "Meldungen",
+    "title": "Benachrichtigungen",
+    "titleUnread": "Neue Benachrichtigungen: {{count}}",
+    "markRead": "Alle als gelesen markieren",
+    "empty": "Noch nichts. Neue Reviews und erledigte Aufgaben bleiben hier stehen.",
+    "openReview": "Review öffnen",
+    "openTasks": "Aufgaben anzeigen",
+    "review": "Review angefordert: {{title}}",
+    "taskStarted": "{{spec}}: {{task}} begonnen",
+    "taskDone": "{{spec}}: {{completed}} von {{total}} Aufgaben erledigt",
+    "specDone": "{{spec}}: alle {{total}} Aufgaben erledigt"
+  },
+  "prefs": {
+    "theme": "Design",
+    "themes": {
+      "system": "System",
+      "light": "Hell",
+      "dark": "Dunkel"
+    },
+    "language": "Sprache",
+    "sound": "Benachrichtigungston",
+    "volume": "Lautstärke",
+    "testSound": "Abspielen"
+  },
+  "shortcuts": {
+    "title": "Tastenkürzel",
+    "review": "Im Review",
+    "everywhere": "Überall",
+    "block": "Nächster oder voriger Absatz",
+    "comment": "Kommentieren",
+    "nextComment": "Nächster oder voriger Kommentar",
+    "views": "Ansicht wechseln",
+    "nextReview": "Voriges oder nächstes Review",
+    "search": "Suchen"
   },
   "editor": {
     "markdown": {
@@ -70,12 +251,16 @@
     }
   },
   "specViewer": {
-    "header": { "title": "Spezifikationsdokumente" },
-    "tooltips": { "viewRendered": "Gerenderte Dokument anzeigen", "viewSource": "Quell-Markdown anzeigen" },
-    "empty": { "docNotCreated": "Dieses {{doc}}-Dokument wurde noch nicht erstellt." }
-  },
-  "language": {
-    "select": "Sprache auswählen"
+    "header": {
+      "title": "Spezifikationsdokumente"
+    },
+    "tooltips": {
+      "viewRendered": "Gerenderte Dokument anzeigen",
+      "viewSource": "Quell-Markdown anzeigen"
+    },
+    "empty": {
+      "docNotCreated": "Dieses {{doc}}-Dokument wurde noch nicht erstellt."
+    }
   },
   "common": {
     "viewMode": {
@@ -168,9 +353,15 @@
       "task": "Aufgabe",
       "groupBadge": "Aufgabengruppe"
     },
-    "files": { "label": "Dateien:" },
-    "implementation": { "label": "Implementierung:" },
-    "labels": { "spec": "Spezifikation:" },
+    "files": {
+      "label": "Dateien:"
+    },
+    "implementation": {
+      "label": "Implementierung:"
+    },
+    "labels": {
+      "spec": "Spezifikation:"
+    },
     "noSpecsFound": {
       "title": "Keine Spezifikationen gefunden",
       "noMatch": "Keine Spezifikationen passen zu \"{{query}}\"",
@@ -293,167 +484,6 @@
       "description": "Steuerungsdokumente bieten Projektkontext und Leitfäden. Klicken Sie auf ein beliebiges Dokument oben um es zu erstellen oder anzuzeigen."
     }
   },
-  "approvals": {
-    "status": {
-      "pending": "ausstehend",
-      "needsRevision": "überarbeitung erforderlich",
-      "approved": "genehmigt",
-      "rejected": "abgelehnt"
-    },
-    "annotator": {
-      "instructions": {
-        "title": "Wie annotiert man:",
-        "mobile": "Text auswählen → Auswahl doppelt tippen → Kommentardialog erscheint. Hervorgehobenen Text antippen um Kommentare zu bearbeiten.",
-        "step1": "• Beliebigen Text auswählen um einen Kommentar hinzuzufügen - ein Dialog erscheint automatisch",
-        "step2": "• Auf bestehende Hervorhebungen (farbiger Text) klicken um Kommentare anzuzeigen oder zu bearbeiten",
-        "step3": "• \"Allgemeinen Kommentar hinzufügen\" Button für dokumentweites Feedback verwenden"
-      },
-      "editCommentTitle": "Kommentar bearbeiten",
-      "addCommentTitle": "Kommentar hinzufügen",
-      "subtitle": "Kommentieren Sie den unten hervorgehobenen Text",
-      "highlightedText": "Hervorgehobener Text:",
-      "chooseHighlightColor": "Hervorhebungsfarbe wählen:",
-      "pickColorTooltip": "Hervorhebungsfarbe auswählen",
-      "yourComment": "Ihr Kommentar:",
-      "commentPlaceholder": "Geben Sie hier Ihren Kommentar ein...",
-      "hints": {
-        "desktop": "Drücken Sie Strg/Cmd + Enter zum Speichern, oder Escape zum Abbrechen",
-        "mobile": "Speichern antippen zum Bestätigen"
-      },
-      "updateCommentButton": "Kommentar aktualisieren",
-      "addCommentButton": "Kommentar hinzufügen",
-      "updateShort": "Aktualisieren",
-      "saveShort": "Speichern",
-      "tooltips": {
-        "viewEditComment": "Klicken um Kommentar anzuzeigen/zu bearbeiten",
-        "deleteComment": "Kommentar löschen"
-      },
-      "badge": {
-        "textSelection": "Textauswahl",
-        "generalComment": "Allgemeiner Kommentar"
-      },
-      "colorHighlight": "{{color}} Hervorhebung",
-      "addGeneralComment": {
-        "title": "Allgemeinen Kommentar hinzufügen",
-        "placeholder": "Geben Sie einen allgemeinen Kommentar ein...",
-        "submit": "Kommentar hinzufügen",
-        "button": "Allgemeinen Kommentar hinzufügen"
-      },
-      "addCommentShort": "Kommentar hinzufügen",
-      "empty": {
-        "title": "Noch keine Kommentare",
-        "description": "Text auswählen oder allgemeinen Kommentar hinzufügen"
-      },
-      "switchHelp": "Zum Annotationsmodus wechseln um Kommentare durch Textauswahl hinzuzufügen oder allgemeines Feedback hinzuzufügen.",
-      "viewMode": {
-        "preview": "Vorschau",
-        "annotate": "Annotieren",
-        "sideBySide": "Nebeneinander"
-      },
-      "sideBySide": {
-        "title": "Nebeneinander-Ansicht",
-        "buttonLabel": "Nebeneinander",
-        "tooltip": "Quelle und Vorschau nebeneinander anzeigen",
-        "sourceLabel": "Quelle (Annotieren)",
-        "previewLabel": "Vorschau",
-        "syncEnabled": "Scroll-Synchronisierung aktiviert",
-        "syncDisabled": "Scroll-Synchronisierung deaktiviert",
-        "syncOn": "Sync An",
-        "syncOff": "Sync Aus",
-        "instructions": "Wählen Sie Text im Quellpanel (links) um Kommentare hinzuzufügen. Das Vorschaupanel (rechts) zeigt das gerenderte Dokument."
-      },
-      "delete": {
-        "title": "Kommentar löschen",
-        "message": "Sind Sie sicher dass Sie diesen Kommentar entfernen möchten? Diese Aktion kann nicht rückgängig gemacht werden."
-      }
-    }
-  },
-  "approvalsPage": {
-    "header": {
-      "title": "Genehmigungen",
-      "subtitle": "Ausstehende Genehmigungsanfragen überprüfen und verwalten"
-    },
-    "pendingCount_one": "{{count}} ausstehend",
-    "pendingCount_other": "{{count}} ausstehend",
-    "messages": {
-      "approvedViaDashboard": "Über Dashboard genehmigt"
-    },
-    "actions": {
-      "openReview": "Überprüfen & Annotieren",
-      "closeReview": "Überprüfung schließen",
-      "reviewShort": "Überprüfen",
-      "quickApprove": "Schnell genehmigen",
-      "approve": "Genehmigen",
-      "quickReject": "Schnell ablehnen",
-      "reject": "Ablehnen",
-      "requestRevisions": "Überarbeitungen anfordern",
-      "revisions": "Überarbeitungen",
-      "useBatchActions": "Batch-Aktionen für mehrere Elemente verwenden"
-    },
-    "tooltips": {
-      "goToAnnotations": "Zu Annotationen gehen",
-      "goToComments": "Zu Kommentaren gehen"
-    },
-    "filter": {
-      "label": "Filtern nach:",
-      "options": {
-        "all": "Alle Dokumente",
-        "steering": "Steuerungsdokumente"
-      }
-    },
-    "empty": {
-      "title": "Keine ausstehenden Genehmigungen",
-      "description": "Alle Genehmigungen wurden bearbeitet. Neue Genehmigungsanfragen werden hier erscheinen."
-    },
-    "reject": {
-      "title": "Genehmigung ablehnen",
-      "placeholder": "Bitte geben Sie Feedback an warum dies abgelehnt wird...",
-      "submit": "Ablehnen"
-    },
-    "batchReject": {
-      "title": "{{count}} Elemente ablehnen",
-      "placeholder": "Geben Sie einen Ablehnungsgrund ein, der für alle ausgewählten Elemente gilt (z.B. 'Benötigt Überprüfung durch leitenden Ingenieur')...",
-      "submit": "Alle ablehnen"
-    },
-    "approvalWarning": {
-      "title": "Kann nicht genehmigen",
-      "message": "Kann nicht genehmigen wenn Kommentare existieren. Verwenden Sie \"Überarbeitungen anfordern\" um Feedback zu senden."
-    },
-    "revision": {
-      "noCommentsTitle": "Keine Kommentare hinzugefügt",
-      "noCommentsMessage": "Bitte fügen Sie mindestens einen Kommentar hinzu bevor Sie Überarbeitungen anfordern."
-    },
-    "selection": {
-      "enterMode": "Elemente Auswählen",
-      "exitMode": "Auswahl Abbrechen",
-      "select": "Auswählen",
-      "selectAll": "Alle Auswählen",
-      "selectedCount_one": "{{count}} ausgewählt",
-      "selectedCount_other": "{{count}} ausgewählt",
-      "selectItem": "{{title}} auswählen",
-      "approveSelected": "Ausgewählte Genehmigen",
-      "rejectSelected": "Ausgewählte Ablehnen"
-    },
-    "batchConfirm": {
-      "title": "Massenaktion Bestätigen",
-      "message": "Sie sind dabei, {{count}} Elemente zu {{action}}. Diese Aktion kann nicht rückgängig gemacht werden. Sind Sie sicher, dass Sie fortfahren möchten?",
-      "confirm": "Ja, fortfahren"
-    },
-    "batchResult": {
-      "title": "{{succeeded}} von {{total}} Elementen verarbeitet",
-      "failedCount_one": "{{count}} Element fehlgeschlagen",
-      "failedCount_other": "{{count}} Elemente fehlgeschlagen",
-      "undo": "Rückgängig"
-    },
-    "notifications": {
-      "approved": "\"{{title}}\" wurde genehmigt",
-      "approveFailed": "Genehmigung von \"{{title}}\" fehlgeschlagen",
-      "rejected": "\"{{title}}\" wurde abgelehnt",
-      "rejectFailed": "Ablehnung von \"{{title}}\" fehlgeschlagen",
-      "revisionRequested": "Überarbeitung für \"{{title}}\" angefordert",
-      "revisionFailed": "Anforderung der Überarbeitung für \"{{title}}\" fehlgeschlagen"
-    }
-  },
   "logsPage": {
     "header": {
       "title": "Implementierungsprotokolle"
@@ -521,18 +551,9 @@
     "loading": "Protokolle werden geladen...",
     "taskBadge": "Aufgabe"
   },
-  "volumeControl": {
-    "mute": "Benachrichtigungen stumm schalten",
-    "enable": "Benachrichtigungstöne aktivieren",
-    "volumeLevel": "Lautstärke: {{percentage}}%"
-  },
   "settings": {
     "title": "Einstellungen",
     "description": "Verwalten Sie automatisierte Bereinigungsaufträge für alle verbundenen Projekte",
-    "section": {
-      "automatedCleanup": "Automatische Bereinigung",
-      "automatedCleanupDesc": "Automatisches Löschen alter Genehmigungsdatensätze, Spezifikationen und archivierter Spezifikationen basierend auf einem Zeitplan. Konfigurieren Sie Bereinigungsvorgänge so, dass sie regelmäßig über alle verbundenen Projekte hinweg ausgeführt werden."
-    },
     "addJob": "Auftrag hinzufügen",
     "loading": "Aufträge werden geladen...",
     "noJobs": "Keine Automatisierungsaufträge",
@@ -548,10 +569,13 @@
     "running": "Läuft...",
     "edit": "Bearbeiten",
     "delete": "Löschen",
-    "processing": "Wird verarbeitet...",
     "cancel": "Abbrechen",
     "close": "Schließen",
-    "jobDescription": "Löschen Sie Datensätze, die älter als {{days}} Tage sind, nach Zeitplan: {{schedule}}"
+    "jobDescription": "Löschen Sie Datensätze, die älter als {{days}} Tage sind, nach Zeitplan: {{schedule}}",
+    "section": {
+      "automatedCleanup": "Automatische Bereinigung",
+      "automatedCleanupDesc": "Automatisches Löschen alter Genehmigungsdatensätze, Spezifikationen und archivierter Spezifikationen basierend auf einem Zeitplan. Konfigurieren Sie Bereinigungsvorgänge so, dass sie regelmäßig über alle verbundenen Projekte hinweg ausgeführt werden."
+    }
   },
   "changelog": {
     "viewChangelog": "Änderungsprotokoll anzeigen",

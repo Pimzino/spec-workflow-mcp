@@ -1,59 +1,237 @@
 {
-  "documentTitle": "{{projectName}} 仪表板",
-  "projectNameDefault": "规范工作流",
-  "projectDescription": "开发工作流仪表板",
   "nav": {
-    "statistics": "统计",
-    "steering": "指导",
+    "label": "主导航",
+    "menu": "菜单",
+    "openMenu": "打开菜单",
+    "skip": "跳到正文",
+    "overview": "概览",
+    "reviews": "审阅",
+    "waiting": "待处理",
     "specs": "规范",
     "tasks": "任务",
-    "approvals": "审批",
-    "settings": "设置",
-    "logs": "实现日志"
-  },
-  "connectionStatus": {
-    "connected": "已连接",
-    "disconnected": "已断开连接"
-  },
-  "theme": {
-    "toggle": "切换主题",
-    "dark": "深色",
-    "light": "浅色"
+    "logs": "实现日志",
+    "steering": "指导",
+    "settings": "设置"
   },
   "support": {
-    "me": "支持我",
     "project": "支持项目"
   },
-  "mobile": {
-    "menu": "菜单",
-    "closeMenu": "关闭菜单",
-    "notificationVolume": "通知音量",
-    "theme": "主题"
+  "connection": {
+    "lost": "实时更新已停止。",
+    "detail": "请检查控制面板是否仍在运行。此页面会自动重新连接。"
   },
-  "stats": {
-    "specifications": {
-      "title": "规范",
-      "label": "活跃规范"
+  "projects": {
+    "select": "选择项目",
+    "current": "项目：{{name}}",
+    "search": "搜索项目",
+    "noResults": "没有匹配的项目。"
+  },
+  "noProjects": {
+    "title": "还没有连接任何项目",
+    "body": "请把 MCP 服务器添加到你的编程助手。助手启动它后，项目就会显示在这里。",
+    "hint": "此页面会自动更新。"
+  },
+  "ui": {
+    "close": "关闭",
+    "cancel": "取消",
+    "save": "保存",
+    "undo": "撤销",
+    "copy": "复制",
+    "copied": "已复制",
+    "copyFailed": "复制被阻止",
+    "dismiss": "关闭",
+    "retry": "重试",
+    "loading": "加载中",
+    "loadFailed": "无法加载此页面",
+    "crashed": "出错了",
+    "sort": "排序"
+  },
+  "status": {
+    "missing": "未开始",
+    "draft": "草稿",
+    "written": "已编写",
+    "in-review": "等待你处理",
+    "changes-requested": "已要求修改",
+    "approved": "已批准",
+    "rejected": "已拒绝",
+    "pending": "待办",
+    "in-progress": "进行中",
+    "completed": "完成",
+    "blocked": "受阻"
+  },
+  "phase": {
+    "requirements": "需求",
+    "design": "设计",
+    "tasks": "任务",
+    "build": "构建",
+    "progress": "已完成 {{done}}/{{total}}"
+  },
+  "overview": {
+    "waiting_other": "{{count}} 个文档等待你审阅",
+    "waitingHint": "你做出决定后，助手会继续工作。",
+    "start": "开始审阅",
+    "clear": "现在没有需要你处理的内容",
+    "clearHint": "助手请求审阅后，会立即显示在这里。",
+    "showAll": "显示全部（{{count}}）",
+    "activeSpecs": "进行中的规格",
+    "allDone": "所有规格都已构建完成。开始下一个吧。",
+    "noSpecs": "开始你的第一个规格",
+    "specPrompt": "为以下功能创建规格：带垃圾信息防护的联系表单",
+    "specPromptHint": "告诉助手你想做什么。它会先写需求，再请你审阅。",
+    "activity": "最近动态"
+  },
+  "activity": {
+    "updated": "{{doc}}已更新",
+    "review": "已请求审阅",
+    "logged": "{{spec}} 的任务 {{task}} 已记录"
+  },
+  "reviews": {
+    "subtitle": "阅读助手写的内容，然后批准或要求修改。",
+    "filter": "筛选",
+    "all": "所有文档",
+    "newest": "最新优先",
+    "oldest": "最早优先",
+    "selectAll": "全选",
+    "select": "选择 {{title}}",
+    "empty": "没有等待审阅的内容",
+    "emptyHint": "文档写好后，助手会请求审阅。如果它没有询问就继续了，请告诉它：",
+    "emptyPrompt": "请在控制面板中为你刚写的文档请求批准",
+    "kind": {
+      "steering": "指导",
+      "other": "文档"
     },
-    "taskProgress": {
-      "title": "任务进度",
-      "summary_one": "{{specs}} 个规范中的 {{count}} 个任务",
-      "summary_other": "{{specs}} 个规范中的 {{count}} 个任务",
-      "noActiveSpecs": "无活跃规范"
-    },
-    "approvals": {
-      "title": "审批",
-      "awaiting": "等待审核",
-      "allClear": "全部通过"
+    "batch": {
+      "label": "已选择的审阅",
+      "selected": "已选择：{{count}}",
+      "clear": "清除",
+      "approved": "已批准的文档：{{count}}",
+      "rejected": "已拒绝的文档：{{count}}",
+      "failed": "未保存：{{count}}",
+      "approveTitle": "批准所选文档（{{count}}）？",
+      "approveBody": "助手会继续处理所有这些文档。",
+      "rejectTitle": "拒绝所选文档（{{count}}）？"
     }
   },
-  "comingSoon": {
-    "title": "更多功能即将推出",
-    "description": "我们正在为您的开发工作流添加更多分析和洞察功能。敬请期待更新！"
+  "review": {
+    "document": "文档",
+    "view": "视图",
+    "views": {
+      "document": "文档",
+      "markdown": "Markdown",
+      "side": "并排",
+      "changes": "更改"
+    },
+    "sentAt": "发送于{{time}}",
+    "changedSince": "自版本 {{version}} 以来：",
+    "showChanges": "显示更改",
+    "closed": "此审阅已有决定。你可以阅读文档，但不能在这里更改决定。",
+    "notFound": "此审阅已不存在",
+    "notFoundHint": "它已有决定、已被移除，或者文件已删除。",
+    "backToList": "返回审阅列表",
+    "comment": "评论",
+    "commentN": "评论 {{n}}",
+    "commentDiagram": "评论此图",
+    "commentsTitle": "评论",
+    "comments": "评论：{{count}}",
+    "emptyRail": "在文档中选择文字即可评论。",
+    "textChanged": "所评论的文字已更改",
+    "addGeneral": "整体评论",
+    "addComment": "添加评论",
+    "commentLabel": "你的评论",
+    "commentPlaceholder": "应该修改什么？",
+    "editComment": "编辑评论",
+    "deleteComment": "删除评论",
+    "decision": "决定",
+    "approve": "批准",
+    "requestChanges": "要求修改",
+    "reject": "拒绝",
+    "sent": {
+      "approve": "已批准：{{title}}",
+      "needs-revision": "已要求修改：{{title}}",
+      "reject": "已拒绝：{{title}}"
+    },
+    "sendFailed": "你的决定未保存",
+    "undoFailed": "撤销失败",
+    "changesDialog": {
+      "withComments": "助手会收到你的评论（{{count}}）并重写文档。",
+      "noComments": "助手会收到这条说明并重写文档。",
+      "optionalNote": "还有其他要说的吗？（可选）",
+      "send": "发送给助手"
+    },
+    "rejectDialog": {
+      "title": "拒绝此文档？",
+      "body": "拒绝会停止这项工作。如果想要更好的版本，请改为要求修改。",
+      "reason": "原因"
+    },
+    "approveDialog": {
+      "title": "未发送的评论：{{count}}",
+      "body": "批准不会发送评论。请把它们作为修改要求发送，或者放弃评论并批准。",
+      "discard": "放弃评论并批准"
+    }
   },
-  "links": {
-    "npm": "npm 包",
-    "github": "GitHub"
+  "diff": {
+    "from": "旧版本",
+    "to": "到",
+    "toLabel": "新版本",
+    "current": "当前",
+    "version": "版本 {{n}}",
+    "trigger": {
+      "initial": "第一版",
+      "revision_requested": "修改前",
+      "approved": "已批准",
+      "manual": "已保存"
+    },
+    "layout": "布局",
+    "split": "分栏",
+    "unified": "合并",
+    "same": "这两个版本相同。",
+    "added_other": "新增 {{count}} 行",
+    "removed_other": "删除 {{count}} 行",
+    "unfold": "未更改的行：{{count}}",
+    "addedLine": "新增：",
+    "removedLine": "删除："
+  },
+  "markdown": {
+    "diagram": "图表",
+    "diagramFailed": "此图有错误，因此显示其源码。",
+    "remoteImage": "其他网站上的图片：{{name}}",
+    "missingImage": "找不到图片：{{name}}"
+  },
+  "notify": {
+    "region": "消息",
+    "title": "通知",
+    "titleUnread": "新通知：{{count}}",
+    "markRead": "全部标为已读",
+    "empty": "还没有通知。新的审阅和完成的任务会保存在这里。",
+    "openReview": "打开审阅",
+    "openTasks": "显示任务",
+    "review": "请求审阅：{{title}}",
+    "taskStarted": "{{spec}}：已开始 {{task}}",
+    "taskDone": "{{spec}}：已完成 {{completed}}/{{total}} 个任务",
+    "specDone": "{{spec}}：全部 {{total}} 个任务已完成"
+  },
+  "prefs": {
+    "theme": "主题",
+    "themes": {
+      "system": "跟随系统",
+      "light": "浅色",
+      "dark": "深色"
+    },
+    "language": "语言",
+    "sound": "通知声音",
+    "volume": "音量",
+    "testSound": "播放"
+  },
+  "shortcuts": {
+    "title": "键盘快捷键",
+    "review": "审阅时",
+    "everywhere": "任何页面",
+    "block": "下一段或上一段",
+    "comment": "添加评论",
+    "nextComment": "下一条或上一条评论",
+    "views": "切换视图",
+    "nextReview": "上一个或下一个审阅",
+    "search": "搜索"
   },
   "editor": {
     "markdown": {
@@ -70,12 +248,16 @@
     }
   },
   "specViewer": {
-    "header": { "title": "规范文档" },
-    "tooltips": { "viewRendered": "查看渲染文档", "viewSource": "查看源 Markdown" },
-    "empty": { "docNotCreated": "该 {{doc}} 文档尚未创建。" }
-  },
-  "language": {
-    "select": "选择语言"
+    "header": {
+      "title": "规范文档"
+    },
+    "tooltips": {
+      "viewRendered": "查看渲染文档",
+      "viewSource": "查看源 Markdown"
+    },
+    "empty": {
+      "docNotCreated": "该 {{doc}} 文档尚未创建。"
+    }
   },
   "common": {
     "viewMode": {
@@ -109,26 +291,6 @@
         "unselected": "选择一个规范以查看并管理其任务"
       }
     },
-    "dropdown": {
-      "selectPlaceholder": "选择规范...",
-      "completedOutOfTotal": "已完成 {{completed}} / 共 {{total}} 个任务",
-      "completedOutOfTotalShort": "{{completed}} / {{total}} 任务"
-    },
-    "search": {
-      "placeholder": "搜索规范...",
-      "noSpecsFound": "未找到规范",
-      "tryAdjusting": "请尝试调整搜索条件"
-    },
-    "loading": "正在加载任务进度…",
-    "overallProgress": "总体进度",
-    "item": {
-      "section": "章节",
-      "task": "任务",
-      "groupBadge": "任务组"
-    },
-    "files": { "label": "文件:" },
-    "implementation": { "label": "实现:" },
-    "labels": { "spec": "规范:" },
     "taskDetails": "任务详情",
     "status": "状态",
     "noTasksFound": "未找到任务",
@@ -170,6 +332,32 @@
       "completed": "已完成",
       "blocked": "已阻塞",
       "clickToChange": "点击更改状态"
+    },
+    "dropdown": {
+      "selectPlaceholder": "选择规范...",
+      "completedOutOfTotal": "已完成 {{completed}} / 共 {{total}} 个任务",
+      "completedOutOfTotalShort": "{{completed}} / {{total}} 任务"
+    },
+    "search": {
+      "placeholder": "搜索规范...",
+      "noSpecsFound": "未找到规范",
+      "tryAdjusting": "请尝试调整搜索条件"
+    },
+    "loading": "正在加载任务进度…",
+    "overallProgress": "总体进度",
+    "item": {
+      "section": "章节",
+      "task": "任务",
+      "groupBadge": "任务组"
+    },
+    "files": {
+      "label": "文件:"
+    },
+    "implementation": {
+      "label": "实现:"
+    },
+    "labels": {
+      "spec": "规范:"
     },
     "noSpecsFound": {
       "title": "未找到规范",
@@ -293,167 +481,6 @@
       "description": "指导文档提供项目背景与指导。点击上方任意文档以创建或查看。"
     }
   },
-  "approvals": {
-    "status": {
-      "pending": "待处理",
-      "needsRevision": "需修订",
-      "approved": "已批准",
-      "rejected": "已拒绝"
-    },
-    "annotator": {
-      "instructions": {
-        "title": "如何添加注释：",
-        "mobile": "选择文本 → 双击选择 → 弹出评论对话框。点击高亮文本可编辑评论",
-        "step1": "• 选择任意文本以添加评论（会自动弹出对话框）",
-        "step2": "• 点击已有高亮（彩色文本）以查看或编辑评论",
-        "step3": "• 使用“添加通用评论”按钮为整篇文档提供反馈"
-      },
-      "editCommentTitle": "编辑评论",
-      "addCommentTitle": "添加评论",
-      "subtitle": "对下方高亮的文本进行评论",
-      "highlightedText": "高亮文本:",
-      "chooseHighlightColor": "选择高亮颜色:",
-      "pickColorTooltip": "选择高亮颜色",
-      "yourComment": "你的评论:",
-      "commentPlaceholder": "在此输入评论...",
-      "hints": {
-        "desktop": "按 Ctrl/Cmd + Enter 保存，Esc 取消",
-        "mobile": "点击保存以确认"
-      },
-      "updateCommentButton": "更新评论",
-      "addCommentButton": "添加评论",
-      "updateShort": "更新",
-      "saveShort": "保存",
-      "tooltips": {
-        "viewEditComment": "点击查看/编辑评论",
-        "deleteComment": "删除评论"
-      },
-      "badge": {
-        "textSelection": "文本选中",
-        "generalComment": "通用评论"
-      },
-      "colorHighlight": "{{color}} 高亮",
-      "addGeneralComment": {
-        "title": "添加通用评论",
-        "placeholder": "输入通用评论...",
-        "submit": "添加评论",
-        "button": "添加通用评论"
-      },
-      "addCommentShort": "添加评论",
-      "empty": {
-        "title": "暂无评论",
-        "description": "选择文本以添加评论，或添加通用评论"
-      },
-      "switchHelp": "切换到注释模式以通过选择文本添加评论，或添加通用反馈。",
-      "viewMode": {
-        "preview": "预览",
-        "annotate": "注释",
-        "sideBySide": "并排视图"
-      },
-      "sideBySide": {
-        "title": "并排视图",
-        "buttonLabel": "并排",
-        "tooltip": "并排查看源码和预览",
-        "sourceLabel": "源码 (注释)",
-        "previewLabel": "预览",
-        "syncEnabled": "滚动同步已启用",
-        "syncDisabled": "滚动同步已禁用",
-        "syncOn": "同步开启",
-        "syncOff": "同步关闭",
-        "instructions": "在左侧源码面板中选择文本以添加评论。右侧预览面板显示渲染后的文档。"
-      },
-      "delete": {
-        "title": "删除评论",
-        "message": "确定要删除此评论吗？该操作不可撤销。"
-      }
-    }
-  },
-  "approvalsPage": {
-    "header": {
-      "title": "审批",
-      "subtitle": "审阅并管理待处理的审批请求"
-    },
-    "pendingCount_one": "{{count}} 个待处理",
-    "pendingCount_other": "{{count}} 个待处理",
-    "messages": {
-      "approvedViaDashboard": "通过仪表板批准"
-    },
-    "actions": {
-      "openReview": "审阅与注释",
-      "closeReview": "关闭审阅",
-      "reviewShort": "审阅",
-      "quickApprove": "快速批准",
-      "approve": "批准",
-      "quickReject": "快速拒绝",
-      "reject": "拒绝",
-      "requestRevisions": "请求修订",
-      "revisions": "修订",
-      "useBatchActions": "使用批量操作处理多个项目"
-    },
-    "tooltips": {
-      "goToAnnotations": "跳转到注释",
-      "goToComments": "跳转到评论"
-    },
-    "filter": {
-      "label": "筛选：",
-      "options": {
-        "all": "所有文档",
-        "steering": "指导文档"
-      }
-    },
-    "empty": {
-      "title": "暂无待处理审批",
-      "description": "所有审批均已处理。新的审批请求将显示在此处。"
-    },
-    "reject": {
-      "title": "拒绝审批",
-      "placeholder": "请输入拒绝原因或反馈...",
-      "submit": "拒绝"
-    },
-    "batchReject": {
-      "title": "拒绝 {{count}} 项",
-      "placeholder": "输入将应用于所有选定项的拒绝原因（例如：'需要首席工程师审核'）...",
-      "submit": "全部拒绝"
-    },
-    "approvalWarning": {
-      "title": "无法批准",
-      "message": "存在评论时无法批准。请使用“请求修订”发送反馈。"
-    },
-    "revision": {
-      "noCommentsTitle": "尚未添加评论",
-      "noCommentsMessage": "在请求修订之前，请至少添加一条评论。"
-    },
-    "selection": {
-      "enterMode": "选择项目",
-      "exitMode": "取消选择",
-      "select": "选择",
-      "selectAll": "全选",
-      "selectedCount_one": "已选择 {{count}} 项",
-      "selectedCount_other": "已选择 {{count}} 项",
-      "selectItem": "选择 {{title}}",
-      "approveSelected": "批准所选",
-      "rejectSelected": "拒绝所选"
-    },
-    "batchConfirm": {
-      "title": "确认批量操作",
-      "message": "您即将{{action}} {{count}} 个项目。此操作无法撤销。确定要继续吗？",
-      "confirm": "是的，继续"
-    },
-    "batchResult": {
-      "title": "已处理 {{succeeded}}/{{total}} 个项目",
-      "failedCount_one": "{{count}} 项失败",
-      "failedCount_other": "{{count}} 项失败",
-      "undo": "撤销"
-    },
-    "notifications": {
-      "approved": "\"{{title}}\" 已批准",
-      "approveFailed": "批准 \"{{title}}\" 失败",
-      "rejected": "\"{{title}}\" 已拒绝",
-      "rejectFailed": "拒绝 \"{{title}}\" 失败",
-      "revisionRequested": "已请求修订 \"{{title}}\"",
-      "revisionFailed": "请求修订 \"{{title}}\" 失败"
-    }
-  },
   "logsPage": {
     "header": {
       "title": "实现日志"
@@ -521,18 +548,9 @@
     "loading": "加载日志中...",
     "taskBadge": "任务"
   },
-  "volumeControl": {
-    "mute": "静音通知",
-    "enable": "启用通知声音",
-    "volumeLevel": "音量: {{percentage}}%"
-  },
   "settings": {
     "title": "设置",
     "description": "管理在所有连接项目上运行的自动清理作业",
-    "section": {
-      "automatedCleanup": "自动清理",
-      "automatedCleanupDesc": "根据计划自动删除旧的批准记录、规范和存档的规范。配置清理作业在所有连接的项目中循环运行。"
-    },
     "addJob": "添加作业",
     "loading": "正在加载作业...",
     "noJobs": "没有自动化作业",
@@ -548,10 +566,13 @@
     "running": "正在运行...",
     "edit": "编辑",
     "delete": "删除",
-    "processing": "处理中...",
     "cancel": "取消",
     "close": "关闭",
-    "jobDescription": "删除超过{{days}}天的记录，按计划{{schedule}}"
+    "jobDescription": "删除超过{{days}}天的记录，按计划{{schedule}}",
+    "section": {
+      "automatedCleanup": "自动清理",
+      "automatedCleanupDesc": "根据计划自动删除旧的批准记录、规范和存档的规范。配置清理作业在所有连接的项目中循环运行。"
+    }
   },
   "changelog": {
     "viewChangelog": "查看更改日志",

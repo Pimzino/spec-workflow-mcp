@@ -68,7 +68,7 @@ export function NoteCard({ note, active, onActivate, onEdit, onRemove }: CardPro
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const { comment, n } = note;
-  const label = n ? t('review.commentN', { n }) : comment.type === 'general' ? t('review.general') : t('review.textChanged');
+  const label = n ? t('review.commentN', { n }) : comment.type === 'general' ? t('review.addGeneral') : t('review.textChanged');
 
   return (
     <article
