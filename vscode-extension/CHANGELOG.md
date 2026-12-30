@@ -4,7 +4,7 @@ All notable changes to the "spec-workflow-mcp" extension will be documented in t
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
-## [1.2.0] - Unreleased
+## [1.2.0] - 2026-12-30
 
 Version 1.1.8 was never published. This version includes its changes.
 
