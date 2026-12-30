@@ -1,0 +1,122 @@
+import { FastifyInstance } from 'fastify';
+import { UserError } from '../../core/errors.js';
+import type { ApprovalComment } from '../approval-storage.js';
+import type { WebSocketHub } from '../websocket-hub.js';
+
+const STATUS_BY_ACTION = { approve: 'approved', reject: 'rejected', 'needs-revision': 'needs-revision' } as const;
+type Action = keyof typeof STATUS_BY_ACTION;
+
+const MAX_BATCH_SIZE = 100;
+const ids = {
+  type: 'array',
+  minItems: 1,
+  maxItems: MAX_BATCH_SIZE,
+  items: { type: 'string', pattern: '^[a-zA-Z0-9_-]+$' }
+};
+
+const decisionBody = {
+  type: ['object', 'null'],
+  properties: {
+    response: { type: 'string' },
+    annotations: { type: 'string' },
+    comments: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['type', 'comment'],
+        properties: { type: { enum: ['selection', 'general'] }, comment: { type: 'string' }, selectedText: { type: 'string' } }
+      }
+    }
+  }
+};
+
+interface ApprovalRoute { Params: { id: string } }
+
+/** Runs a change for every id. One failure does not stop the others. */
+async function runBatch(ids: string[], change: (id: string) => Promise<void>) {
+  const succeeded: string[] = [];
+  const failed: { id: string; error: string }[] = [];
+  for (const id of ids) {
+    try {
+      await change(id);
+      succeeded.push(id);
+    } catch (error) {
+      if (!(error instanceof UserError)) console.error(`Approval ${id} failed:`, error);
+      failed.push({ id, error: error instanceof UserError ? error.message : 'Internal server error' });
+    }
+  }
+  return { success: failed.length === 0, total: ids.length, succeeded, failed };
+}
+
+/** Review requests with their decisions and document versions. */
+export async function approvalRoutes(app: FastifyInstance, { hub }: { hub: WebSocketHub }) {
+  app.get('/approvals', async ({ project }) => project.approvalStorage.getAllPendingApprovals());
+
+  app.get<ApprovalRoute>('/approvals/:id/content', async ({ project, params }) => {
+    const approval = await project.approvalStorage.getApproval(params.id);
+    if (!approval) throw new UserError('Approval not found or no file path', 404);
+    const file = await project.approvalStorage.readApprovalFile(approval.filePath);
+    if (!file) throw new UserError(`File not found in project: ${approval.filePath}`, 404);
+    return file;
+  });
+
+  app.post<{ Params: { id: string; action: Action }; Body?: { response?: string; annotations?: string; comments?: ApprovalComment[] } }>(
+    '/approvals/:id/:action', {
+      schema: { params: { type: 'object', properties: { action: { enum: Object.keys(STATUS_BY_ACTION) } } }, body: decisionBody }
+    }, async ({ project, params, body }) => {
+      await project.approvalStorage.updateApproval(params.id, STATUS_BY_ACTION[params.action], body?.response, body?.annotations, body?.comments);
+      return { success: true };
+    });
+
+  app.post<{ Body: { ids: string[] } }>('/approvals/batch/undo', {
+    schema: { body: { type: 'object', required: ['ids'], properties: { ids } } }
+  }, async ({ project, body }) => {
+    const result = await runBatch(body.ids, id => project.approvalStorage.revertToPending(id));
+    const { succeeded } = result;
+    if (succeeded.length > 0) {
+      hub.sendToProject(project.projectId, { type: 'batch-approval-undo', ids: succeeded, count: succeeded.length });
+    }
+    return result;
+  });
+
+  app.post<{ Params: { action: 'approve' | 'reject' }; Body: { ids: string[]; response?: string } }>('/approvals/batch/:action', {
+    schema: {
+      params: { type: 'object', properties: { action: { enum: ['approve', 'reject'] } } },
+      body: { type: 'object', required: ['ids'], properties: { ids, response: { type: 'string' } } }
+    }
+  }, async ({ project, params: { action }, body }) => {
+    const response = body.response || `Batch ${action}d`;
+    const result = await runBatch(body.ids, id => project.approvalStorage.updateApproval(id, STATUS_BY_ACTION[action], response));
+    const { succeeded } = result;
+    if (succeeded.length > 0) {
+      hub.sendToProject(project.projectId, { type: 'batch-approval-update', action, ids: succeeded, count: succeeded.length });
+    }
+    return result;
+  });
+
+  app.get<ApprovalRoute>('/approvals/:id/snapshots', async ({ project, params }) => project.approvalStorage.getSnapshots(params.id));
+
+  app.get<{ Params: { id: string; version: string } }>('/approvals/:id/snapshots/:version', {
+    schema: { params: { type: 'object', properties: { version: { type: 'string', pattern: '^\\d+$' } } } }
+  }, async ({ project, params: { id, version } }) => {
+    const snapshot = await project.approvalStorage.getSnapshot(id, Number(version));
+    if (!snapshot) throw new UserError(`Snapshot version ${version} not found`, 404);
+    return snapshot;
+  });
+
+  app.get<ApprovalRoute & { Querystring: { from: string; to?: string } }>('/approvals/:id/diff', {
+    schema: {
+      querystring: {
+        type: 'object',
+        required: ['from'],
+        properties: { from: { type: 'string', pattern: '^\\d+$' }, to: { type: 'string', pattern: '^(\\d+|current)$' } }
+      }
+    }
+  }, async ({ project, params, query: { from, to = 'current' } }) =>
+    project.approvalStorage.compareSnapshots(params.id, Number(from), to === 'current' ? to : Number(to)));
+
+  app.post<ApprovalRoute>('/approvals/:id/snapshot', async ({ project, params }) => {
+    await project.approvalStorage.captureSnapshot(params.id, 'manual');
+    return { success: true, message: 'Snapshot captured successfully' };
+  });
+}

@@ -1,11 +1,13 @@
-import * as cron from 'node-cron';
-import { SettingsManager } from './settings-manager.js';
-import { ExecutionHistoryManager } from './execution-history-manager.js';
-import { ProjectManager } from './project-manager.js';
-import { AutomationJob } from '../types.js';
-import { PathUtils } from '../core/path-utils.js';
 import { promises as fs } from 'fs';
 import { join } from 'path';
+import * as cron from 'node-cron';
+import { hasCode, UserError } from '../core/errors.js';
+import { PathUtils } from '../core/path-utils.js';
+import { maySpecBeCleanedUp, readApprovalTraces } from '../core/spec-retention.js';
+import { AutomationJob } from '../types.js';
+import { ExecutionHistoryManager } from './execution-history-manager.js';
+import { ProjectContext, ProjectManager } from './project-manager.js';
+import { SettingsManager } from './settings-manager.js';
 
 export interface JobExecutionResult {
   jobId: string;
@@ -16,24 +18,42 @@ export interface JobExecutionResult {
   duration: number; // in milliseconds
   itemsProcessed: number;
   itemsDeleted: number;
+  itemsArchived: number; // Old active specs are archived, never deleted
   error?: string;
 }
 
 const JOB_TYPES: readonly AutomationJob['type'][] = ['cleanup-approvals', 'cleanup-specs', 'cleanup-archived-specs'];
 const MAX_DAYS_OLD = 3650;
 
+/** Job templates before 3.0 wrote "?" for "any day", which other schedulers know. */
+function toCronExpression(schedule: string): string {
+  const fields = schedule.trim().split(/\s+/);
+  // With leading seconds the day fields are elsewhere, and the templates never wrote that form
+  if (fields.length !== 5) return schedule;
+  return fields.map((field, index) => field === '?' && [2, 4].includes(index) ? '*' : field).join(' ');
+}
+
 /** These jobs delete files, so bad input must never reach them. */
 export function validateJob(job: Pick<AutomationJob, 'id' | 'name' | 'type' | 'enabled' | 'config' | 'schedule'>): void {
-  if (typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(job.id)) throw new Error('Invalid job id');
-  if (typeof job.name !== 'string' || !job.name.trim() || job.name.length > 200) throw new Error('Invalid job name');
-  if (!JOB_TYPES.includes(job.type)) throw new Error('Invalid job type');
-  if (typeof job.enabled !== 'boolean') throw new Error('enabled must be true or false');
+  if (typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(job.id)) throw new UserError('Invalid job id');
+  if (typeof job.name !== 'string' || !job.name.trim() || job.name.length > 200) throw new UserError('Invalid job name');
+  if (!JOB_TYPES.includes(job.type)) throw new UserError('Invalid job type');
+  if (typeof job.enabled !== 'boolean') throw new UserError('enabled must be true or false');
   const daysOld = job.config?.daysOld;
   if (!Number.isInteger(daysOld) || daysOld < 1 || daysOld > MAX_DAYS_OLD) {
-    throw new Error(`daysOld must be a whole number between 1 and ${MAX_DAYS_OLD}`);
+    throw new UserError(`daysOld must be a whole number between 1 and ${MAX_DAYS_OLD}`);
   }
-  if (typeof job.schedule !== 'string' || !cron.validate(job.schedule)) throw new Error('Invalid cron schedule');
+  if (typeof job.schedule !== 'string' || !cron.validate(toCronExpression(job.schedule))) throw new UserError('Invalid cron schedule');
 }
+
+interface CleanupResult {
+  processed: number;
+  deleted?: number;
+  archived?: number;
+  failed?: number;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export class JobScheduler {
   private settingsManager: SettingsManager;
@@ -54,44 +74,33 @@ export class JobScheduler {
    */
   async initialize(): Promise<void> {
     try {
-      const settings = await this.settingsManager.loadSettings();
+      const jobs = await this.settingsManager.getAllJobs();
 
       // Run catch-up for all enabled jobs
-      for (const job of settings.automationJobs) {
+      for (const job of jobs) {
         if (job.enabled) {
-          await this.runJobCatchUp(job);
+          await this.runJob(job);
         }
       }
 
       // Schedule recurring jobs
-      for (const job of settings.automationJobs) {
+      for (const job of jobs) {
         if (job.enabled) {
           this.scheduleJob(job);
         }
       }
 
-      console.error('[JobScheduler] Initialized with ' + settings.automationJobs.length + ' jobs');
+      console.error('[JobScheduler] Initialized with ' + jobs.length + ' jobs');
     } catch (error) {
       console.error('[JobScheduler] Failed to initialize:', error);
     }
   }
 
-  /**
-   * Run catch-up for a job - delete any records that should have been deleted
-   */
-  private async runJobCatchUp(job: AutomationJob): Promise<void> {
-    const startTime = new Date();
-
+  /** Runs a job and records the result, however it was started */
+  private async runJob(job: AutomationJob): Promise<JobExecutionResult> {
+    const result = await this.executeJob(job);
+    console.error(`[JobScheduler] "${job.name}": ${result.itemsDeleted} items deleted, ${result.itemsArchived} archived in ${result.duration}ms`);
     try {
-      const result = await this.executeJob(job);
-
-      if (result.itemsDeleted > 0) {
-        console.error(
-          `[JobScheduler] Catch-up for "${job.name}": ${result.itemsDeleted} items deleted in ${result.duration}ms`
-        );
-      }
-
-      // Record execution history
       await this.historyManager.recordExecution({
         jobId: job.id,
         jobName: job.name,
@@ -101,69 +110,32 @@ export class JobScheduler {
         duration: result.duration,
         itemsProcessed: result.itemsProcessed,
         itemsDeleted: result.itemsDeleted,
+        itemsArchived: result.itemsArchived,
         error: result.error
       });
-
-      // Update lastRun timestamp
-      await this.settingsManager.updateJob(job.id, {
-        lastRun: startTime.toISOString()
-      });
+      await this.settingsManager.updateJob(job.id, { lastRun: result.startTime });
     } catch (error) {
-      console.error(`[JobScheduler] Catch-up failed for "${job.name}":`, error);
+      console.error(`[JobScheduler] Could not record the run of "${job.name}":`, error);
     }
+    return result;
   }
 
   /**
    * Schedule a recurring job with cron
    */
   private scheduleJob(job: AutomationJob): void {
+    this.unscheduleJob(job.id);
     try {
-      // Unschedule if already scheduled
-      if (this.scheduledJobs.has(job.id)) {
-        const scheduled = this.scheduledJobs.get(job.id);
-        if (scheduled) {
-          scheduled.stop();
-        }
-        this.scheduledJobs.delete(job.id);
-      }
-
-      // Schedule new cron job
-      const task = cron.schedule(job.schedule, async () => {
-        try {
-          const startTime = new Date();
-          const result = await this.executeJob(job);
-
-          console.error(
-            `[JobScheduler] Executed "${job.name}": ${result.itemsDeleted} items deleted in ${result.duration}ms`
-          );
-
-          // Record execution history
-          await this.historyManager.recordExecution({
-            jobId: job.id,
-            jobName: job.name,
-            jobType: job.type,
-            executedAt: result.startTime,
-            success: result.success,
-            duration: result.duration,
-            itemsProcessed: result.itemsProcessed,
-            itemsDeleted: result.itemsDeleted,
-            error: result.error
-          });
-
-          // Update lastRun timestamp
-          await this.settingsManager.updateJob(job.id, {
-            lastRun: startTime.toISOString()
-          });
-        } catch (error) {
-          console.error(`[JobScheduler] Execution failed for "${job.name}":`, error);
-        }
-      });
-
-      this.scheduledJobs.set(job.id, task);
+      this.scheduledJobs.set(job.id, cron.schedule(toCronExpression(job.schedule), () => this.runJob(job)));
       console.error(`[JobScheduler] Scheduled job "${job.name}" with cron: ${job.schedule}`);
     } catch (error) {
       console.error(`[JobScheduler] Failed to schedule job "${job.name}":`, error);
     }
+  }
+
+  private unscheduleJob(jobId: string): void {
+    this.scheduledJobs.get(jobId)?.destroy();
+    this.scheduledJobs.delete(jobId);
   }
 
   /**
@@ -173,44 +145,31 @@ export class JobScheduler {
     const startTime = new Date();
     let itemsProcessed = 0;
     let itemsDeleted = 0;
+    let itemsArchived = 0;
+    let itemsFailed = 0;
     let error: string | undefined;
 
     try {
       // Settings may have been saved by an older version or edited by hand
       validateJob(job);
-      const projects = this.projectManager.getProjectsList();
-
-      for (const project of projects) {
-        const projectContext = this.projectManager.getProject(project.projectId);
-        if (!projectContext) continue;
-
-        if (job.type === 'cleanup-approvals') {
-          const { processed, deleted } = await this.cleanupApprovals(
-            projectContext.approvalStorage,
-            job.config.daysOld
-          );
+      for (const { projectId } of this.projectManager.getProjectsList()) {
+        const project = this.projectManager.getProject(projectId);
+        // Nothing is known about a project whose folder is missing, such as one on a disk that is not connected
+        if (!project || project.available === false) continue;
+        try {
+          const { processed, deleted = 0, archived = 0, failed = 0 } = await this.cleanUp(job.type, project, startTime.getTime() - job.config.daysOld * DAY_MS);
           itemsProcessed += processed;
           itemsDeleted += deleted;
-        } else if (job.type === 'cleanup-specs') {
-          const { processed, deleted } = await this.cleanupSpecs(
-            projectContext.parser,
-            projectContext.projectPath,
-            job.config.daysOld
-          );
-          itemsProcessed += processed;
-          itemsDeleted += deleted;
-        } else if (job.type === 'cleanup-archived-specs') {
-          const { processed, deleted } = await this.cleanupArchivedSpecs(
-            projectContext.parser,
-            projectContext.projectPath,
-            job.config.daysOld
-          );
-          itemsProcessed += processed;
-          itemsDeleted += deleted;
+          itemsArchived += archived;
+          itemsFailed += failed;
+        } catch (e) {
+          // The other projects still get their turn
+          error = this.describeFailure(job, e);
         }
       }
+      if (itemsFailed > 0) error ??= `Specs that could not be cleaned up: ${itemsFailed}. The dashboard log has the details.`;
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      error = this.describeFailure(job, e);
     }
 
     const endTime = new Date();
@@ -224,100 +183,83 @@ export class JobScheduler {
       duration: endTime.getTime() - startTime.getTime(),
       itemsProcessed,
       itemsDeleted,
+      itemsArchived,
       error
     };
   }
 
-  /**
-   * Clean up old approval records
-   */
-  private async cleanupApprovals(
-    approvalStorage: any,
-    daysOld: number
-  ): Promise<{ processed: number; deleted: number }> {
-    const approvals = await approvalStorage.getAllApprovals();
-    const now = new Date();
-    const cutoffTime = now.getTime() - daysOld * 24 * 60 * 60 * 1000;
-
-    let deleted = 0;
-
-    for (const approval of approvals) {
-      const createdTime = new Date(approval.createdAt).getTime();
-      if (createdTime < cutoffTime) {
-        try {
-          await approvalStorage.deleteApproval(approval.id);
-          deleted++;
-        } catch (e) {
-          console.error(`Failed to delete approval ${approval.id}:`, e);
-        }
-      }
-    }
-
-    return { processed: approvals.length, deleted };
+  private describeFailure(job: AutomationJob, error: unknown): string {
+    console.error(`[JobScheduler] "${job.name}" failed:`, error);
+    return error instanceof UserError ? error.message : 'The cleanup failed. The dashboard log has the details.';
   }
 
-  /**
-   * Clean up old active specs
-   */
-  private async cleanupSpecs(
-    parser: any,
-    projectPath: string,
-    daysOld: number
-  ): Promise<{ processed: number; deleted: number }> {
-    const specs = await parser.getAllSpecs();
-    if (specs.length === 0) return { processed: 0, deleted: 0 };
-    const specsDir = await PathUtils.resolveRealPathWithinBases(PathUtils.getSpecPath(projectPath, ''), PathUtils.getProjectBases(projectPath));
-    const now = new Date();
-    const cutoffTime = now.getTime() - daysOld * 24 * 60 * 60 * 1000;
-
-    let deleted = 0;
-
-    for (const spec of specs) {
-      const createdTime = new Date(spec.createdAt).getTime();
-      if (createdTime < cutoffTime) {
-        try {
-          // Delete spec directory
-          await fs.rm(join(specsDir, spec.name), { recursive: true, force: true });
-          deleted++;
-        } catch (e) {
-          console.error(`Failed to delete spec ${spec.name}:`, e);
-        }
-      }
+  private cleanUp(type: AutomationJob['type'], project: ProjectContext, cutoff: number): Promise<CleanupResult> {
+    switch (type) {
+      case 'cleanup-approvals': return this.cleanUpApprovals(project, cutoff);
+      case 'cleanup-specs': return this.archiveOldSpecs(project, cutoff);
+      case 'cleanup-archived-specs': return this.deleteOldArchivedSpecs(project, cutoff);
     }
-
-    return { processed: specs.length, deleted };
   }
 
-  /**
-   * Clean up old archived specs
-   */
-  private async cleanupArchivedSpecs(
-    parser: any,
-    projectPath: string,
-    daysOld: number
-  ): Promise<{ processed: number; deleted: number }> {
-    const archivedSpecs = await parser.getAllArchivedSpecs();
-    if (archivedSpecs.length === 0) return { processed: 0, deleted: 0 };
-    const archiveDir = await PathUtils.resolveRealPathWithinBases(PathUtils.getArchiveSpecsPath(projectPath), PathUtils.getProjectBases(projectPath));
-    const now = new Date();
-    const cutoffTime = now.getTime() - daysOld * 24 * 60 * 60 * 1000;
+  private async cleanUpApprovals({ approvalStorage }: ProjectContext, cutoff: number): Promise<CleanupResult> {
+    const processed = (await approvalStorage.getAllApprovals()).length;
+    return { processed, deleted: await approvalStorage.deleteDecidedBefore(cutoff) };
+  }
 
-    let deleted = 0;
+  private async archiveOldSpecs({ parser, projectPath, archiveService }: ProjectContext, cutoff: number): Promise<CleanupResult> {
+    const names = (await parser.getAllSpecs()).map(spec => spec.name);
+    const { unused } = await this.findUnused(projectPath, PathUtils.getSpecPath(projectPath, ''), names, cutoff);
+    const { done, failed } = await this.forEachSpec(unused, name => archiveService.archiveSpec(name));
+    return { processed: names.length, archived: done, failed };
+  }
 
-    for (const spec of archivedSpecs) {
-      const createdTime = new Date(spec.createdAt).getTime();
-      if (createdTime < cutoffTime) {
-        try {
-          // Delete archived spec directory
-          await fs.rm(join(archiveDir, spec.name), { recursive: true, force: true });
-          deleted++;
-        } catch (e) {
-          console.error(`Failed to delete archived spec ${spec.name}:`, e);
-        }
+  /** The only job that removes specs for good. */
+  private async deleteOldArchivedSpecs({ parser, projectPath }: ProjectContext, cutoff: number): Promise<CleanupResult> {
+    const names = (await parser.getAllArchivedSpecs()).map(spec => spec.name);
+    const { unused, specsDir } = await this.findUnused(projectPath, PathUtils.getArchiveSpecsPath(projectPath), names, cutoff);
+    const { done, failed } = await this.forEachSpec(unused, async name => {
+      await fs.rm(join(specsDir, name), { recursive: true, force: true });
+      await this.deleteApprovals(PathUtils.getArchiveApprovalPath(projectPath, name), PathUtils.getProjectBases(projectPath));
+    });
+    return { processed: names.length, deleted: done, failed };
+  }
+
+  /** Decides about all specs before the first one is touched, because deleting cannot be undone. */
+  private async findUnused(projectPath: string, folder: string, names: string[], cutoff: number): Promise<{ unused: string[]; specsDir: string }> {
+    if (names.length === 0) return { unused: [], specsDir: folder };
+    const specsDir = await PathUtils.resolveRealPathWithinBases(folder, PathUtils.getProjectBases(projectPath));
+    const traces = await readApprovalTraces(projectPath);
+    const unused: string[] = [];
+    for (const name of names) {
+      try {
+        if (await maySpecBeCleanedUp(name, join(specsDir, name), traces, cutoff)) unused.push(name);
+      } catch (error) {
+        console.error(`Keeping ${name}, because its age is unknown:`, error);
       }
     }
+    return { unused, specsDir };
+  }
 
-    return { processed: archivedSpecs.length, deleted };
+  /** One spec that fails does not stop the others. */
+  private async forEachSpec(names: string[], action: (name: string) => Promise<unknown>): Promise<{ done: number; failed: number }> {
+    let done = 0;
+    for (const name of names) {
+      try {
+        await action(name);
+        done++;
+      } catch (error) {
+        console.error(`Failed to clean up ${name}:`, error);
+      }
+    }
+    return { done, failed: names.length - done };
+  }
+
+  private async deleteApprovals(dir: string, bases: string[]): Promise<void> {
+    try {
+      await fs.rm(await PathUtils.resolveRealPathWithinBases(dir, bases), { recursive: true, force: true });
+    } catch (error) {
+      if (!hasCode(error, 'ENOENT')) console.error(`Could not delete the approvals in ${dir}:`, error);
+    }
   }
 
   /**
@@ -326,10 +268,10 @@ export class JobScheduler {
   async runJobManually(jobId: string): Promise<JobExecutionResult> {
     const job = await this.settingsManager.getJob(jobId);
     if (!job) {
-      throw new Error(`Job with ID ${jobId} not found`);
+      throw new UserError(`Job with ID ${jobId} not found`);
     }
 
-    return await this.executeJob(job);
+    return this.runJob(job);
   }
 
   /**
@@ -338,7 +280,7 @@ export class JobScheduler {
   async updateJob(jobId: string, updates: Partial<AutomationJob>): Promise<void> {
     const current = await this.settingsManager.getJob(jobId);
     if (!current) {
-      throw new Error(`Job with ID ${jobId} not found`);
+      throw new UserError(`Job with ID ${jobId} not found`);
     }
     const { name = current.name, enabled = current.enabled, config = current.config, schedule = current.schedule } = updates ?? {};
     const changes = { name, enabled, config: { daysOld: config?.daysOld }, schedule };
@@ -355,12 +297,7 @@ export class JobScheduler {
       if (job.enabled) {
         this.scheduleJob(job);
       } else {
-        // Stop scheduled job
-        const scheduled = this.scheduledJobs.get(job.id);
-        if (scheduled) {
-          scheduled.stop();
-          this.scheduledJobs.delete(job.id);
-        }
+        this.unscheduleJob(job.id);
       }
     }
   }
@@ -369,13 +306,7 @@ export class JobScheduler {
    * Delete a job
    */
   async deleteJob(jobId: string): Promise<void> {
-    // Stop scheduled job
-    const scheduled = this.scheduledJobs.get(jobId);
-    if (scheduled) {
-      scheduled.stop();
-      this.scheduledJobs.delete(jobId);
-    }
-
+    this.unscheduleJob(jobId);
     // Delete from settings
     await this.settingsManager.deleteJob(jobId);
   }
@@ -400,6 +331,10 @@ export class JobScheduler {
     return await this.settingsManager.getAllJobs();
   }
 
+  getJob(jobId: string): Promise<AutomationJob | null> {
+    return this.settingsManager.getJob(jobId);
+  }
+
   /**
    * Get execution history for a job
    */
@@ -418,10 +353,7 @@ export class JobScheduler {
    * Shutdown the scheduler
    */
   async shutdown(): Promise<void> {
-    for (const task of this.scheduledJobs.values()) {
-      task.stop();
-    }
-    this.scheduledJobs.clear();
+    for (const jobId of [...this.scheduledJobs.keys()]) this.unscheduleJob(jobId);
     console.error('[JobScheduler] Shutdown complete');
   }
 }

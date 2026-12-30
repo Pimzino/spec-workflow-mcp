@@ -31,6 +31,11 @@ export function listTools(): Tool[] {
   return tools.map(tool => tool.definition);
 }
 
+/** Some clients send null for an optional argument that is not given. */
+function dropUnsetArguments(args: Record<string, unknown>, required: string[] = []): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(args).filter(([name, value]) => value !== null || required.includes(name)));
+}
+
 /**
  * An unknown tool is a protocol error. Everything else, including invalid arguments,
  * is a tool result with isError, because only those reach the model so it can correct the call.
@@ -47,12 +52,13 @@ export async function handleToolCall(
 
   try {
     const context = await getContext();
-    const { issues } = await tool.schema['~standard'].validate(args);
+    const given = dropUnsetArguments(args, tool.definition.inputSchema.required);
+    const { issues } = await tool.schema['~standard'].validate(given);
     if (issues) {
       const details = issues.map(issue => issue.message.replace(/(^|, )data\b/g, '$1arguments')).join(', ');
       return toMCPResponse({ success: false, message: `Invalid arguments for ${name}: ${details}` });
     }
-    return toMCPResponse(await tool.handler(args, context));
+    return toMCPResponse(await tool.handler(given, context));
   } catch (error) {
     return toMCPResponse({ success: false, message: error instanceof Error ? error.message : String(error) });
   }

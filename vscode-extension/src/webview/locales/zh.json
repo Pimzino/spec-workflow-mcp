@@ -61,7 +61,12 @@
     },
     "loading": "正在加载任务...",
     "noSpecs": "未找到规范",
-    "selectSpec": "请在上方选择规范以查看任务"
+    "selectSpec": "请在上方选择规范以查看任务",
+    "copyPromptAI": "复制任务 {{taskId}} 的 AI 提示词",
+    "copyPromptDefault": "复制任务 {{taskId}} 的默认提示词",
+    "promptAvailable": "有可用的 AI 提示词",
+    "promptPreview": "AI 提示词预览",
+    "usingDefaultPrompt": "使用默认提示词"
   },
   "approvals": {
     "docLabel": "文档",

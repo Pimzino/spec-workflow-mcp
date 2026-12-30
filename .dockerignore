@@ -30,6 +30,7 @@ coverage
 docs
 *.md
 !containers/README.md
+!CHANGELOG.md
 
 # CI/CD
 .github

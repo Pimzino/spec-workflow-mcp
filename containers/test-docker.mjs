@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+// Usage: node containers/test-docker.mjs   (needs Docker, and `npm ci && npm run build` first)
+// Builds both images, then lets a real MCP server on this computer work with the dashboard in the container.
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { Client } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+
+const PORT = '5055';
+const PREBUILT = 'spec-workflow-mcp-prebuilt-test';
+const repo = fileURLToPath(new URL('..', import.meta.url));
+// Docker Desktop shares the home folder with containers, but not always the temporary folder
+const root = mkdtempSync(join(homedir(), '.spec-workflow-docker-test-'));
+const project = join(root, 'projects', 'shop');
+const state = join(root, '.spec-workflow-mcp');
+const document = '.spec-workflow/specs/checkout/requirements.md';
+const url = `http://localhost:${PORT}`;
+
+// Docker looks for its settings and plugins below HOME, which the Compose file uses for the shared folder
+const DOCKER_CONFIG = process.env.DOCKER_CONFIG ?? join(homedir(), '.docker');
+const composeEnv = { ...process.env, DOCKER_CONFIG, HOME: root, HOST_PROJECT_ROOT: join(root, 'projects'), DASHBOARD_PORT: PORT };
+const compose = (...args) =>
+  execFileSync('docker', ['compose', '-p', 'spec-workflow-test', '-f', 'containers/docker-compose.yml', ...args], { cwd: repo, env: composeEnv, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+
+async function waitFor(what, check) {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const result = await Promise.resolve().then(check).catch(() => null);
+    if (result) {
+      console.log(`ok: ${what}`);
+      return result;
+    }
+    await sleep(500);
+  }
+  throw new Error(`Timed out: ${what}`);
+}
+
+const get = async (path) => {
+  const response = await fetch(url + path);
+  assert.equal(response.status, 200, path);
+  return response;
+};
+
+let client;
+try {
+  mkdirSync(join(project, '.spec-workflow', 'specs', 'checkout'), { recursive: true });
+  mkdirSync(state);
+  writeFileSync(join(project, document), '# Requirements\n\nPay by card.\n');
+
+  // The user in the container has the id 1000, which may not be the id of the user here
+  spawnSync('chmod', ['-R', 'a+rwX', root]);
+  process.umask(0);
+
+  compose('up', '--build', '--detach');
+  await waitFor('the dashboard answers', async () => (await get('/api/test')).json());
+  assert.match(await (await get('/')).text(), /<script[^>]+src=/);
+  await get('/api/changelog/2.2.7');
+  assert.equal(compose('exec', '-T', 'spec-workflow-mcp', 'whoami').trim(), 'node');
+  console.log('ok: the page and the changelog are served, and the container does not run as root');
+
+  client = new Client({ name: 'docker-test', version: '1.0.0' });
+  await client.connect(new StdioClientTransport({
+    command: process.execPath,
+    args: [join(repo, 'dist', 'cli.js'), project],
+    env: { ...process.env, SPEC_WORKFLOW_HOME: state },
+    stderr: 'inherit'
+  }));
+  const approvals = async (args) => (await client.callTool({ name: 'approvals', arguments: args })).content[0].text;
+
+  const { projectId } = await waitFor('the dashboard shows the project', async () => (await (await get('/api/projects/list')).json())[0]);
+  const request = await approvals({ action: 'request', title: 'Checkout', filePath: document, type: 'document', category: 'spec', categoryName: 'checkout' });
+  assert.ok(request.includes(`${url}/approvals`), `The agent gets no link to the dashboard:\n${request}`);
+  console.log('ok: the agent finds the dashboard in the container');
+
+  const [approval] = await waitFor('the dashboard shows the review', async () => {
+    const pending = await (await get(`/api/projects/${projectId}/approvals`)).json();
+    return pending.length > 0 && pending;
+  });
+  const { content } = await (await get(`/api/projects/${projectId}/approvals/${approval.id}/content`)).json();
+  assert.match(content, /Pay by card/);
+  const decision = await fetch(`${url}/api/projects/${projectId}/approvals/${approval.id}/approve`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ response: 'Fine' })
+  });
+  assert.equal(decision.status, 200);
+  assert.match(await approvals({ action: 'status', approvalId: approval.id }), /"status":"approved"/);
+  console.log('ok: the agent receives the decision');
+
+  execFileSync('docker', ['build', '-q', '-f', 'containers/Dockerfile.prebuilt', '-t', PREBUILT, '.'], { cwd: repo, stdio: 'inherit' });
+  const refused = spawnSync('docker', ['run', '--rm', '-e', 'SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS=false', PREBUILT], { encoding: 'utf8', timeout: 60_000 });
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /allowExternalAccess/);
+  console.log('ok: the prebuilt image starts, and refuses network access that nobody allowed');
+} catch (error) {
+  try { console.error(compose('logs', '--tail', '80')); } catch { /* not started */ }
+  throw error;
+} finally {
+  await client?.close();
+  // Files of the container belong to another user, so the container removes them
+  try { compose('run', '--rm', '--no-deps', '-T', '--entrypoint', 'sh', 'spec-workflow-mcp', '-c', 'rm -rf /projects/* /home/node/.spec-workflow-mcp/*'); } catch { /* not built */ }
+  try { compose('down'); } catch { /* not started */ }
+  spawnSync('docker', ['image', 'rm', PREBUILT]);
+  rmSync(root, { recursive: true, force: true });
+}

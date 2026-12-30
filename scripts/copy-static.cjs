@@ -60,8 +60,6 @@ if (fs.existsSync(localesSrc)) {
   console.log('✓ Copied locale files');
 }
 
-// Copy icons from old dashboard (we still need these)
-const iconsSrc = path.join(__dirname, '..', 'src', 'dashboard', 'public');
 const publicDest = path.join(__dirname, '..', 'dist', 'dashboard', 'public');
 
 // Ensure public directory exists
@@ -69,18 +67,8 @@ if (!fs.existsSync(publicDest)) {
   fs.mkdirSync(publicDest, { recursive: true });
 }
 
-// Copy only the icon files from old dashboard
-const iconFiles = ['claude-icon.svg', 'claude-icon-dark.svg'];
-if (fs.existsSync(iconsSrc)) {
-  for (const iconFile of iconFiles) {
-    const srcPath = path.join(iconsSrc, iconFile);
-    const destPath = path.join(publicDest, iconFile);
-    if (fs.existsSync(srcPath)) {
-      fs.copyFileSync(srcPath, destPath);
-    }
-  }
-  console.log('✓ Copied dashboard icon files');
-}
+// Copy the favicon
+copyDir(path.join(__dirname, '..', 'src', 'dashboard', 'public'), publicDest);
 
 // Copy dashboard build as the main dashboard
 const newDashSrc = path.join(__dirname, '..', 'src', 'dashboard_frontend', 'dist');

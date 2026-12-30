@@ -1,0 +1,28 @@
+import { join } from 'path';
+import { FastifyInstance } from 'fastify';
+import { PathUtils } from '../../core/path-utils.js';
+import { readProjectFile, saveDocument } from '../project-files.js';
+import type { ProjectContext } from '../project-manager.js';
+import { contentBody } from './schemas.js';
+
+const params = { type: 'object', properties: { name: { enum: ['product', 'tech', 'structure'] } } };
+
+interface SteeringRoute { Params: { name: string } }
+
+function getDocumentPath(project: ProjectContext, name: string): string {
+  return join(PathUtils.getSteeringPath(project.projectPath), `${name}.md`);
+}
+
+/** Steering documents: product, tech and structure. */
+export async function steeringRoutes(app: FastifyInstance) {
+  app.get<SteeringRoute>('/steering/:name', { schema: { params } }, async ({ project, params }) =>
+    // A document that does not exist yet opens as an empty one
+    readProjectFile(project, getDocumentPath(project, params.name))
+      .catch(() => ({ content: '', lastModified: new Date().toISOString() })));
+
+  app.put<SteeringRoute & { Body: { content: string; lastModified?: string } }>('/steering/:name', { schema: { params, body: contentBody } },
+    async ({ project, params, body }) => {
+      const lastModified = await saveDocument(project, getDocumentPath(project, params.name), body);
+      return { success: true, message: 'Steering document saved successfully', lastModified };
+    });
+}

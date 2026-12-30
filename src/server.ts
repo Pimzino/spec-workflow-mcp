@@ -127,15 +127,9 @@ export class SpecWorkflowMCPServer {
     await this.connection?.close();
     if (!this.registered) return;
 
-    // Host process IDs cannot be checked from inside Docker, so projects stay registered there
-    if (process.env.SPEC_WORKFLOW_HOST_PATH_PREFIX && process.env.SPEC_WORKFLOW_CONTAINER_PATH_PREFIX) {
-      console.error('Docker mode: skipping project unregistration (projects persist across sessions)');
-      return;
-    }
-
     try {
       await this.projectRegistry.unregisterProject(this.workspacePath, process.pid);
-      console.error('Project instance unregistered from global registry');
+      console.error('Unregistered. The project stays in the dashboard.');
     } catch (error) {
       console.error('Could not unregister the project:', error);
     }

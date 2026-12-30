@@ -8,7 +8,7 @@ export interface AutomationJob {
   type: 'cleanup-approvals' | 'cleanup-specs' | 'cleanup-archived-specs';
   enabled: boolean;
   config: {
-    daysOld: number; // Number of days to keep; delete older records
+    daysOld: number; // Days without a change. Older approvals and archived specs are deleted, older active specs are archived
   };
   schedule: string; // Cron expression (e.g., "0 2 * * *" for daily at 2 AM)
   lastRun?: string; // ISO timestamp of last execution
@@ -47,6 +47,7 @@ export interface JobExecutionHistory {
   duration: number; // in milliseconds
   itemsProcessed: number;
   itemsDeleted: number;
+  itemsArchived?: number; // Missing in runs before 3.0, which deleted active specs
   error?: string;
 }
 
@@ -76,16 +77,20 @@ export interface SpecData {
     total: number;
     completed: number;
     pending: number;
+    inProgress?: number;
+    blocked?: number;
   };
 }
 
+/** Where a document is in the review. It goes back to draft when it changes after a decision. */
+export type ReviewStatus = 'missing' | 'draft' | 'in-review' | 'changes-requested' | 'approved';
+
 export interface PhaseStatus {
   exists: boolean;
+  status?: ReviewStatus; // Not set for the implementation phase
   approved?: boolean; // Optional for backwards compatibility  
   lastModified?: string;
-  content?: string;
 }
-
 
 export interface SteeringStatus {
   exists: boolean;
