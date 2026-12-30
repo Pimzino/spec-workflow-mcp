@@ -3,6 +3,7 @@
 - [Command](#command)
 - [Options](#options)
 - [Environment variables](#environment-variables)
+- [Browsers](#browsers)
 - [Network access](#network-access)
 - [Reverse proxy](#reverse-proxy)
 - [Where files are stored](#where-files-are-stored)
@@ -73,6 +74,10 @@ The examples on this page set variables in Bash. In PowerShell, write `$env:SPEC
 Write `true` or `false` for switches. Any other value counts as not set.
 
 The two path variables work only together. The [Docker setup](../containers/README.md) sets them for you.
+
+## Browsers
+
+The dashboard needs Chrome 111, Firefox 114, Safari 16.4 or newer. Edge and other browsers based on Chrome need the same version as Chrome.
 
 ## Network access
 

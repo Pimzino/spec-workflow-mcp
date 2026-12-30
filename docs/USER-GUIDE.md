@@ -71,6 +71,10 @@ When a document is ready, the agent sends you a link to it. You also find it in 
 
 You can take the answer back with **Undo** in the message that appears. The next waiting review opens by itself.
 
+**Your answer counts only for the text you have read.** If the agent changes the document in the meantime, nothing is recorded, and the dashboard shows you the new text.
+
+To answer several reviews at once, select them in the list. A document over 2 MB has to be opened before you can approve it.
+
 Then tell the agent that you have decided, for example "I reviewed it, continue". Some agents check the answer by themselves, many wait for your next message. You can also answer while no agent runs. It then reads the answer the next time.
 
 **Writing "approved" in the chat is not enough.** The agent reads the answer from the dashboard, so that nothing is approved by accident.
@@ -86,6 +90,8 @@ Each document has a status:
 | Pending review | It waits for you |
 | Changes requested | You asked for changes or rejected it |
 | Approved | You approved exactly this text. Ticking off tasks does not change that |
+
+After an update from version 2, a document you approved earlier can show as a draft when you clone, copy or restore the project. [This is why](TROUBLESHOOTING.md#an-approved-document-shows-as-a-draft).
 
 ## Work through the tasks
 
@@ -221,7 +227,7 @@ The six templates are `requirements`, `design`, `tasks`, `product`, `tech` and `
 
 ## Images and diagrams
 
-Put images into the folder of the spec and link them with a relative path:
+Put images into a folder named `assets` in the spec and link them with a relative path:
 
 ```text
 .spec-workflow/specs/payment-gateway/
@@ -238,6 +244,8 @@ The dashboard shows SVG, PNG, JPEG, GIF and WebP files. Images from other websit
 
 Mermaid diagrams work too. Put them in a code block with the language `mermaid`.
 
+Very large tables and very long blocks of text are shown as Markdown source, so that the page stays fast. You can still comment on them.
+
 ## Git worktrees
 
 All worktrees of a repository share the specs of the main checkout. A spec that an agent writes in one worktree is visible in all of them. In the dashboard, each worktree is a project of its own, named `repository · worktree`.
@@ -252,4 +260,11 @@ If you start the server in a subfolder of a repository, the specs are stored in 
 
 ## Use VS Code instead of the dashboard
 
-The [Spec Workflow extension](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) shows the specs, tasks and reviews of the open workspace in the sidebar. You can review there without running the dashboard. The MCP server is still needed for the agent.
+The [Spec Workflow extension](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) lets you review in the editor, without running the dashboard. The agent still needs the MCP server. You need VS Code 1.99 or newer.
+
+1. Open your project in VS Code and click the Spec Workflow icon in the activity bar.
+2. Open **Reviews** and click a document. It opens in the editor.
+3. To comment, select text and choose **Add Comment** in the title bar of the editor, or click the plus sign next to a line.
+4. Click **Approve**, **Request changes** or **Reject** above the first line. Your comments are sent when you request changes.
+
+The side bar also shows specs, tasks, logs and steering documents. It speaks the same 11 languages as the dashboard and follows the language of VS Code. The [README of the extension](../vscode-extension/README.md) lists all settings.

@@ -21,12 +21,20 @@ Find what you see, then do what it says. In the examples, replace `/path/to/your
 - ["Binding to '0.0.0.0' requires explicit allowExternalAccess"](#binding-to-0000-requires-explicit-allowexternalaccess)
 - ["Too many requests"](#too-many-requests)
 - [The page does not update](#the-page-does-not-update)
+- [The page stays empty](#the-page-stays-empty)
 
 **Reviews and tasks**
 
 - [I approved, but the agent does not continue](#i-approved-but-the-agent-does-not-continue)
 - [The agent continues without my approval](#the-agent-continues-without-my-approval)
 - [No review appears](#no-review-appears)
+- ["The document has changed. Read the new version before you decide."](#the-document-has-changed-read-the-new-version-before-you-decide)
+- ["There is no document at this path"](#there-is-no-document-at-this-path)
+- ["The document cannot be read right now"](#the-document-cannot-be-read-right-now)
+- ["Open these to decide"](#open-these-to-decide)
+- [An approved document shows as a draft](#an-approved-document-shows-as-a-draft)
+- ["This document cannot be shown with its formatting"](#this-document-cannot-be-shown-with-its-formatting)
+- ["Image not found"](#image-not-found)
 - ["Tasks document has format errors", or tasks are missing](#tasks-document-has-format-errors-or-tasks-are-missing)
 - [Finished tasks have no implementation log](#finished-tasks-have-no-implementation-log)
 - [A diagram shows an error](#a-diagram-shows-an-error)
@@ -146,6 +154,10 @@ The dashboard answers 120 requests per minute for each client. Wait a moment, th
 
 The page says "Not connected" when it lost the dashboard. Check that the dashboard still runs in its terminal. The page connects again by itself. Behind a reverse proxy, check that it [passes on WebSocket connections](CONFIGURATION.md#reverse-proxy).
 
+### The page stays empty
+
+Your browser may be too old. See [supported browsers](CONFIGURATION.md#browsers).
+
 ## Reviews and tasks
 
 ### I approved, but the agent does not continue
@@ -162,6 +174,35 @@ Stop it and write: "Do not continue before the document is approved in the dashb
 
 - Check that the right project is selected in the dashboard.
 - The agent may have asked in the chat only. Write: "Request approval in the dashboard for the document you just wrote."
+
+### "The document has changed. Read the new version before you decide."
+
+The agent changed the document while you were reading. Nothing was recorded. The page shows the new text: read it, then decide. Your comments are still there.
+
+### "There is no document at this path"
+
+The agent asked for a review of a file that does not exist, or the file was moved or deleted. Reject the review and give the reason. Then ask the agent to write the document and to request a new review.
+
+### "The document cannot be read right now"
+
+The file exists, but the dashboard may not open it, or another program blocks it. Try again in a moment. If the message stays, check that you may read the file. In Docker, it must be readable for [user ID 1000](../containers/README.md#problems). You can reject the review in any case.
+
+### "Open these to decide"
+
+You selected documents over 2 MB in the list. Open each one and decide there. You can reject them from the list.
+
+### An approved document shows as a draft
+
+- **You or the agent changed the text after the approval.** An approval counts only for the text you read. Ask the agent to request a new review.
+- **You approved it before version 3.0, and then cloned, copied or restored the project.** Older approvals do not always say which text they are about, so the dashboard cannot be sure. Ask the agent to request a new review if you want the status back. Otherwise just go on working.
+
+### "This document cannot be shown with its formatting"
+
+The document has a very large table or a very long block of text, so you see its Markdown source. You can comment and decide as usual. To get the formatting back, ask the agent to split the table or the block.
+
+### "Image not found"
+
+The image must be in the `assets` folder of the same spec, and the link must start with `assets/`. See [images](USER-GUIDE.md#images-and-diagrams).
 
 ### "Tasks document has format errors", or tasks are missing
 
