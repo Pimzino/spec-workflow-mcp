@@ -13,6 +13,8 @@ export interface ApprovalRecord {
   status: 'pending' | 'approved' | 'rejected' | 'needs-revision';
   createdAt: string;
   respondedAt?: string;
+  /** Decided while there was no document. It says nothing about a text that is there later. */
+  withoutDocument?: boolean;
 }
 
 export interface FileSnapshotMetadata {
@@ -90,7 +92,7 @@ export async function readSnapshotMetadata(metadataPath: string, bases: string[]
 export interface ReviewedDocument {
   fileName: string; // Such as design.md
   content: string;
-  modifiedAt: Date;
+  changedAt: Date;
 }
 
 /**
@@ -132,7 +134,7 @@ export async function getReviewStatus(
     }
   }
 
-  return recorded && document.modifiedAt.toISOString() <= recorded.decidedAt ? recorded.status : 'draft';
+  return recorded && latest?.withoutDocument !== true && document.changedAt.toISOString() <= recorded.decidedAt ? recorded.status : 'draft';
 }
 
 async function readSnapshotContent(path: string, bases: string[]): Promise<string | null> {

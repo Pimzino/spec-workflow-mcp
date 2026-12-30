@@ -6,6 +6,9 @@ import type { WebSocketHub } from '../websocket-hub.js';
 const STATUS_BY_ACTION = { approve: 'approved', reject: 'rejected', 'needs-revision': 'needs-revision' } as const;
 type Action = keyof typeof STATUS_BY_ACTION;
 
+/** Why a decision was not recorded, for the entries of a batch */
+const REASON_BY_STATUS: Record<number, string> = { 409: 'changed', 410: 'missing', 423: 'unreadable', 428: 'unknown' };
+
 const MAX_BATCH_SIZE = 100;
 const ids = {
   type: 'array',
@@ -40,7 +43,7 @@ interface ApprovalRoute { Params: { id: string } }
 /** Runs a change for every id. One failure does not stop the others. */
 async function runBatch(ids: string[], change: (id: string) => Promise<void>) {
   const succeeded: string[] = [];
-  const failed: { id: string; error: string; changed?: true }[] = [];
+  const failed: { id: string; error: string; reason?: string }[] = [];
   for (const id of ids) {
     try {
       await change(id);
@@ -50,7 +53,7 @@ async function runBatch(ids: string[], change: (id: string) => Promise<void>) {
       failed.push({
         id,
         error: error instanceof UserError ? error.message : 'Internal server error',
-        ...(error instanceof UserError && error.statusCode === 409 && { changed: true as const })
+        ...(error instanceof UserError && { reason: REASON_BY_STATUS[error.statusCode] })
       });
     }
   }
@@ -97,8 +100,11 @@ export async function approvalRoutes(app: FastifyInstance, { hub }: { hub: WebSo
   }, async ({ project, params: { action }, body }) => {
     const response = body.response || `Batch ${action}d`;
     const versions = new Map(Object.entries(body.versions ?? {}));
-    const result = await runBatch(body.ids, id =>
-      project.approvalStorage.updateApproval(id, STATUS_BY_ACTION[action], response, undefined, undefined, versions.get(id)));
+    const result = await runBatch(body.ids, async id => {
+      // Whoever names versions has read something. Then a document without one was not seen.
+      if (body.versions && !versions.has(id)) throw new UserError('The version of this document is unknown. Open the review to decide.', 428);
+      await project.approvalStorage.updateApproval(id, STATUS_BY_ACTION[action], response, undefined, undefined, versions.get(id));
+    });
     const { succeeded } = result;
     if (succeeded.length > 0) {
       hub.sendToProject(project.projectId, { type: 'batch-approval-update', action, ids: succeeded, count: succeeded.length });

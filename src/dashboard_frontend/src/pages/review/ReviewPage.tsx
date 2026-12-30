@@ -133,7 +133,11 @@ export default function ReviewPage({ id }: { id: string }) {
   if (error) {
     return (
       <Page>
-        <ErrorState title={t('review.notFound')} detail={t('review.notFoundHint')} onRetry={reload} />
+        <ErrorState
+          title={t(error.unreadable ? 'review.unreadable' : 'review.notFound')}
+          detail={error.unreadable ? undefined : t('review.notFoundHint')}
+          onRetry={reload}
+        />
         <ButtonLink to="/reviews" className="mt-4">
           {t('review.backToList')}
         </ButtonLink>

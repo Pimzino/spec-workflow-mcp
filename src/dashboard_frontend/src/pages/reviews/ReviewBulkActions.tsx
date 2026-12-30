@@ -17,9 +17,21 @@ interface Asking {
   action: Action;
   /** What the dialog names is what the decision applies to, also when the list changes behind it. */
   reviews: Approval[];
+  /** Nobody knows which text these would be about. They have to be opened. */
+  toOpen: Approval[];
   /** Written, but not sent. */
   unsent: Map<string, ReviewComment[]>;
 }
+
+const Titles = ({ reviews }: { reviews: Approval[] }) => (
+  <ul className="mb-3 max-h-48 list-disc space-y-0.5 overflow-y-auto ps-5">
+    {reviews.map((review) => (
+      <li key={review.id} className="break-words">
+        <bdi>{review.title}</bdi>
+      </li>
+    ))}
+  </ul>
+);
 
 export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; onDone: () => void }) {
   const { t } = useTranslation();
@@ -33,6 +45,8 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
   const comments = [...(asking?.unsent.values() ?? [])].flat().length;
 
   const keyOf = (id: string) => reviewKey(projectId, id);
+  /** What was read counts. For a document that was not opened, it is the one the list is about. */
+  const versionOf = ({ id, version }: Approval) => seenVersion(keyOf(id)) ?? version ?? undefined;
 
   const undo = async (done: string[], unsent: Asking['unsent']) => {
     const result = await approvalsUndoBatch(done);
@@ -42,31 +56,31 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
   };
   const run = async ({ action, reviews: chosen, unsent }: Asking) => {
     setBusy(true);
-    // What was read counts. For a document that was not opened, it is the one the list was about.
-    const versions: Record<string, string> = {};
-    for (const { id, version } of chosen) {
-      const known = seenVersion(keyOf(id)) ?? version;
-      if (known) versions[id] = known;
-    }
+    const versions = Object.fromEntries(chosen.map((review) => [review.id, versionOf(review) ?? '']));
     const result = await approvalsActionBatch(chosen.map((review) => review.id), action, reason.trim() || 'Batch approved via dashboard', versions);
     setBusy(false);
     setAsking(null);
     if (!result.ok || !result.data) return toast({ tone: 'error', message: t('review.sendFailed'), detail: result.error });
     const { succeeded, failed } = result.data;
+    if (!failed.length) setReason('');
+    const why = failed.map(({ id, reason: cause }) => {
+      if (cause === 'changed') return t(seenVersion(keyOf(id)) ? 'review.changed' : 'reviews.batch.changed');
+      return cause === 'missing' ? t('review.missing') : cause === 'unreadable' ? t('review.unreadable') : '';
+    });
     for (const id of succeeded) if (unsent.has(id)) replaceUnsent(keyOf(id), []);
     toast({
       tone: failed.length ? 'error' : action === 'approve' ? 'success' : 'info',
       message: t(action === 'approve' ? 'reviews.batch.approved' : 'reviews.batch.rejected', { count: succeeded.length }),
-      detail: failed.length ? [t('reviews.batch.failed', { count: failed.length }), ...(failed.some((f) => f.changed) ? [t('review.changed')] : [])].join(' · ') : currentProject?.instances.length ? undefined : t('review.agentLater'),
+      detail: failed.length ? [t('reviews.batch.failed', { count: failed.length }), ...new Set(why.filter(Boolean))].join(' · ') : currentProject?.instances.length ? undefined : t('review.agentLater'),
       action: succeeded.length ? { label: t('ui.undo'), run: () => void undo(succeeded, new Map([...unsent].filter(([id]) => succeeded.includes(id)))) } : undefined,
     });
     onDone();
     await reloadAll();
   };
   const ask = (action: Action) => {
-    setReason('');
-    const written = reviews.map(({ id }) => [id, readUnsent(keyOf(id))] as const).filter(([, list]) => list.length);
-    setAsking({ action, reviews, unsent: new Map(written) });
+    const known = reviews.filter((review) => versionOf(review) !== undefined);
+    const written = known.map(({ id }) => [id, readUnsent(keyOf(id))] as const).filter(([, list]) => list.length);
+    setAsking({ action, reviews: known, toOpen: reviews.filter((review) => !known.includes(review)), unsent: new Map(written) });
   };
 
   return (
@@ -93,7 +107,7 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
             <Button
               variant={asking?.action === 'reject' ? 'danger' : 'primary'}
               loading={busy}
-              disabled={asking?.action === 'reject' && !reason.trim()}
+              disabled={!count || (asking?.action === 'reject' && !reason.trim())}
               onClick={() => asking && void run(asking)}
             >
               {t(asking?.action === 'reject' ? 'review.reject' : comments ? 'review.approveDialog.discard' : 'review.approve')}
@@ -101,13 +115,13 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
           </>
         }
       >
-        <ul className="mb-3 max-h-48 list-disc space-y-0.5 overflow-y-auto ps-5">
-          {asking?.reviews.map((review) => (
-            <li key={review.id} className="break-words">
-              <bdi>{review.title}</bdi>
-            </li>
-          ))}
-        </ul>
+        <Titles reviews={asking?.reviews ?? []} />
+        {asking && asking.toOpen.length > 0 && (
+          <>
+            <p className="mb-1.5">{t('reviews.batch.toOpen')}</p>
+            <Titles reviews={asking.toOpen} />
+          </>
+        )}
         {comments > 0 && <p className="mb-3">{t('review.commentsLost', { count: comments })}</p>}
         {asking?.action === 'reject' && (
           <Field label={t('review.rejectDialog.reason')}>{(props) => <Textarea {...props} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>

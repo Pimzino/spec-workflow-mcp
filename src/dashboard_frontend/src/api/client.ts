@@ -37,9 +37,15 @@ export async function request(url: string, init?: RequestInit): Promise<Response
   }
 }
 
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 export async function getJson<T>(url: string): Promise<T> {
   const res = await request(url);
-  if (!res.ok) throw new Error(await readError(res));
+  if (!res.ok) throw new ApiError(await readError(res), res.status);
   return (await res.json()) as T;
 }
 

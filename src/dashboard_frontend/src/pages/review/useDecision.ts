@@ -62,12 +62,14 @@ export function useDecision({ approval, version, unsent, seen, isCurrent }: Opti
     setSending(decision);
     try {
       // The live update may be late or lost. The page then shows the new text and says so.
-      if (!(await isCurrent())) return false;
+      // When the file cannot be read, the server knows what is still possible.
+      if (!(await isCurrent().catch(() => true))) return false;
       const result = await approvalsAction(id, decision, { ...body, version });
       // It can still change on the way to the server
-      if (result.status === 409 && !(await isCurrent())) return false;
+      if (result.status === 409 && !(await isCurrent().catch(() => true))) return false;
       if (!result.ok) {
-        toast({ tone: 'error', message: t('review.sendFailed'), detail: result.error });
+        const known = { 410: t('review.missing'), 423: t('review.unreadable') }[result.status];
+        toast({ tone: 'error', message: t('review.sendFailed'), detail: known ?? result.error });
         return false;
       }
     } catch (error) {

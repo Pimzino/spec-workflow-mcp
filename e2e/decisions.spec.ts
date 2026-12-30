@@ -116,6 +116,92 @@ test('a list decision leaves out what changed since it was read', async ({ page,
   await expect.poll(() => statuses(dashboard)).toEqual(['approved', 'approved', 'approved']);
 });
 
+const inList = async (page: Page, action: 'Approve' | 'Reject', reason?: string) => {
+  await page.getByRole('checkbox', { name: 'Select all rows' }).check();
+  await page.getByRole('group', { name: 'Selected rows' }).getByRole('button', { name: action }).click();
+  const dialog = page.getByRole('dialog');
+  if (reason) await dialog.getByRole('textbox', { name: 'Reason' }).fill(reason);
+  await dialog.getByRole('button', { name: action }).click();
+};
+
+test('a list decision on a review that was never opened says what to do when its document changed', async ({ page, dashboard }) => {
+  await page.routeWebSocket(/./, () => undefined);
+  await page.goto('/reviews');
+  await expect(page.getByRole('row')).toHaveCount(4);
+  await dashboard.write('shop', 'steering/product.md', '# Product\n\nAcme sells cars now.\n');
+  await inList(page, 'Approve');
+  await expect(page.getByText('changed since this list was loaded')).toBeVisible();
+  expect(await statuses(dashboard)).toEqual(['pending', 'approved', 'approved']);
+});
+
+test('the list follows its documents', async ({ page, dashboard }) => {
+  await page.goto('/reviews');
+  await expect(page.getByRole('row')).toHaveCount(4);
+  await dashboard.write('shop', 'steering/product.md', '# Product\n\nAcme sells cars now.\n');
+  await dashboard.write('shop', 'specs/gift-cards/design.md', '# Another design\n');
+  await page.waitForTimeout(1500);
+  await inList(page, 'Approve');
+  await expect.poll(() => statuses(dashboard)).toEqual(['approved', 'approved', 'approved']);
+});
+
+test('a large document has to be opened before it is decided', async ({ page, dashboard }) => {
+  await dashboard.write('shop', 'steering/product.md', `# Product\n\n${'Acme sells cars now. '.repeat(60)}\n\n`.repeat(2000));
+  await page.goto('/reviews');
+  await page.getByRole('checkbox', { name: 'Select all rows' }).check();
+  await page.getByRole('group', { name: 'Selected rows' }).getByRole('button', { name: 'Approve' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Approve the selected documents (2)?' });
+  await expect(dialog.getByText('Open these to decide')).toBeVisible();
+  await expect(dialog).toContainText('Product steering document');
+  await dialog.getByRole('button', { name: 'Approve' }).click();
+  await expect(page.getByText('Documents approved: 2')).toBeVisible();
+  expect(await statuses(dashboard)).toEqual(['pending', 'approved', 'approved']);
+
+  await page.getByRole('checkbox', { name: 'Select all rows' }).check();
+  await page.getByRole('group', { name: 'Selected rows' }).getByRole('button', { name: 'Approve' }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Approve' })).toBeDisabled();
+});
+
+test.describe('a document that cannot be read', () => {
+  // The browser logs the refusal
+  test.use({ allowErrors: [/423|410/] });
+
+  test('stops the decision and keeps what was typed', async ({ page, dashboard }) => {
+    await openOldest(page);
+    await commentOn(page, 'Acme sells', 'Since when?');
+    await page.route('**/approvals/*/reject', (route) => route.fulfill({ status: 423, json: { error: 'x' } }), { times: 1 });
+    await page.getByRole('button', { name: 'Reject' }).click();
+    const reason = page.getByRole('textbox', { name: 'Reason' });
+    await reason.fill('Too early');
+    await page.getByRole('dialog').getByRole('button', { name: 'Reject' }).click();
+    await expect(page.getByText('cannot be read right now')).toBeVisible();
+    await expect(reason).toHaveValue('Too early');
+    await expect(page.locator('article[id^="note-"]')).toHaveCount(1);
+    expect(await statuses(dashboard)).toEqual(['pending', 'pending', 'pending']);
+    await page.getByRole('dialog').getByRole('button', { name: 'Reject' }).click();
+    await expect.poll(() => statuses(dashboard)).toEqual(['rejected', 'pending', 'pending']);
+  });
+
+  test('says when it is missing', async ({ page }) => {
+    await openOldest(page);
+    await page.route('**/approvals/*/approve', (route) => route.fulfill({ status: 410, json: { error: 'x' } }));
+    await page.getByRole('button', { name: 'Approve' }).click();
+    await expect(page.getByText('The document is missing')).toBeVisible();
+  });
+
+  test('keeps the reason of a list decision', async ({ page }) => {
+    await page.route('**/approvals/batch/reject', async (route) => {
+      const { ids } = route.request().postDataJSON() as { ids: string[] };
+      await route.fulfill({ json: { success: false, total: ids.length, succeeded: [], failed: ids.map((id) => ({ id, error: 'x', reason: 'unreadable' })) } });
+    });
+    await page.goto('/reviews');
+    await inList(page, 'Reject', 'Wrong direction');
+    await expect(page.getByText('cannot be read right now')).toBeVisible();
+    await page.getByRole('checkbox', { name: 'Select all rows' }).check();
+    await page.getByRole('group', { name: 'Selected rows' }).getByRole('button', { name: 'Reject' }).click();
+    await expect(page.getByRole('textbox', { name: 'Reason' })).toHaveValue('Wrong direction');
+  });
+});
+
 test('a review of a steering document follows its file', async ({ page, dashboard }) => {
   await openOldest(page);
   await dashboard.write('shop', 'steering/product.md', '# Product\n\nAcme sells cars now.\n');
