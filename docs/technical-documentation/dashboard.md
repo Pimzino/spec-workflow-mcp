@@ -556,4 +556,4 @@ curl -X POST http://localhost:3456/api/approvals/test-id/approve
 
 ---
 
-**Next**: [Contributing Guidelines →](contributing.md)
+**Next**: [Contributing Guidelines →](../../CONTRIBUTING.md)

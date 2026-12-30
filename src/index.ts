@@ -240,7 +240,7 @@ async function runMcpServer(workflowRootPath: string, workspacePath: string) {
   await server.start();
 }
 
-async function main() {
+export async function main() {
   try {
     const args = process.argv.slice(2);
     if (args.includes('--help') || args.includes('-h')) {
@@ -266,6 +266,8 @@ async function main() {
     }
   } catch (error: any) {
     console.error('Error:', error.message);
+    // A dependency of the dashboard cannot load on this Node.js version. cli.ts explains that.
+    if (error.code === 'ERR_REQUIRE_ESM') throw error;
     process.exit(1);
   }
 }

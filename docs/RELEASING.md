@@ -48,7 +48,14 @@ Use **Re-run failed jobs**, not **Re-run all jobs**. The second one builds a new
 
 ## One-time setup
 
-Steps 1 and 2 were done on 30 December 2026 and are listed so they can be checked or repeated. Only the owner can do steps 3 to 6.
+Steps 1 and 2 were done on 30 December 2026 and are listed so they can be checked or repeated. Only the owner can do the others.
+
+### 0. Remove the stored npm token
+
+Do this first. No workflow uses `NPM_TOKEN` any more, but while it exists, anybody who can push a workflow to this repository could publish with it and skip the approvals.
+
+1. In [Settings > Secrets and variables > Actions](https://github.com/Pimzino/spec-workflow-mcp/settings/secrets/actions), delete `NPM_TOKEN` if it is listed.
+2. In your npm account, open **Access Tokens** and revoke the token.
 
 ### 1. GitHub environments
 
@@ -103,16 +110,14 @@ Do this on the day of the release. The setup expires if the first publish is not
    - Environment name: `extension-release`
 3. Confirm.
 
-### 6. Remove the old tokens
+### 6. Close the old ways to publish
 
 Do this after the first release of each kind has worked.
 
 1. In the npm [package settings](https://www.npmjs.com/package/@pimzino/spec-workflow-mcp/access), under **Publishing access**, select the option that requires two-factor authentication and disallows tokens. Save.
-2. In your npm account, open **Access Tokens** and revoke the token that was used for `NPM_TOKEN`.
-3. In [Settings > Secrets and variables > Actions](https://github.com/Pimzino/spec-workflow-mcp/settings/secrets/actions), delete `NPM_TOKEN`.
-4. Revoke the [Azure DevOps tokens](https://dev.azure.com/) (**User settings > Personal access tokens**) and [Open VSX tokens](https://open-vsx.org/user-settings/tokens) you used to publish by hand.
+2. Revoke the [Azure DevOps tokens](https://dev.azure.com/) (**User settings > Personal access tokens**) and [Open VSX tokens](https://open-vsx.org/user-settings/tokens) you used to publish by hand.
 
-No publishing secret is stored in GitHub after this.
+Anybody with admin access to this repository can change the environments and the ruleset. npm still asks for your 2FA code then. The extension stores do not, so give admin access only to people and tools you trust with a release.
 
 ## Checks you can run locally
 
