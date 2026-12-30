@@ -72,3 +72,33 @@ it('the dashboard knows which text was approved here, also in a copy of the proj
   await new Workspace(copy).write('specs/gift-cards/design.md', '# Another design\n');
   expect(await statusInDashboard(copy, 'gift-cards')).toBe('draft');
 }, 30_000);
+
+it('an approval after an undo and a change is about the new text', async () => {
+  const workspace = new Workspace(join(root, 'again'));
+  await workspace.seed();
+  const project = new Project(workspace.folder);
+  const stored = () => workspace.stored('gift-cards', 'approval_2_gift');
+  const first = await project.getReview('approval_2_gift');
+  await project.undo(await project.decide('approval_2_gift', 'approve', first.version));
+  expect(await stored()).not.toHaveProperty('documentVersion');
+  expect(await statusInDashboard(workspace.folder, 'gift-cards')).toBe('in-review');
+
+  await workspace.write('specs/gift-cards/design.md', '# Design: Gift cards\n\nCodes are valid for three years.\n');
+  const second = await project.getReview('approval_2_gift');
+  await project.decide('approval_2_gift', 'approve', second.version);
+  expect(await stored()).toMatchObject({ status: 'approved', documentVersion: second.version });
+  expect(await statusInDashboard(workspace.folder, 'gift-cards')).toBe('approved');
+}, 30_000);
+
+it('a record of a missing document counts for the text that is approved later', async () => {
+  const workspace = new Workspace(join(root, 'missing'));
+  await workspace.seed();
+  const project = new Project(workspace.folder);
+  // As another program can leave it: pending again, with what belonged to the earlier decision
+  await workspace.review('approval_2_gift', 'gift-cards', 'specs/gift-cards/design.md', 'Gift cards: design', 9, { withoutDocument: true, documentVersion: 'outdated' });
+  await project.decide('approval_2_gift', 'approve', (await project.getReview('approval_2_gift')).version);
+  const stored = await workspace.stored('gift-cards', 'approval_2_gift');
+  expect(stored).not.toHaveProperty('withoutDocument');
+  expect(stored.documentVersion).not.toBe('outdated');
+  expect(await statusInDashboard(workspace.folder, 'gift-cards')).toBe('approved');
+}, 30_000);
