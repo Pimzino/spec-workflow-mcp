@@ -113,7 +113,7 @@ export function NoteCard({ note, active, onActivate, onEdit, onRemove }: CardPro
               </IconButton>
             </span>
           </div>
-          <p className="break-words whitespace-pre-wrap">{comment.comment}</p>
+          <p className="break-words whitespace-pre-wrap"><bdi>{comment.comment}</bdi></p>
         </>
       )}
     </article>

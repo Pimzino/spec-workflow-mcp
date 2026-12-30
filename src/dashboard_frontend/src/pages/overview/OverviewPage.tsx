@@ -78,7 +78,7 @@ export function OverviewPage() {
               <DataTable
                 label={t('overview.delivery')}
                 compact
-                columns={[spec.name!, { ...spec.phases!, room: undefined }, spec.current!, spec.status!, spec.count!, spec.changed!].map((c) => ({ ...c, phone: c.id === 'name' || c.id === 'status' }))}
+                columns={[spec.name!, { ...spec.phases!, room: undefined }, { ...spec.current!, room: 'wide' as const }, spec.status!, spec.count!, spec.changed!].map((c) => ({ ...c, phone: c.id === 'name' || c.id === 'status' }))}
                 rows={recent.slice(0, rows.specs)}
                 rowId={(s) => s.name}
                 rowHref={(s) => specHref(s)}

@@ -64,7 +64,7 @@ export function About() {
           {notes === undefined && <Skeleton />}
           {notes === null && <p className="text-ink-3">{t('about.noNotes')}</p>}
           {notes && (
-            <div className="doc doc-small">
+            <div dir="auto" className="doc doc-small">
               <Markdown source={notes} />
             </div>
           )}

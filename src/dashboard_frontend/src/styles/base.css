@@ -9,6 +9,11 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  code {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
   time,
   .tabular {
     font-variant-numeric: tabular-nums;

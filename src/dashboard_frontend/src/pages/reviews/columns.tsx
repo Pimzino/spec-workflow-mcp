@@ -29,7 +29,7 @@ export function useReviewNames() {
 }
 
 export function useReviewColumns(): Column<Approval>[] {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const names = useReviewNames();
   const time = useTime();
   return useMemo(
@@ -41,9 +41,9 @@ export function useReviewColumns(): Column<Approval>[] {
         className: FILL,
         sort: (a) => a.title,
         cell: (a) => (
-          <span className="flex items-center gap-2">
-            <StatusDot status="in-review" />
-            <RowLink to={reviewHref(a)} title={a.title} className="truncate">
+          <span dir={i18n.dir()} className="flex items-center gap-2 max-md:items-start">
+            <StatusDot status="in-review" className="max-md:mt-1.5" />
+            <RowLink to={reviewHref(a)} title={a.title} dir="auto" className="truncate max-md:whitespace-normal">
               {a.title}
             </RowLink>
           </span>
@@ -89,6 +89,6 @@ export function useReviewColumns(): Column<Approval>[] {
         className: 'tabular whitespace-nowrap',
       },
     ],
-    [t, names, time],
+    [t, i18n, names, time],
   );
 }

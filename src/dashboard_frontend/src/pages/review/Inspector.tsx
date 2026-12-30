@@ -66,7 +66,7 @@ export function Inspector({ approval, filePath, snapshots, version, change, onCo
             label: t('review.changesSince', { version: change.version }),
             value: (
               <button type="button" onClick={() => onCompare(change.version)} className={`tabular ${link}`} aria-label={t('review.showChanges')}>
-                +{change.added} −{change.removed}
+                <bdi dir="ltr">+{change.added} −{change.removed}</bdi>
               </button>
             ),
           },

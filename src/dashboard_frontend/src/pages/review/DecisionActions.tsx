@@ -40,7 +40,7 @@ export function DecisionActions({ commentCount, sending, decide, className }: Pr
 
   return (
     <>
-      <div role="group" aria-label={t('review.decision')} className={cn('flex flex-wrap items-center justify-end gap-2', className)}>
+      <div role="group" aria-label={t('review.decision')} className={cn('flex shrink-0 items-center justify-end gap-2 max-md:flex-wrap', className)}>
         <Button variant="danger-quiet" disabled={busy} onClick={() => ask('reject')}>
           {t('review.reject')}
         </Button>

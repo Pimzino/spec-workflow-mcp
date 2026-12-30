@@ -8,6 +8,11 @@
     overflow-wrap: break-word;
   }
 
+  /* Every paragraph follows its own language, whatever the language of the page is */
+  .doc :is(p, h1, h2, h3, h4, h5, h6, li, th, td) {
+    unicode-bidi: plaintext;
+  }
+
   .doc > :first-child {
     margin-top: 0;
   }

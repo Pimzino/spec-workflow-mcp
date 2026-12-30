@@ -80,7 +80,7 @@ export function DocumentView({ label, path, document, empty, assetUrl, editing, 
       </div>
       <div className="px-5 py-7 sm:px-10">
         {view === 'document' ? (
-          <div className="doc mx-auto">
+          <div dir="auto" className="doc mx-auto">
             <Markdown source={document.content} assetUrl={assetUrl} />
           </div>
         ) : (

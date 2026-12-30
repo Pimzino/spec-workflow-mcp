@@ -37,7 +37,7 @@ export function ActivityTable({ events, ofSpec }: { events: ActivityEvent[]; ofS
       },
       ...(ofSpec
         ? []
-        : [{ id: 'detail', room: 'wide' as const, header: t('activity.columns.detail'), optional: true, className: 'max-w-md truncate text-ink-2', cell: (e: ActivityEvent) => (e.type === 'task-logged' ? e.summary : '') }]),
+        : [{ id: 'detail', room: 'wide' as const, header: t('activity.columns.detail'), optional: true, className: 'max-w-xs truncate text-ink-2', cell: (e: ActivityEvent) => (e.type === 'task-logged' ? e.summary : '') }]),
       {
         id: 'lines',
         header: t('activity.columns.lines'),
@@ -47,9 +47,9 @@ export function ActivityTable({ events, ofSpec }: { events: ActivityEvent[]; ofS
         className: 'tabular whitespace-nowrap',
         cell: (e) =>
           e.type === 'task-logged' && (
-            <>
+            <bdi dir="ltr">
               <span className="text-ok">+{e.linesAdded}</span> <span className="text-bad">−{e.linesRemoved}</span>
-            </>
+            </bdi>
           ),
       },
     ],

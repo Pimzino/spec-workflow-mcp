@@ -83,14 +83,17 @@ export default function ProjectsPage() {
         header: t('projects.columns.name'),
         phone: true,
         sort: (p) => p.projectName,
-        className: 'whitespace-nowrap',
+        className: 'whitespace-nowrap max-md:py-2 max-md:whitespace-normal',
         cell: (p) => (
-          <span className="flex items-center gap-2.5">
-            <button type="button" data-row-link onClick={() => open(p)} className={cn('font-medium hover:underline', p.available === false && 'font-normal text-ink-3')}>
-              {p.projectName}
-            </button>
-            {p.projectId === currentProject?.projectId && <Badge>{t('projects.currentBadge')}</Badge>}
-          </span>
+          <>
+            <span className="flex items-center gap-2.5">
+              <button type="button" data-row-link onClick={() => open(p)} className={cn('text-start font-medium hover:underline', p.available === false && 'font-normal text-ink-3')}>
+                {p.projectName}
+              </button>
+              {p.projectId === currentProject?.projectId && <Badge>{t('projects.currentBadge')}</Badge>}
+            </span>
+            <ProjectStateText project={p} className="mt-0.5 text-xs text-ink-3 md:hidden" />
+          </>
         ),
       },
       { id: 'path', room: 'medium', header: t('projects.columns.path'), optional: true, sort: (p) => p.projectPath, className: `${FILL} font-mono text-xs text-ink-3`, cell: (p) => <bdi dir="ltr" title={p.projectPath}>{p.projectPath}</bdi> },

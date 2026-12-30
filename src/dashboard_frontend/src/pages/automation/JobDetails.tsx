@@ -79,7 +79,7 @@ export function JobDetails({ job }: { job: AutomationJob }) {
                     {counts({ archived: run.itemsArchived, deleted: run.itemsDeleted })} · {t('automation.checked', { count: run.itemsProcessed })} ·{' '}
                     {t('automation.seconds', { value: number.format(run.duration / 1000) })}
                   </p>
-                  {run.error && <p className="text-xs break-words text-bad">{run.error}</p>}
+                  {run.error && <p className="text-xs break-words text-bad"><bdi>{run.error}</bdi></p>}
                 </li>
               ))}
             </ol>

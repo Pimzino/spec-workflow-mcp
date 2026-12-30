@@ -179,7 +179,7 @@ export function MarkdownEditor({ label, latest, save, onSaved, reload, onClose, 
           hidden={!both && pane === 'write'}
           className={cn('min-h-0 overflow-y-auto px-6 py-5 focus-visible:-outline-offset-2', both && 'border-s border-line')}
         >
-          <div className="doc mx-auto">
+          <div dir="auto" className="doc mx-auto">
             <Markdown source={shown} assetUrl={assetUrl} />
           </div>
         </div>

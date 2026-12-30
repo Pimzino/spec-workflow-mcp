@@ -72,9 +72,9 @@ export function useSpecColumns(archived = false): Record<string, Column<SpecSumm
           s.taskProgress?.total ? (
             <span className="tabular flex items-center justify-end gap-2.5">
               <Progress className="w-16" value={s.taskProgress.completed} max={s.taskProgress.total} label={t('specs.columns.progress')} />
-              <span className="w-12 whitespace-nowrap">
+              <bdi dir="ltr" className="w-12 whitespace-nowrap">
                 {s.taskProgress.completed} / {s.taskProgress.total}
-              </span>
+              </bdi>
             </span>
           ) : (
             <span className="text-ink-3">—</span>
@@ -85,7 +85,7 @@ export function useSpecColumns(archived = false): Record<string, Column<SpecSumm
         header: t('specs.columns.progress'),
         align: 'end',
         className: 'tabular whitespace-nowrap',
-        cell: (s) => (s.taskProgress?.total ? `${s.taskProgress.completed} / ${s.taskProgress.total}` : <span className="text-ink-3">—</span>),
+        cell: (s) => (s.taskProgress?.total ? <bdi dir="ltr">{`${s.taskProgress.completed} / ${s.taskProgress.total}`}</bdi> : <span className="text-ink-3">—</span>),
       },
       changed: {
         id: 'changed',

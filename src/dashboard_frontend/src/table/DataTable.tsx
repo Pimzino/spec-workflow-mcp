@@ -109,7 +109,7 @@ export function DataTable<T>(props: Props<T>) {
                   key={column.id}
                   scope="col"
                   aria-sort={direction}
-                  className={cn('h-8 text-start text-xs font-medium whitespace-nowrap text-ink-3', cellPad, column.align === 'end' && 'text-end', visibility(column))}
+                  className={cn('h-8 text-start text-xs font-medium whitespace-nowrap text-ink-3 max-md:py-1.5 max-md:whitespace-normal', cellPad, column.align === 'end' && 'text-end', visibility(column))}
                 >
                   {column.sort && onSort ? (
                     <button type="button" onClick={() => onSort(column.id)} className={cn('group/sort inline-flex items-center align-middle gap-0.5 hover:text-ink', direction && 'text-ink', column.align === 'end' && 'flex-row-reverse')}>
@@ -182,5 +182,5 @@ export function DataTable<T>(props: Props<T>) {
   );
 }
 
-/** For the column that takes the free space. Long names are cut, the full name is in the tooltip. */
-export const FILL = 'w-full max-w-0 min-w-40 truncate rtl:text-right';
+/** For the column that takes the free space. Long names are cut, the full name is in the tooltip. A phone has no tooltip, so names wrap there. */
+export const FILL = 'w-full max-w-0 min-w-40 truncate max-md:py-2 max-md:break-words max-md:whitespace-normal rtl:text-right';

@@ -16,7 +16,7 @@ function Lines({ items }: { items: string[] }) {
     <ul className="space-y-1">
       {items.map((item) => (
         <li key={item} className="break-words">
-          {item}
+          <bdi>{item}</bdi>
         </li>
       ))}
     </ul>
@@ -63,13 +63,13 @@ export function TaskDetails({ task, specTitle, onStatus }: { task: ProjectTask; 
   return (
     <>
       <PanelSection>
-        <p className="text-base font-medium break-words">{task.description}</p>
+        <p className="text-base font-medium break-words"><bdi>{task.description}</bdi></p>
         <div className="mt-2.5 flex min-h-7 flex-wrap items-center gap-3">
           <StatusMenu task={task} onChange={onStatus} />
           {details && <CopyButton label={t('tasks.copyPrompt')} text={promptOf(details, specName)} />}
         </div>
       </PanelSection>
-      {task.blockedReason && section(t('tasks.columns.reason'), <p className="break-words">{task.blockedReason}</p>)}
+      {task.blockedReason && section(t('tasks.columns.reason'), <p className="break-words"><bdi>{task.blockedReason}</bdi></p>)}
       {section(
         t('reviews.columns.spec'),
         <p className="flex flex-wrap gap-x-4 gap-y-1">
@@ -99,12 +99,12 @@ export function TaskDetails({ task, specTitle, onStatus }: { task: ProjectTask; 
               {details.promptStructured.map(({ key, value }, i) => (
                 <div key={i}>
                   <dt className="text-xs text-ink-3">{key}</dt>
-                  <dd className="break-words">{value}</dd>
+                  <dd className="break-words"><bdi>{value}</bdi></dd>
                 </div>
               ))}
             </dl>
           ) : (
-            <p className="break-words whitespace-pre-wrap">{details.prompt}</p>
+            <p className="break-words whitespace-pre-wrap"><bdi>{details.prompt}</bdi></p>
           ),
         )}
     </>
