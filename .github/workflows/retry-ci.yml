@@ -1,0 +1,41 @@
+# GitHub cancels a job when it has no free machine for it, and the whole run then counts as failed.
+# This starts such a job again, so that "failing" on main means that a test failed.
+name: Retry CI
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: retry-ci
+
+jobs:
+  retry:
+    if: github.repository == 'Pimzino/spec-workflow-mcp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      MAX_ATTEMPTS: 12
+    steps:
+      - name: Start a job again that never got a machine
+        run: |
+          # Only the newest run on main, and only when it is finished
+          run=$(gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1" --jq \
+            ".workflow_runs[0] | select(.status == \"completed\" and .conclusion == \"failure\" and .run_attempt < $MAX_ATTEMPTS) | .id")
+          if [ -z "$run" ]; then echo "Nothing to do."; exit 0; fi
+
+          # Nothing is repeated when any job ran and failed. Only one job can be started at a time.
+          job=$(gh api "repos/$GH_REPO/actions/runs/$run/jobs?per_page=100" --jq '
+            [.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")]
+            | if length > 0 and all(.conclusion == "cancelled" and (.runner_name // "") == "") then .[0].id else empty end')
+          if [ -z "$job" ]; then echo "Run $run has a real failure."; exit 0; fi
+
+          echo "Starting job $job of run $run again."
+          gh api --method POST "repos/$GH_REPO/actions/jobs/$job/rerun"

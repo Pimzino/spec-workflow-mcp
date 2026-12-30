@@ -69,6 +69,8 @@ The browser tests start their own dashboards with their own projects. Install th
 
 CI runs these on every pull request, see `.github/workflows/ci.yml`. The unit tests run on Linux, Windows and macOS. CI also [tests the Docker image](../containers/README.md#test-the-image).
 
+Sometimes GitHub has no free machine for a job, most often for macOS, and cancels it. The run then counts as failed. On `main`, `.github/workflows/retry-ci.yml` looks for such jobs every hour and starts them again. It never repeats a job that ran and failed.
+
 The [README of the extension](../vscode-extension/README.md#development) says how to build and test the extension.
 
 ## How the code is organised
