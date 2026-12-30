@@ -47,6 +47,8 @@ for (const path of pages) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
     await page.waitForLoadState('networkidle');
+    // Approve waits until the document was on screen for a moment, and Tab skips it until then
+    if (path.startsWith('/reviews/')) await expect(page.getByRole('button', { name: 'Approve' })).toBeEnabled();
     const { reached, missed, invisible } = await tabThrough(page);
     expect(missed).toEqual([]);
     expect(invisible).toEqual([]);
