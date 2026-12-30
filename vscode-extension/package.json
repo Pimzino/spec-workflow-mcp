@@ -350,7 +350,7 @@
     "@types/node": "^20.19.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@types/vscode": "~1.99.1",
+    "@types/vscode": "~1.150.0",
     "@vscode/codicons": "^0.0.46-24",
     "@vscode/test-electron": "^4.0.0",
     "esbuild": "^0.28.2",
