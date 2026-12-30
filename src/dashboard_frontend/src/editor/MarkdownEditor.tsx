@@ -55,7 +55,7 @@ export function MarkdownEditor({ label, latest, save, onSaved, reload, onClose, 
   const shown = useDeferredValue(text);
 
   const dirty = text !== withPlainLineEndings(base.content);
-  const guard = useUnsavedGuard(dirty);
+  const { dialog, ask } = useUnsavedGuard(dirty);
 
   // The file changed on disk. Follow it while there is nothing to lose, otherwise say so and keep the text.
   const changedOnDisk = latest.lastModified !== base.lastModified && latest.content !== base.content;
@@ -144,7 +144,7 @@ export function MarkdownEditor({ label, latest, save, onSaved, reload, onClose, 
         <span role="status" className="px-2 text-xs text-ink-3 max-sm:sr-only">
           {state}
         </span>
-        <Button variant="ghost" onClick={onClose}>
+        <Button variant="ghost" onClick={async () => (!dirty || (await ask())) && onClose()}>
           {t(dirty ? 'ui.cancel' : 'ui.close')}
         </Button>
         <Button variant="primary" loading={saving} disabled={!dirty} onClick={() => void store(base)} title="Ctrl + S">
@@ -198,7 +198,7 @@ export function MarkdownEditor({ label, latest, save, onSaved, reload, onClose, 
           setConflict(null);
         }}
       />
-      {guard}
+      {dialog}
     </section>
   );
 }

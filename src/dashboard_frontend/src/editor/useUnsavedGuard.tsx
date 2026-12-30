@@ -1,37 +1,44 @@
-import { useEffect, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useBlocker } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import { Button } from '../ui/Button';
-import { Dialog } from '../ui/Dialog';
+import { guardUnsaved } from '../lib/unsaved';
+import { DiscardDialog } from '../ui/DiscardDialog';
 
-/** Asks before unsaved text is lost: on a link, the back button, a reload and a closed tab. */
-export function useUnsavedGuard(dirty: boolean): ReactNode {
-  const { t } = useTranslation();
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname);
+/**
+ * Asks before unsaved text is lost: on a link, the back button, a reload and a closed tab. Everything else that
+ * would remove the editor asks through `mayLeave`, or through `ask` when it is part of the editor.
+ */
+export function useUnsavedGuard(dirty: boolean): { dialog: ReactNode; ask: () => Promise<boolean> } {
+  const [answer, setAnswer] = useState<((leave: boolean) => void) | null>(null);
+  const allowed = useRef(false);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !allowed.current && currentLocation.pathname !== nextLocation.pathname);
+  const ask = useCallback(async () => {
+    const leave = await new Promise<boolean>((resolve) => setAnswer(() => resolve));
+    setAnswer(null);
+    allowed.current = leave;
+    return leave;
+  }, []);
+
   useEffect(() => {
+    allowed.current = false;
     if (!dirty) return;
-    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
-    addEventListener('beforeunload', ask);
-    return () => removeEventListener('beforeunload', ask);
-  }, [dirty]);
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener('beforeunload', warn);
+    const release = guardUnsaved({ ask, reset: () => (allowed.current = false) });
+    return () => {
+      removeEventListener('beforeunload', warn);
+      release();
+    };
+  }, [dirty, ask]);
 
-  const stay = () => blocker.reset?.();
-  return (
-    <Dialog
-      open={blocker.state === 'blocked'}
-      onClose={stay}
-      title={t('editor.discardTitle')}
-      description={t('editor.discardBody')}
-      footer={
-        <>
-          <Button variant="danger-quiet" onClick={() => blocker.proceed?.()}>
-            {t('editor.discard')}
-          </Button>
-          <Button variant="primary" onClick={stay}>
-            {t('editor.keepEditing')}
-          </Button>
-        </>
-      }
-    />
-  );
+  const blocked = blocker.state === 'blocked';
+  return {
+    ask,
+    dialog: (
+      <DiscardDialog
+        open={blocked || answer !== null}
+        onStay={() => (blocked ? blocker.reset() : answer?.(false))}
+        onDiscard={() => (blocked ? blocker.proceed() : answer?.(true))}
+      />
+    ),
+  };
 }

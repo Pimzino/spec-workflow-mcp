@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
+import { EllipsisHorizontalIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { useApi } from '../../api/ApiProvider';
 import { approvalDoc, currentDocument, DOCS, specStatus, specSteps } from '../../api/phases';
 import type { DocName, StoredDocument } from '../../api/types';
 import { Page, useDocumentTitle, useItemTitle } from '../../app/Page';
 import { DocumentView } from '../../editor/DocumentView';
 import type { DocumentVersion } from '../../editor/MarkdownEditor';
+import { keepAsking, mayLeave, useUnsaved } from '../../lib/unsaved';
 import { ButtonLink } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { Menu } from '../../ui/Menu';
@@ -64,7 +65,12 @@ export default function SpecPage() {
   const archived = params.get('archived') === 'true';
   const { specs, archivedSpecs, approvals, loaded, assetUrl, saveSpecDocument } = useApi();
   const { archive, restore } = useArchive();
-  const spec = (archived ? archivedSpecs : specs).find((s) => s.name === name);
+  const listed = (archived ? archivedSpecs : specs).find((s) => s.name === name);
+  // A folder can move or disappear for a moment. An editor with unsaved text stays on screen meanwhile.
+  const unsaved = useUnsaved();
+  const [last, setLast] = useState(listed);
+  if (listed && listed !== last) setLast(listed);
+  const spec = listed ?? (unsaved && last?.name === name ? last : undefined);
   const { documents, error, load, replace } = useDocuments(name, archived, spec?.lastModified);
   const resolveAsset = useCallback((path: string) => assetUrl(name, path, archived), [assetUrl, name, archived]);
   const title = spec?.displayName ?? name;
@@ -148,10 +154,11 @@ export default function SpecPage() {
               {
                 id: 'archive',
                 label,
-                onSelect: () =>
-                  void (archived ? restore([spec]) : archive([spec])).then((done) => {
-                    if (done) navigate('/specs');
-                  }),
+                onSelect: async () => {
+                  if (!(await mayLeave())) return;
+                  if (await (archived ? restore([spec]) : archive([spec]))) navigate('/specs');
+                  else keepAsking();
+                },
               },
             ]}
           />
@@ -176,15 +183,21 @@ export default function SpecPage() {
           })}
         />
       </header>
+      {!listed && (
+        <p role="alert" className="flex shrink-0 items-center gap-2.5 border-y border-line bg-bad-soft px-4 py-2 sm:px-6">
+          <ExclamationTriangleIcon className="size-4 shrink-0 text-bad" aria-hidden />
+          {t('spec.gone')}
+        </p>
+      )}
       <div id="spec-panel" role="tabpanel" aria-labelledby={`spec-${active}`} className="min-h-0 flex-1 overflow-y-auto">
         {error && (
           <Page>
             <ErrorState title={t('ui.loadFailed')} detail={error} onRetry={() => void load()} />
           </Page>
         )}
-        {!error && active === 'tasks' && !archived && <TasksView key={name} specName={name} document={documentView('tasks')} />}
+        {(!error || unsaved) && active === 'tasks' && !archived && <TasksView key={name} specName={name} document={documentView('tasks')} />}
         {!error && active === 'logs' && <LogsView key={name} specName={name} />}
-        {!error && (active === 'overview' || active === 'history' || active === 'requirements' || active === 'design' || (active === 'tasks' && archived)) && (
+        {(!error || unsaved) && (active === 'overview' || active === 'history' || active === 'requirements' || active === 'design' || (active === 'tasks' && archived)) && (
           <Page>
             {active === 'overview' && <SpecOverview spec={spec} archived={archived} hrefOf={href} />}
             {active === 'history' && <History name={name} />}

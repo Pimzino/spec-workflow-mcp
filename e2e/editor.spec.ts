@@ -51,6 +51,102 @@ test('warns before unsaved text is lost', async ({ page }) => {
   await expect(page).toHaveURL('/tasks');
 });
 
+const discard = (page: import('@playwright/test').Page) => page.getByRole('dialog', { name: 'Discard unsaved changes?' });
+
+test('Cancel asks when there are changes', async ({ page }) => {
+  const field = await open(page);
+  await field.pressSequentially('X');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await discard(page).getByRole('button', { name: 'Keep editing' }).click();
+  await expect(field).toHaveValue(/X/);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await discard(page).getByRole('button', { name: 'Discard changes' }).click();
+  await expect(field).toHaveCount(0);
+  // Without changes there is nothing to ask
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(field).toHaveCount(0);
+});
+
+test('asks before another project is opened', async ({ page, dashboard }) => {
+  await dashboard.write('other', 'specs/refunds/requirements.md', '# Refunds\n');
+  const id = await dashboard.addProject('other');
+  const field = await open(page);
+  await field.pressSequentially('X');
+  const change = async () => {
+    await page.getByTestId('project-dropdown-toggle').click();
+    await page.getByTestId(`project-dropdown-item-${id}`).click();
+  };
+  await change();
+  await discard(page).getByRole('button', { name: 'Keep editing' }).click();
+  await expect(field).toHaveValue(/X/);
+  await expect(page.getByTestId('project-dropdown-toggle')).toContainText('shop');
+  await change();
+  await discard(page).getByRole('button', { name: 'Discard changes' }).click();
+  await expect(page.getByTestId('project-dropdown-toggle')).toContainText('other');
+  await expect(page).toHaveURL('/specs');
+});
+
+test('asks before the task list replaces the editor', async ({ page }) => {
+  await page.goto('/specs/checkout-redesign/tasks');
+  await page.getByText('Document', { exact: true }).click();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  const field = page.getByRole('textbox', { name: 'Markdown of Tasks' });
+  await field.pressSequentially('X');
+  await page.getByText('Board', { exact: true }).click();
+  await discard(page).getByRole('button', { name: 'Keep editing' }).click();
+  await expect(field).toHaveValue(/X/);
+  await page.getByRole('group', { name: 'View' }).getByText('List').click();
+  await discard(page).getByRole('button', { name: 'Discard changes' }).click();
+  await expect(page.getByRole('link', { name: 'Send the confirmation email' })).toBeVisible();
+});
+
+test.describe('when the spec is not there for a while', () => {
+  test.use({ allowErrors: [/404|409|410|500/] });
+
+  test('keeps the text while the spec is archived by somebody else', async ({ page, dashboard }) => {
+    const field = await open(page);
+    await field.pressSequentially('X');
+    const [project] = (await (await fetch(`${dashboard.url}/api/projects/list`)).json()) as { projectId: string }[];
+    const post = (action: string) => fetch(`${dashboard.url}/api/projects/${project!.projectId}/specs/saved-addresses/${action}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    await post('archive');
+    await expect(page.getByRole('alert').filter({ hasText: 'This spec was archived or removed' })).toBeVisible();
+    await expect(field).toHaveValue(/X/);
+
+    // The server refuses to bring an archived spec back as a single file
+    await page.route('**/specs/saved-addresses/requirements', (route) => (route.request().method() === 'PUT' ? route.fulfill({ status: 404, json: { error: 'The spec was archived' } }) : route.continue()));
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('The document was not saved')).toBeVisible();
+    await expect(page.getByText('The spec was archived', { exact: true })).toBeVisible();
+    await expect(field).toHaveValue(/X/);
+    await page.unroute('**/specs/saved-addresses/requirements');
+
+    await post('unarchive');
+    await expect(page.getByRole('alert').filter({ hasText: 'This spec was archived or removed' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect.poll(() => dashboard.read('shop', file)).toContain('X');
+  });
+
+  test('keeps the text when a reload fails', async ({ page, dashboard }) => {
+    const field = await open(page);
+    await field.pressSequentially('X');
+    await page.route('**/specs/saved-addresses/all', (route) => route.fulfill({ status: 500, json: { error: 'Disk is busy' } }));
+    await dashboard.write('shop', 'specs/saved-addresses/design.md', '# Design\n');
+    await expect(page.getByText('Disk is busy')).toBeVisible();
+    await expect(field).toHaveValue(/X/);
+  });
+});
+
+test('archiving from the menu asks first', async ({ page, dashboard }) => {
+  const field = await open(page);
+  await field.pressSequentially('X');
+  await page.getByRole('button', { name: 'Actions for Saved addresses' }).click();
+  await page.getByRole('menuitem', { name: 'Archive' }).click();
+  await discard(page).getByRole('button', { name: 'Keep editing' }).click();
+  await expect(field).toHaveValue(/X/);
+  expect(await dashboard.exists('shop', file)).toBe(true);
+});
+
 test.describe('when the file changes on disk', () => {
   // A refused save is answered with 409, which the browser logs
   test.use({ allowErrors: [/409/] });
