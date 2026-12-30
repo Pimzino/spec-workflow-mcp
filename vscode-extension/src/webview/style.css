@@ -273,9 +273,8 @@ main {
     display: none;
   }
 
-  .details,
-  .task-bar {
-    padding-inline-start: 18px;
+  .rows .task-bar {
+    padding-inline: 12px 8px;
   }
 }
 
