@@ -379,6 +379,23 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     }
   }
 
+  /** Counts from the decision, so that an agent still finds the answer to an old request. Returns how many were deleted. */
+  deleteDecidedBefore(cutoff: number): Promise<number> {
+    return runExclusive(this.approvalsDir, async () => {
+      let deleted = 0;
+      for (const dir of await this.getCategoryDirs()) {
+        for (const file of (await fs.readdir(dir).catch(() => [])).filter(name => name.endsWith('.json'))) {
+          const approval = await this.readApproval(join(dir, file)).catch(() => null);
+          if (!approval || !['approved', 'rejected', 'needs-revision'].includes(approval.status)) continue;
+          if (!(Date.parse(approval.respondedAt ?? approval.createdAt) < cutoff)) continue;
+          await fs.rm(join(dir, file), { force: true });
+          deleted++;
+        }
+      }
+      return deleted;
+    });
+  }
+
   // Snapshot Management Methods
 
   async captureSnapshot(approvalId: string, trigger: DocumentSnapshot['trigger']): Promise<void> {

@@ -1,5 +1,5 @@
 import { promises as fs } from 'fs';
-import { join } from 'path';
+import { join, posix } from 'path';
 import { isRecord } from './json-file.js';
 import { PathUtils } from './path-utils.js';
 import { ReviewStatus } from '../types.js';
@@ -8,6 +8,7 @@ import { ReviewStatus } from '../types.js';
 export interface ApprovalRecord {
   id: string;
   filePath: string;
+  categoryName?: string;
   status: 'pending' | 'approved' | 'rejected' | 'needs-revision';
   createdAt: string;
   respondedAt?: string;
@@ -29,6 +30,11 @@ export interface FileSnapshotMetadata {
 
 export function isApprovalRecord(value: unknown): value is ApprovalRecord {
   return isRecord(value) && ['id', 'filePath', 'status', 'createdAt'].every(key => typeof value[key] === 'string');
+}
+
+/** Whether a path names a file of this spec, with either kind of slash. */
+export function refersToSpec(filePath: string, specName: string): boolean {
+  return `/${posix.normalize(filePath.replace(/\\/g, '/'))}`.includes(`/specs/${specName}/`);
 }
 
 /** Approval files may be half-written or edited by hand. Such files are skipped. */
