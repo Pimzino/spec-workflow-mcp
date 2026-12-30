@@ -72,10 +72,10 @@ describe('spec images', () => {
     expect(await getRaw(path)).toBeGreaterThanOrEqual(400);
   });
 
-  it.skipIf(process.platform === 'win32')('are not served through links that leave the spec', async () => {
+  it('are not served through links that leave the spec', async () => {
     await fs.symlink(join(dashboard.root, 'outside.png'), dashboard.workflowPath('specs/demo/assets/link.png'));
-    await fs.symlink(dashboard.workflowPath('specs/other'), dashboard.workflowPath('specs/demo/linked'));
-    await fs.symlink(dashboard.root, dashboard.workflowPath('specs/linked-spec'));
+    await fs.symlink(dashboard.workflowPath('specs/other'), dashboard.workflowPath('specs/demo/linked'), 'junction');
+    await fs.symlink(dashboard.root, dashboard.workflowPath('specs/linked-spec'), 'junction');
     for (const path of ['demo/assets/assets/link.png', 'demo/assets/linked/secret.png', 'linked-spec/assets/outside.png']) {
       expect((await get(path)).status, path).toBe(404);
     }

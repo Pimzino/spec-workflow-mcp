@@ -108,7 +108,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     const resolvedPath = resolve(translatedPath);
 
     // Prevent root directory usage which causes permission errors
-    if (resolvedPath === '/' || resolvedPath === '\\' || resolvedPath.match(/^[A-Z]:\\?$/)) {
+    if (resolvedPath === '/' || resolvedPath === '\\' || resolvedPath.match(/^[A-Z]:\\?$/i)) {
       throw new Error(`Invalid project path: ${resolvedPath}. Cannot use root directory for spec workflow.`);
     }
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { spawn } from 'child_process';
+import { execFileSync, spawn } from 'child_process';
 import { promises as fs } from 'fs';
 import { tmpdir } from 'os';
 import { join, resolve } from 'path';
@@ -100,11 +100,25 @@ describe('locks', () => {
   });
 });
 
-it.skipIf(process.platform === 'win32')('writes atomically without loose files and keeps the permissions', async () => {
+it('writes atomically without loose files and keeps the permissions', async () => {
   const path = join(home, 'a.md');
   await fs.writeFile(path, 'old', { mode: 0o600 });
   await Promise.all(['one', 'two', 'three'].map(content => writeFileAtomic(path, content)));
   expect(['one', 'two', 'three']).toContain(await fs.readFile(path, 'utf-8'));
-  expect((await fs.stat(path)).mode & 0o777).toBe(0o600);
+  // Windows has no such permission bits
+  if (process.platform !== 'win32') expect((await fs.stat(path)).mode & 0o777).toBe(0o600);
   expect(await fs.readdir(home)).toEqual(['a.md']);
 });
+
+it('reports a folder that may not be written to, instead of waiting for the lock forever', async () => {
+  const windows = process.platform === 'win32';
+  // S-1-1-0 is everyone, WD is the right to create files
+  if (windows) execFileSync('icacls', [home, '/deny', '*S-1-1-0:(WD)']);
+  else await fs.chmod(home, 0o500);
+  try {
+    await expect(withFileLock(registryPath, async () => 'done')).rejects.toMatchObject({ code: windows ? 'EPERM' : 'EACCES' });
+  } finally {
+    if (windows) execFileSync('icacls', [home, '/remove:d', '*S-1-1-0']);
+    else await fs.chmod(home, 0o700);
+  }
+}, 10_000);
