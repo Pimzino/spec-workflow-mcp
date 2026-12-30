@@ -1,59 +1,262 @@
 {
-  "documentTitle": "{{projectName}} Dashboard",
-  "projectNameDefault": "Spec Workflow",
-  "projectDescription": "Development workflow dashboard",
   "nav": {
-    "statistics": "Statistics",
-    "steering": "Steering",
+    "label": "Main",
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "skip": "Skip to content",
+    "overview": "Overview",
+    "reviews": "Reviews",
+    "waiting": "waiting",
     "specs": "Specs",
     "tasks": "Tasks",
-    "approvals": "Approvals",
-    "settings": "Settings",
-    "logs": "Implementation Logs"
-  },
-  "connectionStatus": {
-    "connected": "Connected",
-    "disconnected": "Disconnected"
-  },
-  "theme": {
-    "toggle": "Toggle theme",
-    "dark": "Dark",
-    "light": "Light"
+    "logs": "Logs",
+    "steering": "Steering",
+    "settings": "Settings"
   },
   "support": {
-    "me": "Support Me",
-    "project": "Support the project"
+    "project": "Support this project"
   },
-  "mobile": {
-    "menu": "Menu",
-    "closeMenu": "Close menu",
-    "notificationVolume": "Notification Volume",
-    "theme": "Theme"
+  "connection": {
+    "lost": "Live updates stopped.",
+    "detail": "Check that the dashboard is still running. This page reconnects by itself."
   },
-  "stats": {
-    "specifications": {
-      "title": "Specifications",
-      "label": "Active specs"
+  "projects": {
+    "select": "Choose a project",
+    "current": "Project: {{name}}",
+    "search": "Search projects",
+    "noResults": "No project matches."
+  },
+  "noProjects": {
+    "title": "No project is connected yet",
+    "body": "Add the MCP server to your coding agent. The project shows up here as soon as the agent starts it.",
+    "hint": "This page updates by itself."
+  },
+  "ui": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "undo": "Undo",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copying was blocked",
+    "dismiss": "Dismiss",
+    "retry": "Try again",
+    "loading": "Loading",
+    "loadFailed": "This page could not load",
+    "crashed": "Something went wrong",
+    "sort": "Sort"
+  },
+  "status": {
+    "missing": "Not started",
+    "draft": "Draft",
+    "written": "Written",
+    "in-review": "Waiting for you",
+    "changes-requested": "Changes requested",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "pending": "To do",
+    "in-progress": "In progress",
+    "completed": "Done",
+    "blocked": "Blocked"
+  },
+  "phase": {
+    "requirements": "Requirements",
+    "design": "Design",
+    "tasks": "Tasks",
+    "build": "Build",
+    "progress": "{{done}} of {{total}} done"
+  },
+  "overview": {
+    "waiting_one": "{{count}} document is waiting for your review",
+    "waiting_other": "{{count}} documents are waiting for your review",
+    "waitingHint": "Your agent continues when you decide.",
+    "start": "Start reviewing",
+    "clear": "Nothing needs you right now",
+    "clearHint": "New reviews show up here as soon as your agent asks for one.",
+    "allReviews_one": "Show all {{count}} review",
+    "allReviews_other": "Show all {{count}} reviews",
+    "activeSpecs": "Active specs",
+    "allDone_one": "Your spec is built. Start the next one.",
+    "allDone_other": "All {{count}} specs are built. Start the next one.",
+    "noSpecs": "Start your first spec",
+    "specPrompt": "Create a spec for: a contact form with spam protection",
+    "specPromptHint": "Tell your agent what you want to build. It writes the requirements first and asks you to review them.",
+    "activity": "Recent activity",
+    "allSpecs_one": "Show {{count}} spec",
+    "allSpecs_other": "Show all {{count}} specs"
+  },
+  "activity": {
+    "updated": "{{doc}} updated",
+    "review": "Review requested",
+    "logged": "Task {{task}} logged in {{spec}}"
+  },
+  "reviews": {
+    "subtitle": "Read what your agent wrote, then approve it or ask for changes.",
+    "filter": "Filter",
+    "all": "All documents",
+    "newest": "Newest first",
+    "oldest": "Oldest first",
+    "selectAll": "Select all",
+    "select": "Select {{title}}",
+    "empty": "No reviews are waiting",
+    "emptyHint": "Your agent asks for a review when a document is ready. If it moved on without asking, tell it:",
+    "emptyPrompt": "Request approval in the dashboard for the document you just wrote",
+    "kind": {
+      "steering": "Steering",
+      "other": "Document"
     },
-    "taskProgress": {
-      "title": "Task Progress",
-      "summary_one": "{{count}} task across {{specs}} spec",
-      "summary_other": "{{count}} tasks across {{specs}} specs",
-      "noActiveSpecs": "No active specs"
-    },
-    "approvals": {
-      "title": "Approvals",
-      "awaiting": "Awaiting review",
-      "allClear": "All clear"
+    "batch": {
+      "label": "Selected reviews",
+      "selected_one": "{{count}} selected",
+      "selected_other": "{{count}} selected",
+      "clear": "Clear",
+      "approved_one": "{{count}} document approved",
+      "approved_other": "{{count}} documents approved",
+      "rejected_one": "{{count}} document rejected",
+      "rejected_other": "{{count}} documents rejected",
+      "failed_one": "{{count}} could not be saved",
+      "failed_other": "{{count}} could not be saved",
+      "approveTitle_one": "Approve {{count}} document?",
+      "approveTitle_other": "Approve {{count}} documents?",
+      "approveBody": "Your agent continues with all of them.",
+      "rejectTitle_one": "Reject {{count}} document?",
+      "rejectTitle_other": "Reject {{count}} documents?"
     }
   },
-  "comingSoon": {
-    "title": "More Features Coming Soon",
-    "description": "We're working on additional analytics and insights for your development workflow. Stay tuned for updates!"
+  "review": {
+    "document": "Document",
+    "view": "View",
+    "views": {
+      "document": "Document",
+      "markdown": "Markdown",
+      "side": "Side by side",
+      "changes": "Changes"
+    },
+    "sentAt": "Sent {{time}}",
+    "changedSince": "Since version {{version}}:",
+    "showChanges": "Show changes",
+    "closed": "This review is already decided. You can read the document, but not change the decision here.",
+    "notFound": "This review does not exist anymore",
+    "notFoundHint": "It was decided or removed, or the file was deleted.",
+    "backToList": "Back to reviews",
+    "comment": "Comment",
+    "commentN": "Comment {{n}}",
+    "commentDiagram": "Comment on diagram",
+    "commentsTitle": "Comments",
+    "comments_one": "{{count}} comment",
+    "comments_other": "{{count}} comments",
+    "noComments": "Comments",
+    "emptyRail": "Select text in the document to comment on it.",
+    "general": "General comment",
+    "textChanged": "The text it was about has changed",
+    "addGeneral": "General comment",
+    "addComment": "Add comment",
+    "commentLabel": "Your comment",
+    "commentPlaceholder": "What should change?",
+    "editComment": "Edit comment",
+    "deleteComment": "Delete comment",
+    "decision": "Decision",
+    "approve": "Approve",
+    "requestChanges": "Request changes",
+    "reject": "Reject",
+    "sent": {
+      "approve": "Approved: {{title}}",
+      "needs-revision": "Changes requested: {{title}}",
+      "reject": "Rejected: {{title}}"
+    },
+    "sendFailed": "Your decision was not saved",
+    "undoFailed": "Undo did not work",
+    "changesDialog": {
+      "title": "Request changes",
+      "withComments_one": "Your agent gets your {{count}} comment and rewrites the document.",
+      "withComments_other": "Your agent gets your {{count}} comments and rewrites the document.",
+      "noComments": "Your agent gets this note and rewrites the document.",
+      "note": "What should change?",
+      "optionalNote": "Anything else? (optional)",
+      "send": "Send to agent"
+    },
+    "rejectDialog": {
+      "title": "Reject this document?",
+      "body": "Rejecting stops this work. To get a better version, request changes instead.",
+      "reason": "Why?",
+      "confirm": "Reject"
+    },
+    "approveDialog": {
+      "title_one": "You have {{count}} unsent comment",
+      "title_other": "You have {{count}} unsent comments",
+      "body": "Approving does not send comments. Send them as a change request, or approve and discard them.",
+      "discard": "Approve and discard",
+      "sendInstead": "Request changes"
+    }
   },
-  "links": {
-    "npm": "npm package",
-    "github": "GitHub"
+  "diff": {
+    "from": "Older version",
+    "to": "to",
+    "toLabel": "Newer version",
+    "current": "Current",
+    "version": "Version {{n}}",
+    "trigger": {
+      "initial": "first version",
+      "revision_requested": "before changes",
+      "approved": "approved",
+      "manual": "saved"
+    },
+    "layout": "Layout",
+    "split": "Split",
+    "unified": "Unified",
+    "same": "These versions are the same.",
+    "added_one": "{{count}} line added",
+    "added_other": "{{count}} lines added",
+    "removed_one": "{{count}} line removed",
+    "removed_other": "{{count}} lines removed",
+    "unfold_one": "Show {{count}} unchanged line",
+    "unfold_other": "Show {{count}} unchanged lines",
+    "addedLine": "Added: ",
+    "removedLine": "Removed: "
+  },
+  "markdown": {
+    "diagram": "Diagram",
+    "diagramFailed": "This diagram has an error, so here is its source.",
+    "remoteImage": "Image on another site: {{name}}",
+    "missingImage": "Image not found: {{name}}"
+  },
+  "notify": {
+    "region": "Messages",
+    "title": "Notifications",
+    "titleUnread_one": "Notifications, {{count}} new",
+    "titleUnread_other": "Notifications, {{count}} new",
+    "markRead": "Mark all as read",
+    "empty": "Nothing yet. New reviews and finished tasks are kept here.",
+    "openReview": "Open review",
+    "openTasks": "Show tasks",
+    "review": "Review requested: {{title}}",
+    "taskStarted": "{{spec}}: started {{task}}",
+    "taskDone": "{{spec}}: task done ({{completed}} of {{total}})",
+    "tasksDone": "{{spec}}: {{count}} tasks done ({{completed}} of {{total}})",
+    "specDone": "{{spec}}: all {{total}} tasks are done"
+  },
+  "prefs": {
+    "theme": "Theme",
+    "themes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "language": "Language",
+    "sound": "Notification sound",
+    "volume": "Volume",
+    "testSound": "Play"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "review": "In a review",
+    "everywhere": "Everywhere",
+    "block": "Next or previous paragraph",
+    "comment": "Comment on it",
+    "nextComment": "Next or previous comment",
+    "views": "Switch view",
+    "nextReview": "Previous or next review",
+    "search": "Search"
   },
   "editor": {
     "markdown": {
@@ -70,12 +273,16 @@
     }
   },
   "specViewer": {
-    "header": { "title": "Spec Documents" },
-    "tooltips": { "viewRendered": "View rendered document", "viewSource": "View source markdown" },
-    "empty": { "docNotCreated": "This {{doc}} document hasn't been created yet." }
-  },
-  "language": {
-    "select": "Select language"
+    "header": {
+      "title": "Spec Documents"
+    },
+    "tooltips": {
+      "viewRendered": "View rendered document",
+      "viewSource": "View source markdown"
+    },
+    "empty": {
+      "docNotCreated": "This {{doc}} document hasn't been created yet."
+    }
   },
   "common": {
     "viewMode": {
@@ -168,9 +375,15 @@
       "task": "Task",
       "groupBadge": "Task Group"
     },
-    "files": { "label": "Files:" },
-    "implementation": { "label": "Implementation:" },
-    "labels": { "spec": "Spec:" },
+    "files": {
+      "label": "Files:"
+    },
+    "implementation": {
+      "label": "Implementation:"
+    },
+    "labels": {
+      "spec": "Spec:"
+    },
     "noSpecsFound": {
       "title": "No specs found",
       "noMatch": "No specs match \"{{query}}\"",
@@ -293,168 +506,6 @@
       "description": "Steering documents provide project context and guidance. Click on any document above to create or view it."
     }
   },
-  "approvals": {
-    "status": {
-      "pending": "pending",
-      "needsRevision": "needs revision",
-      "approved": "approved",
-      "rejected": "rejected"
-    },
-    "annotator": {
-      "instructions": {
-        "title": "How to annotate:",
-        "mobile": "Select text → double tap selection → comment dialog appears. Tap highlighted text to edit comments.",
-        "step1": "• Select any text to add a comment - a dialog will appear automatically",
-        "step2": "• Click on existing highlights (colored text) to view or edit comments",
-        "step3": "• Use the \"Add General Comment\" button for document-wide feedback"
-      },
-      "editCommentTitle": "Edit Comment",
-      "addCommentTitle": "Add Comment",
-      "subtitle": "Comment on the highlighted text below",
-      "highlightedText": "Highlighted Text:",
-      "chooseHighlightColor": "Choose Highlight Color:",
-      "pickColorTooltip": "Pick highlight color",
-      "yourComment": "Your Comment:",
-      "commentPlaceholder": "Enter your comment here...",
-      "hints": {
-        "desktop": "Press Ctrl/Cmd + Enter to save, or Escape to cancel",
-        "mobile": "Tap Save to confirm"
-      },
-      "updateCommentButton": "Update Comment",
-      "addCommentButton": "Add Comment",
-      "updateShort": "Update",
-      "saveShort": "Save",
-      "tooltips": {
-        "viewEditComment": "Click to view/edit comment",
-        "editComment": "Edit comment",
-        "deleteComment": "Delete comment"
-      },
-      "badge": {
-        "textSelection": "Text Selection",
-        "generalComment": "General Comment"
-      },
-      "colorHighlight": "{{color}} highlight",
-      "addGeneralComment": {
-        "title": "Add General Comment",
-        "placeholder": "Enter a general comment...",
-        "submit": "Add Comment",
-        "button": "Add General Comment"
-      },
-      "addCommentShort": "Add Comment",
-      "empty": {
-        "title": "No comments yet",
-        "description": "Select text or add a general comment"
-      },
-      "switchHelp": "Switch to Annotate mode to add comments by selecting text or add general feedback.",
-      "viewMode": {
-        "preview": "Preview",
-        "annotate": "Annotate",
-        "sideBySide": "Side by Side"
-      },
-      "sideBySide": {
-        "title": "Side by Side View",
-        "buttonLabel": "Side by Side",
-        "tooltip": "View source and preview side by side",
-        "sourceLabel": "Source (Annotate)",
-        "previewLabel": "Preview",
-        "syncEnabled": "Scroll sync is enabled",
-        "syncDisabled": "Scroll sync is disabled",
-        "syncOn": "Sync On",
-        "syncOff": "Sync Off",
-        "instructions": "Select text in the source panel (left) to add comments. The preview panel (right) shows the rendered document."
-      },
-      "delete": {
-        "title": "Delete Comment",
-        "message": "Are you sure you want to remove this comment? This action cannot be undone."
-      }
-    }
-  },
-  "approvalsPage": {
-    "header": {
-      "title": "Approvals",
-      "subtitle": "Review and manage pending approval requests"
-    },
-    "pendingCount_one": "{{count}} pending",
-    "pendingCount_other": "{{count}} pending",
-    "messages": {
-      "approvedViaDashboard": "Approved via dashboard"
-    },
-    "actions": {
-      "openReview": "Review & Annotate",
-      "closeReview": "Close Review",
-      "reviewShort": "Review",
-      "quickApprove": "Quick Approve",
-      "approve": "Approve",
-      "quickReject": "Quick Reject",
-      "reject": "Reject",
-      "requestRevisions": "Request Revisions",
-      "revisions": "Revisions",
-      "useBatchActions": "Use batch actions for multiple items"
-    },
-    "tooltips": {
-      "goToAnnotations": "Go to annotations",
-      "goToComments": "Go to comments"
-    },
-    "filter": {
-      "label": "Filter by:",
-      "options": {
-        "all": "All Documents",
-        "steering": "Steering Documents"
-      }
-    },
-    "empty": {
-      "title": "No Pending Approvals",
-      "description": "All approvals have been processed. New approval requests will appear here."
-    },
-    "reject": {
-      "title": "Reject Approval",
-      "placeholder": "Please provide feedback explaining why this is being rejected...",
-      "submit": "Reject"
-    },
-    "batchReject": {
-      "title": "Reject {{count}} Items",
-      "placeholder": "Enter a rejection reason that will apply to all selected items (e.g., 'Needs Principal Engineer review')...",
-      "submit": "Reject All"
-    },
-    "approvalWarning": {
-      "title": "Cannot Approve",
-      "message": "Cannot approve when comments exist. Use \"Request Revisions\" to send feedback."
-    },
-    "revision": {
-      "noCommentsTitle": "No Comments Added",
-      "noCommentsMessage": "Please add at least one comment before requesting revisions."
-    },
-    "selection": {
-      "enterMode": "Select Items",
-      "exitMode": "Cancel Selection",
-      "select": "Select",
-      "selectAll": "Select All",
-      "selectedCount_one": "{{count}} selected",
-      "selectedCount_other": "{{count}} selected",
-      "selectItem": "Select {{title}}",
-      "approveSelected": "Approve Selected",
-      "rejectSelected": "Reject Selected"
-    },
-    "batchConfirm": {
-      "title": "Confirm Batch Action",
-      "message": "You are about to {{action}} {{count}} items. This action cannot be undone. Are you sure you want to continue?",
-      "confirm": "Yes, proceed"
-    },
-    "batchResult": {
-      "title": "{{succeeded}} of {{total}} items processed",
-      "failedCount_one": "{{count}} item failed",
-      "failedCount_other": "{{count}} items failed",
-      "undo": "Undo"
-    },
-    "notifications": {
-      "approved": "\"{{title}}\" has been approved",
-      "approveFailed": "Failed to approve \"{{title}}\"",
-      "rejected": "\"{{title}}\" has been rejected",
-      "rejectFailed": "Failed to reject \"{{title}}\"",
-      "revisionRequested": "Revisions requested for \"{{title}}\"",
-      "revisionFailed": "Failed to request revisions for \"{{title}}\""
-    }
-  },
   "logsPage": {
     "header": {
       "title": "Implementation Logs"
@@ -521,11 +572,6 @@
     },
     "loading": "Loading logs...",
     "taskBadge": "Task"
-  },
-  "volumeControl": {
-    "mute": "Mute notifications",
-    "enable": "Enable notification sounds",
-    "volumeLevel": "Volume: {{percentage}}%"
   },
   "settings": {
     "title": "Settings",

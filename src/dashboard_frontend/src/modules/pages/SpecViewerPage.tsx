@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useApi } from '../api/api';
+import { useApi } from '../../api/ApiProvider';
 import { useSearchParams } from 'react-router-dom';
 import { MDXEditorWrapper } from '../mdx-editor';
 import hljs from 'highlight.js/lib/common';

@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react';
-import { useApi, useApiActions } from '../api/api';
-import { useWs } from '../ws/WebSocketProvider';
+import { useApi } from '../../api/ApiProvider';
+import { useWs } from '../../api/WebSocketProvider';
 import { useSearchParams } from 'react-router-dom';
-import { useNotifications } from '../notifications/NotificationProvider';
+import { useNotifications } from '../../notifications/NotificationProvider';
 import { AlertModal } from '../modals/AlertModal';
 import { TextInputModal } from '../modals/TextInputModal';
 import { useTranslation } from 'react-i18next';
@@ -209,7 +209,7 @@ function StatusPill({
   const [isUpdating, setIsUpdating] = useState(false);
   const [blockedReasonOpen, setBlockedReasonOpen] = useState(false);
   const blockedReasonSubmittedRef = useRef(false);
-  const { updateTaskStatus } = useApiActions();
+  const { updateTaskStatus } = useApi();
   const { showNotification } = useNotifications();
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -484,7 +484,7 @@ function SpecCard({ spec, onSelect, isSelected }: { spec: any; onSelect: (spec: 
 
 function TaskList({ specName }: { specName: string }) {
   const { t } = useTranslation();
-  const { getSpecTasksProgress, updateTaskStatus } = useApiActions();
+  const { getSpecTasksProgress, updateTaskStatus } = useApi();
   const { subscribe, unsubscribe } = useWs();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any | null>(null);

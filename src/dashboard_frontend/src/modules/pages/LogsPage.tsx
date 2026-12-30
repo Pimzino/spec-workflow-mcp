@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { useApi } from '../api/api';
-import { useWs } from '../ws/WebSocketProvider';
+import { useApi } from '../../api/ApiProvider';
+import { useWs } from '../../api/WebSocketProvider';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ImplementationLogEntry } from '../../types';

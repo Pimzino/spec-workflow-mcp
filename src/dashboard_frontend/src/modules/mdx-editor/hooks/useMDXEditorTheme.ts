@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useTheme } from '../../theme/ThemeProvider';
+import { useTheme } from '../../../app/ThemeProvider';
 
 export interface MDXEditorThemeConfig {
   theme: 'light' | 'dark';
@@ -9,14 +9,14 @@ export interface MDXEditorThemeConfig {
 }
 
 export function useMDXEditorTheme(): MDXEditorThemeConfig {
-  const { theme } = useTheme();
+  const { resolved: theme } = useTheme();
   const isDarkMode = theme === 'dark';
 
   return useMemo(() => ({
     theme,
     isDarkMode,
     mermaidTheme: isDarkMode ? 'dark' : 'default',
-    mermaidThemeVariables: isDarkMode ? {
+    mermaidThemeVariables: (isDarkMode ? {
       primaryColor: '#3B82F6',
       primaryTextColor: '#E5E7EB',
       primaryBorderColor: '#6B7280',
@@ -30,6 +30,6 @@ export function useMDXEditorTheme(): MDXEditorThemeConfig {
     } : {
       primaryColor: '#3B82F6',
       lineColor: '#374151'
-    }
+    }) as Record<string, string>
   }), [theme, isDarkMode]);
 }

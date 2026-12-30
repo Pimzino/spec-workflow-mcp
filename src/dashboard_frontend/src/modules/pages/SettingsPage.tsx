@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRightIcon, ChevronDownIcon } from '@heroicons/react/24/solid';
-import { useApi } from '../api/api';
+import { useApi } from '../../api/ApiProvider';
 import { AutomationJob } from '../../types';
 import { JobFormModal } from './JobFormModal';
 import { JobExecutionHistory } from './JobExecutionHistory';

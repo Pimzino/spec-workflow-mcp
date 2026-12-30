@@ -1,24 +1,20 @@
-import React, { Suspense } from 'react';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { HashRouter } from 'react-router-dom';
-import App from './modules/app/App';
-import './assets/fonts/fonts.css';
-import './modules/theme/tailwind.css';
-import './modules/theme/theme.css';
-import './i18n';
+import { BrowserRouter } from 'react-router-dom';
+import { App } from './app/App';
+import { initI18n } from './i18n';
+import { currentUrl } from './lib/legacyUrl';
+import './styles/index.css';
 
-const container = document.getElementById('root');
-if (container) {
-  const root = createRoot(container);
-  root.render(
-    <React.StrictMode>
-      <Suspense fallback="loading">
-        <HashRouter>
-          <App />
-        </HashRouter>
-      </Suspense>
-    </React.StrictMode>
+const moved = currentUrl(location.pathname, location.search, location.hash);
+if (moved) history.replaceState(null, '', moved);
+
+void initI18n().then(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </StrictMode>,
   );
-}
-
-
+});

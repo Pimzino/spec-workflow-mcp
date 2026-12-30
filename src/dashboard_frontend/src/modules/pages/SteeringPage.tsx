@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { useApi } from '../api/api';
+import { useApi } from '../../api/ApiProvider';
 import { MDXEditorWrapper } from '../mdx-editor';
 import { ConfirmationModal } from '../modals/ConfirmationModal';
 import { useTranslation } from 'react-i18next';
