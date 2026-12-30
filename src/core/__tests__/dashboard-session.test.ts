@@ -100,6 +100,7 @@ describe('dashboard session', () => {
 
 it.each([
   ['127.0.0.1', 'http://localhost:5000'], ['0.0.0.0', 'http://localhost:5000'], ['::', 'http://localhost:5000'],
+  ['localhost', 'http://localhost:5000'], ['::1', 'http://localhost:5000'], ['127.0.1.1', 'http://127.0.1.1:5000'],
   ['192.168.1.5', 'http://192.168.1.5:5000'], ['fd00::1', 'http://[fd00::1]:5000']
 ])('a dashboard on %s is opened at %s', (address, expected) => {
   expect(toDashboardUrl(address, 5000)).toBe(expected);

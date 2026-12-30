@@ -6,6 +6,7 @@
 import type { FastifyCorsOptions } from '@fastify/cors';
 import { FastifyRequest, FastifyReply } from 'fastify';
 import { appendFile, mkdir, readdir, rename, rm, stat } from 'fs/promises';
+import { isIP } from 'net';
 import { basename, dirname, extname, join } from 'path';
 import { SecurityConfig } from '../types.js';
 import { hasCode } from './errors.js';
@@ -52,7 +53,7 @@ export function generateAllowedOrigins(port: number): string[] {
 export function isLocalhostAddress(address: string): boolean {
   return address === 'localhost' ||
          address === '::1' || // IPv6 localhost
-         address.startsWith('127.'); // Any 127.x.x.x address (includes 127.0.0.1)
+         (isIP(address) === 4 && address.startsWith('127.')); // Any 127.x.x.x address (includes 127.0.0.1)
 }
 
 /**

@@ -1,3 +1,5 @@
+import dns from 'dns';
+import { isIP } from 'net';
 import { FastifyInstance } from 'fastify';
 import open from 'open';
 import { DashboardSessionManager } from '../core/dashboard-session.js';
@@ -25,7 +27,7 @@ export class MultiProjectDashboardServer {
   private readonly projects = new ProjectManager();
   private readonly jobs = new JobScheduler(this.projects);
   private readonly session = new DashboardSessionManager();
-  private readonly bindAddress: string;
+  private bindAddress: string;
   private readonly security: SecurityConfig;
   private hub?: WebSocketHub;
   private app?: FastifyInstance;
@@ -44,6 +46,10 @@ export class MultiProjectDashboardServer {
   async start(): Promise<string> {
     const { port } = this.options;
     if (!port) throw new Error('Dashboard port must be specified');
+    // Agents accept only localhost or an IP address from the session file
+    if (this.bindAddress !== 'localhost' && !isIP(this.bindAddress)) {
+      this.bindAddress = (await dns.promises.lookup(this.bindAddress)).address;
+    }
     await validateAndCheckPort(port, this.bindAddress);
     this.logSecuritySettings();
 
