@@ -110,6 +110,12 @@ describe('unusual documents', () => {
     ['a table with many cells', `${'|a'.repeat(99)}|\n${'|-'.repeat(99)}|\n${`${'|b'.repeat(99)}|\n`.repeat(60)}`],
     ['a table with many short rows', `${'|a'.repeat(99)}|\n${'|-'.repeat(99)}|\n${'b\n'.repeat(200)}`],
     ['a long table with one column', `| a |\n---\n${'x\n'.repeat(6000)}`],
+    ['a long table with old Mac line ends', `| a |\r---\r${'x\r'.repeat(6000)}`],
+    ['a list item that never ends', `- a\n${'x\n'.repeat(4000)}`],
+    ['a numbered line that is no list', `- a\n${'2. x\n'.repeat(4000)}`],
+    ['another kind of number', `1. a\n${'2) x\n'.repeat(4000)}`],
+    ['bullets that are too far in', `- a\n${'          - x\n'.repeat(4000)}`],
+    ['a quote that never ends', `> a\r\n${'x\r\n'.repeat(4000)}`],
     ['a very wide table', `${'|a'.repeat(3000)}|\n`],
   ])('shows the source of a document with %s, with its comments', (_name, content) => {
     const source = `# Title\n\nCommented words\n\n${content}`;
@@ -136,6 +142,11 @@ describe('unusual documents', () => {
     expect(isTooComplex(`${table(4, 10)}\nText\n\n`.repeat(50))).toBe(false);
     expect(isTooComplex(`${table(12, 200)}\n`.repeat(2))).toBe(true);
     expect(isTooComplex(`| a |\n---\n${'x\n'.repeat(500)}`)).toBe(false);
+    // Steps with wrapped lines, long lists of every kind, and code
+    expect(isTooComplex(Array.from({ length: 3000 }, (_, i) => `${i + 1}. Step\n   goes on\n`).join(''))).toBe(false);
+    expect(isTooComplex(Array.from({ length: 3000 }, (_, i) => `${'  '.repeat(i % 5)}- Item\n`).join(''))).toBe(false);
+    expect(isTooComplex(`\`\`\`json\n${'  "a": 1,\n'.repeat(900)}\`\`\`\n`.repeat(3))).toBe(false);
+    expect(isTooComplex(`${'A wrapped line of an ordinary paragraph.\n'.repeat(60)}\n`.repeat(100))).toBe(false);
     // A list right below a table, and prompts with separators, are not cells
     expect(isTooComplex(`${table(12, 3)}${'- [ ] 1. Task\n'.repeat(900)}`)).toBe(false);
     expect(isTooComplex('- [ ] 1. Task\n  - _Prompt: Role: a | Task: b | Success: c_\n'.repeat(2000))).toBe(false);
