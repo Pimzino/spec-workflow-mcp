@@ -1,4 +1,5 @@
 import { dirname } from 'path';
+import { setTimeout as delay } from 'timers/promises';
 import { runExclusive, writeFileAtomic } from '../core/atomic-file.js';
 import { getVersion, readDocumentFile } from '../core/document-file.js';
 import { hasCode, UserError } from '../core/errors.js';
@@ -35,10 +36,16 @@ export async function writeProjectFile(
   const realPath = await PathUtils.resolveWritePathWithinBases(filePath, getProjectBases(project));
   const modifiedAt = await writeFileAtomic(realPath, content, async () => {
     if (expected.version === undefined && expected.lastModified === undefined) return;
-    const current = await readProjectFile(project, filePath).catch(error => {
+    const read = () => readProjectFile(project, filePath).catch(error => {
       if (hasCode(error, 'ENOENT')) return null;
       throw error;
     });
+    let current = await read();
+    // Windows says for a moment that a file is gone while an agent replaces it. An empty version expects no file.
+    for (let attempt = 1; !current && expected.version !== '' && attempt <= 3; attempt++) {
+      await delay(20);
+      current = await read();
+    }
     const isSame = !current ||
       (expected.version !== undefined ? current.version === expected.version : current.lastModified === expected.lastModified);
     if (!isSame) throw new UserError('The file changed on disk after you opened it', 409);

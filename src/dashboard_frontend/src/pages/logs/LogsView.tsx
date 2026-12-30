@@ -44,7 +44,7 @@ interface Props {
 /** What agents did for each task, as they reported it. */
 export function LogsView({ specName, header }: Props) {
   const { t } = useTranslation();
-  const { specs } = useApi();
+  const { projectId, specs } = useApi();
   const { data, error, refresh } = useActivity();
   const [params, setParams] = useSearchParams();
 
@@ -83,6 +83,7 @@ export function LogsView({ specName, header }: Props) {
   ];
   const table = useTable({
     name: specName ? 'spec-logs' : 'logs',
+    projectId,
     rows: logs ?? NONE,
     rowId,
     columns,

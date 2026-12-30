@@ -178,7 +178,11 @@
       "failed": "未保存：{{count}}",
       "approveTitle": "批准所选文档（{{count}}）？",
       "approveBody": "助手会继续处理这些文档。",
-      "rejectTitle": "拒绝所选文档（{{count}}）？"
+      "rejectTitle": "拒绝所选文档（{{count}}）？",
+      "changed": "此列表加载后，有文档发生了更改。请检查后重试。",
+      "withoutDocument": "以下项目没有文档。你只是批准该请求：",
+      "tooLarge": "请打开以下项目再做决定。它们的文档对列表来说太大：",
+      "unreadable": "以下项目的文档无法读取，目前不能批准："
     }
   },
   "review": {
@@ -193,6 +197,8 @@
     },
     "showChanges": "显示更改",
     "closed": "此审阅已有决定。文档为只读。",
+    "unreadable": "目前无法读取该文档。请稍后重试。",
+    "missing": "此路径下没有文档。你可以拒绝此评审。",
     "notFound": "此审阅不存在",
     "notFoundHint": "它已有决定、已被移除，或者文件已删除。",
     "backToList": "返回审阅列表",

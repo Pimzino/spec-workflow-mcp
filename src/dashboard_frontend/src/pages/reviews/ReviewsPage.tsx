@@ -17,7 +17,7 @@ const rowId = (a: Approval) => a.id;
 
 export default function ReviewsPage() {
   const { t } = useTranslation();
-  const { approvals, loaded, error, reloadAll } = useApi();
+  const { projectId, approvals, loaded, error, reloadAll } = useApi();
   const time = useTime();
   const names = useReviewNames();
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
@@ -32,6 +32,7 @@ export default function ReviewsPage() {
   }, [t, names, waiting]);
   const table = useTable({
     name: 'reviews',
+    projectId,
     rows: waiting,
     rowId,
     columns: useReviewColumns(),

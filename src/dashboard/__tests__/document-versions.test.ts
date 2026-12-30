@@ -47,12 +47,22 @@ describe('the version of a document', () => {
     })();
     await new Promise(resolve => setTimeout(resolve, 20));
     const wrong: string[] = [];
-    for (let index = 0; index < 4000; index++) {
-      const { content, lastModified } = await readProjectFile(project, path());
-      if (content !== '# One' && Date.parse(lastModified) !== Number(content) * 1000) wrong.push(`${content} ${lastModified}`);
+    try {
+      for (let reads = 0; reads < 4000;) {
+        const document = await readProjectFile(project, path()).catch(error => {
+          // Windows says for a moment that a file is gone while it is replaced
+          if (process.platform === 'win32' && error.code === 'ENOENT') return null;
+          throw error;
+        });
+        if (!document) continue;
+        reads++;
+        const { content, lastModified } = document;
+        if (content !== '# One' && Date.parse(lastModified) !== Number(content) * 1000) wrong.push(`${content} ${lastModified}`);
+      }
+    } finally {
+      running = false;
+      await agent;
     }
-    running = false;
-    await agent;
     expect(wrong).toEqual([]);
   }, 60_000);
 
@@ -90,6 +100,18 @@ describe('the version of a document', () => {
     const saved = await put('specs/demo/design', { content: 'mine', version: again.version });
     expect(saved.status).toBe(200);
     expect(saved.body).toMatchObject({ version: (await open()).version, lastModified: (await open()).lastModified });
+  });
+
+  it('is still checked when the file is gone for a moment while an agent replaces it', async () => {
+    const { version } = await open();
+    let replaced: Promise<void> | undefined;
+    whileSaving(async () => {
+      await fs.rm(path());
+      replaced = new Promise(resolve => setTimeout(resolve, 25)).then(() => fs.appendFile(path(), '# Agent'));
+    });
+    const { status } = await put('specs/demo/design', { content: 'mine', version });
+    await replaced;
+    expect([status, await fs.readFile(path(), 'utf-8')]).toEqual([409, '# Agent']);
   });
 
   it('after a save is that of the saved text, even if an agent writes right after it', async () => {

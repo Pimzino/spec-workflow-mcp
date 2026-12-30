@@ -6,6 +6,9 @@ import type { WebSocketHub } from '../websocket-hub.js';
 const STATUS_BY_ACTION = { approve: 'approved', reject: 'rejected', 'needs-revision': 'needs-revision' } as const;
 type Action = keyof typeof STATUS_BY_ACTION;
 
+/** Why a decision was not recorded, for the entries of a batch */
+const REASON_BY_STATUS: Record<number, string> = { 409: 'changed', 410: 'missing', 423: 'unreadable', 428: 'unknown' };
+
 const MAX_BATCH_SIZE = 100;
 const ids = {
   type: 'array',
@@ -19,6 +22,7 @@ const decisionBody = {
   properties: {
     response: { type: 'string' },
     annotations: { type: 'string' },
+    version: { type: 'string' },
     comments: {
       type: 'array',
       items: {
@@ -39,14 +43,18 @@ interface ApprovalRoute { Params: { id: string } }
 /** Runs a change for every id. One failure does not stop the others. */
 async function runBatch(ids: string[], change: (id: string) => Promise<void>) {
   const succeeded: string[] = [];
-  const failed: { id: string; error: string }[] = [];
+  const failed: { id: string; error: string; reason?: string }[] = [];
   for (const id of ids) {
     try {
       await change(id);
       succeeded.push(id);
     } catch (error) {
       if (!(error instanceof UserError)) console.error(`Approval ${id} failed:`, error);
-      failed.push({ id, error: error instanceof UserError ? error.message : 'Internal server error' });
+      failed.push({
+        id,
+        error: error instanceof UserError ? error.message : 'Internal server error',
+        ...(error instanceof UserError && { reason: REASON_BY_STATUS[error.statusCode] })
+      });
     }
   }
   return { success: failed.length === 0, total: ids.length, succeeded, failed };
@@ -61,14 +69,15 @@ export async function approvalRoutes(app: FastifyInstance, { hub }: { hub: WebSo
     if (!approval) throw new UserError('Approval not found or no file path', 404);
     const file = await project.approvalStorage.readApprovalFile(approval.filePath);
     if (!file) throw new UserError(`File not found in project: ${approval.filePath}`, 404);
-    return file;
+    return { content: file.content, filePath: file.filePath, version: file.version };
   });
 
-  app.post<{ Params: { id: string; action: Action }; Body?: { response?: string; annotations?: string; comments?: ApprovalComment[] } }>(
+  app.post<{ Params: { id: string; action: Action }; Body?: { response?: string; annotations?: string; comments?: ApprovalComment[]; version?: string } }>(
     '/approvals/:id/:action', {
       schema: { params: { type: 'object', properties: { action: { enum: Object.keys(STATUS_BY_ACTION) } } }, body: decisionBody }
     }, async ({ project, params, body }) => {
-      await project.approvalStorage.updateApproval(params.id, STATUS_BY_ACTION[params.action], body?.response, body?.annotations, body?.comments);
+      const { response, annotations, comments, version } = body ?? {};
+      await project.approvalStorage.updateApproval(params.id, STATUS_BY_ACTION[params.action], response, annotations, comments, version);
       return { success: true };
     });
 
@@ -83,14 +92,19 @@ export async function approvalRoutes(app: FastifyInstance, { hub }: { hub: WebSo
     return result;
   });
 
-  app.post<{ Params: { action: 'approve' | 'reject' }; Body: { ids: string[]; response?: string } }>('/approvals/batch/:action', {
+  app.post<{ Params: { action: 'approve' | 'reject' }; Body: { ids: string[]; response?: string; versions?: Record<string, string> } }>('/approvals/batch/:action', {
     schema: {
       params: { type: 'object', properties: { action: { enum: ['approve', 'reject'] } } },
-      body: { type: 'object', required: ['ids'], properties: { ids, response: { type: 'string' } } }
+      body: { type: 'object', required: ['ids'], properties: { ids, response: { type: 'string' }, versions: { type: 'object', additionalProperties: { type: 'string' } } } }
     }
   }, async ({ project, params: { action }, body }) => {
     const response = body.response || `Batch ${action}d`;
-    const result = await runBatch(body.ids, id => project.approvalStorage.updateApproval(id, STATUS_BY_ACTION[action], response));
+    const versions = new Map(Object.entries(body.versions ?? {}));
+    const result = await runBatch(body.ids, async id => {
+      // Whoever names versions has read something. Then a document without one was not seen.
+      if (action === 'approve' && body.versions && !versions.has(id)) throw new UserError('The version of this document is unknown. Open the review to decide.', 428);
+      await project.approvalStorage.updateApproval(id, STATUS_BY_ACTION[action], response, undefined, undefined, versions.get(id));
+    });
     const { succeeded } = result;
     if (succeeded.length > 0) {
       hub.sendToProject(project.projectId, { type: 'batch-approval-update', action, ids: succeeded, count: succeeded.length });

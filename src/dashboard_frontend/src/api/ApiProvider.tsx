@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createClient, type Client } from './client';
 import type { Approval, ProjectInfo, SpecSummary, SteeringStatus } from './types';
-import { sentenceCase } from '../lib/text';
 import { useWsEvent } from './WebSocketProvider';
 
 interface Data {
@@ -26,9 +25,6 @@ const SOCKET_GRACE_MS = 1_500;
 const EMPTY: Data = { specs: [], archivedSpecs: [], approvals: [] };
 const ApiContext = createContext<ApiValue | undefined>(undefined);
 
-/** The server writes Every Word With A Capital. Long names read better as a sentence. */
-const named = (spec: SpecSummary): SpecSummary => ({ ...spec, displayName: sentenceCase(spec.name) });
-
 /** Files are written by agents and by hand. One odd value must not break every page that shows a title. */
 export function readable(approvals: Approval[]): Approval[] {
   const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
@@ -42,7 +38,7 @@ export function readable(approvals: Approval[]): Approval[] {
 
 /** Keeps the old reference when nothing changed. The server repeats itself, and a new array re-renders every page. */
 function merge(prev: Data, update: Partial<Data>): Data {
-  const next = { ...update, specs: update.specs?.map(named), archivedSpecs: update.archivedSpecs?.map(named), approvals: update.approvals && readable(update.approvals) };
+  const next = { ...update, approvals: update.approvals && readable(update.approvals) };
   const changed = Object.entries(next).filter(
     ([key, value]) => value !== undefined && JSON.stringify(prev[key as keyof Data]) !== JSON.stringify(value),
   );

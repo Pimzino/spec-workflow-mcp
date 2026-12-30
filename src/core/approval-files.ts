@@ -1,5 +1,6 @@
 import { promises as fs } from 'fs';
 import { join, posix } from 'path';
+import { readProjectText } from './document-file.js';
 import { isRecord } from './json-file.js';
 import { PathUtils } from './path-utils.js';
 import { ReviewStatus } from '../types.js';
@@ -13,6 +14,10 @@ export interface ApprovalRecord {
   status: 'pending' | 'approved' | 'rejected' | 'needs-revision';
   createdAt: string;
   respondedAt?: string;
+  /** Decided while there was no document. It says nothing about a text that is there later. */
+  withoutDocument?: boolean;
+  /** The version of the text the decision is about: the SHA-256 of the file as base64url. */
+  documentVersion?: string;
 }
 
 export interface FileSnapshotMetadata {
@@ -37,7 +42,7 @@ function isTextOrMissing(value: unknown): boolean {
 export function isApprovalRecord(value: unknown): value is ApprovalRecord {
   return isRecord(value) &&
     ['id', 'title', 'filePath', 'status', 'createdAt'].every(key => typeof value[key] === 'string') &&
-    ['type', 'category', 'categoryName', 'respondedAt', 'response', 'annotations'].every(key => isTextOrMissing(value[key])) &&
+    ['type', 'category', 'categoryName', 'respondedAt', 'response', 'annotations', 'documentVersion'].every(key => isTextOrMissing(value[key])) &&
     areComments(value.comments);
 }
 
@@ -65,7 +70,7 @@ export async function readApprovals(dir: string, bases: string[]): Promise<Appro
   for (const file of files.filter(name => name.endsWith('.json'))) {
     try {
       const realPath = await PathUtils.resolveRealPathWithinBases(join(dir, file), bases);
-      const approval: unknown = JSON.parse(await fs.readFile(realPath, 'utf-8'));
+      const approval: unknown = JSON.parse(await readProjectText(realPath));
       if (isApprovalRecord(approval) && hasKnownStatus(approval.status)) approvals.push(approval);
     } catch {
       // Skip it
@@ -77,7 +82,7 @@ export async function readApprovals(dir: string, bases: string[]): Promise<Appro
 /** Metadata lives in the repository, so it can come from anybody. Its values end up in file names. */
 export async function readSnapshotMetadata(metadataPath: string, bases: string[]): Promise<FileSnapshotMetadata> {
   const realPath = await PathUtils.resolveRealPathWithinBases(metadataPath, bases);
-  const metadata = JSON.parse(await fs.readFile(realPath, 'utf-8')) as FileSnapshotMetadata;
+  const metadata = JSON.parse(await readProjectText(realPath)) as FileSnapshotMetadata;
   const valid =
     Number.isSafeInteger(metadata?.currentVersion) &&
     metadata.currentVersion >= 0 &&
@@ -90,7 +95,8 @@ export async function readSnapshotMetadata(metadataPath: string, bases: string[]
 export interface ReviewedDocument {
   fileName: string; // Such as design.md
   content: string;
-  modifiedAt: Date;
+  version: string;
+  changedAt: Date;
 }
 
 /**
@@ -122,6 +128,9 @@ export async function getReviewStatus(
   const snapshot = isAbout(metadata?.filePath)
     ? metadata?.snapshots.filter(entry => !entry.revoked && (entry.trigger === 'approved' || entry.trigger === 'revision_requested')).at(-1)
     : undefined;
+  const isDecidedText = latest?.documentVersion === document.version;
+  const isOvertaken = snapshot && snapshot.approvalId !== latest?.id && snapshot.timestamp > (recorded?.decidedAt ?? '');
+  if (recorded && isDecidedText && !isOvertaken) return recorded.status;
   if (snapshot) {
     const status = snapshot.trigger === 'approved' ? 'approved' : 'changes-requested';
     const isNewest = !recorded || snapshot.timestamp > recorded.decidedAt ||
@@ -132,13 +141,15 @@ export async function getReviewStatus(
     }
   }
 
-  return recorded && document.modifiedAt.toISOString() <= recorded.decidedAt ? recorded.status : 'draft';
+  // Without a snapshot, another version may still be the same text to a person, but nobody can tell
+  if (latest?.documentVersion || latest?.withoutDocument) return 'draft';
+  return recorded && document.changedAt.toISOString() <= recorded.decidedAt ? recorded.status : 'draft';
 }
 
 async function readSnapshotContent(path: string, bases: string[]): Promise<string | null> {
   try {
     const realPath = await PathUtils.resolveRealPathWithinBases(path, bases);
-    const snapshot: unknown = JSON.parse(await fs.readFile(realPath, 'utf-8'));
+    const snapshot: unknown = JSON.parse(await readProjectText(realPath));
     return isRecord(snapshot) && typeof snapshot.content === 'string' ? snapshot.content : null;
   } catch {
     return null;

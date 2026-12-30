@@ -15,7 +15,7 @@ const TYPES: ActivityEvent['type'][] = ['task-logged', 'review-requested', 'revi
 /** Everything that happened, newest first. `ofSpec` leaves out what is the same in every row. */
 export function ActivityTable({ events, ofSpec }: { events: ActivityEvent[]; ofSpec?: boolean }) {
   const { t } = useTranslation();
-  const { specs } = useApi();
+  const { projectId, specs } = useApi();
   const describe = useDescribe();
   const columns = useMemo<Column<ActivityEvent>[]>(
     () => [
@@ -64,6 +64,7 @@ export function ActivityTable({ events, ofSpec }: { events: ActivityEvent[]; ofS
   );
   const table = useTable({
     name: ofSpec ? 'spec-history' : 'activity',
+    projectId,
     rows: events,
     rowId: (e) => describe(e).key,
     columns,

@@ -180,7 +180,11 @@
       "failed": "Não salvos: {{count}}",
       "approveTitle": "Aprovar os documentos selecionados ({{count}})?",
       "approveBody": "Os agentes continuam com estes documentos.",
-      "rejectTitle": "Rejeitar os documentos selecionados ({{count}})?"
+      "rejectTitle": "Rejeitar os documentos selecionados ({{count}})?",
+      "changed": "Um documento mudou desde que esta lista foi carregada. Confira-o e tente de novo.",
+      "withoutDocument": "Não há documento para estes. Você aprova apenas a solicitação:",
+      "tooLarge": "Abra estes para decidir. Os documentos são grandes demais para a lista:",
+      "unreadable": "Estes não podem ser aprovados agora, porque os documentos não podem ser lidos:"
     }
   },
   "review": {
@@ -195,6 +199,8 @@
     },
     "showChanges": "Mostrar alterações",
     "closed": "Esta revisão foi decidida. O documento é somente leitura.",
+    "unreadable": "O documento não pode ser lido no momento. Tente de novo daqui a pouco.",
+    "missing": "Não há nenhum documento neste caminho. Você pode rejeitar a revisão.",
     "notFound": "Esta revisão não existe",
     "notFoundHint": "Ela foi decidida ou removida, ou o arquivo foi excluído.",
     "backToList": "Voltar às revisões",

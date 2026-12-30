@@ -7,12 +7,14 @@ import { waitingReviews } from '../../api/phases';
 import type { Approval, ReviewComment } from '../../api/types';
 import { clearStored, writeStored } from '../../lib/useStoredState';
 import { useNotifications } from '../../notifications/NotificationProvider';
-import { createComment, feedbackSummary, noteKey, replaceUnsent } from './comments';
+import { createComment, feedbackSummary, noteKey, replaceUnsent, reviewKey } from './comments';
 
 export type Decision = 'approve' | 'needs-revision' | 'reject';
 
 interface Options {
   approval: Approval | undefined;
+  /** Names the text on screen. The server decides about that text only. */
+  version: string | undefined;
   /** Everything the person wrote and did not send yet. */
   unsent: ReviewComment[];
   /** The text on screen has been there long enough to be read. */
@@ -22,10 +24,10 @@ interface Options {
 }
 
 /** Sends the decision, says what happened, offers an undo and moves on to the next waiting review. */
-export function useDecision({ approval, unsent, seen, isCurrent }: Options) {
+export function useDecision({ approval, version, unsent, seen, isCurrent }: Options) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { approvals, approvalsAction, approvalsUndoBatch, reloadAll } = useApi();
+  const { projectId, approvals, approvalsAction, approvalsUndoBatch, reloadAll } = useApi();
   const { toast } = useNotifications();
   const { currentProject } = useProjects();
   const [sending, setSending] = useState<Decision | null>(null);
@@ -44,6 +46,7 @@ export function useDecision({ approval, unsent, seen, isCurrent }: Options) {
   const decide = async (decision: Decision, note = ''): Promise<boolean> => {
     if (!approval || !seen || sending) return false;
     const { id, title } = approval;
+    const review = reviewKey(projectId, id);
     const all = decision === 'needs-revision' && note ? [createComment(note), ...unsent] : unsent;
     const summary = feedbackSummary(all);
     const body = {
@@ -59,10 +62,14 @@ export function useDecision({ approval, unsent, seen, isCurrent }: Options) {
     setSending(decision);
     try {
       // The live update may be late or lost. The page then shows the new text and says so.
-      if (!(await isCurrent())) return false;
-      const result = await approvalsAction(id, decision, body);
+      // When the file cannot be read, the server knows what is still possible.
+      if (!(await isCurrent().catch(() => true))) return false;
+      const result = await approvalsAction(id, decision, { ...body, version });
+      // It can still change on the way to the server
+      if (result.status === 409 && !(await isCurrent().catch(() => true))) return false;
       if (!result.ok) {
-        toast({ tone: 'error', message: t('review.sendFailed'), detail: result.error });
+        const known = { 410: t('review.missing'), 423: t('review.unreadable') }[result.status];
+        toast({ tone: 'error', message: t('review.sendFailed'), detail: known ?? result.error });
         return false;
       }
     } catch (error) {
@@ -71,8 +78,8 @@ export function useDecision({ approval, unsent, seen, isCurrent }: Options) {
     } finally {
       setSending(null);
     }
-    replaceUnsent(id, []);
-    clearStored(noteKey(id));
+    replaceUnsent(review, []);
+    clearStored(noteKey(review));
     toast({
       tone: decision === 'approve' ? 'success' : 'info',
       message: t(`review.sent.${decision}`, { title }),
@@ -81,8 +88,8 @@ export function useDecision({ approval, unsent, seen, isCurrent }: Options) {
         label: t('ui.undo'),
         run: () =>
           void undo(id, () => {
-            replaceUnsent(id, all);
-            if (decision === 'reject') writeStored(noteKey(id), note);
+            replaceUnsent(review, all);
+            if (decision === 'reject') writeStored(noteKey(review), note);
           }),
       },
     });

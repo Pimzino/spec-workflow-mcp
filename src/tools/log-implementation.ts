@@ -3,7 +3,7 @@ import { ToolContext, ToolResponse, ImplementationLogEntry } from '../types.js';
 import { PathUtils } from '../core/path-utils.js';
 import { ImplementationLogManager } from '../dashboard/implementation-log-manager.js';
 import { parseTasksFromMarkdown } from '../core/task-parser.js';
-import { readFile } from 'fs/promises';
+import { readProjectText } from '../core/document-file.js';
 import { join } from 'path';
 import { resolveProject } from './project.js';
 
@@ -318,7 +318,7 @@ export async function logImplementationHandler(
         join(specPath, 'tasks.md'),
         PathUtils.getProjectBases(project.path)
       );
-      const tasksContent = await readFile(tasksFile, 'utf-8');
+      const tasksContent = await readProjectText(tasksFile);
       const parseResult = parseTasksFromMarkdown(tasksContent);
       const taskExists = parseResult.tasks.some(t => t.id === taskId);
 

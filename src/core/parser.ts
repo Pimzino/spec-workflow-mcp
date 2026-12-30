@@ -1,13 +1,19 @@
 import { promises as fs } from 'fs';
 import { join } from 'path';
 import { PathUtils } from './path-utils.js';
-import { readDocumentFile } from './document-file.js';
+import { type DocumentFile, readDocumentFile } from './document-file.js';
 import { getReviewStatus, readApprovals } from './approval-files.js';
 import { parseTaskProgress } from './task-parser.js';
 import { PhaseStatus, SpecData, SteeringStatus } from '../types.js';
 
 export interface ParsedSpec extends SpecData {
   displayName: string;
+}
+
+/** `order-tracking_events` becomes `Order tracking events`. */
+export function toDisplayName(name: string): string {
+  const words = name.replace(/[-_]+/g, ' ').trim() || name;
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /** Reads the specs and steering documents of one project. Expects a translated path. */
@@ -81,7 +87,7 @@ export class SpecParser {
 
       return {
         name,
-        displayName: name.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' '),
+        displayName: toDisplayName(name),
         // Some file systems do not record when a folder was created
         createdAt: (stats.birthtimeMs > 0 ? stats.birthtime : stats.mtime).toISOString(),
         lastModified: [stats.mtime.toISOString(), ...modified].sort().at(-1)!,
@@ -98,7 +104,7 @@ export class SpecParser {
     }
   }
 
-  private async readDocument(path: string): Promise<{ content: string; modifiedAt: Date } | null> {
+  private async readDocument(path: string): Promise<DocumentFile | null> {
     try {
       const realPath = await PathUtils.resolveRealPathWithinBases(path, this.bases);
       return await readDocumentFile(realPath);

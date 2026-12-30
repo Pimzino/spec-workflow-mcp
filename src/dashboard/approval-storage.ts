@@ -4,7 +4,7 @@ import { join, isAbsolute, resolve, basename } from 'path';
 import { diffLines, Change } from 'diff';
 import { areComments, FileSnapshotMetadata, hasKnownStatus, isApprovalRecord, readSnapshotMetadata } from '../core/approval-files.js';
 import { runExclusive, writeFileAtomic } from '../core/atomic-file.js';
-import { readDocumentFile } from '../core/document-file.js';
+import { type DocumentFile, readDocumentFile, readProjectText } from '../core/document-file.js';
 import { hasCode, UserError } from '../core/errors.js';
 import { isRecord } from '../core/json-file.js';
 import { PathUtils } from '../core/path-utils.js';
@@ -83,8 +83,25 @@ export interface ApprovalRequest {
     reason?: string;
   }[];
   metadata?: Record<string, unknown>;
+  withoutDocument?: boolean;
+  documentVersion?: string;
   category: 'spec' | 'steering';
   categoryName: string; // spec or steering document name
+}
+
+const READ_ATTEMPTS = 4;
+/** Documents that people write are far smaller */
+const MAX_LISTED_SIZE = 2 * 1024 * 1024;
+
+interface ListedVersion {
+  version: string | null;
+  /** Why there is no version */
+  unknown?: 'too-large' | 'unreadable';
+}
+
+/** An error without a code means that the path leads out of the project, where there is nothing to review. */
+function isMissing(error: unknown): boolean {
+  return !(error as NodeJS.ErrnoException).code || hasCode(error, 'ENOENT', 'ENOTDIR');
 }
 
 export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
@@ -94,6 +111,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   private approvalsDir: string;
   private bases: string[]; // Every read and write must stay inside these, workspace first
   private watcher?: FSWatcher;
+  private readonly listedVersions = new Map<string, { state: string; version: Promise<string> }>();
   private pendingEmit: NodeJS.Timeout | null = null;
   private readonly DEBOUNCE_MS = 200;
 
@@ -173,48 +191,6 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     this.removeAllListeners();
   }
 
-  /**
-   * Candidate resolution order for relative approval file paths:
-   * 1) Workspace/worktree base (fileResolutionPath)
-   * 2) Shared workflow root (projectPath)
-   */
-  private getFilePathCandidates(filePath: string): string[] {
-    // Security: reject absolute paths and path traversal
-    if (isAbsolute(filePath)) {
-      throw new Error('Security error: absolute paths are not allowed for filePath');
-    }
-    if (filePath.includes('..')) {
-      throw new Error('Security error: path traversal (..) is not allowed in filePath');
-    }
-
-    const candidates = [
-      PathUtils.safeJoin(this.fileResolutionPath, filePath),
-      PathUtils.safeJoin(this.projectPath, filePath)
-    ];
-
-    // Verify resolved paths stay within allowed directories
-    for (const candidate of candidates) {
-      PathUtils.validatePathWithinBases(resolve(candidate), [
-        resolve(this.fileResolutionPath),
-        resolve(this.projectPath)
-      ]);
-    }
-
-    return Array.from(new Set(candidates));
-  }
-
-  private async resolveExistingFilePath(filePath: string): Promise<string | null> {
-    const candidates = this.getFilePathCandidates(filePath);
-    for (const candidate of candidates) {
-      try {
-        return await PathUtils.resolveRealPathWithinBases(candidate, this.bases);
-      } catch {
-        // Try next candidate
-      }
-    }
-    return null;
-  }
-
   async createApproval(
     title: string,
     filePath: string,
@@ -274,7 +250,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
 
   private async readApproval(path: string): Promise<ApprovalRequest | null> {
     const realPath = await PathUtils.resolveRealPathWithinBases(path, this.bases);
-    const approval: unknown = JSON.parse(await fs.readFile(realPath, 'utf-8'));
+    const approval: unknown = JSON.parse(await readProjectText(realPath));
     return isApprovalRecord(approval) && hasKnownStatus(approval.status) ? approval as ApprovalRequest : null;
   }
 
@@ -313,27 +289,53 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     });
   }
 
+  /**
+   * Records a decision. `version` names the text the person has read. When the document is another one by now,
+   * nothing changes. The snapshot is made from the text that was checked, not from a second look at the file.
+   */
   async updateApproval(
     id: string,
     status: 'approved' | 'rejected' | 'needs-revision',
     response?: string,
     annotations?: string,
-    comments?: ApprovalComment[]
+    comments?: ApprovalComment[],
+    version?: string
   ): Promise<void> {
     await this.changeApproval(id, async approval => {
+      const document = await this.readForDecision(approval, status, version);
       try {
         if (status === 'rejected') await this.revokeSnapshots(approval);
-        else await this.takeSnapshot(approval, status === 'approved' ? 'approved' : 'revision_requested');
+        else await this.takeSnapshot(approval, status === 'approved' ? 'approved' : 'revision_requested', document);
       } catch (error) {
         console.warn(`Failed to record the snapshot for approval ${id}:`, error);
       }
 
+      // So that the status rests on the text, also without a snapshot
+      approval.documentVersion = document?.version;
+      approval.withoutDocument = !document && status === 'approved' ? true : undefined;
       approval.status = status;
       approval.response = response;
       approval.annotations = annotations;
       approval.respondedAt = new Date().toISOString();
       if (comments) approval.comments = comments;
     });
+  }
+
+  /** The text a decision is about. Fails when that is not the one the person has read, or nobody can tell. */
+  private async readForDecision(approval: ApprovalRequest, status: ApprovalRequest['status'], version?: string): Promise<DocumentFile | null> {
+    const document = await this.readApprovalFile(approval.filePath).catch(error => {
+      // A rejection is about the request, so it is always possible. Everything else needs the text.
+      if (status === 'rejected' && error instanceof UserError) return null;
+      throw error;
+    });
+    if (document && version !== undefined && document.version !== version) {
+      throw new UserError('The document changed after you read it', 409);
+    }
+    // An empty version says that there was no document in the first place
+    if (!document && version && status !== 'rejected') {
+      throw new UserError('The document is missing. Nothing was recorded.', 410);
+    }
+    return document;
   }
 
   /**
@@ -348,14 +350,47 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
       delete approval.respondedAt;
       delete approval.annotations;
       delete approval.comments;
+      delete approval.withoutDocument;
+      delete approval.documentVersion;
     });
   }
 
-  async getAllPendingApprovals(): Promise<ApprovalRequest[]> {
-    const allApprovals = await this.getAllApprovals();
-    return allApprovals.filter(approval =>
-      approval.status === 'pending'
-    );
+  /**
+   * With the version of each document, so that a decision from a list can name what it is about. It is empty
+   * when there is no document, and null when it is unknown. Then only a rejection is possible from the list.
+   */
+  async getAllPendingApprovals(): Promise<(ApprovalRequest & ListedVersion)[]> {
+    const pending = (await this.getAllApprovals()).filter(approval => approval.status === 'pending');
+    // One after another: many large documents at once would fill the memory
+    const versions = new Map<string, ListedVersion>();
+    for (const { filePath } of pending) {
+      if (!versions.has(filePath)) versions.set(filePath, await this.getListedVersion(filePath));
+    }
+    return pending.map(approval => ({ ...approval, ...versions.get(approval.filePath)! }));
+  }
+
+  /** Reads a document only when it changed since the last list, because every change sends the list again. */
+  private async getListedVersion(filePath: string): Promise<ListedVersion> {
+    for (const candidate of this.getReviewPaths(filePath)) {
+      try {
+        const realPath = await PathUtils.resolveRealPathWithinBases(candidate, this.bases);
+        const stats = await fs.stat(realPath);
+        if (!stats.isFile()) continue;
+        if (stats.size > MAX_LISTED_SIZE) return { version: null, unknown: 'too-large' };
+        const state = [stats.size, stats.mtimeMs, stats.ctimeMs, stats.ino].join();
+        let known = this.listedVersions.get(realPath);
+        if (known?.state !== state) {
+          // Stored before it is read, so that lists at the same time share the work
+          known = { state, version: readDocumentFile(realPath).then(({ version }) => version) };
+          this.listedVersions.set(realPath, known);
+          known.version.catch(() => this.listedVersions.delete(realPath));
+        }
+        return { version: await known.version };
+      } catch (error) {
+        if (!isMissing(error)) return { version: null, unknown: 'unreadable' };
+      }
+    }
+    return { version: '' };
   }
 
   /** Newest first. Files that are not a valid approval are left out. */
@@ -411,7 +446,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     await runExclusive(this.approvalsDir, async () => {
       const approval = await this.getApproval(approvalId);
       if (!approval) throw new UserError(`Approval ${approvalId} not found`, 404);
-      await this.takeSnapshot(approval, trigger);
+      await this.takeSnapshot(approval, trigger, await this.readApprovalFile(approval.filePath));
     });
   }
 
@@ -432,14 +467,13 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     await this.writeJson(metadataPath, metadata);
   }
 
-  private async takeSnapshot(approval: ApprovalRequest, trigger: DocumentSnapshot['trigger']): Promise<void> {
-    // Read current file content (workspace first, workflow root fallback)
-    const filePath = await this.resolveExistingFilePath(approval.filePath);
-    if (!filePath) {
-      throw new UserError(`File not found in project: ${approval.filePath}`, 404);
-    }
-
-    const { content, modifiedAt } = await readDocumentFile(filePath);
+  private async takeSnapshot(
+    approval: ApprovalRequest,
+    trigger: DocumentSnapshot['trigger'],
+    document: DocumentFile | null
+  ): Promise<void> {
+    if (!document) throw new UserError(`File not found in project: ${approval.filePath}`, 404);
+    const { content, modifiedAt } = document;
     const snapshotsDir = await PathUtils.ensureDirWithinBases(this.getSnapshotsDir(approval), this.bases);
 
     // Load or create metadata
@@ -518,7 +552,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
       for (const snapMeta of metadata.snapshots) {
         try {
           const snapPath = await PathUtils.resolveRealPathWithinBases(join(snapshotsDir, snapMeta.filename), this.bases);
-          const snapshot: unknown = JSON.parse(await fs.readFile(snapPath, 'utf-8'));
+          const snapshot: unknown = JSON.parse(await readProjectText(snapPath));
           if (isSnapshot(snapshot)) snapshots.push(snapshot);
         } catch (error) {
           console.error(`Skipping the version ${snapMeta.filename} of ${approval.filePath}:`, error);
@@ -539,37 +573,40 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   /**
    * Read the file under review. Older approvals may hold an absolute path or a path relative
    * to .spec-workflow. Both still work, but only for files inside the project.
+   * Returns null when there is no such file, and fails when there is one that cannot be read.
    */
-  async readApprovalFile(filePath: string): Promise<{ content: string; filePath: string } | null> {
-    const candidates = isAbsolute(filePath)
-      ? [filePath]
-      : this.bases.map(base => resolve(base, filePath));
-
-    for (const candidate of new Set(candidates)) {
-      try {
-        const realPath = await PathUtils.resolveRealPathWithinBases(candidate, this.bases);
-        return { content: await fs.readFile(realPath, 'utf-8'), filePath: candidate };
-      } catch {
-        // Try next candidate
-      }
+  async readApprovalFile(filePath: string): Promise<DocumentFile & { filePath: string } | null> {
+    for (const candidate of this.getReviewPaths(filePath)) {
+      const document = await this.readCandidate(candidate);
+      if (document) return { ...document, filePath: candidate };
     }
     return null;
   }
 
+  /** The places a reviewed file can be in, workspace first */
+  private getReviewPaths(filePath: string): Set<string> {
+    return new Set(isAbsolute(filePath) ? [filePath] : this.bases.map(base => resolve(base, filePath)));
+  }
+
+  private async readCandidate(path: string): Promise<DocumentFile | null> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await readDocumentFile(await PathUtils.resolveRealPathWithinBases(path, this.bases));
+      } catch (error) {
+        if (isMissing(error)) return null;
+        // On Windows, a file that is being written is locked for a moment
+        if (attempt === READ_ATTEMPTS || !hasCode(error, 'EBUSY', 'EPERM', 'EACCES')) {
+          console.error(`Cannot read ${path}:`, error);
+          throw new UserError('The document cannot be read right now', 423);
+        }
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+    }
+  }
+
   async getCurrentFileContent(approvalId: string): Promise<string | null> {
     const approval = await this.getApproval(approvalId);
-    if (!approval || !approval.filePath) return null;
-
-    const filePath = await this.resolveExistingFilePath(approval.filePath);
-    if (!filePath) {
-      return null;
-    }
-
-    try {
-      return await fs.readFile(filePath, 'utf-8');
-    } catch {
-      return null;
-    }
+    return approval && ((await this.readApprovalFile(approval.filePath))?.content ?? null);
   }
 
   async compareSnapshots(approvalId: string, fromVersion: number, toVersion: number | 'current'): Promise<DiffResult> {

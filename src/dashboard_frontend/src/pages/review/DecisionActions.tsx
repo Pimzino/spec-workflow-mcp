@@ -10,21 +10,24 @@ import { noteKey } from './comments';
 import type { Decision } from './useDecision';
 
 interface Props {
-  reviewId: string;
+  /** A reviewKey. The note is stored under it. */
+  review: string;
   /** False until the document has been on screen for a moment. Until then nothing can be decided, only asked. */
   ready: boolean;
   commentCount: number;
+  /** Without a text there is nothing to approve or to comment on. */
+  rejectOnly?: boolean;
   sending: Decision | null;
   decide: (decision: Decision, note?: string) => Promise<boolean>;
   className?: string;
 }
 
 /** Approve leads until there are comments. Then asking for changes is the likely next step. */
-export function DecisionActions({ reviewId, ready, commentCount, sending, decide, className }: Props) {
+export function DecisionActions({ review, ready, rejectOnly, commentCount, sending, decide, className }: Props) {
   const { t } = useTranslation();
   const [dialog, setDialog] = useState<Decision | null>(null);
   // Stays when the dialog is closed or the page is left
-  const [note, setNote] = useStoredState(noteKey(reviewId), '');
+  const [note, setNote] = useStoredState(noteKey(review), '');
 
   const ask = setDialog;
   // Another text has come up behind the dialog. It has to be read first.
@@ -35,7 +38,7 @@ export function DecisionActions({ reviewId, ready, commentCount, sending, decide
   const send = async (decision: Decision) => {
     if (await decide(decision, note.trim())) setDialog(null);
   };
-  useShortcuts(sending ? {} : { a: approve, r: () => ask('needs-revision'), x: () => ask('reject') });
+  useShortcuts(sending ? {} : { ...(!rejectOnly && { a: approve, r: () => ask('needs-revision') }), x: () => ask('reject') });
 
   const close = () => setDialog(null);
   const cancel = (
@@ -56,13 +59,17 @@ export function DecisionActions({ reviewId, ready, commentCount, sending, decide
         <Button variant="danger-quiet" disabled={busy} onClick={() => ask('reject')}>
           {t('review.reject')}
         </Button>
-        <Button variant={commentCount ? 'primary' : 'secondary'} disabled={busy} onClick={() => ask('needs-revision')}>
-          {t('review.requestChanges')}
-          {commentCount > 0 && <span className="tabular rounded-[4px] bg-on-ink/20 px-1 text-xs">{commentCount}</span>}
-        </Button>
-        <Button variant={commentCount ? 'secondary' : 'primary'} loading={sending === 'approve'} disabled={busy || (!ready && !commentCount)} className={waiting} onClick={approve}>
-          {t('review.approve')}
-        </Button>
+        {!rejectOnly && (
+          <>
+            <Button variant={commentCount ? 'primary' : 'secondary'} disabled={busy} onClick={() => ask('needs-revision')}>
+              {t('review.requestChanges')}
+              {commentCount > 0 && <span className="tabular rounded-[4px] bg-on-ink/20 px-1 text-xs">{commentCount}</span>}
+            </Button>
+            <Button variant={commentCount ? 'secondary' : 'primary'} loading={sending === 'approve'} disabled={busy || (!ready && !commentCount)} className={waiting} onClick={approve}>
+              {t('review.approve')}
+            </Button>
+          </>
+        )}
       </div>
 
       <Dialog
