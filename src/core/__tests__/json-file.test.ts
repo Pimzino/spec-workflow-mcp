@@ -92,6 +92,74 @@ describe('locks', () => {
     expect(await fs.readdir(home)).toEqual([]);
   });
 
+  it('take over a lock from the future', async () => {
+    const lock = join(home, 'x.lock');
+    await fs.writeFile(lock, 'dead');
+    const future = new Date(Date.now() + 3_600_000);
+    await fs.utimes(lock, future, future);
+    expect(await withFileLock(join(home, 'x'), async () => 'done')).toBe('done');
+  });
+
+  describe('left by a process', () => {
+    /** Starts a process that takes the lock and holds it. Resolves with the content of the lock. */
+    async function hold(target: string) {
+      const script = join(home, 'hold.mts');
+      await fs.writeFile(script, `
+        import { withFileLock } from ${JSON.stringify(pathToFileURL(join(import.meta.dirname, '../atomic-file.ts')).href)};
+        await withFileLock(process.argv[2], () => new Promise(resolve => { console.log('locked'); setTimeout(resolve, 60000); }));
+      `);
+      const child = spawn(process.execPath, ['--import', 'tsx', script, target], { stdio: ['ignore', 'pipe', 'inherit'] });
+      await new Promise(resolve => child.stdout.once('data', resolve));
+      return { child, content: await fs.readFile(`${target}.lock`, 'utf-8') };
+    }
+
+    it('that was killed is taken over at once, one that runs is waited for', async () => {
+      const target = join(home, 'x');
+      const { child, content } = await hold(target);
+      let taken = false;
+      const waiting = withFileLock(target, async () => { taken = true; return Date.now(); });
+      await new Promise(resolve => setTimeout(resolve, 500));
+      expect(taken).toBe(false);
+      const killed = Date.now();
+      child.kill('SIGKILL');
+      expect(await waiting - killed).toBeLessThan(3000);
+
+      // The same process id means nothing on another machine or in another container
+      await fs.writeFile(`${target}.lock`, JSON.stringify({ ...JSON.parse(content), host: 'elsewhere' }));
+      taken = false;
+      const patient = withFileLock(target, async () => { taken = true; });
+      await new Promise(resolve => setTimeout(resolve, 500));
+      expect(taken).toBe(false);
+      const past = new Date(Date.now() - 60_000);
+      await fs.utimes(`${target}.lock`, past, past);
+      await patient;
+      expect((await fs.readdir(home)).filter(name => name.includes('.lock'))).toEqual([]);
+    }, 60000);
+  });
+
+  it('let only one in after a dead lock, whoever is slow', async () => {
+    // Each spelling of the path is a separate queue, as if it were another process
+    const spellings = Array.from({ length: 12 }, (_, index) => `${home}/${'./'.repeat(index)}x`);
+    const past = new Date(Date.now() - 60_000);
+    let active = 0;
+    let most = 0;
+    for (let round = 0; round < 40; round++) {
+      await fs.writeFile(join(home, 'x.lock'), 'dead');
+      await fs.utimes(join(home, 'x.lock'), past, past);
+      if (round % 2) {
+        await fs.writeFile(join(home, 'x.lock.takeover'), 'dead too');
+        await fs.utimes(join(home, 'x.lock.takeover'), past, past);
+      }
+      await Promise.all(spellings.map(path => withFileLock(path, async () => {
+        most = Math.max(most, ++active);
+        await new Promise(resolve => setTimeout(resolve, 1));
+        active--;
+      })));
+    }
+    expect(most).toBe(1);
+    expect((await fs.readdir(home)).filter(name => name.includes('.lock'))).toEqual([]);
+  }, 60000);
+
   it('continue after a failed task', async () => {
     const failed = runExclusive('k', async () => { throw new Error('no'); });
     const next = runExclusive('k', async () => 'yes');

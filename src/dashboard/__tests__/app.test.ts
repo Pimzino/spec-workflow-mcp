@@ -6,6 +6,7 @@ import { getSecurityConfig } from '../../core/security-utils.js';
 import { buildApp } from '../app.js';
 import { JobScheduler } from '../job-scheduler.js';
 import { ProjectManager } from '../project-manager.js';
+import { validateAndCheckPort } from '../utils.js';
 import { getRunningVersion } from '../version.js';
 import { WebSocketHub } from '../websocket-hub.js';
 import { DashboardHarness } from './dashboard-harness.js';
@@ -169,4 +170,14 @@ describe('shutdown', () => {
     await dashboard.server.stop();
     expect(await code).toBe(1012);
   });
+});
+
+it('names a way out when the port is in use', async () => {
+  const other = net.createServer();
+  const port = await new Promise<number>(resolve => other.listen(0, '127.0.0.1', () => resolve((other.address() as net.AddressInfo).port)));
+  const error = await validateAndCheckPort(port, '127.0.0.1').catch(reason => reason as Error);
+  other.close();
+  expect(error?.message).toContain(`Port ${port} is already in use`);
+  expect(error?.message).toContain('Choose another one with --port');
+  expect(error?.message).not.toContain('omit');
 });

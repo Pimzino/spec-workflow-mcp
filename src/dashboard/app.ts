@@ -3,6 +3,7 @@ import fastifyCors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import fastify, { FastifyInstance } from 'fastify';
+import { DASHBOARD_TEST_MESSAGE } from '../core/dashboard-session.js';
 import { UserError } from '../core/errors.js';
 import { createRequestGuard, getAllowedHostsFromEnv, validatePathParams } from '../core/request-guard.js';
 import { AuditLogger, createSecurityHeadersMiddleware, getCorsConfig, RateLimiter } from '../core/security-utils.js';
@@ -17,7 +18,6 @@ import { jobRoutes } from './routes/jobs.js';
 import { projectRoutes } from './routes/projects.js';
 import { specRoutes } from './routes/specs.js';
 import { steeringRoutes } from './routes/steering.js';
-import { DASHBOARD_TEST_MESSAGE } from './utils.js';
 import { getRunningVersion, LatestVersion } from './version.js';
 import type { WebSocketHub } from './websocket-hub.js';
 
@@ -98,6 +98,9 @@ async function registerProjectScope(scope: FastifyInstance, projects: ProjectMan
   scope.addHook<{ Params: { projectId: string } }>('preValidation', async request => {
     const project = projects.getProject(request.params.projectId);
     if (!project) throw new UserError('Project not found', 404);
+    if (!project.available && request.method !== 'GET') {
+      throw new UserError(`The folder of this project was not found: ${project.originalProjectPath}`, 409);
+    }
     request.project = project;
   });
 

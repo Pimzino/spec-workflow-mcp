@@ -5,6 +5,7 @@ import { DashboardSessionManager } from './core/dashboard-session.js';
 import { homedir } from 'os';
 import { resolveGitRoot, resolveGitWorkspaceRoot } from './core/git-utils.js';
 import { PathUtils } from './core/path-utils.js';
+import { isHere } from './core/process-identity.js';
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { parseArgs } from 'util';
@@ -189,8 +190,8 @@ To fix this, either:
   }
 }
 
-function stopOnSignal(stop: () => Promise<void>) {
-  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+function stopOnSignal(stop: () => Promise<void>, signals: NodeJS.Signals[] = ['SIGINT', 'SIGTERM']) {
+  for (const signal of signals) {
     process.on(signal, async () => {
       await stop();
       process.exit(0);
@@ -205,7 +206,7 @@ async function runDashboard(port: number | undefined, noOpen: boolean) {
 
 You can:
   1. Use the existing dashboard at: ${existingSession.url}
-  2. Stop it first (Ctrl+C or kill ${existingSession.pid}), then start a new one
+  2. Stop it first (${isHere(existingSession) ? `Ctrl+C or kill ${existingSession.pid}` : 'where it was started, such as in Docker'}), then start a new one
 
 Note: Only one dashboard instance is needed for all your projects.`);
   }
@@ -236,11 +237,12 @@ async function runMcpServer(workflowRootPath: string, workspacePath: string) {
   console.error(`Working directory: ${process.cwd()}`);
 
   const server = new SpecWorkflowMCPServer(workflowRootPath, workspacePath);
-  stopOnSignal(() => server.stop());
+  // Not for the dashboard: a handler would undo nohup, which keeps it running after a logout
+  stopOnSignal(() => server.stop(), ['SIGINT', 'SIGTERM', 'SIGHUP']);
   await server.start();
 }
 
-async function main() {
+export async function main() {
   try {
     const args = process.argv.slice(2);
     if (args.includes('--help') || args.includes('-h')) {
@@ -266,6 +268,8 @@ async function main() {
     }
   } catch (error: any) {
     console.error('Error:', error.message);
+    // A dependency of the dashboard cannot load on this Node.js version. cli.ts explains that.
+    if (error.code === 'ERR_REQUIRE_ESM') throw error;
     process.exit(1);
   }
 }

@@ -1,9 +1,11 @@
 import { promises as fs } from 'fs';
 import { basename, dirname, join } from 'path';
-import { writeFileAtomic } from './atomic-file.js';
+import { refersToSpec } from './approval-files.js';
+import { runExclusive, writeFileAtomic } from './atomic-file.js';
 import { hasCode, UserError } from './errors.js';
 import { isRecord } from './json-file.js';
 import { PathUtils } from './path-utils.js';
+import { getLastChange } from './spec-retention.js';
 
 /** Moves a spec, together with its approvals, between the active specs and the archive. */
 export class SpecArchiveService {
@@ -15,12 +17,24 @@ export class SpecArchiveService {
   }
 
   /** Returns the name in the archive. It gets a number when an older spec with this name is already there. */
-  async archiveSpec(specName: string): Promise<string> {
+  archiveSpec(specName: string): Promise<string> {
+    return runExclusive(`archive of ${this.projectPath}`, () => this.archive(specName));
+  }
+
+  unarchiveSpec(specName: string): Promise<void> {
+    return runExclusive(`archive of ${this.projectPath}`, () => this.unarchive(specName));
+  }
+
+  private async archive(specName: string): Promise<string> {
     const source = PathUtils.getSpecPath(this.projectPath, specName);
     if (!(await exists(source))) throw new UserError(`Spec '${specName}' not found in active specs`);
+    if ((await fs.lstat(source)).isSymbolicLink()) {
+      throw new UserError(`Spec '${specName}' is a link to another folder. Archiving would take that folder away from others who use it.`);
+    }
 
     const archivedName = await this.findFreeArchiveName(specName);
     await this.move(source, PathUtils.getArchiveSpecPath(this.projectPath, archivedName));
+    await this.collectStrayApprovals(specName);
     await this.moveApprovals(
       { name: specName, dir: PathUtils.getSpecApprovalPath(this.projectPath, specName) },
       { name: archivedName, dir: PathUtils.getArchiveApprovalPath(this.projectPath, archivedName) }
@@ -28,7 +42,7 @@ export class SpecArchiveService {
     return archivedName;
   }
 
-  async unarchiveSpec(specName: string): Promise<void> {
+  private async unarchive(specName: string): Promise<void> {
     const source = PathUtils.getArchiveSpecPath(this.projectPath, specName);
     const target = PathUtils.getSpecPath(this.projectPath, specName);
     if (!(await exists(source))) throw new UserError(`Spec '${specName}' not found in archive`);
@@ -36,6 +50,7 @@ export class SpecArchiveService {
       throw new UserError(`Spec '${specName}' already exists in active specs. Archive or rename that one first.`);
     }
 
+    await removeEmptyFolders(target);
     await this.move(source, target);
     await this.moveApprovals(
       { name: specName, dir: PathUtils.getArchiveApprovalPath(this.projectPath, specName) },
@@ -58,10 +73,30 @@ export class SpecArchiveService {
     }
   }
 
+  /** An agent may file an approval under another name than the spec. It has to go along with the spec as well. */
+  private async collectStrayApprovals(specName: string): Promise<void> {
+    const root = PathUtils.getApprovalsPath(this.projectPath);
+    const target = PathUtils.getSpecApprovalPath(this.projectPath, specName);
+    const folders = await fs.readdir(root, { withFileTypes: true }).catch(() => []);
+    for (const folder of folders.filter(entry => entry.isDirectory() && entry.name !== specName)) {
+      for (const file of (await fs.readdir(join(root, folder.name)).catch(() => [])).filter(name => name.endsWith('.json'))) {
+        try {
+          const path = await PathUtils.resolveRealPathWithinBases(join(root, folder.name, file), this.bases);
+          const approval: unknown = JSON.parse(await fs.readFile(path, 'utf-8'));
+          if (!isRecord(approval) || typeof approval.filePath !== 'string' || !refersToSpec(approval.filePath, specName)) continue;
+          const newPath = join(await PathUtils.ensureDirWithinBases(target, this.bases), file);
+          if (!(await exists(newPath))) await fs.rename(path, newPath);
+        } catch (error) {
+          console.error(`Could not move the approval ${file}:`, error);
+        }
+      }
+    }
+  }
+
   private async moveApprovals(from: { name: string; dir: string }, to: { name: string; dir: string }): Promise<void> {
     if (!(await exists(from.dir))) return;
     try {
-      await this.move(from.dir, to.dir);
+      await this.move(from.dir, to.dir, { merge: true });
       if (from.name !== to.name) await renameSpecInApprovals(to.dir, from.name, to.name, this.bases);
     } catch (error) {
       // The spec itself has moved, so this is no reason to report a failure
@@ -69,35 +104,57 @@ export class SpecArchiveService {
     }
   }
 
-  private async move(from: string, to: string): Promise<void> {
+  /** With merge, files that are already at the target are replaced. A spec is never merged into another one. */
+  private async move(from: string, to: string, { merge = false } = {}): Promise<void> {
     const source = await PathUtils.resolveRealPathWithinBases(from, this.bases);
     const parent = await PathUtils.ensureDirWithinBases(dirname(to), this.bases);
     const target = join(parent, basename(to));
     const isNew = !(await exists(target));
     if (!isNew) await PathUtils.resolveRealPathWithinBases(target, this.bases);
+    if (!isNew && !merge) throw new Error(`${target} already exists`);
     try {
       await fs.rename(source, target);
+      return;
     } catch (error) {
-      // Another disk, a folder that is in use on Windows, or leftovers at the target
-      if (!hasCode(error, 'EXDEV', 'EPERM', 'EACCES', 'EBUSY', 'ENOTEMPTY', 'EEXIST')) throw error;
-      try {
-        await fs.cp(source, target, { recursive: true, force: true, preserveTimestamps: true });
-      } catch (copyError) {
-        if (isNew) await fs.rm(target, { recursive: true, force: true });
-        throw copyError;
-      }
-      await fs.rm(source, { recursive: true, force: true, maxRetries: 5 });
+      // Another disk, or a folder that is in use on Windows
+      const canCopy = hasCode(error, 'EXDEV', 'EPERM', 'EACCES', 'EBUSY') || (merge && hasCode(error, 'ENOTEMPTY', 'EEXIST'));
+      if (!canCopy) throw error;
     }
+
+    const lastChange = await getLastChange(source);
+    try {
+      await fs.cp(source, target, { recursive: true, force: merge, errorOnExist: !merge, preserveTimestamps: true, verbatimSymlinks: true });
+      if (await getLastChange(source) !== lastChange) {
+        throw new UserError('The spec changed while it was being copied. Nothing was moved, please try again.', 409);
+      }
+    } catch (error) {
+      if (isNew) await fs.rm(target, { recursive: true, force: true });
+      throw error;
+    }
+    await fs.rm(source, { recursive: true, force: true, maxRetries: 5 });
   }
 }
 
 async function exists(path: string): Promise<boolean> {
-  return fs.access(path).then(() => true, () => false);
+  return fs.lstat(path).then(() => true, () => false);
 }
 
+/** Fails when the folder cannot be read, because then it may well contain files. */
 async function containsFiles(dir: string): Promise<boolean> {
-  const entries = await fs.readdir(dir, { withFileTypes: true, recursive: true }).catch(() => []);
-  return entries.some(entry => !entry.isDirectory());
+  try {
+    const entries = await fs.readdir(dir, { withFileTypes: true, recursive: true });
+    return entries.some(entry => !entry.isDirectory());
+  } catch (error) {
+    if (hasCode(error, 'ENOENT')) return false;
+    throw error;
+  }
+}
+
+/** rmdir refuses a folder with a file in it, even one that was created a moment ago. */
+async function removeEmptyFolders(dir: string): Promise<void> {
+  if (!(await exists(dir))) return;
+  for (const entry of await fs.readdir(dir)) await removeEmptyFolders(join(dir, entry));
+  await fs.rmdir(dir);
 }
 
 /** Approvals name the spec in their file path. Without this they would point at another spec after a rename. */

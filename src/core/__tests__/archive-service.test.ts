@@ -101,6 +101,51 @@ describe('archiving', () => {
     expect(await pending()).toEqual([id]);
   });
 
+  it.skipIf(process.platform === 'win32')('keeps relative links when it copies', async () => {
+    await fs.writeFile(join(workflow, 'specs/login/real.svg'), '<svg/>');
+    await fs.symlink('real.svg', join(workflow, 'specs/login/link.svg'));
+    vi.spyOn(fs, 'rename').mockRejectedValue(Object.assign(new Error('EXDEV'), { code: 'EXDEV' }));
+    await archive.archiveSpec('login');
+    expect(await fs.readlink(join(workflow, 'archive/specs/login/link.svg'))).toBe('real.svg');
+  });
+
+  it.skipIf(process.platform === 'win32')('does not take a linked folder away from where it is shared', async () => {
+    await fs.mkdir(join(workflow, 'shared'));
+    await fs.rename(join(workflow, 'specs/login'), join(workflow, 'shared/login'));
+    await fs.symlink('../shared/login', join(workflow, 'specs/login'));
+    await expect(archive.archiveSpec('login')).rejects.toThrow('is a link');
+    expect(await fs.readFile(join(workflow, 'shared/login/requirements.md'), 'utf-8')).toBe('# Login v1');
+  });
+
+  it('does not lose what is written while it copies', async () => {
+    const cp = fs.cp;
+    vi.spyOn(fs, 'rename').mockRejectedValue(Object.assign(new Error('EXDEV'), { code: 'EXDEV' }));
+    vi.spyOn(fs, 'cp').mockImplementation(async (...args) => {
+      await cp(...args);
+      await fs.writeFile(join(workflow, 'specs/login/design.md'), '# Late');
+    });
+    await expect(archive.archiveSpec('login')).rejects.toThrow('try again');
+    expect([await names(true), await names(false)]).toEqual([['login'], []]);
+  });
+
+  it('takes along approvals that are filed under another name', async () => {
+    const id = await storage.createApproval('x', '.spec-workflow/specs/login/requirements.md', 'spec', 'other');
+    await archive.archiveSpec('login');
+    await writeSpec('login', '# Login v2');
+    expect(await pending()).toEqual([]);
+    await archive.archiveSpec('login');
+    await archive.unarchiveSpec('login');
+    expect(await pending()).toEqual([id]);
+  });
+
+  it('never restores over a folder that cannot be read', async () => {
+    await archive.archiveSpec('login');
+    await writeSpec('login', '# New');
+    vi.spyOn(fs, 'readdir').mockRejectedValueOnce(Object.assign(new Error('EACCES'), { code: 'EACCES' }));
+    await expect(archive.unarchiveSpec('login')).rejects.toThrow('EACCES');
+    expect(await fs.readFile(join(workflow, 'specs/login/requirements.md'), 'utf-8')).toBe('# New');
+  });
+
   it('leaves the spec in place when the copy fails', async () => {
     vi.spyOn(fs, 'rename').mockRejectedValue(Object.assign(new Error('EXDEV'), { code: 'EXDEV' }));
     vi.spyOn(fs, 'cp').mockRejectedValue(new Error('disk full'));

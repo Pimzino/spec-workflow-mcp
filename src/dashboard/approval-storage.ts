@@ -124,11 +124,13 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
 
   async start(): Promise<void> {
     try {
-      await PathUtils.ensureDirWithinBases(this.approvalsDir, this.bases);
+      await PathUtils.resolveRealPathWithinBases(this.approvalsDir, this.bases);
     } catch (error) {
-      // The rest of the project still works without approvals
-      console.error(PathUtils.describeRefusedFolder(this.approvalsDir, error));
-      return;
+      if (!hasCode(error, 'ENOENT')) {
+        // The rest of the project still works without approvals
+        console.error(PathUtils.describeRefusedFolder(this.approvalsDir, error));
+        return;
+      }
     }
     this.watcher = await watchFiles(this.approvalsDir, '.json');
     for (const event of ['add', 'change', 'unlink'] as const) {
@@ -377,6 +379,23 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     } catch {
       return false;
     }
+  }
+
+  /** Counts from the decision, so that an agent still finds the answer to an old request. Returns how many were deleted. */
+  deleteDecidedBefore(cutoff: number): Promise<number> {
+    return runExclusive(this.approvalsDir, async () => {
+      let deleted = 0;
+      for (const dir of await this.getCategoryDirs()) {
+        for (const file of (await fs.readdir(dir).catch(() => [])).filter(name => name.endsWith('.json'))) {
+          const approval = await this.readApproval(join(dir, file)).catch(() => null);
+          if (!approval || !['approved', 'rejected', 'needs-revision'].includes(approval.status)) continue;
+          if (!(Date.parse(approval.respondedAt ?? approval.createdAt) < cutoff)) continue;
+          await fs.rm(join(dir, file), { force: true });
+          deleted++;
+        }
+      }
+      return deleted;
+    });
   }
 
   // Snapshot Management Methods

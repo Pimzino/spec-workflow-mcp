@@ -86,3 +86,20 @@ jobs:
         working-directory: vscode-extension
       - name: Check package contents
         run: node scripts/release/check-contents.mjs extension.vsix
+
+  docker:
+    name: Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - name: Test the images with a real agent connection
+        run: node containers/test-docker.mjs

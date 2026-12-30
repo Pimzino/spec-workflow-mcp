@@ -15,7 +15,7 @@
 
 ### Quick Start Guides
 - **[Setting Up Development Environment](setup.md)** - Get up and running quickly
-- **[Contributing Guidelines](contributing.md)** - How to contribute to the project
+- **[Contributing Guidelines](../../CONTRIBUTING.md)** - How to contribute to the project
 - **[Testing Guide](testing.md)** - Running tests and writing new ones
 
 ## 🚀 Quick Start
