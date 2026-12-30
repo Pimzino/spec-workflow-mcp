@@ -4,7 +4,7 @@ import { hasCode, UserError } from '../../core/errors.js';
 import { PathUtils } from '../../core/path-utils.js';
 import { ImplementationLogEntry } from '../../types.js';
 import { ImplementationLogManager } from '../implementation-log-manager.js';
-import { readProjectFile, saveDocument } from '../project-files.js';
+import { type DocumentState, readProjectFile, saveSpecDocument } from '../project-files.js';
 import type { ProjectContext } from '../project-manager.js';
 import { readSpecAsset, SPEC_ASSET_CSP } from '../spec-assets.js';
 import { changeTaskStatus, readTasks, TaskChange } from '../tasks.js';
@@ -67,12 +67,11 @@ export async function specRoutes(app: FastifyInstance, { hub }: { hub: WebSocket
   app.get<SpecRoute>('/specs/:name/all/archived', async ({ project, params }) =>
     readDocuments(project, PathUtils.getArchiveSpecPath(project.projectPath, params.name)));
 
-  app.put<{ Params: { name: string; document: string }; Body: { content: string; lastModified?: string } }>('/specs/:name/:document', {
+  app.put<{ Params: { name: string; document: string }; Body: { content: string } & Partial<DocumentState> }>('/specs/:name/:document', {
     schema: { params: { type: 'object', properties: { document: { enum: DOCUMENTS } } }, body: contentBody }
   }, async ({ project, params, body }) => {
     const path = join(PathUtils.getSpecPath(project.projectPath, params.name), `${params.document}.md`);
-    const lastModified = await saveDocument(project, path, body);
-    return { success: true, message: 'Document saved successfully', lastModified };
+    return { success: true, message: 'Document saved successfully', ...await saveSpecDocument(project, path, body) };
   });
 
   app.get<{ Params: { name: string; '*': string }; Querystring: { archived?: string } }>('/specs/:name/assets/*', {
