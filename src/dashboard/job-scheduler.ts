@@ -33,6 +33,12 @@ function toCronExpression(schedule: string): string {
   return fields.map((field, index) => field === '?' && [2, 4].includes(index) ? '*' : field).join(' ');
 }
 
+/** The library also knows words such as @weekly and the "?" of six-field schedules. Which ones depends on its version. */
+function isSchedule(schedule: string): boolean {
+  const expression = toCronExpression(schedule);
+  return !/[?@]/.test(expression) && cron.validate(expression);
+}
+
 /** These jobs delete files, so bad input must never reach them. */
 export function validateJob(job: Pick<AutomationJob, 'id' | 'name' | 'type' | 'enabled' | 'config' | 'schedule'>): void {
   if (typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(job.id)) throw new UserError('Invalid job id');
@@ -43,7 +49,7 @@ export function validateJob(job: Pick<AutomationJob, 'id' | 'name' | 'type' | 'e
   if (!Number.isInteger(daysOld) || daysOld < 1 || daysOld > MAX_DAYS_OLD) {
     throw new UserError(`daysOld must be a whole number between 1 and ${MAX_DAYS_OLD}`);
   }
-  if (typeof job.schedule !== 'string' || !cron.validate(toCronExpression(job.schedule))) throw new UserError('Invalid cron schedule');
+  if (typeof job.schedule !== 'string' || !isSchedule(job.schedule)) throw new UserError('Invalid cron schedule');
 }
 
 interface CleanupResult {
