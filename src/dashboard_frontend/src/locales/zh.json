@@ -591,6 +591,8 @@
     "deleted": "已删除",
     "recentRuns": "最近的运行",
     "neverRun": "尚未运行",
+    "cannotRun": "无法运行",
+    "cannotRunHint": "编辑作业之前，它不会运行。",
     "succeeded": "成功",
     "partlyFailed": "部分失败",
     "failed": "失败",

@@ -1,8 +1,9 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
 import en from '../locales/en.json';
 import { readable } from '../api/ApiProvider';
 import type { Approval } from '../api/types';
@@ -11,6 +12,12 @@ import { hasCodeBlock } from '../markdown/useLowlight';
 import { Markdown } from '../markdown/Markdown';
 import { alignText } from '../markdown/sourceMap';
 import { SourceView } from '../markdown/SourceView';
+
+// Counts how often a document is parsed
+vi.mock('react-markdown', async (original) => {
+  const actual = await original<typeof import('react-markdown')>();
+  return { ...actual, default: vi.fn(actual.default) };
+});
 
 beforeAll(async () => {
   await i18n.use(initReactI18next).init({ lng: 'en', resources: { en: { translation: en } } });
@@ -32,11 +39,23 @@ function expectMapped(markup: string, source: string) {
   }
 }
 
-const timed = (run: () => void) => {
-  const start = performance.now();
-  run();
-  return performance.now() - start;
-};
+/**
+ * With 16 times the text, linear work grows 16 times and quadratic work 256 times. The limit is in the middle, so
+ * a computer that is four times slower for a moment changes nothing. Counts the processor time of this thread.
+ */
+function expectLinear(size: number, run: (size: number) => unknown) {
+  // Windows counts in steps of 16 ms, so repeat until one step makes little difference
+  const cost = (n: number) => {
+    const start = process.threadCpuUsage();
+    for (let runs = 1; ; runs++) {
+      run(n);
+      const { user, system } = process.threadCpuUsage(start);
+      if (user + system >= 60_000) return (user + system) / runs;
+    }
+  };
+  const best = (n: number) => Math.min(cost(n), cost(n), cost(n));
+  expect(best(16 * size) / best(size)).toBeLessThan(64);
+}
 
 describe('Markdown', () => {
   it('treats the document as untrusted', () => {
@@ -94,11 +113,9 @@ describe('unusual documents', () => {
     expect(html('a ![plan](assets/%E0.png) b', { assetUrl: (path: string) => path })).toContain('plan');
   });
 
-  it('aligns text that is not in the source in linear time', () => {
-    const source = `${'\0'.repeat(20_000)}end`;
-    expect(timed(() => alignText(`${'\uFFFD'.repeat(20_000)}end`, source, 0, source.length))).toBeLessThan(1_000);
-    const odd = 'a'.repeat(20_000);
-    expect(timed(() => alignText('\u2603'.repeat(20_000), odd, 0, odd.length))).toBeLessThan(1_000);
+  it('aligns text that is not in the source in linear time', { timeout: 30_000 }, () => {
+    expectLinear(2_500, (n) => alignText(`${'\uFFFD'.repeat(n)}end`, `${'\0'.repeat(n)}end`, 0, n + 3));
+    expectLinear(2_500, (n) => alignText('\u2603'.repeat(n), 'a'.repeat(n), 0, n));
     expect(alignText('\uFFFDb', '\0b', 0, 2)).toEqual([0, 1]);
   });
 
@@ -110,18 +127,40 @@ describe('unusual documents', () => {
     ['a table with many cells', `${'|a'.repeat(99)}|\n${'|-'.repeat(99)}|\n${`${'|b'.repeat(99)}|\n`.repeat(60)}`],
     ['a table with many short rows', `${'|a'.repeat(99)}|\n${'|-'.repeat(99)}|\n${'b\n'.repeat(200)}`],
     ['a long table with one column', `| a |\n---\n${'x\n'.repeat(6000)}`],
+    ['a long table with old Mac line ends', `| a |\r---\r${'x\r'.repeat(6000)}`],
+    ['a list item that never ends', `- a\n${'x\n'.repeat(4000)}`],
+    ['a numbered line that is no list', `- a\n${'2. x\n'.repeat(4000)}`],
+    ['another kind of number', `1. a\n${'2) x\n'.repeat(4000)}`],
+    ['bullets that are too far in', `- a\n${'          - x\n'.repeat(4000)}`],
+    ['a quote that never ends', `> a\r\n${'x\r\n'.repeat(4000)}`],
+    ['many long list items', `- a\n${'x\n'.repeat(990)}`.repeat(20)],
+    ['a long list item after code', `\`\`\`\nx\n\`\`\`\n- a\n${'x\n'.repeat(4000)}`],
+    ['a code mark inside HTML', `<!--\n\`\`\`\n-->\n\n- a\n${'x\n'.repeat(4000)}`],
+    ['a code mark inside an indented block', ` ~~~\n\`\`\`js\n~~~\n- a\n${'x\n'.repeat(4000)}`],
+    ['a code block that ends', `~~~\u2028\n~~~\n- a\n${'x\n'.repeat(4000)}`],
+    ['a code mark inside a list item', `- a\n  \`\`\`\n\n- a\n${'x\n'.repeat(4000)}`],
     ['a very wide table', `${'|a'.repeat(3000)}|\n`],
   ])('shows the source of a document with %s, with its comments', (_name, content) => {
     const source = `# Title\n\nCommented words\n\n${content}`;
     const start = source.indexOf('Commented');
-    let out = '';
-    expect(timed(() => (out = html(source, { marks: [{ id: 'c1', n: 1, start, end: start + 9 }] })))).toBeLessThan(2_000);
+    const out = html(source, { marks: [{ id: 'c1', n: 1, start, end: start + 9 }] });
+    expect(ReactMarkdown).not.toHaveBeenCalled();
     expect(out).toContain('cannot be shown with its formatting');
     expect(out).toContain('data-n="1"');
   });
 
-  it('decides quickly about long lines', () => {
-    for (const part of ['-', '| ', '> ', ' ', '\t']) expect(timed(() => isTooComplex(`|${part.repeat(200_000)}x`))).toBeLessThan(300);
+  it('parses other documents', () => {
+    html('# Title');
+    expect(ReactMarkdown).toHaveBeenCalled();
+  });
+
+  it('shows a long source in linear time', { timeout: 30_000 }, () => {
+    expectLinear(500, (n) => html(`${'>'.repeat(100)}\n${'x\n'.repeat(n)}`));
+    expect(ReactMarkdown).not.toHaveBeenCalled();
+  });
+
+  it.each(['-', '| ', '> ', ' ', '\t', '`', 'x\n\n', '- x\n', '\r'])('decides about many of %j in linear time', { timeout: 30_000 }, (part) => {
+    expectLinear(12_500, (n) => isTooComplex(`|${part.repeat(n)}x`));
   });
 
   it('formats what people really write', () => {
@@ -136,6 +175,13 @@ describe('unusual documents', () => {
     expect(isTooComplex(`${table(4, 10)}\nText\n\n`.repeat(50))).toBe(false);
     expect(isTooComplex(`${table(12, 200)}\n`.repeat(2))).toBe(true);
     expect(isTooComplex(`| a |\n---\n${'x\n'.repeat(500)}`)).toBe(false);
+    // Steps with wrapped lines, long lists of every kind, and code
+    expect(isTooComplex(Array.from({ length: 3000 }, (_, i) => `${i + 1}. Step\n   goes on\n`).join(''))).toBe(false);
+    expect(isTooComplex(Array.from({ length: 3000 }, (_, i) => `${'  '.repeat(i % 5)}- Item\n`).join(''))).toBe(false);
+    expect(isTooComplex(`\`\`\`json\n${'  "a": 1,\n'.repeat(900)}\`\`\`\n`.repeat(3))).toBe(false);
+    expect(isTooComplex(`\`\`\`\`sql\n${'| x |\n'.repeat(9000)}\`\`\`\n${'- x\n'.repeat(9)}\`\`\`\`\n`)).toBe(false);
+    expect(isTooComplex(`~~~\n${'x\n'.repeat(9000)}~~~~\nText\n`)).toBe(false);
+    expect(isTooComplex(`${'A wrapped line of an ordinary paragraph.\n'.repeat(60)}\n`.repeat(100))).toBe(false);
     // A list right below a table, and prompts with separators, are not cells
     expect(isTooComplex(`${table(12, 3)}${'- [ ] 1. Task\n'.repeat(900)}`)).toBe(false);
     expect(isTooComplex('- [ ] 1. Task\n  - _Prompt: Role: a | Task: b | Success: c_\n'.repeat(2000))).toBe(false);
@@ -147,8 +193,8 @@ describe('hasCodeBlock', () => {
     for (const source of ['```ts\na\n```', 'a\r\n   ~~~js\r\n', '\t```x']) expect(hasCodeBlock(source)).toBe(true);
     for (const source of ['```\na\n```', 'a ```ts', '']) expect(hasCodeBlock(source)).toBe(false);
   });
-  it.each(['\n', '\r', '\r\n', '\u2028', ' ', ' \n', '\t'])('takes no time for many of %j', (blank) => {
-    expect(timed(() => hasCodeBlock(blank.repeat(200_000)))).toBeLessThan(300);
+  it.each(['\n', '\r', '\r\n', '\u2028', ' ', ' \n', '\t'])('reads many of %j in linear time', { timeout: 30_000 }, (blank) => {
+    expectLinear(12_500, (n) => hasCodeBlock(blank.repeat(n)));
   });
 });
 

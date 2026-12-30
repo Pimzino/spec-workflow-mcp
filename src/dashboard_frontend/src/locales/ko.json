@@ -591,6 +591,8 @@
     "deleted": "삭제됨",
     "recentRuns": "최근 실행",
     "neverRun": "아직 실행되지 않음",
+    "cannotRun": "실행할 수 없음",
+    "cannotRunHint": "편집할 때까지 작업이 실행되지 않습니다.",
     "succeeded": "성공",
     "partlyFailed": "일부 실패",
     "failed": "실패",

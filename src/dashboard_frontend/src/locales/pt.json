@@ -603,6 +603,8 @@
     "deleted": "Excluídos",
     "recentRuns": "Execuções recentes",
     "neverRun": "Nenhuma execução ainda",
+    "cannotRun": "Não pode rodar",
+    "cannotRunHint": "A tarefa não vai rodar até que você a edite.",
     "succeeded": "Bem-sucedida",
     "partlyFailed": "Falhou em parte",
     "failed": "Com falha",

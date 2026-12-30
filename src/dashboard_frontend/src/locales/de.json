@@ -597,6 +597,8 @@
     "deleted": "Gelöscht",
     "recentRuns": "Letzte Läufe",
     "neverRun": "Noch keine Läufe",
+    "cannotRun": "Kann nicht laufen",
+    "cannotRunHint": "Der Job läuft erst wieder, wenn du ihn bearbeitest.",
     "succeeded": "Erfolgreich",
     "partlyFailed": "Teilweise fehlgeschlagen",
     "failed": "Fehlgeschlagen",
