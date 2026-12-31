@@ -25,3 +25,14 @@ export function placeExplanation(float: HTMLElement, button: Element) {
   const { top, height } = button.closest('[role=group]')!.getBoundingClientRect();
   place(float, new DOMRect(left, top, width, height), 'bottom-start', 4);
 }
+
+/** Calls `hide` when scrolling moves the anchor away from its tooltip. Returns how to stop. Reaching a control with Tab can scroll before it opens, so an anchor that stays put does not count. */
+export function watchScroll(anchor: Element, hide: () => void) {
+  const { top, left } = anchor.getBoundingClientRect();
+  const check = () => {
+    const now = anchor.getBoundingClientRect();
+    if (now.top !== top || now.left !== left) hide();
+  };
+  addEventListener('scroll', check, true);
+  return () => removeEventListener('scroll', check, true);
+}

@@ -140,6 +140,7 @@
     padding: 3px 7px;
     font-size: 0.75rem;
     line-height: 1rem;
+    width: max-content;
     max-width: 18rem;
   }
 
