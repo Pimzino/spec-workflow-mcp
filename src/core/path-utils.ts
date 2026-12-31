@@ -1,4 +1,4 @@
-import { basename, dirname, join, normalize, sep, resolve, posix } from 'path';
+import { basename, dirname, join, normalize, sep, resolve, posix, win32 } from 'path';
 import { access, lstat, stat, mkdir, realpath } from 'fs/promises';
 import { constants } from 'fs';
 
@@ -161,6 +161,17 @@ export class PathUtils {
       return result;
     }
     return containerPath;
+  }
+
+  /**
+   * resolve() for the path of a project. A container cannot resolve a path of its host by its own rules,
+   * so this spells it the way the host does.
+   */
+  static resolveProjectPath(path: string): string {
+    const translated = this.translatePath(path);
+    if (translated === path) return resolve(path);
+    const hostPath = this.reverseTranslatePath(translated);
+    return win32.parse(hostPath).root.includes(':') ? win32.normalize(hostPath) : hostPath;
   }
 
   /**

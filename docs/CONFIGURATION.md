@@ -91,7 +91,7 @@ To use it from another computer, put a [reverse proxy with a login](#reverse-pro
 
 - read your specs, change them and delete them
 - approve requests, and change the tasks and prompts that your agent follows
-- add other folders of your computer as projects, and create the `.spec-workflow` folder in them
+- add any folder of your computer as a project, create a `.spec-workflow` folder in it, and read the documents in that folder
 
 The connection is not encrypted either.
 
@@ -128,7 +128,7 @@ server {
 }
 ```
 
-An agent on another computer cannot use `/mcp` through the proxy, because its projects must be on the computer of the dashboard.
+`/mcp` is behind the proxy too. It works on projects of the computer that runs the dashboard, not on those of the visitor.
 
 Behind a proxy, all visitors share one rate limit, because the dashboard sees only the address of the proxy.
 

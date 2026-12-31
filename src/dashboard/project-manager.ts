@@ -2,7 +2,7 @@ import assert from 'assert/strict';
 import { EventEmitter } from 'events';
 import { existsSync } from 'fs';
 import { stat } from 'fs/promises';
-import { isAbsolute, join, resolve } from 'path';
+import { isAbsolute, join } from 'path';
 import { runExclusive } from '../core/atomic-file.js';
 import { UserError } from '../core/errors.js';
 import { SpecParser } from '../core/parser.js';
@@ -251,8 +251,8 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
   }
 
   private findFolders(projectPath: string): { workspacePath: string; workflowRootPath: string } {
-    const workspacePath = resolve(resolveGitWorkspaceRoot(projectPath));
-    return { workspacePath, workflowRootPath: this.noSharedWorktreeSpecs ? workspacePath : resolve(resolveGitRoot(workspacePath)) };
+    const workspacePath = PathUtils.resolveProjectPath(resolveGitWorkspaceRoot(projectPath));
+    return { workspacePath, workflowRootPath: this.noSharedWorktreeSpecs ? workspacePath : PathUtils.resolveProjectPath(resolveGitRoot(workspacePath)) };
   }
 
   /**

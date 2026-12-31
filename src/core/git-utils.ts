@@ -29,7 +29,7 @@ function readGitFolders(hostPath: string): { workspace: string; root: string } {
 
   const onHost = (root: string) => ({ workspace: PathUtils.reverseTranslatePath(workspace), root: PathUtils.reverseTranslatePath(root) });
   const dotGit = join(workspace, '.git');
-  if (statSync(dotGit).isDirectory()) return onHost(workspace);
+  if (!statSync(dotGit).isFile()) return onHost(workspace);
 
   const pointer = readFileSync(dotGit, 'utf-8').replace(/^gitdir:/, '').trim();
   const gitDir = resolve(workspace, PathUtils.translatePath(pointer));

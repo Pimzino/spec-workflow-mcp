@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Client, StreamableHTTPClientTransport, type VersionNegotiationMode } from '@modelcontextprotocol/client';
@@ -159,6 +159,18 @@ test('a folder that was deleted while the dashboard runs comes back with the nex
   expect(await dashboard.exists('shop', 'templates/design-template.md')).toBe(true);
 });
 
+test('a review can only be about a file in .spec-workflow', async ({ dashboard, agent }) => {
+  const home = join(dashboard.root, 'home');
+  await writeLogin(dashboard, 'home');
+  await mkdir(join(home, '.ssh'));
+  await writeFile(join(home, '.ssh', 'key'), 'secret');
+  await symlink(join(home, '.ssh', 'key'), dashboard.path('home', 'specs', 'login', 'design.md'));
+  for (const filePath of ['.ssh/key', join(home, '.ssh', 'key'), '.ssh/new', '.spec-workflow/specs/login/design.md']) {
+    expect((await agent.call('approvals', { ...review(home), filePath })).message, filePath).toContain('must be inside .spec-workflow');
+  }
+  expect((await agent.call('approvals', review(home))).success).toBe(true);
+});
+
 test('a worktree and a subfolder use the specs of the main checkout', async ({ dashboard, agent }) => {
   const { main, worktree, subfolder } = await createRepository(dashboard.root);
   await writeLogin(dashboard, 'main repo');
@@ -183,36 +195,38 @@ test.describe('with --no-shared-worktree-specs', () => {
   });
 });
 
-test.describe('in a container', () => {
-  const HOST = '/Users/dev/projects';
-  test('paths of the host work, also in a worktree', async ({}, testInfo) => {
+for (const HOST of ['/Users/dev/projects', 'C:\\Users\\dev\\projects']) {
+  test(`in a container, paths of the host work, also in a worktree: ${HOST}`, async ({}, testInfo) => {
+    const onHost = (path: string) => (HOST.startsWith('C:') ? `${HOST}\\${path.replaceAll('/', '\\')}` : `${HOST}/${path}`);
+    // git and the server write every path with /
+    const forGit = HOST.replaceAll('\\', '/');
     const dashboard = await Dashboard.create({ SPEC_WORKFLOW_HOST_PATH_PREFIX: HOST });
     const { main, worktree } = await createRepository(dashboard.root);
     // git on the host has written the paths of the host
     for (const file of [join(worktree, '.git'), join(main, '.git', 'worktrees', 'worktree', 'gitdir')]) {
-      await writeFile(file, (await readFile(file, 'utf8')).replace(dashboard.root, HOST));
+      await writeFile(file, (await readFile(file, 'utf8')).replace(dashboard.root, forGit));
     }
     await writeLogin(dashboard, 'main repo');
     dashboard.env.SPEC_WORKFLOW_CONTAINER_PATH_PREFIX = dashboard.root;
     await dashboard.start();
     const agent = await Agent.connect(dashboard.url);
     try {
-      const answer = await agent.call('approvals', review(`${HOST}/worktree`));
-      expect(answer.projectContext).toMatchObject({ workflowRoot: `${HOST}/main repo/.spec-workflow` });
+      const answer = await agent.call('approvals', review(onHost('worktree')));
+      expect(answer.projectContext).toMatchObject({ workflowRoot: `${forGit}/main repo/.spec-workflow` });
       expect((await dashboard.approval('main repo', 'login')).id).toBe(answer.data.approvalId);
-      expect((await agent.call('spec-status', { projectPath: `${HOST}/main repo/packages/api`, specName: 'login' })).success).toBe(true);
-      expect((await list(dashboard)).map(({ projectPath }) => projectPath).sort()).toEqual([`${HOST}/main repo`, `${HOST}/worktree`]);
+      expect((await agent.call('spec-status', { projectPath: onHost('main repo/packages/api'), specName: 'login' })).success).toBe(true);
+      expect(Object.fromEntries((await list(dashboard)).map(({ projectName, projectPath }) => [projectName, projectPath]))).toEqual({ 'main repo': onHost('main repo'), 'main repo · worktree': onHost('worktree') });
       expect(await readdir(worktree)).toEqual(['.git']);
 
       await writeFile(join(worktree, '.git'), 'gitdir: /elsewhere/repo/.git/worktrees/worktree\n');
-      expect((await agent.call('spec-status', { projectPath: `${HOST}/worktree`, specName: 'login' })).message).toContain('must be inside HOST_PROJECT_ROOT');
+      expect((await agent.call('spec-status', { projectPath: onHost('worktree'), specName: 'login' })).message).toContain('must be inside HOST_PROJECT_ROOT');
       await writeFile(testInfo.outputPath('transcript.json'), JSON.stringify(agent.transcript, null, 2));
     } finally {
       await agent.client.close();
       await dashboard.dispose();
     }
   });
-});
+}
 
 test.describe('an agent that stops calling', () => {
   test.use({ env: { NODE_OPTIONS: `--import=${pathToFileURL(join(import.meta.dirname, 'helpers', 'skip-time.mjs'))}` } });

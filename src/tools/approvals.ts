@@ -195,6 +195,11 @@ async function handleRequestApproval(
       };
     }
     PathUtils.validateSimplePathSegment(args.categoryName, 'categoryName');
+    if (context.onlyWorkflowFiles) {
+      await PathUtils.resolveWritePathWithinBases(PathUtils.safeJoin(path, filePath), [PathUtils.getWorkflowRoot(path)]).catch(() => {
+        throw new Error(`filePath must be inside .spec-workflow, in a folder that exists, but this is not: "${args.filePath}"`);
+      });
+    }
 
     // A request may be about a file that is not there yet, but nobody can review a folder
     const target = await stat(PathUtils.safeJoin(path, filePath)).catch(() => null);

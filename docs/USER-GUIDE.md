@@ -272,7 +272,7 @@ Very large tables and very long blocks of text are shown as Markdown source, so 
 
 All worktrees of a repository share the specs of the main checkout. A spec that an agent writes in one worktree is visible in all of them. In the dashboard, each worktree is a project of its own, named `repository · worktree`.
 
-To give every worktree its own specs over HTTP, start the dashboard with `--no-shared-worktree-specs`. Over stdio, add it to the configuration of one worktree:
+To give every worktree its own specs over HTTP, start the dashboard with `--no-shared-worktree-specs`. Do the same for agents over stdio, or the dashboard shows the worktree with the specs of whichever agent came last. Over stdio, add it to the configuration of one worktree:
 
 ```json
 "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/worktree", "--no-shared-worktree-specs"]

@@ -78,6 +78,8 @@ This guides the agent, but it is not a technical barrier. An agent that may run 
 | `approvalId` | for `status` and `delete` | The ID that `request` returned |
 | `projectPath` | no | Full path of the project |
 
+Over HTTP, the document must be inside `.spec-workflow`.
+
 Ask for a review:
 
 ```json

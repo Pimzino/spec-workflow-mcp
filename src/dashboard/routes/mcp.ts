@@ -8,13 +8,15 @@ export async function mcpRoutes(app: FastifyInstance, { projects, url }: { proje
   const handler = createMcpHandler(() => createServer(async projectPath => {
     // The tools and prompts require it, so a call without one never gets here
     const project = await projects.openForAgent(projectPath!);
-    return { projectPath: project.projectPath, workspacePath: project.workspacePath, dashboardUrl: url };
+    // The caller chooses the folder, so without onlyWorkflowFiles a review could show any file of this computer
+    return { projectPath: project.projectPath, workspacePath: project.workspacePath, dashboardUrl: url, onlyWorkflowFiles: true };
   }, true), { onerror: error => console.error('MCP error:', error.message) });
 
   app.route({
     // The SDK refuses GET and DELETE in the way that MCP clients expect
     method: ['GET', 'POST', 'DELETE'],
     url: '/mcp',
+    exposeHeadRoute: false,
     handler: ({ method, headers, body }) =>
       handler.fetch(new Request(`${url}/mcp`, { method, headers: headers as Record<string, string> }), { parsedBody: body })
   });

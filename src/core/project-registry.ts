@@ -1,6 +1,7 @@
-import { basename, join, resolve } from 'path';
+import { join, win32 } from 'path';
 import { createHash } from 'crypto';
 import { getGlobalDir } from './global-dir.js';
+import { PathUtils } from './path-utils.js';
 import { isRecord, JsonFile } from './json-file.js';
 import {
   identifyProcess, isFromEarlierBoot, isProcessGone, isRunning, isSameProcess, type ProcessIdentity
@@ -39,8 +40,9 @@ export function generateProjectId(absolutePath: string): string {
  * - Worktree: "repo · worktree"
  */
 export function generateProjectDisplayName(workspacePath: string, workflowRootPath: string): string {
-  const workspaceName = basename(workspacePath);
-  const repoName = basename(workflowRootPath);
+  // A container can hold the path of a Windows host
+  const workspaceName = win32.basename(workspacePath);
+  const repoName = win32.basename(workflowRootPath);
 
   if (workspacePath === workflowRootPath) {
     return repoName;
@@ -57,8 +59,8 @@ function parseRegistry(raw: unknown): RegistryData {
   if (raw !== undefined && !isRecord(raw)) throw new Error('expected an object with projects');
   for (const [projectId, entry] of Object.entries(raw ?? {})) {
     if (!isRecord(entry) || typeof entry.projectPath !== 'string') continue;
-    const projectPath = resolve(entry.projectPath);
-    const workflowRootPath = resolve(typeof entry.workflowRootPath === 'string' ? entry.workflowRootPath || projectPath : projectPath);
+    const projectPath = PathUtils.resolveProjectPath(entry.projectPath);
+    const workflowRootPath = PathUtils.resolveProjectPath(typeof entry.workflowRootPath === 'string' ? entry.workflowRootPath || projectPath : projectPath);
     registry[projectId] = {
       ...entry,
       projectId,
@@ -106,8 +108,8 @@ export class ProjectRegistry {
     options: RegisterProjectOptions,
     change: (running: ProjectInstance[]) => ProjectInstance[]
   ): Promise<string> {
-    const workspacePath = resolve(projectPath);
-    const workflowRootPath = resolve(options.workflowRootPath || projectPath);
+    const workspacePath = PathUtils.resolveProjectPath(projectPath);
+    const workflowRootPath = PathUtils.resolveProjectPath(options.workflowRootPath || projectPath);
     const projectId = generateProjectId(workspacePath);
 
     await this.file.update(registry => {
@@ -125,7 +127,7 @@ export class ProjectRegistry {
 
   /** Notes that an MCP server has stopped. The project stays. */
   async unregisterProject(projectPath: string, pid: number): Promise<void> {
-    const projectId = generateProjectId(resolve(projectPath));
+    const projectId = generateProjectId(PathUtils.resolveProjectPath(projectPath));
     const identity = identifyProcess(pid);
     await this.file.update(registry => {
       const entry = registry[projectId];
@@ -143,7 +145,7 @@ export class ProjectRegistry {
   }
 
   async getProject(projectPath: string): Promise<ProjectRegistryEntry | null> {
-    return this.getProjectById(generateProjectId(resolve(projectPath)));
+    return this.getProjectById(generateProjectId(PathUtils.resolveProjectPath(projectPath)));
   }
 
   async getProjectById(projectId: string): Promise<ProjectRegistryEntry | null> {
