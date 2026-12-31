@@ -2,7 +2,7 @@ import { Component, type ComponentProps, type ReactNode, useEffect, useId, useRe
 import { useTranslation } from 'react-i18next';
 import type { SpecSummary } from '../shared/protocol';
 import { specStatus } from '../../../src/dashboard_frontend/src/api/phases';
-import { placeExplanation } from '../../../src/dashboard_frontend/src/ui/place';
+import { placeExplanation, watchScroll } from '../../../src/dashboard_frontend/src/ui/place';
 
 export type Status = ReturnType<typeof specStatus>;
 
@@ -20,8 +20,10 @@ export function ExplainedButton({ explanation, ...rest }: { explanation: string 
   const id = useId();
   const tip = useRef<HTMLSpanElement>(null);
   const timer = useRef<number>(undefined);
+  const unwatch = useRef<() => void>(undefined);
   const hide = () => {
     clearTimeout(timer.current);
+    unwatch.current?.();
     if (tip.current?.matches(':popover-open')) tip.current.hidePopover();
   };
   const show = (delay: number) => {
@@ -31,9 +33,17 @@ export function ExplainedButton({ explanation, ...rest }: { explanation: string 
       if (!tip.current || !button) return;
       tip.current.showPopover();
       placeExplanation(tip.current, button);
+      unwatch.current?.();
+      unwatch.current = watchScroll(button, hide);
     }, delay);
   };
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      unwatch.current?.();
+    },
+    [],
+  );
   return (
     <span
       className="explained"

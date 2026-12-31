@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Kbd } from './Kbd';
-import { place, placeExplanation } from './place';
+import { place, placeExplanation, watchScroll } from './place';
 
 interface Props {
   text: string;
@@ -15,9 +15,11 @@ export function Tooltip({ text, shortcut, id, children }: Props) {
   const wrap = useRef<HTMLSpanElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
   const timer = useRef<number>(undefined);
+  const unwatch = useRef<() => void>(undefined);
 
   const hide = () => {
     clearTimeout(timer.current);
+    unwatch.current?.();
     if (tip.current?.matches(':popover-open')) tip.current.hidePopover();
   };
   const show = (delay: number) => {
@@ -28,9 +30,17 @@ export function Tooltip({ text, shortcut, id, children }: Props) {
       tip.current.showPopover();
       if (id) placeExplanation(tip.current, anchor);
       else place(tip.current, anchor.getBoundingClientRect(), 'top');
+      unwatch.current?.();
+      unwatch.current = watchScroll(anchor, hide);
     }, delay);
   };
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      unwatch.current?.();
+    },
+    [],
+  );
 
   return (
     <span
