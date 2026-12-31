@@ -68,7 +68,7 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: Decide }) {
           {decision ? <StatusBadge status={LOOK[decision]} label={t(`logs.discoveries.decision.${decision}`)} /> : <StatusBadge status="in-review" label={t('logs.discoveries.new')} />}
         </span>
         {decision && (
-          <Button ref={change} variant="ghost" size="sm" aria-describedby={badge} disabled={Boolean(saving)} onClick={() => setChanging(!changing)}>
+          <Button ref={change} variant="ghost" size="sm" aria-describedby={badge} disabled={Boolean(saving)} onClick={() => { setChanging(!changing); setOutdated(false); }}>
             {t(changing ? 'ui.cancel' : 'logs.discoveries.change')}
           </Button>
         )}

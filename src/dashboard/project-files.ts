@@ -63,9 +63,9 @@ export async function writeProjectFile(
  * Changes a file based on what is in it now. The dashboard and the VS Code extension wait for each other,
  * and when an agent writes it at the same time, `attempt` runs again with the new text.
  */
-export async function changeProjectFile<T>(project: ProjectFolders, filePath: string, attempt: () => Promise<T>): Promise<T> {
+export function changeProjectFile<T>(project: ProjectFolders, filePath: string, attempt: () => Promise<T>): Promise<T> {
   // The lock is a file next to it, and nothing is written outside the project
-  await PathUtils.resolveRealPathWithinBases(dirname(filePath), getProjectBases(project));
+  const checkFolder = () => PathUtils.resolveRealPathWithinBases(dirname(filePath), getProjectBases(project));
   return withFileLock(filePath, async () => {
     for (let left = 5; ; left--) {
       try {
@@ -74,7 +74,7 @@ export async function changeProjectFile<T>(project: ProjectFolders, filePath: st
         if (left === 0 || !(error instanceof UserError && error.statusCode === 409)) throw error;
       }
     }
-  });
+  }, checkFolder);
 }
 
 /** Save a spec document that a person edited. The spec must still be there: saving never brings one back. */

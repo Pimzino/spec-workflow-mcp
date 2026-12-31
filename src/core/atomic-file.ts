@@ -1,11 +1,15 @@
 import { randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
-import { hasCode } from './errors.js';
+import { basename } from 'path';
+import { readProjectText } from './document-file.js';
+import { hasCode, UserError } from './errors.js';
 import { identifyProcess, isProcessGone, type ProcessIdentity } from './process-identity.js';
 
 /** A lock is held for milliseconds. One this old, or dated this far ahead, belongs to a process that died. */
 const STALE_LOCK_MS = 10_000;
 const REFUSED_TIMEOUT_MS = 3000;
+/** What is written into a lock is much shorter. */
+const MAX_LOCK_BYTES = 4096;
 
 const queues = new Map<string, Promise<unknown>>();
 
@@ -53,13 +57,14 @@ async function replaceFile(from: string, to: string): Promise<void> {
   }
 }
 
-/** Like runExclusive, but also keeps out other processes that use this function. */
-export function withFileLock<T>(filePath: string, task: () => Promise<T>): Promise<T> {
+/** Like runExclusive, but also keeps out other processes that use this function. `check` runs before each try and can stop it by throwing. */
+export function withFileLock<T>(filePath: string, task: () => Promise<T>, check?: () => Promise<unknown>): Promise<T> {
   return runExclusive(filePath, async () => {
     const lockPath = `${filePath}.lock`;
     const owner = describeOwner();
     let refusedSince: number | undefined;
     for (;;) {
+      await check?.();
       const result = await acquire(lockPath, owner);
       if (result === 'acquired') break;
       // A deleted lock file goes away soon. If it does not, this folder may not be written to at all.
@@ -81,6 +86,10 @@ async function acquire(lockPath: string, owner: string): Promise<'acquired' | 't
     await fs.writeFile(lockPath, owner, { flag: 'wx' });
     return 'acquired';
   } catch (error) {
+    // Nothing here makes a folder with this name, so it is not for this code to delete
+    if (await fs.lstat(lockPath).then(stats => stats.isDirectory(), () => false)) {
+      throw new UserError(`Nothing was saved, because there is a folder named ${basename(lockPath)}. Delete it and try again.`, 409);
+    }
     // Windows reports EPERM while a deleted file is still open somewhere, and also without write permission
     if (process.platform === 'win32' && hasCode(error, 'EPERM')) return error as Error;
     if (!hasCode(error, 'EEXIST')) throw error;
@@ -102,17 +111,23 @@ async function acquire(lockPath: string, owner: string): Promise<'acquired' | 't
 }
 
 async function release(lockPath: string, owner: string): Promise<void> {
-  const holder = await fs.readFile(lockPath, 'utf-8').catch(() => null);
-  if (holder === owner) await fs.rm(lockPath, { force: true, maxRetries: 5 });
+  if (await readOwner(lockPath).catch(() => null) === owner) await fs.rm(lockPath, { force: true, maxRetries: 5 });
+}
+
+/** Null for anything that is not a lock file. Links are not followed. */
+async function readOwner(lockPath: string): Promise<string | null> {
+  const stats = await fs.lstat(lockPath);
+  return stats.isFile() && stats.size <= MAX_LOCK_BYTES ? readProjectText(lockPath) : null;
 }
 
 async function isAbandoned(lockPath: string): Promise<boolean> {
   try {
-    const owner = await fs.readFile(lockPath, 'utf-8');
-    const { mtimeMs } = await fs.stat(lockPath);
+    // Its age counts first: what is in a project can have this name and still not be a lock, or not be readable
+    const { mtimeMs } = await fs.lstat(lockPath);
     if (Math.abs(Date.now() - mtimeMs) > STALE_LOCK_MS) return true;
+    const owner = await readOwner(lockPath);
     // The owner may have released the lock and stopped since it was read. Then the lock is somebody else's now.
-    return isOwnerGone(owner) && await fs.readFile(lockPath, 'utf-8') === owner;
+    return owner !== null && isOwnerGone(owner) && await readOwner(lockPath) === owner;
   } catch {
     return false;
   }

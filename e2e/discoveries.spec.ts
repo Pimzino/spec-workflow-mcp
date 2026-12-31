@@ -287,6 +287,11 @@ test.describe('a discovery that changed before the decision was saved', () => {
     await expect(second).toContainText('Write a new one');
     expect(await dashboard.read('shop', file)).toBe(changed);
 
+    // Who leaves it and comes back starts anew
+    await second.getByRole('button', { name: 'Cancel' }).click();
+    await second.getByRole('button', { name: 'Change choice' }).click();
+    await expect(message).toHaveCount(0);
+
     await second.getByRole('button', { name: 'Not right' }).click();
     await expect(second.getByRole('button')).toHaveText(['Change choice']);
     await expect(message).toHaveCount(0);

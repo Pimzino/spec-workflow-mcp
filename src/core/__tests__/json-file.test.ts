@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { spawn } from 'child_process';
+import { execFileSync, spawn } from 'child_process';
 import { promises as fs } from 'fs';
 import { tmpdir } from 'os';
 import { join, resolve } from 'path';
@@ -90,6 +90,49 @@ describe('locks', () => {
       active--;
     })));
     expect(await fs.readdir(home)).toEqual([]);
+  });
+
+  describe('with something else in the place of the lock file', () => {
+    const lock = () => join(home, 'x.lock');
+    const save = () => withFileLock(join(home, 'x'), async () => 'done');
+    /** Not dead yet, so it is looked at both before and after its time is over. */
+    const age = async (path: string, seconds = 9) => {
+      const time = new Date(Date.now() - seconds * 1000);
+      await fs.lutimes(path, time, time);
+    };
+
+    it.skipIf(process.platform === 'win32').each([
+      ['a link to nothing', (): Promise<void> => fs.symlink(join(home, 'gone'), lock())],
+      ['a link to a device', () => fs.symlink('/dev/zero', lock())],
+      ['a pipe', async (): Promise<void> => void execFileSync('mkfifo', [lock()])]
+    ] as const)('go on after %s', async (_, put) => {
+      await put();
+      await age(lock());
+      expect(await save()).toBe('done');
+      expect(await fs.readdir(home)).toEqual([]);
+    });
+
+    it('say so when it is a folder, and leave that alone', async () => {
+      await fs.mkdir(lock());
+      await fs.writeFile(join(lock(), 'mine'), '');
+      await expect(save()).rejects.toMatchObject({ name: 'UserError', message: expect.stringContaining('x.lock') });
+      expect(await fs.readdir(lock())).toEqual(['mine']);
+    });
+
+    it('say so when it is a folder beside a dead lock', async () => {
+      await fs.writeFile(lock(), 'dead');
+      await age(lock(), 60);
+      await fs.mkdir(`${lock()}.takeover`);
+      await expect(save()).rejects.toMatchObject({ name: 'UserError', message: expect.stringContaining('x.lock.takeover') });
+    });
+  });
+
+  it('check again before each try', async () => {
+    await fs.writeFile(join(home, 'x.lock'), 'somebody');
+    let tries = 0;
+    const moved = new Error('moved');
+    await expect(withFileLock(join(home, 'x'), async () => 'done', async () => { if (++tries === 3) throw moved; })).rejects.toBe(moved);
+    expect(await fs.readFile(join(home, 'x.lock'), 'utf-8')).toBe('somebody');
   });
 
   it('take over a lock from the future', async () => {
