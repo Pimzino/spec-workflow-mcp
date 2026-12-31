@@ -46,24 +46,7 @@ A busca encontra qualquer especificação, documento, tarefa e revisão com Ctrl
 
 Você precisa do [Node.js](https://nodejs.org) 26 ou mais recente e de uma ferramenta de IA compatível com MCP, como Claude Code, Codex ou Cursor.
 
-### 1. Adicione o servidor à sua ferramenta de IA
-
-A maioria das ferramentas aceita esta configuração. Substitua o caminho pelo caminho completo do seu projeto.
-
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-
-[Configuração por ferramenta de IA](docs/CLIENTS.md) explica onde colocá-la e quais ferramentas precisam de outro formato. Depois, reinicie a ferramenta de IA.
-
-### 2. Inicie o painel
+### 1. Inicie o painel
 
 Execute isto em um terminal e deixe-o aberto:
 
@@ -71,9 +54,26 @@ Execute isto em um terminal e deixe-o aberto:
 npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 ```
 
-Ele abre http://localhost:5000 no seu navegador. Um único painel mostra todos os seus projetos.
+Ele abre http://localhost:5000 no seu navegador. Um único painel mostra todos os seus projetos. O painel também é o servidor MCP de todos eles.
 
 Se você usa o VS Code, também pode revisar na [extensão Spec Workflow](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp).
+
+### 2. Adicione o servidor à sua ferramenta de IA
+
+A maioria das ferramentas aceita esta configuração. Você a adiciona uma única vez, para todos os seus projetos.
+
+```json
+{
+  "mcpServers": {
+    "spec-workflow": {
+      "type": "http",
+      "url": "http://localhost:5000/mcp"
+    }
+  }
+}
+```
+
+[Configuração por ferramenta de IA](docs/CLIENTS.md) explica onde colocá-la e quais ferramentas precisam de outro formato. Depois, reinicie a ferramenta de IA. O guia também mostra a alternativa, em que a ferramenta de IA inicia um servidor para cada projeto por stdio.
 
 ### 3. Peça a sua primeira especificação
 

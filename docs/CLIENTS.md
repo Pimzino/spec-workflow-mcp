@@ -1,36 +1,219 @@
 # Setup per AI tool
 
-Every tool starts the same command:
+There are two ways to connect an AI tool:
+
+- **HTTP** (recommended): you start [one program](../README.md#1-start-the-dashboard), which is the dashboard and the MCP server for all projects. You add its address to your AI tool once.
+- **[Stdio](#stdio-the-alternative)**: your AI tool starts a server for each project, and you start the dashboard separately. Setups that already work this way need no change.
+
+Do not use both in the same tool, or the agent sees every tool twice.
+
+## HTTP
+
+The address is `http://localhost:5000/mcp`. Most tools read it from a JSON file in this format, called "generic" below:
+
+```json
+{
+  "mcpServers": {
+    "spec-workflow": {
+      "type": "http",
+      "url": "http://localhost:5000/mcp"
+    }
+  }
+}
+```
+
+- Start the dashboard before the AI tool, and leave it running. Without it, the tools are missing.
+- If you start it with another `--port`, use the same number in the address.
+- The agent gives the full path of its project with every call. The first call creates the `.spec-workflow` folder there and adds the project to the dashboard.
+- The dashboard must run on the computer that has your projects, because it reads and writes files there.
+- Restart the AI tool after a change.
+
+| Tool | For all projects | Format |
+| --- | --- | --- |
+| [Claude Code](#claude-code) | `claude mcp add` | Generic |
+| [Claude Desktop](#claude-desktop) | | Only [stdio](#stdio-the-alternative) |
+| [Codex](#codex) | `~/.codex/config.toml` | TOML |
+| [Cursor](#cursor) | `~/.cursor/mcp.json` | Generic |
+| [VS Code with Copilot](#vs-code-with-copilot) | `~/.copilot/mcp-config.json` | Generic, with `tools` |
+| [OpenCode](#opencode) | `~/.config/opencode/opencode.json` | Own format |
+| [Gemini CLI](#gemini-cli) | `~/.gemini/settings.json` | Generic, with `httpUrl` |
+| [Devin Desktop](#devin-desktop) | `~/.config/devin/mcp_config.json` | Generic, with `transport` |
+| [Cline](#cline) | `cline_mcp_settings.json` | Generic, with another `type` |
+| [Continue](#continue) | `.continue/mcpServers/` in each project | YAML |
+| [Augment Code](#augment-code) | Settings panel | Generic |
+| [Trae](#trae) | Settings | Generic |
+
+Checked against the documentation of each tool in December 2026. If the two differ, follow the documentation of the tool.
+
+### Claude Code
+
+```bash
+claude mcp add --scope user --transport http spec-workflow http://localhost:5000/mcp
+```
+
+`--scope user` adds it for all your projects. To share the setup with your team instead, commit the generic configuration as `.mcp.json` in the project root. Each person then starts the dashboard on their own computer.
+
+If you started the dashboard after Claude Code, run `/mcp` and choose **Reconnect**.
+
+The [plugin](#claude-code-1) uses stdio.
+
+[Claude Code documentation](https://code.claude.com/docs/en/mcp)
+
+### Claude Desktop
+
+Use [stdio](#stdio-the-alternative). Claude Desktop connects to HTTP servers from the internet, so it cannot reach an address on your computer.
+
+[Claude documentation](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp)
+
+### Codex
+
+Add this to `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.spec-workflow]
+url = "http://localhost:5000/mcp"
+```
+
+[Codex documentation](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+
+### Cursor
+
+Put the generic configuration in `~/.cursor/mcp.json`. The documentation of Cursor now uses the name Grok Build. The file names are the same.
+
+[Cursor documentation](https://cursor.com/docs/context/mcp)
+
+### VS Code with Copilot
+
+Put this in `~/.copilot/mcp-config.json`, or in `.mcp.json` for one project:
+
+```json
+{
+  "mcpServers": {
+    "spec-workflow": {
+      "type": "http",
+      "url": "http://localhost:5000/mcp",
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+[VS Code documentation](https://code.visualstudio.com/docs/copilot/reference/mcp-configuration)
+
+### OpenCode
+
+Add this to `~/.config/opencode/opencode.json`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "spec-workflow": {
+        "type": "remote",
+        "url": "http://localhost:5000/mcp"
+      }
+    }
+  }
+}
+```
+
+[OpenCode documentation](https://opencode.ai/docs/mcp-servers/)
+
+### Gemini CLI
+
+Add this to `~/.gemini/settings.json`. With `url` instead of `httpUrl`, Gemini CLI uses an older protocol that this server does not have.
+
+```json
+{
+  "mcpServers": {
+    "spec-workflow": {
+      "httpUrl": "http://localhost:5000/mcp"
+    }
+  }
+}
+```
+
+[Gemini CLI documentation](https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md)
+
+### Devin Desktop
+
+The documentation of Windsurf now leads here. Put this in `~/.config/devin/mcp_config.json`. On Windows, the file is `%APPDATA%\devin\mcp_config.json`.
+
+```json
+{
+  "mcpServers": {
+    "spec-workflow": {
+      "url": "http://localhost:5000/mcp",
+      "transport": "http"
+    }
+  }
+}
+```
+
+[Devin documentation](https://docs.devin.ai/cli/extensibility/mcp/configuration)
+
+### Cline
+
+In the Cline panel, click the **MCP Servers** icon, open **Remote Servers** and enter the name, the address and the transport type **Streamable HTTP**. In the settings file, the `type` is `streamableHttp`.
+
+[Cline documentation](https://docs.cline.bot/mcp/adding-and-configuring-servers)
+
+### Continue
+
+Save this as `.continue/mcpServers/spec-workflow.yaml` in your project. Continue uses MCP servers only in agent mode.
+
+```yaml
+name: Spec Workflow
+version: 0.0.1
+schema: v1
+mcpServers:
+  - name: spec-workflow
+    type: streamable-http
+    url: http://localhost:5000/mcp
+```
+
+[Continue documentation](https://docs.continue.dev/customize/deep-dives/mcp)
+
+### Augment Code
+
+Open the settings of the Augment panel. In the MCP section, click **Import from JSON** and paste the generic configuration.
+
+[Augment documentation](https://docs.augmentcode.com/setup-augment/mcp)
+
+### Trae
+
+Go to **Settings > MCP**, click **Add > Create Manually** and paste the generic configuration. For one project only, switch on **Enable Project MCP** and put it in `.trae/mcp.json`.
+
+[Trae documentation](https://docs.trae.ai/ide/add-mcp-servers)
+
+## Stdio, the alternative
+
+Your AI tool starts this command for each project:
 
 ```bash
 npx -y @pimzino/spec-workflow-mcp@latest /path/to/your/project
 ```
 
-Most tools read this from a JSON file in the [generic format](../README.md#1-add-the-server-to-your-ai-tool). This page says where that file is and what is different. The dashboard is always started [separately](../README.md#2-start-the-dashboard).
+Most tools read it from the same file as above, in this format:
+
+```json
+{
+  "mcpServers": {
+    "spec-workflow": {
+      "command": "npx",
+      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
+    }
+  }
+}
+```
 
 - Use the full path of your project. `~` works too.
 - On Windows, write each backslash twice in JSON: `"C:\\Users\\you\\project"`.
-- Restart the tool after a change.
 - The first start downloads the package, which can take longer than some tools wait. If it fails, run the command above once in a terminal and try again.
+- Put the configuration in a file of the project, because the path belongs to one project. The tools below fill in the path or need another format.
 
-| Tool | Where to put it | Format |
-| --- | --- | --- |
-| [Claude Code](#claude-code) | `claude mcp add` or `.mcp.json` | Generic |
-| [Claude Desktop](#claude-desktop) | `claude_desktop_config.json` | Generic |
-| [Codex](#codex) | `~/.codex/config.toml` | TOML |
-| [Cursor](#cursor) | `.cursor/mcp.json` | Generic, with `type` |
-| [VS Code with Copilot](#vs-code-with-copilot) | `.mcp.json` | Generic, with `type` |
-| [OpenCode](#opencode) | `opencode.json` | Own format |
-| [Gemini CLI](#gemini-cli) | `.gemini/settings.json` | Generic |
-| [Devin Desktop](#devin-desktop) | `.devin/mcp_config.json` | Generic |
-| [Cline](#cline) | `cline_mcp_settings.json` | Generic |
-| [Continue](#continue) | `.continue/mcpServers/` | Generic or YAML |
-| [Augment Code](#augment-code) | Settings panel | Generic |
-| [Trae](#trae) | Settings or `.trae/mcp.json` | Generic |
-
-Checked against the documentation of each tool in December 2026. If the two differ, follow the documentation of the tool.
-
-## Claude Code
+### Claude Code
 
 Run this in your project folder:
 
@@ -64,17 +247,15 @@ claude plugin install spec-workflow-mcp@spec-workflow-mcp-marketplace
 
 The server then creates a `.spec-workflow` folder in every project you open.
 
-[Claude Code documentation](https://code.claude.com/docs/en/mcp)
+### Claude Desktop
 
-## Claude Desktop
-
-Open **Settings > Developer > Edit Config** and add the generic configuration. Then quit Claude Desktop completely and start it again.
+Open **Settings > Developer > Edit Config** and add the configuration to `claude_desktop_config.json`. Then quit Claude Desktop completely and start it again.
 
 [Claude Desktop documentation](https://modelcontextprotocol.io/docs/develop/connect-local-servers)
 
-## Codex
+### Codex
 
-Add this to `~/.codex/config.toml`, or to `.codex/config.toml` in a project that you trust:
+Add this to `.codex/config.toml` in a project that you trust:
 
 ```toml
 [mcp_servers.spec-workflow]
@@ -87,103 +268,33 @@ Codex waits only 10 seconds by default, which can be too short for the first dow
 
 If the server reports that it cannot create a folder in your home directory, see [read-only home directory](TROUBLESHOOTING.md#failed-to-create-directory).
 
-[Codex documentation](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+### Cursor
 
-## Cursor
+In `.cursor/mcp.json`, add `"type": "stdio"` and write `${workspaceFolder}` instead of the path. Cursor fills it in.
 
-Put this in `.cursor/mcp.json` in your project, or in `~/.cursor/mcp.json` for all projects. Cursor fills in the path:
+### VS Code with Copilot
+
+In `.mcp.json`, add `"type": "stdio"` and `"tools": ["*"]`. Claude Code reads the same file. If you use both, keep one entry with the full path. Do not commit it for a team, because the path is only right on your computer.
+
+### OpenCode
+
+In `opencode.json` in your project, write the server like this:
 
 ```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "${workspaceFolder}"]
-    }
-  }
+"spec-workflow": {
+  "type": "local",
+  "command": ["npx", "-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
 }
 ```
 
-The documentation of Cursor now uses the name Grok Build. The file names are the same.
+### Gemini CLI
 
-[Cursor documentation](https://cursor.com/docs/context/mcp)
+Put the configuration in `.gemini/settings.json` in your project. Gemini CLI starts local servers only in folders you trust. It asks when you open the project for the first time.
 
-## VS Code with Copilot
+### Continue
 
-Put this in `.mcp.json` in your project:
+Save the configuration as `.continue/mcpServers/mcp.json` in your project.
 
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"],
-      "tools": ["*"]
-    }
-  }
-}
-```
+### Trae
 
-Claude Code reads the same file. If you use both, keep one entry with the full path. Do not commit it for a team, because the path is only right on your computer.
-
-For all projects, use `~/.copilot/mcp-config.json`. The older `.vscode/mcp.json` is deprecated.
-
-[VS Code documentation](https://code.visualstudio.com/docs/copilot/reference/mcp-configuration)
-
-## OpenCode
-
-Add this to `opencode.json` in your project:
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "servers": {
-      "spec-workflow": {
-        "type": "local",
-        "command": ["npx", "-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-      }
-    }
-  }
-}
-```
-
-[OpenCode documentation](https://opencode.ai/docs/mcp-servers/)
-
-## Gemini CLI
-
-Put the generic configuration in `.gemini/settings.json` in your project, or in `~/.gemini/settings.json` for all projects. Gemini CLI starts local servers only in folders you trust. It asks when you open the project for the first time.
-
-[Gemini CLI documentation](https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md)
-
-## Devin Desktop
-
-The documentation of Windsurf now leads here. Put the generic configuration in `.devin/mcp_config.json` in your project, or in `~/.config/devin/mcp_config.json` for all projects.
-
-[Devin documentation](https://docs.devin.ai/desktop/cascade/mcp)
-
-## Cline
-
-In the Cline panel, click the **MCP Servers** icon, open **Configure** and click **Configure MCP Servers**. Add the generic configuration to the file that opens.
-
-[Cline documentation](https://docs.cline.bot/mcp/adding-and-configuring-servers)
-
-## Continue
-
-Save the generic configuration as `.continue/mcpServers/mcp.json` in your project. Continue uses MCP servers only in agent mode.
-
-[Continue documentation](https://docs.continue.dev/customize/deep-dives/mcp)
-
-## Augment Code
-
-Open the settings of the Augment panel. In the MCP section, click **Import from JSON** and paste the generic configuration.
-
-[Augment documentation](https://docs.augmentcode.com/setup-augment/mcp)
-
-## Trae
-
-Go to **Settings > MCP**, click **Add > Create Manually** and paste the generic configuration. For one project only, switch on **Enable Project MCP** and put it in `.trae/mcp.json`. There you can write `${workspaceFolder}` instead of the path.
-
-[Trae documentation](https://docs.trae.ai/ide/add-mcp-servers)
+In `.trae/mcp.json`, you can write `${workspaceFolder}` instead of the path.

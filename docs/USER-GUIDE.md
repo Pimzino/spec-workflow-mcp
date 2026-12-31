@@ -213,11 +213,13 @@ Ask the agent to update them when the project changes.
 
 ## Several projects
 
-One dashboard shows all projects. A project appears when your AI tool starts the server for it. It stays in the list after the agent has closed, until you remove it. Switch projects with the menu at the top left.
+One dashboard shows all projects. A project appears when an agent makes its first call there, or over stdio when your AI tool starts the server. It stays in the list after the agent has closed, until you remove it. Switch projects with the menu at the top left.
 
 **All projects** in that menu opens a list with the state of each project: whether an agent is connected and how many reviews wait. To take a project off the list, open the menu in its row and choose **Remove from list**. This deletes no files, and the project returns when an agent opens it again.
 
-Each project needs its own path in the configuration. [Setup per AI tool](CLIENTS.md) shows how to avoid changing it by hand.
+Over HTTP, an agent counts as connected for ten minutes after its last call, and several agents in one project count as one. An agent that waits longer for your review is shown as not connected. It still reads your answer when it goes on.
+
+Over HTTP, one configuration serves all projects. Over stdio, each project needs its own path in the configuration. [Setup per AI tool](CLIENTS.md) shows how to avoid changing it by hand.
 
 ## Archive and clean up
 
@@ -270,17 +272,17 @@ Very large tables and very long blocks of text are shown as Markdown source, so 
 
 All worktrees of a repository share the specs of the main checkout. A spec that an agent writes in one worktree is visible in all of them. In the dashboard, each worktree is a project of its own, named `repository · worktree`.
 
-To give a worktree its own specs, add `--no-shared-worktree-specs` to its configuration:
+To give every worktree its own specs over HTTP, start the dashboard with `--no-shared-worktree-specs`. Over stdio, add it to the configuration of one worktree:
 
 ```json
 "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/worktree", "--no-shared-worktree-specs"]
 ```
 
-If you start the server in a subfolder of a repository, the specs are stored in the root of the repository.
+If an agent works in a subfolder of a repository, the specs are stored in the root of the repository.
 
 ## Use VS Code instead of the dashboard
 
-The [Spec Workflow extension](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) lets you review in the editor, without running the dashboard. The agent still needs the MCP server. You need VS Code 1.99 or newer.
+The [Spec Workflow extension](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) lets you review in the editor, without opening the dashboard. The agent still needs the MCP server. Over HTTP that is the dashboard program, so leave it running. You need VS Code 1.99 or newer.
 
 1. Open your project in VS Code and click the Spec Workflow icon in the activity bar.
 2. Open **Reviews** and click a document. It opens in the editor.

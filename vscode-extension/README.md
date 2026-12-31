@@ -10,7 +10,7 @@ This extension belongs to the [Spec Workflow MCP server](https://github.com/Pimz
 2. Open your project in VS Code 1.99 or newer.
 3. Click the Spec Workflow icon in the activity bar.
 
-Specs appear as soon as your agent writes the first one. The extension reads the files directly, so the web dashboard does not have to run.
+Specs appear as soon as your agent writes the first one. The extension reads the files directly, so you do not have to open the web dashboard. If your agent connects over HTTP, leave the dashboard program running, because it is the MCP server.
 
 ## Review a document
 

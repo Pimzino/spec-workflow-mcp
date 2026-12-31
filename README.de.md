@@ -46,24 +46,7 @@ Die Suche findet mit Strg+K jede Spec, jedes Dokument, jede Aufgabe und jedes Re
 
 Du brauchst [Node.js](https://nodejs.org) 26 oder neuer und ein KI-Tool, das MCP unterstützt, zum Beispiel Claude Code, Codex oder Cursor.
 
-### 1. Den Server in deinem KI-Tool eintragen
-
-Die meisten Tools akzeptieren diese Konfiguration. Ersetze den Pfad durch den vollständigen Pfad deines Projekts.
-
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-
-[Einrichtung je KI-Tool](docs/CLIENTS.md) beschreibt, wo sie hingehört und welche Tools ein anderes Format brauchen. Starte das KI-Tool danach neu.
-
-### 2. Das Dashboard starten
+### 1. Das Dashboard starten
 
 Führe das in einem Terminal aus und lass es geöffnet:
 
@@ -71,9 +54,26 @@ Führe das in einem Terminal aus und lass es geöffnet:
 npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 ```
 
-Es öffnet http://localhost:5000 in deinem Browser. Ein Dashboard zeigt alle deine Projekte.
+Es öffnet http://localhost:5000 in deinem Browser. Ein Dashboard zeigt alle deine Projekte. Das Dashboard ist zugleich der MCP-Server für alle.
 
 Wenn du VS Code nutzt, kannst du stattdessen in der [Spec-Workflow-Erweiterung](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) prüfen.
+
+### 2. Den Server in deinem KI-Tool eintragen
+
+Die meisten Tools akzeptieren diese Konfiguration. Du trägst sie nur einmal ein, für alle deine Projekte.
+
+```json
+{
+  "mcpServers": {
+    "spec-workflow": {
+      "type": "http",
+      "url": "http://localhost:5000/mcp"
+    }
+  }
+}
+```
+
+[Einrichtung je KI-Tool](docs/CLIENTS.md) beschreibt, wo sie hingehört und welche Tools ein anderes Format brauchen. Starte das KI-Tool danach neu. Dort steht auch die Alternative, bei der dein KI-Tool für jedes Projekt einen eigenen Server über stdio startet.
 
 ### 3. Deine erste Spec anfordern
 

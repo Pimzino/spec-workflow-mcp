@@ -33,7 +33,9 @@ Use three terminals. The first two keep test data out of your own dashboard, bec
    SPEC_WORKFLOW_HOME=/tmp/swm-home npm run dev -- --dashboard --no-open --port 5010
    ```
 
-2. An MCP server, so that a project is connected. It stops with Ctrl+C:
+   It is also the MCP server for all projects, at http://localhost:5010/mcp.
+
+2. An MCP server over stdio, if you want to test that. It stops with Ctrl+C:
 
    ```bash
    SPEC_WORKFLOW_HOME=/tmp/swm-home npm run dev -- /path/to/a/test/project
@@ -49,7 +51,7 @@ Open http://localhost:5173. `VITE_DASHBOARD_PORT` tells the UI where the server 
 
 The servers do not reload. Restart them after a change.
 
-To try your version in an AI tool, run `npm run build` and use `node` as `command` with `["/path/to/spec-workflow-mcp/dist/cli.js", "/path/to/a/test/project"]` as `args`.
+To try your version in an AI tool over stdio, run `npm run build` and use `node` as `command` with `["/path/to/spec-workflow-mcp/dist/cli.js", "/path/to/a/test/project"]` as `args`.
 
 `stdout` belongs to the MCP protocol. Write log messages with `console.error`.
 
@@ -75,12 +77,13 @@ The [README of the extension](../vscode-extension/README.md#development) says ho
 
 ## How the code is organised
 
-There are four parts. They share data only through files in `.spec-workflow` and the [shared state](CONFIGURATION.md#shared-state).
+There are four parts. An AI tool reaches the MCP server either in the dashboard, over HTTP, or as a process of its own, over stdio. Otherwise the parts share data only through files in `.spec-workflow` and the [shared state](CONFIGURATION.md#shared-state).
 
 ```text
-AI tool ──MCP──> MCP server ──┐
-                              ├── files in .spec-workflow
-browser ──HTTP──> dashboard ──┤
+AI tool ──stdio─> MCP server ─┐
+                              │
+AI tool ──HTTP──┐             ├── files in .spec-workflow
+browser ──HTTP──┴> dashboard ─┤
                               │
 VS Code ──> extension ────────┘
 ```
@@ -98,13 +101,15 @@ VS Code ──> extension ────────┘
 
 `server.ts` prepares `.spec-workflow`, adds the project to the project list and answers MCP requests. `tools/index.ts` and `prompts/index.ts` list what is available. The tools do not write specs. They return instructions, and the agent writes the files itself.
 
+Over HTTP, `dashboard/routes/mcp.ts` answers with the same tools and prompts. One server works for all projects there, so both `index.ts` files add a required `projectPath` to each of them. It never reaches your handler: the context is already about the right project.
+
 ### Dashboard server
 
 | File in `src/dashboard` | Task |
 | --- | --- |
 | `multi-server.ts` | Starts and stops everything |
 | `app.ts` | Puts the HTTP server together: security checks first, then the routes |
-| `routes/` | One file per topic: projects, specs, steering, approvals, jobs, changelog |
+| `routes/` | One file per topic: projects, specs, steering, approvals, jobs, changelog, and MCP over HTTP |
 | `project-manager.ts` | Follows the project list and holds the parser, watcher and approvals of each project |
 | `websocket-hub.ts` | Tells open browser tabs what changed |
 | `watcher.ts`, `watch-files.ts` | Notice changed files |
