@@ -129,7 +129,7 @@ ${taskId ? `- Task ID: ${taskId}` : ''}
        "location": "src/server.ts:245"
      }]
      \`\`\`
-   - **discoveries** (optional): Add one only when the work contradicted, narrowed or extended the approved requirements or design, with summary, affects, evidence and proposal. Most tasks have none
+   - **discoveries** (optional): Add one only when an approved statement is wrong or cannot be met as written, or this task could not be finished without a decision of the user that the approved documents do not contain, with summary, affects, evidence and proposal. If the approved documents are correct and you could do the task as written, leave it out. Tell the user about bugs, risks and possible improvements in your answer instead
      - A person reviews it in the dashboard. Do NOT change requirements.md, design.md or steering documents because of it
      - **Decision:** lines in a log are written by the dashboard for that person. Never add or change one yourself
    - Why: Future AI agents will query logs before implementing, preventing duplicate code and ensuring architecture consistency

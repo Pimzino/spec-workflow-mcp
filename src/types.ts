@@ -118,7 +118,7 @@ export interface TaskInfo {
   promptStructured?: PromptSection[];
 }
 
-/** Something an agent learned that contradicts, narrows or extends the approved requirements or design. */
+/** Approved requirements or design that are wrong or cannot be met, or a decision that they do not contain. */
 export interface DiscoveryInput {
   summary: string;
   affects: string;            // Requirement, part of the design, or file
