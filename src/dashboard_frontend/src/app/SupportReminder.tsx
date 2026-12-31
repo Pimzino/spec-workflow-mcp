@@ -8,9 +8,10 @@ import { IconButton } from '../ui/IconButton';
 
 const KEY = 'spec-workflow-support-reminder';
 const DAY = 86_400_000;
-/** Nothing in the first two weeks of use, then at most once every two months. */
+/** Nothing in the first two weeks of use, then at most once every two months, and half a year after a donation. */
 const FIRST = 14 * DAY;
 const AGAIN = 60 * DAY;
+const THANKS = 180 * DAY;
 
 /** When the reminder may show next, or never. Stored the first time the dashboard opens. */
 type Next = number | 'never';
@@ -21,7 +22,7 @@ function due(): boolean {
   return typeof next === 'number' && Date.now() >= next;
 }
 
-/** A small card in a corner that asks for support. It blocks nothing and any answer puts it away. */
+/** A card under the messages that asks for support. It blocks nothing and any answer puts it away. */
 export function SupportReminder() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(due);
@@ -32,11 +33,7 @@ export function SupportReminder() {
   };
   const later = () => close(Date.now() + AGAIN);
   return (
-    <section
-      role="dialog"
-      aria-labelledby="support-reminder"
-      className="toast-in fixed end-4 bottom-[calc(1rem+var(--bar,0px))] z-30 w-[min(24rem,calc(100vw-2rem))] rounded-panel bg-raised p-4 shadow-float"
-    >
+    <aside aria-labelledby="support-reminder" className="toast-in pointer-events-auto rounded-panel bg-raised p-4 shadow-float">
       <div className="flex items-start gap-3">
         <HeartIcon className="mt-0.5 size-5 shrink-0 text-ink-2" aria-hidden />
         <div className="min-w-0 flex-1">
@@ -48,12 +45,14 @@ export function SupportReminder() {
         </IconButton>
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-        <Button variant="ghost" size="sm" onClick={() => close('never')}>{t('support.reminder.never')}</Button>
-        <Button size="sm" onClick={later}>{t('support.reminder.later')}</Button>
-        <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" onClick={later} className={buttonClass('primary', 'sm')}>
-          {t('support.reminder.donate')}
-        </a>
+        <Button variant="ghost" size="sm" className="me-auto" onClick={() => close('never')}>{t('support.reminder.never')}</Button>
+        <div className="flex gap-2">
+          <Button size="sm" onClick={later}>{t('support.reminder.later')}</Button>
+          <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" onClick={() => close(Date.now() + THANKS)} className={buttonClass('primary', 'sm')}>
+            {t('support.reminder.donate')}
+          </a>
+        </div>
       </div>
-    </section>
+    </aside>
   );
 }

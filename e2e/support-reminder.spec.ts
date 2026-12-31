@@ -6,7 +6,7 @@ const SHOTS = join(import.meta.dirname, '..', 'test-results', 'support-reminder'
 const DAY = 86_400_000;
 const START = new Date('2026-03-02T09:00:00Z').getTime();
 
-const reminder = (page: Page) => page.getByRole('dialog', { name: 'Enjoying Spec Workflow?' });
+const reminder = (page: Page) => page.getByRole('complementary', { name: 'Enjoying Spec Workflow?' });
 
 /** Waits until the reminder has slid in and the page has loaded. */
 async function shoot(page: Page, name: string) {
@@ -22,7 +22,7 @@ async function visit(page: Page, days: number) {
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
 }
 
-test('the support reminder waits two weeks, comes back every two months and can be turned off', async ({ page, context }) => {
+test('the support reminder waits two weeks, comes back every two months, waits half a year after a donation and can be turned off', async ({ page, context }) => {
   // The donation page opens in a new tab. The test never reaches the real site.
   await context.route('https://buymeacoffee.com/**', (route) => route.fulfill({ body: 'coffee' }));
 
@@ -59,12 +59,14 @@ test('the support reminder waits two weeks, comes back every two months and can 
 
   await page.emulateMedia({ colorScheme: 'light' });
   await page.setViewportSize({ width: 390, height: 844 });
-  await visit(page, 14 + 120);
+  await visit(page, 14 + 60 + 179);
+  await expect(reminder(page)).toBeHidden();
+  await visit(page, 14 + 60 + 180);
   await expect(reminder(page)).toBeInViewport({ ratio: 1 });
   await shoot(page, '4-due-phone.png');
   await reminder(page).getByRole('button', { name: "Don't show again" }).click();
   await expect(reminder(page)).toBeHidden();
-  await visit(page, 14 + 120 + 3650);
+  await visit(page, 14 + 60 + 180 + 3650);
   await expect(reminder(page)).toBeHidden();
   await shoot(page, '5-never-again-hidden.png');
 });

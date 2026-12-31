@@ -5,6 +5,7 @@ import { CheckCircleIcon, ExclamationCircleIcon, EyeIcon, InformationCircleIcon,
 import { cn } from '../lib/cn';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
+import { SupportReminder } from '../app/SupportReminder';
 
 export interface ToastData {
   id: number;
@@ -36,6 +37,7 @@ export function Toaster({ toasts, onDismiss }: { toasts: ToastData[]; onDismiss:
       {toasts.map((toast) => (
         <Toast key={toast.id} toast={toast} onDismiss={() => onDismiss(toast.id)} />
       ))}
+      <SupportReminder />
     </section>
   );
 }
