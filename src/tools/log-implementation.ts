@@ -11,7 +11,7 @@ const text = (description: string) => ({ type: 'string', pattern: '\\S', descrip
 
 export const discoveriesSchema = {
   type: 'array',
-  description: 'Only when an approved statement cannot be met as written, or this task needed a decision that the approved documents do not contain. Leave it out otherwise. A person reviews them in the dashboard.',
+  description: 'Only when an approved statement is wrong or cannot be met as written, or this task could not be finished without a decision of the user that the approved documents do not contain. Leave it out otherwise. A person reviews them in the dashboard.',
   items: {
     type: 'object',
     properties: {
@@ -148,9 +148,10 @@ Example:
 Record a discovery only when this task ran into one of these:
 - An approved requirement or part of the design is wrong, or cannot be met as written
 - It can only be met in part, or with a limit that it does not mention
-- The task needed a decision that the approved documents do not contain
+- A rule in the existing code or data stops the approved behaviour, and the documents do not mention it
+- The task could not be finished without a decision that is the user's to make, and the approved documents do not contain it
 
-If you could do the task as approved, there is no discovery: leave the field out. Most tasks have none. Coding choices, bugs in the code, progress notes, possible improvements, and risks or unusual input that the approved documents do not ask about are not discoveries. If one of them matters, tell the user in your answer instead.
+If the approved documents are correct and you could do the task as written, there is no discovery: leave the field out. Most tasks have none. Coding choices, bugs in the code, progress notes, possible improvements, and risks or unusual input that the approved documents do not ask about are not discoveries. If one of them matters, tell the user in your answer instead.
 
 A person reviews each one in the dashboard. Do not change requirements.md, design.md or steering documents because of a discovery, and never write a decision into a log file yourself.
 
