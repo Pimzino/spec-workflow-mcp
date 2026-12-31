@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { DiscoveryDecision, ImplementationLogEntry, ProjectState } from '../../shared/protocol';
 import { Ago, Empty, Icon, Long, SpecPicker } from '../ui';
 import { send } from '../vscode';
-import { Discoveries, DiscoveryCount } from './Discoveries';
+import { Discoveries, DiscoveryMarks } from './Discoveries';
 
 const SORTS = {
   newest: (a: ImplementationLogEntry, b: ImplementationLogEntry) => b.timestamp.localeCompare(a.timestamp),
@@ -153,7 +153,7 @@ function Entry({ entry, onDecide }: { entry: ImplementationLogEntry; onDecide: (
             +{linesAdded} −{linesRemoved}
           </bdi>
           <Ago at={entry.timestamp} />
-          <DiscoveryCount items={entry.discoveries} />
+          <DiscoveryMarks items={entry.discoveries} />
         </span>
       </button>
       {open && (

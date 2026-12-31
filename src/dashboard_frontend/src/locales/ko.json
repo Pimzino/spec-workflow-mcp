@@ -515,7 +515,7 @@
       "affects": "영향",
       "evidence": "근거",
       "proposal": "제안",
-      "change": "변경",
+      "change": "선택 변경",
       "failed": "선택을 저장하지 못했습니다",
       "count_other": "발견 사항 {{count}}개",
       "newCount_other": "새 발견 사항 {{count}}개",
@@ -523,6 +523,11 @@
         "plan-change": "계획을 바꿔야 함",
         "detail": "세부 사항일 뿐",
         "not-right": "맞지 않음"
+      },
+      "meaning": {
+        "plan-change": "사실이지만 요구 사항이나 설계를 아직 수정해야 합니다.",
+        "detail": "사실이지만 계획은 그대로 두어도 됩니다.",
+        "not-right": "근거가 이 발견 사항을 뒷받침하지 않습니다."
       }
     }
   },

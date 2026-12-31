@@ -523,7 +523,7 @@
       "affects": "Afecta a",
       "evidence": "Prueba",
       "proposal": "Propuesta",
-      "change": "Cambiar",
+      "change": "Cambiar elección",
       "failed": "No se guardó tu elección",
       "count_one": "{{count}} hallazgo",
       "count_many": "{{count}} de hallazgos",
@@ -535,6 +535,11 @@
         "plan-change": "El plan debe cambiar",
         "detail": "Solo un detalle",
         "not-right": "No es correcto"
+      },
+      "meaning": {
+        "plan-change": "Es cierto, pero todavía hay que actualizar los requisitos o el diseño.",
+        "detail": "Es cierto, pero el plan puede quedarse como está.",
+        "not-right": "La prueba no respalda este hallazgo."
       }
     }
   },

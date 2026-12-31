@@ -18,3 +18,10 @@ export function place(float: HTMLElement, anchor: DOMRect, placement: Placement,
   float.style.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`;
   float.dataset.placed = '';
 }
+
+/** Below all choices of a group, so an explanation never covers one of them or the text above. */
+export function placeExplanation(float: HTMLElement, button: Element) {
+  const { left, width } = button.getBoundingClientRect();
+  const { top, height } = button.closest('[role=group]')!.getBoundingClientRect();
+  place(float, new DOMRect(left, top, width, height), 'bottom-start', 4);
+}

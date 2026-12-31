@@ -142,11 +142,13 @@ You can decide in the dashboard or in the [VS Code extension](#use-vs-code-inste
 
 | Choice | Meaning |
 | --- | --- |
-| **Plan should change** | The requirements or the design should follow |
-| **Only a detail** | True, but the plan stays as it is |
-| **Not right** | The evidence does not support it |
+| **Plan should change** | True, but the requirements or the design still need an update |
+| **Only a detail** | True, but the plan can stay as it is |
+| **Not right** | The evidence does not support this discovery |
 
-**Change** lets you choose again, and **Cancel** keeps your choice. The **Discoveries** filter finds logs with new ones and with plans that should change. In the extension it searches the logs of the chosen spec. Your choice is only saved in the log. No document changes by itself, and no task waits for you. To change the plan, ask your agent:
+Point at a choice, or move to it with the Tab key, to see its meaning there. In the list, "Plan should change" marks the logs with such a choice. The mark stays until you change your choice.
+
+**Change choice** lets you choose again, and **Cancel** keeps your choice. The **Discoveries** filter finds logs with new ones and with plans that should change. In the extension it searches the logs of the chosen spec. Your choice is only saved in the log. No document changes by itself, and no task waits for you. To change the plan, ask your agent:
 
 ```text
 Read the discoveries marked plan-change in the logs of user-auth. Update the requirements and ask for a review.

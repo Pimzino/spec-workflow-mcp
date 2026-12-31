@@ -523,7 +523,7 @@
       "affects": "Concerne",
       "evidence": "Preuve",
       "proposal": "Proposition",
-      "change": "Modifier",
+      "change": "Modifier le choix",
       "failed": "Votre choix n’a pas été enregistré",
       "count_one": "{{count}} découverte",
       "count_many": "{{count}} de découvertes",
@@ -535,6 +535,11 @@
         "plan-change": "Le plan doit changer",
         "detail": "Juste un détail",
         "not-right": "Inexact"
+      },
+      "meaning": {
+        "plan-change": "C’est vrai, mais il reste à mettre à jour les exigences ou la conception.",
+        "detail": "C’est vrai, mais le plan peut rester tel quel.",
+        "not-right": "La preuve ne confirme pas cette découverte."
       }
     }
   },
