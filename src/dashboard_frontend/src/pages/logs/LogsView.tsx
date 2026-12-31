@@ -133,14 +133,15 @@ export function LogsView({ specName, header }: Props) {
     if (!ok || !saved) {
       // The page shows what is saved now
       await reload(log.specName);
-      toast({ tone: 'error', message: t('logs.discoveries.failed'), detail: status === 412 ? t('logs.discoveries.changed') : problem });
-      return false;
+      if (status === 412) return 'changed';
+      toast({ tone: 'error', message: t('logs.discoveries.failed'), detail: problem });
+      return 'failed';
     }
     change(log.specName, (entries) =>
       entries.map((entry) => (entry.id === log.logId ? { ...entry, discoveries: entry.discoveries?.map((found) => (found.id === item.id ? saved.discovery : found)) } : entry)),
     );
     refresh();
-    return true;
+    return 'saved';
   };
   const entry = open && full?.entries.find((item) => item.id === open.logId);
 

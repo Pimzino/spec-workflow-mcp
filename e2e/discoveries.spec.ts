@@ -212,12 +212,13 @@ test.describe('a decision that is refused', () => {
 
 test.describe('a discovery that changed before the decision was saved', () => {
   test.use({ allowErrors: [/412/] });
-  test('is shown with its new text, and nothing is saved', async ({ page, dashboard }) => {
+  for (const [screen, width] of [['a desktop', 1440], ['a phone', 390]] as const) test(`is shown with its new text on ${screen}, and nothing is saved`, async ({ page, dashboard }) => {
+    await page.setViewportSize({ width, height: 844 });
     const decided = LOG.replace('Reuse it', '$&\n- **Decision:** detail\n- **Decided:** 2026-01-06T11:00:00.000Z');
     const changed = decided.replace('Reuse it', 'Write a new one');
     await dashboard.write('shop', file, decided);
     await page.goto('/logs?log=22222222-0000-4000-8000-000000000000');
-    const second = page.getByRole('complementary', { name: 'Log of task 2' }).getByRole('listitem').filter({ hasText: 'The form exists' });
+    const second = page.getByRole('listitem').filter({ hasText: 'The form exists' });
     await second.getByRole('button', { name: 'Change choice' }).click();
     // An agent is a moment faster than the click
     await page.route('**/discoveries/2', async (route) => {
@@ -225,12 +226,16 @@ test.describe('a discovery that changed before the decision was saved', () => {
       await route.continue();
     }, { times: 1 });
     await second.getByRole('button', { name: 'Not right' }).click();
-    await expect(page.getByText('The text has changed. Read the new version, then choose again.')).toBeVisible();
+    const message = second.getByRole('alert');
+    await expect(message).toContainText('Your choice was not saved');
+    await expect(message).toContainText('This discovery has changed. Read the new version, then choose again.');
+    await expect(second.getByRole('button', { name: 'Not right' })).toBeFocused();
     await expect(second).toContainText('Write a new one');
     expect(await dashboard.read('shop', file)).toBe(changed);
 
     await second.getByRole('button', { name: 'Not right' }).click();
     await expect(second.getByRole('button')).toHaveText(['Change choice']);
+    await expect(message).toHaveCount(0);
     expect(await dashboard.read('shop', file)).toContain('- **Proposal:** Write a new one\n- **Decision:** not-right\n');
   });
 });

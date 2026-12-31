@@ -517,7 +517,7 @@
       "proposal": "제안",
       "change": "선택 변경",
       "failed": "선택을 저장하지 못했습니다",
-      "changed": "텍스트가 변경되었습니다. 새 버전을 읽은 후 다시 선택해 주세요.",
+      "changed": "이 발견 사항이 변경되었습니다. 새 버전을 읽은 후 다시 선택해 주세요.",
       "count_other": "발견 사항 {{count}}개",
       "newCount_other": "새 발견 사항 {{count}}개",
       "decision": {

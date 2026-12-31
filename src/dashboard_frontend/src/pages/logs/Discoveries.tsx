@@ -7,8 +7,8 @@ import { PanelSection } from '../../ui/SidePanel';
 import { StatusBadge, type Status } from '../../ui/StatusBadge';
 import { Tooltip } from '../../ui/Tooltip';
 
-/** Resolves to false when the decision was not saved. */
-export type Decide = (item: Discovery, decision: DiscoveryDecision) => Promise<boolean>;
+/** `changed` means that the page showed an older text, so nothing was saved. */
+export type Decide = (item: Discovery, decision: DiscoveryDecision) => Promise<'saved' | 'changed' | 'failed'>;
 
 const DECISIONS: DiscoveryDecision[] = ['plan-change', 'detail', 'not-right'];
 const LOOK: Record<DiscoveryDecision, Status> = { 'plan-change': 'changes-requested', detail: 'written', 'not-right': 'written' };
@@ -19,7 +19,9 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: Decide }) {
   const badge = useId();
   const [changing, setChanging] = useState(false);
   const [saving, setSaving] = useState<DiscoveryDecision>();
+  const [outdated, setOutdated] = useState(false);
   const change = useRef<HTMLButtonElement>(null);
+  const pressed = useRef<HTMLButtonElement>(null);
   const answered = useRef(false);
   const asking = !decision || changing;
 
@@ -30,14 +32,23 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: Decide }) {
     change.current?.focus();
   }, [asking]);
 
-  const decide = async (next: DiscoveryDecision) => {
+  // A button that is off loses the focus. When nothing was saved, the keyboard goes on where it was.
+  useEffect(() => {
+    if (!saving && document.activeElement === document.body) pressed.current?.focus();
+  }, [saving]);
+
+  const decide = async (next: DiscoveryDecision, button: HTMLButtonElement) => {
+    pressed.current = button;
+    setOutdated(false);
     // The choice stays as it is
     if (next === decision) {
       answered.current = true;
       return setChanging(false);
     }
     setSaving(next);
-    answered.current = await onDecide(item, next);
+    const result = await onDecide(item, next);
+    answered.current = result === 'saved';
+    setOutdated(result === 'changed');
     setSaving(undefined);
     if (answered.current) setChanging(false);
   };
@@ -66,11 +77,18 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: Decide }) {
         className="text-xs"
         items={facts.filter(({ value }) => value).map(({ label, value }) => ({ label, value: <p className="break-words"><bdi>{value}</bdi></p> }))}
       />
+      {asking && outdated && (
+        // Here and not in a toast: on a phone the panel covers those
+        <p role="alert" className="text-xs">
+          <strong className="block font-medium text-bad">{t('logs.discoveries.failed')}</strong>
+          {t('logs.discoveries.changed')}
+        </p>
+      )}
       {asking && (
         <div role="group" aria-label={summary} className="flex flex-wrap gap-1.5 pt-1">
           {DECISIONS.map((option) => (
             <Tooltip key={option} id={`${badge}-${option}`} text={t(`logs.discoveries.meaning.${option}`)}>
-              <Button size="sm" aria-describedby={`${badge}-${option}`} aria-pressed={decision && option === decision} className="scroll-mb-28 aria-pressed:border-ink-2 aria-pressed:bg-hover" loading={saving === option} disabled={Boolean(saving)} onClick={() => void decide(option)}>
+              <Button size="sm" aria-describedby={`${badge}-${option}`} aria-pressed={decision && option === decision} className="scroll-mb-28 aria-pressed:border-ink-2 aria-pressed:bg-hover" loading={saving === option} disabled={Boolean(saving)} onClick={(e) => void decide(option, e.currentTarget)}>
                 {t(`logs.discoveries.decision.${option}`)}
               </Button>
             </Tooltip>

@@ -690,7 +690,7 @@ test('shows the new text when a discovery changed before the decision on it was 
   await second.getByRole('button', { name: 'Not right' }).click();
   await workspace.write(file, changed);
   await rm(workspace.path(`${file}.lock`));
-  await expect(page.locator('.notification-list-item-message')).toContainText('Your choice was not saved: The text has changed.');
+  await expect(page.locator('.notification-list-item-message')).toContainText('Your choice was not saved: This discovery has changed.');
   await expect(second).toContainText('Write a new one');
   expect(await workspace.read(file)).toBe(changed);
 
