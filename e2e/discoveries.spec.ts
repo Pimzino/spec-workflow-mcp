@@ -167,8 +167,8 @@ test('keeps an explanation with its choice when the window or the page moves', a
     box.style.cssText = 'position: fixed; inset: 0 auto auto 0; height: 20px; overflow: auto';
     box.innerHTML = '<div style="height: 99px"></div>';
     document.body.append(box);
-    return new Promise((done) => {
-      box.addEventListener('scroll', done, { once: true });
+    return new Promise<void>((done) => {
+      box.addEventListener('scroll', () => done(), { once: true });
       box.scrollTop = 50;
     });
   });
