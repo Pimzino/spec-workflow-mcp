@@ -25,7 +25,14 @@
     "docs": "Documentation"
   },
   "support": {
-    "project": "Soutenir le projet"
+    "project": "Soutenir le projet",
+    "reminder": {
+      "title": "Vous aimez Spec Workflow ?",
+      "body": "Il est gratuit et open source. S’il vous fait gagner du temps, un café aide à le faire vivre.",
+      "donate": "Offrez-moi un café",
+      "later": "Plus tard",
+      "never": "Ne plus afficher"
+    }
   },
   "connection": {
     "ok": "Connecté",

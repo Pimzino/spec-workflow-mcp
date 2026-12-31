@@ -11,6 +11,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { ItemProvider } from './Page';
 import { ShortcutsProvider } from './Shortcuts';
 import { Sidebar } from './Sidebar';
+import { SupportReminder } from './SupportReminder';
 import { TopBar } from './TopBar';
 
 function ProjectNotice() {
@@ -91,6 +92,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <ErrorBoundary fallback={null} resetKey={pathname}>
           <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
         </ErrorBoundary>
+        <SupportReminder />
       </ItemProvider>
     </ShortcutsProvider>
   );
