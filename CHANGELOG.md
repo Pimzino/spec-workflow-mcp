@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.3.0] - 2026-12-31
+
+### Added
+- The dashboard asks for support now and then, in a small card in the bottom corner. It first shows two weeks after you start using the dashboard, then at most every 60 days, and 180 days after you choose **Buy me a coffee**. **Don't show again** turns it off in that browser. It never blocks the page, and messages stack above it (#286).
+
 ## [3.2.0] - 2026-12-31
 
 ### Added

@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "spec-workflow-mcp",
-      "version": "3.2.0",
+      "version": "3.3.0",
       "description": "MCP server for structured spec-driven development with real-time web dashboard and VSCode extension.",
       "author": {
         "name": "Pimzino"
@@ -20,7 +20,7 @@
     },
     {
       "name": "spec-workflow-mcp-with-dashboard",
-      "version": "3.2.0",
+      "version": "3.3.0",
       "description": "Identical to the spec-workflow-mcp plugin and starts no dashboard. It will be removed in the next major version. Use spec-workflow-mcp instead.",
       "author": {
         "name": "Pimzino"
