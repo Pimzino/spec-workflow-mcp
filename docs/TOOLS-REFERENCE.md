@@ -118,7 +118,7 @@ Saves what was built for a task. The agent calls it before it marks the task as 
 | `filesCreated` | yes | List of new files. Can be empty |
 | `statistics` | yes | `linesAdded` and `linesRemoved` |
 | `artifacts` | yes | What was built, in lists: `apiEndpoints`, `components`, `functions`, `classes`, `integrations`. Each list is optional |
-| `discoveries` | no | What the agent learned that contradicts, narrows or extends the approved requirements or design. Each one needs `summary`, `affects`, `evidence` and `proposal` |
+| `discoveries` | no | Approved requirements or design that cannot be met as written, or a decision the task needed and they do not contain. Each one needs `summary`, `affects`, `evidence` and `proposal` |
 | `projectPath` | no | Full path of the project |
 
 ```json

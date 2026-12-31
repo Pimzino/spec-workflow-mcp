@@ -11,7 +11,7 @@ const text = (description: string) => ({ type: 'string', pattern: '\\S', descrip
 
 export const discoveriesSchema = {
   type: 'array',
-  description: 'Only when the work contradicted, narrowed or extended the approved requirements or design. Leave it out otherwise. A person reviews them in the dashboard.',
+  description: 'Only when an approved statement cannot be met as written, or this task needed a decision that the approved documents do not contain. Leave it out otherwise. A person reviews them in the dashboard.',
   items: {
     type: 'object',
     properties: {
@@ -145,7 +145,12 @@ Example:
 
 # OPTIONAL: discoveries (array)
 
-Record a discovery only when the work showed something that contradicts, narrows or extends the approved requirements or design. Ordinary coding choices, bugs you fixed and progress notes are not discoveries. Most tasks have none: then leave the field out.
+Record a discovery only when this task ran into one of these:
+- An approved requirement or part of the design is wrong, or cannot be met as written
+- It can only be met in part, or with a limit that it does not mention
+- The task needed a decision that the approved documents do not contain
+
+If you could do the task as approved, there is no discovery: leave the field out. Most tasks have none. Coding choices, bugs in the code, progress notes, possible improvements, and risks or unusual input that the approved documents do not ask about are not discoveries. If one of them matters, tell the user in your answer instead.
 
 A person reviews each one in the dashboard. Do not change requirements.md, design.md or steering documents because of a discovery, and never write a decision into a log file yourself.
 
