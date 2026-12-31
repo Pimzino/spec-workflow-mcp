@@ -132,6 +132,40 @@ test('explains the choices to a mouse, the keyboard and a screen reader', async 
   await expect(panel).toHaveCount(0);
 });
 
+test('keeps an explanation with its choice when the window or the page moves', async ({ page, dashboard }) => {
+  await seed(dashboard);
+  await page.goto('/logs?log=22222222-0000-4000-8000-000000000000');
+  const group = page.getByRole('complementary', { name: 'Log of task 2' }).getByRole('group').first();
+  const shown = page.locator('.tooltip:popover-open');
+  const [first, last] = [group.getByRole('button').first(), group.getByRole('button').last()];
+  /** Size of the explanation, and where it is next to the choice. */
+  const place = async (button: typeof first) => {
+    await expect(shown).toBeVisible();
+    const [tip, box] = [(await shown.boundingBox())!, (await button.boundingBox())!];
+    return [tip.width, tip.height, tip.x - box.x, tip.y - box.y].map(Math.round);
+  };
+  // At the edge of the window, where its width decides the place
+  await last.hover();
+  const before = await place(last);
+  await page.mouse.move(0, 0);
+  await expect(shown).toHaveCount(0);
+  await page.setViewportSize({ width: 1190, height: 500 });
+  await last.hover();
+  expect(await place(last)).toEqual(before);
+  await page.mouse.move(0, 0);
+  await expect(shown).toHaveCount(0);
+
+  await page.keyboard.press('Tab');
+  await first.focus();
+  await place(first);
+  // Tab can scroll the choice into view first, and that must not close it
+  await page.waitForTimeout(200);
+  await expect(shown).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await expect(shown).toHaveCount(0);
+  await expect(first).toBeFocused();
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test('shows both marks, and a tap decides without an explanation in the way', async ({ page, dashboard }) => {
@@ -141,7 +175,14 @@ test.describe('on a phone', () => {
     for (const mark of ['1 new discovery', 'Plan should change']) await expect(row.getByText(mark)).toBeInViewport({ ratio: 1 });
     await page.getByRole('link', { name: 'Built the payment form' }).tap();
     const first = page.getByRole('dialog').getByRole('listitem').filter({ hasText: 'Cards need' });
-    // Longer than the wait before a mouse sees it
+    // A long press on a choice, longer than the wait before a mouse sees the explanation
+    const { x, y } = (await first.getByRole('button', { name: 'Not right' }).boundingBox())!;
+    const touch = await page.context().newCDPSession(page);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x + 10, y: y + 10 }] });
+    await page.waitForTimeout(900);
+    await expect(page.locator('.tooltip:popover-open')).toHaveCount(0);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    // And a tap that takes as long to save
     await page.route('**/discoveries/1', async (route) => {
       await new Promise((done) => setTimeout(done, 700));
       await route.continue();

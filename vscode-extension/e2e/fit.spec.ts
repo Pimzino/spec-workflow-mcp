@@ -87,6 +87,15 @@ test('the keyboard goes on at Change, also when an older state arrives before th
   await page.getByRole('tab', { name: /^Logs/ }).click();
   await page.getByRole('button', { name: /^Built the payment form/ }).click();
   const first = page.locator('.discovery').first();
+  // Scrolling moves the choice away from its explanation
+  await page.setViewportSize({ width: 300, height: 400 });
+  await page.keyboard.press('Tab');
+  await first.getByRole('button', { name: 'Plan should change' }).focus();
+  await expect(page.locator('.tooltip:popover-open')).toBeVisible();
+  await page.waitForTimeout(200);
+  await expect(page.locator('.tooltip:popover-open')).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('.tooltip:popover-open')).toHaveCount(0);
   await first.getByRole('button', { name: 'Plan should change' }).press('Enter');
   await expect(first.getByRole('button', { name: 'Plan should change' })).toHaveAttribute('aria-disabled', 'true');
   await receive(before);
