@@ -305,6 +305,7 @@
       "dark": "다크"
     },
     "language": "언어",
+    "currentLanguage": "현재",
     "sound": "알림 소리",
     "volume": "음량",
     "testSound": "재생",
@@ -374,6 +375,7 @@
     "nextReview": "가장 오래된 리뷰 열기",
     "useLight": "라이트 테마 사용",
     "useDark": "다크 테마 사용",
+    "changeLanguage": "언어 변경",
     "none": "결과 없음"
   },
   "table": {

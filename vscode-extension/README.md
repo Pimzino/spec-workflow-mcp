@@ -35,7 +35,7 @@ You can also decide with the icons in the list. **Select** decides several revie
 
 | Setting | Default | |
 |---|---|---|
-| `specWorkflow.language` | `auto` | Language of the extension. `auto` follows VS Code. 11 languages are available. |
+| `specWorkflow.language` | `auto` | Language of the extension. `auto` follows VS Code. 11 languages are available. You can also change it with **Spec Workflow: Change Language** in the Command Palette. |
 | `specWorkflow.workflowRoot` | empty | Folder that contains `.spec-workflow`, if it is not the first folder of your workspace. |
 | `specWorkflow.notifications.sounds.enabled` | `true` | Play sounds. The Spec Workflow view has to be open. |
 | `specWorkflow.notifications.sounds.volume` | `0.5` | Volume, from 0 to 1. |
