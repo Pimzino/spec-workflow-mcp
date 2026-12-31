@@ -1,6 +1,6 @@
 {
   "name": "spec-workflow-mcp",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "MCP server for structured spec-driven development with real-time web dashboard and VSCode extension.",
   "author": {
     "name": "Pimzino"
