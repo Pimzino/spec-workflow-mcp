@@ -161,6 +161,19 @@ test('keeps an explanation with its choice when the window or the page moves', a
   // Tab can scroll the choice into view first, and that must not close it
   await page.waitForTimeout(200);
   await expect(shown).toBeVisible();
+  // Nor does something else that scrolls
+  await page.evaluate(() => {
+    const box = document.createElement('div');
+    box.style.cssText = 'position: fixed; inset: 0 auto auto 0; width: 20px; height: 20px; overflow: auto';
+    box.append(document.createElement('div'));
+    (box.firstChild as HTMLElement).style.height = '99px';
+    document.body.append(box);
+    return new Promise<void>((done) => {
+      box.addEventListener('scroll', () => done(), { once: true });
+      box.scrollTop = 50;
+    });
+  });
+  await expect(shown).toBeVisible();
   await page.keyboard.press('ArrowDown');
   await expect(shown).toHaveCount(0);
   await expect(first).toBeFocused();
@@ -248,5 +261,40 @@ test.describe('a decision that is refused', () => {
     await expect(page.getByText('Your choice was not saved')).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Only a detail' })).toHaveCount(2);
     expect(await dashboard.read('shop', file)).toBe(LOG);
+  });
+});
+
+test.describe('a discovery that changed before the decision was saved', () => {
+  test.use({ allowErrors: [/412/] });
+  for (const [screen, width] of [['a desktop', 1440], ['a phone', 390]] as const) test(`is shown with its new text on ${screen}, and nothing is saved`, async ({ page, dashboard }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const decided = LOG.replace('Reuse it', '$&\n- **Decision:** detail\n- **Decided:** 2026-01-06T11:00:00.000Z');
+    const changed = decided.replace('Reuse it', 'Write a new one');
+    await dashboard.write('shop', file, decided);
+    await page.goto('/logs?log=22222222-0000-4000-8000-000000000000');
+    const second = page.getByRole('listitem').filter({ hasText: 'The form exists' });
+    await second.getByRole('button', { name: 'Change choice' }).click();
+    // An agent is a moment faster than the click
+    await page.route('**/discoveries/2', async (route) => {
+      await dashboard.write('shop', file, changed);
+      await route.continue();
+    }, { times: 1 });
+    await second.getByRole('button', { name: 'Not right' }).click();
+    const message = second.getByRole('alert');
+    await expect(message).toContainText('Your choice was not saved');
+    await expect(message).toContainText('This discovery has changed. Read the new version, then choose again.');
+    await expect(second.getByRole('button', { name: 'Not right' })).toBeFocused();
+    await expect(second).toContainText('Write a new one');
+    expect(await dashboard.read('shop', file)).toBe(changed);
+
+    // Who leaves it and comes back starts anew
+    await second.getByRole('button', { name: 'Cancel' }).click();
+    await second.getByRole('button', { name: 'Change choice' }).click();
+    await expect(message).toHaveCount(0);
+
+    await second.getByRole('button', { name: 'Not right' }).click();
+    await expect(second.getByRole('button')).toHaveText(['Change choice']);
+    await expect(message).toHaveCount(0);
+    expect(await dashboard.read('shop', file)).toContain('- **Proposal:** Write a new one\n- **Decision:** not-right\n');
   });
 });

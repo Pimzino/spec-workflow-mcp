@@ -9,11 +9,12 @@ import { plainText } from '../src/host/plain';
 import { parseMessage, type ProjectState, type Review } from '../src/shared/protocol';
 
 describe('messages from the page', () => {
+  const seen = { summary: 'x'.repeat(2000), affects: '', evidence: '', proposal: '' };
   it('accepts what the page sends', () => {
     expect(parseMessage({ type: 'ready' })).toEqual({ type: 'ready' });
     expect(parseMessage({ type: 'decide', ids: ['a'], decision: 'approve' })).not.toBeNull();
     expect(parseMessage({ type: 'set-task-status', spec: 's', task: '1.2', status: 'blocked' })).not.toBeNull();
-    expect(parseMessage({ type: 'decide-discovery', spec: 's', log: 'l', discovery: '1', decision: 'plan-change' })).not.toBeNull();
+    expect(parseMessage({ type: 'decide-discovery', spec: 's', log: 'l', discovery: '1', decision: 'plan-change', seen })).not.toBeNull();
   });
 
   it.each([
@@ -26,8 +27,9 @@ describe('messages from the page', () => {
     { type: 'decide', ids: [], decision: 'approve' }, { type: 'decide', ids: 'a', decision: 'approve' }, { type: 'decide', ids: [{}], decision: 'approve' },
     { type: 'decide', ids: ['a'], decision: 'delete' }, { type: 'decide', ids: Array(101).fill('a'), decision: 'approve' },
     { type: 'set-task-status', spec: 's', task: '1', status: 'done' },
-    { type: 'decide-discovery', spec: 's', log: 'l', discovery: '1', decision: 'approve' }, { type: 'decide-discovery', spec: 's', log: 'l', discovery: 1, decision: 'detail' },
-    { type: 'decide-discovery', spec: 's', log: 'l', discovery: '1', decision: 'detail', decidedAt: 'x' },
+    { type: 'decide-discovery', spec: 's', log: 'l', discovery: '1', decision: 'approve', seen }, { type: 'decide-discovery', spec: 's', log: 'l', discovery: 1, decision: 'detail', seen },
+    { type: 'decide-discovery', spec: 's', log: 'l', discovery: '1', decision: 'detail', seen, decidedAt: 'x' },
+    ...[undefined, null, 'text', {}, { ...seen, proposal: 1 }, { ...seen, more: '' }, { summary: '', affects: '', evidence: '', other: '' }].map((wrong) => ({ type: 'decide-discovery', spec: 's', log: 'l', discovery: '1', decision: 'detail', seen: wrong })),
   ])('refuses %j', (message) => expect(parseMessage(message)).toBeNull());
 });
 

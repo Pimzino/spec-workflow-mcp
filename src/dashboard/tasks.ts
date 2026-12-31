@@ -27,9 +27,7 @@ export function changeTaskStatus(
 ): Promise<{ task: ParsedTask; changed: boolean }> {
   const path = getTasksPath(project, specName);
   const attempt = async () => {
-    const { content, version, parsed } = await readTasks(project, specName).catch(error => {
-      throw hasCode(error, 'ENOENT') ? new UserError('Tasks file not found', 404) : error;
-    });
+    const { content, version, parsed } = await readTasks(project, specName);
     const task = parsed.tasks.find(candidate => candidate.id === taskId);
     if (!task) throw new UserError(`Task ${taskId} not found`, 404);
 
@@ -41,5 +39,7 @@ export function changeTaskStatus(
     await writeProjectFile(project, path, updated, { version, mustExist: true });
     return { task: { ...task, status }, changed: true };
   };
-  return changeProjectFile(path, attempt);
+  return changeProjectFile(project, path, attempt).catch(error => {
+    throw hasCode(error, 'ENOENT') ? new UserError('Tasks file not found', 404) : error;
+  });
 }

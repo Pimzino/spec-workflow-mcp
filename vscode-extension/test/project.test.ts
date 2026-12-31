@@ -91,6 +91,7 @@ describe('discoveries', () => {
   const found = (number: number, decision = '') => `#### ${number}. Found ${number}\n- **Affects:** Design\n- **Evidence:** a.ts:${number}\n- **Proposal:** Change it\n${decision}\n`;
   const log = (id: string, ...discoveries: string[]) =>
     `# Implementation Log: Task 1\n\n**Summary:** Work ${id}\n\n**Timestamp:** 2026-01-05T00:00:00Z\n**Log ID:** ${id}\n\n---\n\n## Statistics\n\n- **Lines Added:** +12\n- **Lines Removed:** -3\n- **Files Changed:** 2\n- **Net Change:** 9\n\n## Discoveries\n\n${discoveries.join('')}## Files Created\n- src/table.ts\n`;
+  const seen = (number: number) => ({ summary: `Found ${number}`, affects: 'Design', evidence: `a.ts:${number}`, proposal: 'Change it' });
   const decided = '- **Decision:** detail\n- **Decided:** 2026-01-06T00:00:00.000Z\n';
 
   it('counts the new ones of every active spec, also of those that are not selected', async () => {
@@ -107,9 +108,9 @@ describe('discoveries', () => {
   it('saves a decision in the form of the dashboard, changes it, and leaves the rest of the file alone', async () => {
     const before = log('a', found(1), found(2));
     await write(file('shop-cart', 'a'), before);
-    await project.decideDiscovery('shop-cart', 'a', '2', 'plan-change');
+    await project.decideDiscovery('shop-cart', 'a', '2', 'plan-change', seen(2));
     expect(await read(file('shop-cart', 'a'))).toMatch(/#### 2\. Found 2\n(?:- .*\n){3}- \*\*Decision:\*\* plan-change\n- \*\*Decided:\*\* \d{4}-\d\d-\d\dT[\d:.]+Z\n/);
-    await project.decideDiscovery('shop-cart', 'a', '2', 'not-right');
+    await project.decideDiscovery('shop-cart', 'a', '2', 'not-right', seen(2));
     const after = await read(file('shop-cart', 'a'));
     expect(after.match(/\*\*Decision:\*\* .*/g)).toEqual(['**Decision:** not-right']);
     expect(after.replace(/- \*\*Deci(?:sion|ded):\*\* .*\n/g, '')).toBe(before);
@@ -118,9 +119,30 @@ describe('discoveries', () => {
 
   it('keeps both of two decisions at the same moment', async () => {
     await write(file('shop-cart', 'a'), log('a', found(1), found(2)));
-    await Promise.all([project.decideDiscovery('shop-cart', 'a', '1', 'detail'), new Project(folder).decideDiscovery('shop-cart', 'a', '2', 'plan-change')]);
+    await Promise.all([project.decideDiscovery('shop-cart', 'a', '1', 'detail', seen(1)), new Project(folder).decideDiscovery('shop-cart', 'a', '2', 'plan-change', seen(2))]);
     const { selected } = await project.getState({ name: 'shop-cart', archived: false });
     expect(selected?.logs[0]?.discoveries?.map(({ decision }) => decision)).toEqual(['detail', 'plan-change']);
+  });
+
+  it('saves nothing when the text is not the one the person read', async () => {
+    await write(file('shop-cart', 'a'), log('a', found(1)));
+    await expect(project.decideDiscovery('shop-cart', 'a', '1', 'detail', seen(2))).rejects.toMatchObject({ statusCode: 412 });
+    expect(await read(file('shop-cart', 'a'))).toBe(log('a', found(1)));
+  });
+
+  it.each([
+    ['a decision', file('shop-cart', 'a'), () => project.decideDiscovery('shop-cart', 'a', '1', 'detail', seen(1))],
+    ['the status of a task', 'specs/shop-cart/tasks.md', () => project.setTaskStatus('shop-cart', '3', 'completed')],
+  ])('waits with %s while the dashboard writes the file', async (_, path, save) => {
+    await write(file('shop-cart', 'a'), log('a', found(1)));
+    const before = await read(path);
+    await write(`${path}.lock`, 'the dashboard');
+    const saved = save();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(await read(path)).toBe(before);
+    await rm(join(folder, '.spec-workflow', `${path}.lock`));
+    await saved;
+    expect(await read(path)).not.toBe(before);
   });
 
   it.skipIf(process.platform === 'win32')('still lists everything when the name of one spec is not allowed', async () => {
@@ -133,9 +155,9 @@ describe('discoveries', () => {
 
   it('refuses what is not there, and names that lead elsewhere', async () => {
     await write(file('shop-cart', 'a'), log('a', found(1)));
-    await expect(project.decideDiscovery('shop-cart', 'a', '9', 'detail')).rejects.toThrow('Discovery not found');
-    await expect(project.decideDiscovery('shop-cart', 'gone', '1', 'detail')).rejects.toThrow('Implementation log not found');
-    expect(() => project.decideDiscovery('../archive', 'a', '1', 'detail')).toThrow('path traversal');
+    await expect(project.decideDiscovery('shop-cart', 'a', '9', 'detail', seen(9))).rejects.toThrow('Discovery not found');
+    await expect(project.decideDiscovery('shop-cart', 'gone', '1', 'detail', seen(1))).rejects.toThrow('Implementation log not found');
+    expect(() => project.decideDiscovery('../archive', 'a', '1', 'detail', seen(1))).toThrow('path traversal');
     expect(await read(file('shop-cart', 'a'))).toBe(log('a', found(1)));
   });
 });

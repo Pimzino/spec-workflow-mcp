@@ -517,6 +517,7 @@
       "proposal": "提案",
       "change": "選択を変更",
       "failed": "選択を保存できませんでした",
+      "changed": "この発見事項が変更されました。新しい版を読んでから、もう一度選択してください。",
       "count_other": "発見事項 {{count}} 件",
       "newCount_other": "新しい発見事項 {{count}} 件",
       "decision": {

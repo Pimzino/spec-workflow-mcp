@@ -1,10 +1,10 @@
 import type { SpecSummary } from '../../../src/dashboard_frontend/src/api/types';
 import type { ParsedTask } from '../../../src/core/task-parser';
-import type { Discovery, DiscoveryDecision, ImplementationLogEntry } from '../../../src/types';
+import type { Discovery, DiscoveryDecision, DiscoveryInput, ImplementationLogEntry } from '../../../src/types';
 import { DECISIONS as DISCOVERY_DECISIONS } from '../../../src/dashboard/discoveries';
 
 export { DISCOVERY_DECISIONS };
-export type { SpecSummary, ParsedTask, Discovery, DiscoveryDecision, ImplementationLogEntry };
+export type { SpecSummary, ParsedTask, Discovery, DiscoveryDecision, DiscoveryInput, ImplementationLogEntry };
 
 export const DOCUMENTS = ['requirements', 'design', 'tasks'] as const;
 export const STEERING_DOCUMENTS = ['product', 'tech', 'structure'] as const;
@@ -82,7 +82,7 @@ export type FromWebview =
   | { type: 'open-review'; id: string }
   | { type: 'decide'; ids: string[]; decision: Decision }
   | { type: 'set-task-status'; spec: string; task: string; status: TaskStatus }
-  | { type: 'decide-discovery'; spec: string; log: string; discovery: string; decision: DiscoveryDecision }
+  | { type: 'decide-discovery'; spec: string; log: string; discovery: string; decision: DiscoveryDecision; seen: DiscoveryInput }
   | { type: 'copy-task-prompt'; spec: string; archived: boolean; task: string }
   | { type: 'copy-steering-prompt' }
   | { type: 'archive'; spec: string }
@@ -97,6 +97,11 @@ const oneOf =
   (values: readonly string[]): Check =>
   (value) =>
     typeof value === 'string' && values.includes(value);
+/** The text of a discovery, as long as it is. It is only compared. */
+const seen: Check = (value) => {
+  const texts = Object.entries(value ?? {});
+  return texts.length === 4 && texts.every(([key, part]) => ['summary', 'affects', 'evidence', 'proposal'].includes(key) && typeof part === 'string');
+};
 const ids: Check = (value) => Array.isArray(value) && value.length > 0 && value.length <= MAX_DECISIONS && value.every(text);
 
 const FIELDS: { [T in FromWebview['type']]: Record<Exclude<keyof Extract<FromWebview, { type: T }>, 'type'>, Check> } = {
@@ -107,7 +112,7 @@ const FIELDS: { [T in FromWebview['type']]: Record<Exclude<keyof Extract<FromWeb
   'open-review': { id: text },
   decide: { ids, decision: oneOf(DECISIONS) },
   'set-task-status': { spec: text, task: text, status: oneOf(TASK_STATUSES) },
-  'decide-discovery': { spec: text, log: text, discovery: text, decision: oneOf(DISCOVERY_DECISIONS) },
+  'decide-discovery': { spec: text, log: text, discovery: text, decision: oneOf(DISCOVERY_DECISIONS), seen },
   'copy-task-prompt': { spec: text, archived: flag, task: text },
   'copy-steering-prompt': {},
   archive: { spec: text },

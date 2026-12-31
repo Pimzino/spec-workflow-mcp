@@ -521,6 +521,7 @@
       "proposal": "Proposal",
       "change": "Change choice",
       "failed": "Your choice was not saved",
+      "changed": "This discovery has changed. Read the new version, then choose again.",
       "count_one": "{{count}} discovery",
       "count_other": "{{count}} discoveries",
       "newCount_one": "{{count}} new discovery",

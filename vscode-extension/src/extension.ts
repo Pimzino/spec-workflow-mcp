@@ -63,11 +63,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       case 'decide-discovery':
         return session.run(async (project) => {
           try {
-            await session.own(() => project.decideDiscovery(message.spec, message.log, message.discovery, message.decision));
+            await session.own(() => project.decideDiscovery(message.spec, message.log, message.discovery, message.decision, message.seen));
           } catch (error) {
             // The list shows what is saved now
             await session.refresh();
-            throw error instanceof UserError ? new UserError(`${t('logs.discoveries.failed')}: ${error.message}`) : error;
+            if (!(error instanceof UserError)) throw error;
+            throw new UserError(`${t('logs.discoveries.failed')}: ${error.statusCode === 412 ? t('logs.discoveries.changed') : error.message}`);
           }
         });
       case 'copy-task-prompt':

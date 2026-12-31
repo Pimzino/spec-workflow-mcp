@@ -96,8 +96,9 @@ export function createClient(projectId: string) {
       const params = new URLSearchParams(Object.entries(query).filter(([, v]) => v) as [string, string][]);
       return getJson<LogEntries>(`${spec(name)}/implementation-log${params.size ? `?${params}` : ''}`);
     },
-    decideDiscovery: (name: string, logId: string, id: string, decision: DiscoveryDecision) =>
-      send<{ discovery: Discovery }>('PUT', `${spec(name)}/implementation-log/${seg(logId)}/discoveries/${seg(id)}`, { decision }),
+    // The server refuses with 412 when the text is no longer the one on the page
+    decideDiscovery: (name: string, logId: string, { id, summary, affects, evidence, proposal }: Discovery, decision: DiscoveryDecision) =>
+      send<{ discovery: Discovery }>('PUT', `${spec(name)}/implementation-log/${seg(logId)}/discoveries/${seg(id)}`, { decision, seen: { summary, affects, evidence, proposal } }),
 
     approvalsAction: (id: string, action: 'approve' | 'reject' | 'needs-revision', body: object) =>
       send('POST', `${approval(id)}/${action}`, body),

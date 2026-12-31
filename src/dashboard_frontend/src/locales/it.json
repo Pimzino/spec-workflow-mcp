@@ -525,6 +525,7 @@
       "proposal": "Proposta",
       "change": "Cambia scelta",
       "failed": "La tua scelta non è stata salvata",
+      "changed": "Questa scoperta è cambiata. Leggi la nuova versione, poi scegli di nuovo.",
       "count_one": "{{count}} scoperta",
       "count_many": "{{count}} di scoperte",
       "count_other": "{{count}} scoperte",

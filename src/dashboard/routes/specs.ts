@@ -2,7 +2,7 @@ import { join } from 'path';
 import { FastifyInstance } from 'fastify';
 import { hasCode, UserError } from '../../core/errors.js';
 import { PathUtils } from '../../core/path-utils.js';
-import type { DiscoveryDecision, NewImplementationLogEntry } from '../../types.js';
+import type { DiscoveryDecision, DiscoveryInput, NewImplementationLogEntry } from '../../types.js';
 import { decideDiscovery } from '../decide-discovery.js';
 import { DECISIONS } from '../discoveries.js';
 import { ImplementationLogManager } from '../implementation-log-manager.js';
@@ -17,6 +17,9 @@ import { contentBody } from './schemas.js';
 const DOCUMENTS = ['requirements', 'design', 'tasks'] as const;
 
 interface SpecRoute { Params: { name: string } }
+
+const text = { type: 'string' };
+const seenText = { type: 'object', required: ['summary', 'affects', 'evidence', 'proposal'], properties: { summary: text, affects: text, evidence: text, proposal: text } };
 
 const implementationLogBody = {
   type: 'object',
@@ -147,10 +150,12 @@ export async function specRoutes(app: FastifyInstance, { hub }: { hub: WebSocket
     entries: await getLogs(project, params.name).searchLogs(query.search ?? '', query.taskId)
   }));
 
-  app.put<{ Params: { name: string; logId: string; id: string }; Body: { decision: DiscoveryDecision } }>('/specs/:name/implementation-log/:logId/discoveries/:id', {
-    schema: { body: { type: 'object', required: ['decision'], properties: { decision: { enum: DECISIONS } } } }
+  app.put<{ Params: { name: string; logId: string; id: string }; Body: { decision: DiscoveryDecision; seen?: DiscoveryInput } }>('/specs/:name/implementation-log/:logId/discoveries/:id', {
+    schema: { body: { type: 'object', required: ['decision'], properties: { decision: { enum: DECISIONS }, seen: seenText } } }
   }, async ({ project, params: { name, logId, id }, body }) => {
-    const discovery = await decideDiscovery(project, name, { logId, id, decision: body.decision });
+    // Pages from before an update do not say what they show
+    if (!body.seen) throw new UserError('Reload the page and choose again.', 428);
+    const discovery = await decideDiscovery(project, name, { logId, id, decision: body.decision, seen: body.seen });
     hub.logsChanged(project.projectId, name);
     return { success: true, discovery };
   });

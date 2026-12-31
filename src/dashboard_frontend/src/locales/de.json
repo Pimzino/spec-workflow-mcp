@@ -521,6 +521,7 @@
       "proposal": "Vorschlag",
       "change": "Auswahl ändern",
       "failed": "Deine Auswahl wurde nicht gespeichert",
+      "changed": "Diese Erkenntnis hat sich geändert. Lies die neue Version und wähle dann noch einmal.",
       "count_one": "{{count}} Erkenntnis",
       "count_other": "{{count}} Erkenntnisse",
       "newCount_one": "{{count}} neue Erkenntnis",

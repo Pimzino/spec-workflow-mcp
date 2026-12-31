@@ -78,7 +78,8 @@ test('the keyboard goes on at Change, also when an older state arrives before th
   const project = new Project(folder);
   const read = async () => ({ type: 'state', state: await project.getState({ name: 'checkout-redesign', archived: false }) });
   const before = await read();
-  await project.decideDiscovery('checkout-redesign', 'abd-2', '1', 'plan-change');
+  const seen = before.state.selected!.logs.find(({ id }) => id === 'abd-2')!.discoveries![0]!;
+  await project.decideDiscovery('checkout-redesign', 'abd-2', '1', 'plan-change', seen);
   const after = await read();
   const browser = await launch();
   const { page, receive } = await open(browser, 'en');

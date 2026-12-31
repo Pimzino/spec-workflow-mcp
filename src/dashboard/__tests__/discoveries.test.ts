@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { promises as fs } from 'fs';
-import { join } from 'path';
+import { fork } from 'child_process';
+import { once } from 'events';
+import { dirname, join } from 'path';
+import { pathToFileURL } from 'url';
 import { handleToolCall } from '../../tools/index.js';
+import { decideDiscovery } from '../decide-discovery.js';
 import { ImplementationLogManager } from '../implementation-log-manager.js';
 import { DashboardHarness, whileSaving } from './dashboard-harness.js';
 
@@ -31,7 +35,12 @@ afterEach(async () => {
 
 const add = async (discoveries?: unknown) => (await dashboard.send('POST', logs, { ...LOG, discoveries })).body;
 const read = async () => (await dashboard.send('GET', logs)).body.entries;
-const mark = (logId: string, id: string, decision: unknown) => dashboard.send('PUT', `${logs}/${logId}/discoveries/${id}`, { decision });
+type Entry = { id: string; discoveries?: { id: string }[] };
+/** Decides on the text that is there now, unless `seen` says what the person read. */
+const mark = async (logId: string, id: string, decision: unknown, seen?: unknown) => {
+  const found = (await read().catch(() => []) as Entry[]).find(entry => entry.id === logId)?.discoveries?.find(item => item.id === id);
+  return dashboard.send('PUT', `${logs}/${logId}/discoveries/${id}`, { decision, seen: seen ?? found ?? FOUND });
+};
 const logFile = async () => {
   const folder = dashboard.workflowPath('specs/demo/Implementation Logs');
   return join(folder, (await fs.readdir(folder))[0]!);
@@ -192,6 +201,71 @@ describe('marking', () => {
     const { id } = await add([FOUND, FOUND]);
     await Promise.all([mark(id, '1', 'detail'), mark(id, '2', 'not-right')]);
     expect((await read())[0].discoveries.map((item: { decision: string }) => item.decision)).toEqual(['detail', 'not-right']);
+  });
+
+  it('waits for another process that writes the same file', async () => {
+    const script = join(dashboard.home, 'decide.mts');
+    const url = pathToFileURL(join(import.meta.dirname, '../decide-discovery.ts')).href;
+    await fs.writeFile(script, `
+      import { decideDiscovery } from ${JSON.stringify(url)};
+      const [, , projectPath, logId, seen] = process.argv;
+      process.send('ready');
+      for await (const [at] of (await import('events')).on(process, 'message')) {
+        while (Date.now() < at);
+        await decideDiscovery({ projectPath, workspacePath: projectPath }, 'demo', { logId, id: '1', decision: 'detail', seen: JSON.parse(seen) });
+        process.send('saved');
+      }
+    `);
+    const { id } = await add([FOUND, FOUND]);
+    const file = await logFile();
+    const before = await fs.readFile(file, 'utf-8');
+    const other = fork(script, [dashboard.project, id, JSON.stringify(FOUND)], { execArgv: ['--import', 'tsx'] });
+    try {
+      await once(other, 'message');
+      for (let round = 0; round < 20; round++) {
+        await fs.writeFile(file, before);
+        const saved = once(other, 'message');
+        // Both start in the same millisecond
+        const at = Date.now() + 20;
+        other.send(at);
+        while (Date.now() < at);
+        await Promise.all([saved, decideDiscovery({ projectPath: dashboard.project, workspacePath: dashboard.project }, 'demo', { logId: id, id: '2', decision: 'not-right', seen: FOUND })]);
+        expect((await read())[0].discoveries.map((item: { decision: string }) => item.decision)).toEqual(['detail', 'not-right']);
+      }
+    } finally {
+      other.kill();
+    }
+    expect(await fs.readdir(dirname(file))).toHaveLength(1);
+  }, 60000);
+
+  it.each(['summary', 'affects', 'evidence', 'proposal'])('saves nothing when another %s was read', async key => {
+    const { id } = await add([FOUND]);
+    const before = await fs.readFile(await logFile(), 'utf-8');
+    expect(await mark(id, '1', 'detail', { ...FOUND, [key]: 'Before' })).toMatchObject({ status: 412, body: { error: expect.stringContaining('has changed') } });
+    expect(await fs.readFile(await logFile(), 'utf-8')).toBe(before);
+    expect((await mark(id, '1', 'detail')).status).toBe(200);
+    // Only the text counts, not what somebody decided on it
+    expect((await mark(id, '1', 'not-right', FOUND)).status).toBe(200);
+  });
+
+  it('saves nothing for a page that does not say what it shows', async () => {
+    const { id } = await add([FOUND]);
+    const url = `${logs}/${id}/discoveries/1`;
+    expect(await dashboard.send('PUT', url, { decision: 'detail' })).toMatchObject({ status: 428, body: { error: expect.stringContaining('Reload') } });
+    expect((await dashboard.send('PUT', url, { decision: 'detail', seen: { summary: FOUND.summary } })).status).toBe(400);
+    expect((await read())[0].discoveries[0]).toEqual({ id: '1', ...FOUND });
+  });
+
+  it.skipIf(process.platform === 'win32')('writes nothing beside a log outside the project', async () => {
+    const { id } = await add([FOUND]);
+    const file = await logFile();
+    const outside = join(dashboard.home, 'outside');
+    await fs.rename(dirname(file), outside);
+    await fs.symlink(outside, dirname(file));
+    vi.spyOn(ImplementationLogManager.prototype, 'findFile').mockResolvedValue(file);
+    const writeFile = vi.spyOn(fs, 'writeFile');
+    expect((await mark(id, '1', 'detail', FOUND)).status).toBeGreaterThanOrEqual(400);
+    expect(writeFile).not.toHaveBeenCalled();
   });
 
   it('refuses what does not exist', async () => {

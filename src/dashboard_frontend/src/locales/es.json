@@ -525,6 +525,7 @@
       "proposal": "Propuesta",
       "change": "Cambiar elección",
       "failed": "No se guardó tu elección",
+      "changed": "Este hallazgo ha cambiado. Lee la nueva versión y vuelve a elegir.",
       "count_one": "{{count}} hallazgo",
       "count_many": "{{count}} de hallazgos",
       "count_other": "{{count}} hallazgos",
