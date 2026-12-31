@@ -4,6 +4,11 @@ All notable changes to the "spec-workflow-mcp" extension will be documented in t
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [Unreleased]
+
+### Added
+- Discoveries on the **Logs** view, as in the web dashboard: approved requirements or design that are wrong or cannot be met as written, or a decision of yours that the task needed and they do not contain. The tab counts the new ones of all active specs. Mark each as "Plan should change", "Only a detail" or "Not right", change that later, and filter the logs by it. Agents record discoveries with version 3.1.0 of the MCP server or newer.
+
 ## [1.2.0] - 2026-12-30
 
 Version 1.1.8 was never published. This version includes its changes.

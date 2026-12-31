@@ -1,8 +1,10 @@
 import type { SpecSummary } from '../../../src/dashboard_frontend/src/api/types';
 import type { ParsedTask } from '../../../src/core/task-parser';
-import type { ImplementationLogEntry } from '../../../src/types';
+import type { Discovery, DiscoveryDecision, ImplementationLogEntry } from '../../../src/types';
+import { DECISIONS as DISCOVERY_DECISIONS } from '../../../src/dashboard/discoveries';
 
-export type { SpecSummary, ParsedTask, ImplementationLogEntry };
+export { DISCOVERY_DECISIONS };
+export type { SpecSummary, ParsedTask, Discovery, DiscoveryDecision, ImplementationLogEntry };
 
 export const DOCUMENTS = ['requirements', 'design', 'tasks'] as const;
 export const STEERING_DOCUMENTS = ['product', 'tech', 'structure'] as const;
@@ -43,6 +45,11 @@ export interface SpecRef {
   archived: boolean;
 }
 
+export interface ActiveSpec extends SpecSummary {
+  /** Discoveries in its logs that nobody has decided on. */
+  newDiscoveries: number;
+}
+
 export interface SelectedSpec extends SpecRef {
   tasks: ParsedTask[];
   logs: ImplementationLogEntry[];
@@ -51,7 +58,7 @@ export interface SelectedSpec extends SpecRef {
 export interface ProjectState {
   /** Folder that holds .spec-workflow. Null without an open folder. */
   folder: { path: string; custom: boolean; isOpen: boolean; found: boolean } | null;
-  specs: SpecSummary[];
+  specs: ActiveSpec[];
   archived: SpecSummary[];
   /** The one that waits the longest comes first. */
   reviews: Review[];
@@ -75,6 +82,7 @@ export type FromWebview =
   | { type: 'open-review'; id: string }
   | { type: 'decide'; ids: string[]; decision: Decision }
   | { type: 'set-task-status'; spec: string; task: string; status: TaskStatus }
+  | { type: 'decide-discovery'; spec: string; log: string; discovery: string; decision: DiscoveryDecision }
   | { type: 'copy-task-prompt'; spec: string; archived: boolean; task: string }
   | { type: 'copy-steering-prompt' }
   | { type: 'archive'; spec: string }
@@ -99,6 +107,7 @@ const FIELDS: { [T in FromWebview['type']]: Record<Exclude<keyof Extract<FromWeb
   'open-review': { id: text },
   decide: { ids, decision: oneOf(DECISIONS) },
   'set-task-status': { spec: text, task: text, status: oneOf(TASK_STATUSES) },
+  'decide-discovery': { spec: text, log: text, discovery: text, decision: oneOf(DISCOVERY_DECISIONS) },
   'copy-task-prompt': { spec: text, archived: flag, task: text },
   'copy-steering-prompt': {},
   archive: { spec: text },

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Change** on a discovery marks your current choice, and **Cancel** keeps it.
+
 ### Fixed
 - Dialogs in the dashboard no longer get scroll bars when a browser extension, such as a password manager, adds a menu to them. Dragging such a scroll bar closed the dialog and lost what you had typed.
 

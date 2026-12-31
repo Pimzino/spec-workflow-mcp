@@ -31,15 +31,16 @@ export function App() {
     setTab(next);
     document.getElementById(`tab-${next}`)?.focus();
   };
+  const discoveries = state.specs.reduce((total, spec) => total + spec.newDiscoveries, 0);
   const nameOf = (id: Tab) => t(id === 'logs' ? 'list.logs' : `nav.${id}`);
   const View = VIEWS[tab];
   return (
     <>
       <div role="tablist" aria-label={t('list.views')} className="tabs" onKeyDown={move}>
         {TABS.map((id) => {
-          const count = id === 'reviews' ? state.reviews.length : 0;
+          const count = { reviews: state.reviews.length, logs: discoveries }[id as string] ?? 0;
           const label = nameOf(id);
-          const full = count ? `${label}: ${count}` : label;
+          const full = count ? `${label}: ${id === 'logs' ? t('logs.discoveries.newCount', { count }) : count}` : label;
           return (
             <button key={id} id={`tab-${id}`} type="button" role="tab" aria-selected={id === tab} aria-controls="view" aria-label={full} title={full} tabIndex={id === tab ? 0 : -1} onClick={() => setTab(id)}>
               <Icon name={ICONS[id]} />

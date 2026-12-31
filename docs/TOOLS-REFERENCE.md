@@ -153,7 +153,7 @@ Saves what was built for a task. The agent calls it before it marks the task as 
 
 The log is a Markdown file in `.spec-workflow/specs/<name>/Implementation Logs`.
 
-Discoveries wait for you in the [dashboard](USER-GUIDE.md#decide-on-discoveries). A decision that an agent sends along is ignored. Your decision is saved in the log file as `plan-change`, `detail` or `not-right`.
+Discoveries wait for you in the [dashboard and the VS Code extension](USER-GUIDE.md#decide-on-discoveries). A decision that an agent sends along is ignored. Your decision is saved in the log file as `plan-change`, `detail` or `not-right`.
 
 ## Prompts
 

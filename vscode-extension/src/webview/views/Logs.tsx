@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ImplementationLogEntry, ProjectState } from '../../shared/protocol';
+import type { DiscoveryDecision, ImplementationLogEntry, ProjectState } from '../../shared/protocol';
 import { Ago, Empty, Icon, Long, SpecPicker } from '../ui';
 import { send } from '../vscode';
+import { Discoveries, DiscoveryCount } from './Discoveries';
 
 const SORTS = {
   newest: (a: ImplementationLogEntry, b: ImplementationLogEntry) => b.timestamp.localeCompare(a.timestamp),
@@ -12,37 +13,57 @@ const SORTS = {
   files: (a: ImplementationLogEntry, b: ImplementationLogEntry) => b.statistics.filesChanged - a.statistics.filesChanged,
 };
 
+const FILTERS = {
+  new: (entry: ImplementationLogEntry) => entry.discoveries?.some(({ decision }) => !decision),
+  'plan-change': (entry: ImplementationLogEntry) => entry.discoveries?.some(({ decision }) => decision === 'plan-change'),
+};
+
 export function Logs({ state }: { state: ProjectState }) {
   const { t } = useTranslation();
   const { specs, selected } = state;
   const active = selected && !selected.archived ? selected : null;
   if (specs.length === 0) return <Empty title={t('logs.none')} />;
+  const chosen = specs.find(({ name }) => name === active?.name);
   return (
     <>
       <div className="toolbar">
-        <SpecPicker specs={specs} value={active?.name ?? ''} onChange={(spec) => send({ type: 'select', spec, archived: false })} />
+        <SpecPicker
+          specs={specs}
+          value={active?.name ?? ''}
+          onChange={(spec) => send({ type: 'select', spec, archived: false })}
+          title={chosen && (chosen.newDiscoveries ? `${chosen.displayName}: ${t('logs.discoveries.newCount', { count: chosen.newDiscoveries })}` : chosen.displayName)}
+          nameOf={({ displayName, newDiscoveries }) => (newDiscoveries ? t('list.withNew', { name: displayName, amount: newDiscoveries }) : displayName)}
+        />
       </div>
-      {active && (active.logs.length ? <Entries key={active.name} logs={active.logs} /> : <Empty title={t('logs.none')}>{`${t('logs.noneHint')} ${t('logs.prompt')}`}</Empty>)}
+      {active && (active.logs.length ? <Entries key={active.name} spec={active.name} logs={active.logs} /> : <Empty title={t('logs.none')}>{`${t('logs.noneHint')} ${t('logs.prompt')}`}</Empty>)}
     </>
   );
 }
 
-function Entries({ logs }: { logs: ImplementationLogEntry[] }) {
+function Entries({ spec, logs }: { spec: string; logs: ImplementationLogEntry[] }) {
   const { t, i18n } = useTranslation();
   const [query, setQuery] = useState('');
   const [task, setTask] = useState('');
+  const [filter, setFilter] = useState<keyof typeof FILTERS | ''>('');
+  // A log that no longer fits the filter because of a decision made here. It stays, so the list does not jump.
+  const [kept, setKept] = useState<string[]>([]);
   const [sort, setSort] = useState<keyof typeof SORTS>('newest');
   const tasks = [...new Set(logs.map((entry) => entry.taskId))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const shown = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     return logs
       .filter((entry) => !task || entry.taskId === task)
+      .filter((entry) => !filter || kept.includes(entry.id) || FILTERS[filter](entry))
       .filter((entry) => {
         const text = words.length ? JSON.stringify(entry).toLowerCase() : '';
         return words.every((word) => text.includes(word));
       })
       .sort(SORTS[sort]);
-  }, [logs, query, task, sort]);
+  }, [logs, query, task, filter, kept, sort]);
+  const decide = (log: string, discovery: string, decision: DiscoveryDecision) => {
+    setKept([...kept, log]);
+    send({ type: 'decide-discovery', spec, log, discovery, decision });
+  };
   const sum = (key: 'linesAdded' | 'linesRemoved') => shown.reduce((total, entry) => total + entry.statistics[key], 0).toLocaleString(i18n.language);
   return (
     <>
@@ -65,12 +86,26 @@ function Entries({ logs }: { logs: ImplementationLogEntry[] }) {
             </option>
           ))}
         </select>
+        {(filter || logs.some((entry) => entry.discoveries?.length)) && (
+          <select
+            aria-label={t('logs.discoveries.title')}
+            value={filter}
+            onChange={(e) => {
+              setFilter(e.target.value as typeof filter);
+              setKept([]);
+            }}
+          >
+            <option value="">{t('list.allLogs')}</option>
+            <option value="new">{t('list.newDiscoveries')}</option>
+            <option value="plan-change">{t('logs.discoveries.decision.plan-change')}</option>
+          </select>
+        )}
       </div>
       <p className="summary quiet">{t('logs.facts', { count: shown.length, added: sum('linesAdded'), removed: sum('linesRemoved') })}</p>
       {shown.length === 0 && <Empty title={t('search.none')} />}
       <ul className="rows">
         {shown.map((entry) => (
-          <Entry key={entry.id} entry={entry} />
+          <Entry key={entry.id} entry={entry} onDecide={(discovery, decision) => decide(entry.id, discovery, decision)} />
         ))}
       </ul>
     </>
@@ -94,7 +129,7 @@ const LABELS: Record<string, string> = {
 };
 const KINDS = { apiEndpoints: 'logs.endpoints', components: 'logs.components', functions: 'logs.functions', classes: 'logs.classes', integrations: 'logs.integrations' } as const;
 
-function Entry({ entry }: { entry: ImplementationLogEntry }) {
+function Entry({ entry, onDecide }: { entry: ImplementationLogEntry; onDecide: (discovery: string, decision: DiscoveryDecision) => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { linesAdded, linesRemoved, filesChanged } = entry.statistics;
@@ -118,10 +153,12 @@ function Entry({ entry }: { entry: ImplementationLogEntry }) {
             +{linesAdded} −{linesRemoved}
           </bdi>
           <Ago at={entry.timestamp} />
+          <DiscoveryCount items={entry.discoveries} />
         </span>
       </button>
       {open && (
         <dl className="details">
+          {entry.discoveries?.length ? <Discoveries items={entry.discoveries} onDecide={onDecide} /> : null}
           <div>
             <dt>{t('logs.columns.files')}</dt>
             <dd>{filesChanged}</dd>
