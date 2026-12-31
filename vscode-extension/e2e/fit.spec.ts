@@ -16,6 +16,7 @@ test('every view fits, in every language, down to the narrowest side bar', async
   const workspace = new Workspace(folder);
   await workspace.seed();
   await workspace.review('approval_5_long', 'checkout-redesign', 'specs/checkout-redesign/design.md', 'Quote-to-order conversion for international sales teams: requirements', 5, { comments: [{ id: 'c', type: 'general', comment: 'x', timestamp: '' }] });
+  await workspace.discoveries('specs/checkout-redesign/Implementation Logs/task-2_20260102_abd.md', 'abd-2', 'Built the payment form and connected it with the international payment providers');
   const state = await new Project(folder).getState({ name: 'checkout-redesign', archived: false });
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, channel: process.env.CHROME_PATH ? undefined : 'chrome' });
   const problems: string[] = [];

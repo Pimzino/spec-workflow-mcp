@@ -26,6 +26,15 @@ export class Workspace {
     await this.write(`approvals/${group}/${id}.json`, JSON.stringify({ id, title, filePath: `.spec-workflow/${file}`, type: 'document', status: 'pending', createdAt, category, categoryName: group, ...more }));
   }
 
+  /** A log with one new discovery and one that somebody decided on. */
+  async discoveries(file: string, id: string, summary: string, evidence = 'Measured in src/checkout/form.test.ts:41'): Promise<void> {
+    const at = new Date(Date.now() - 3_600_000).toISOString();
+    await this.write(
+      file,
+      `# Implementation Log: Task 2\n\n**Summary:** ${summary}\n\n**Timestamp:** ${at}\n**Log ID:** ${id}\n\n---\n\n## Statistics\n\n- **Lines Added:** +80\n- **Lines Removed:** -3\n- **Files Changed:** 1\n- **Net Change:** 77\n\n## Discoveries\n\n#### 1. Cards need 3 seconds, not 500 ms\n- **Affects:** Requirements, 1\n- **Evidence:** ${evidence}\n- **Proposal:** Allow 3 seconds for the bank\n\n#### 2. The form exists already\n- **Affects:** Design\n- **Evidence:** src/shared/form.ts\n- **Proposal:** Reuse it\n- **Decision:** detail\n- **Decided:** ${at}\n\n## Files Modified\n- src/checkout/form.tsx\n`,
+    );
+  }
+
   async stored(group: string, id: string) {
     return JSON.parse(await this.read(`approvals/${group}/${id}.json`));
   }

@@ -8,6 +8,7 @@ import { type ParsedSpec, SpecParser } from '../../../src/core/parser';
 import { PathUtils } from '../../../src/core/path-utils';
 import { parseTasksFromMarkdown } from '../../../src/core/task-parser';
 import { type ApprovalRequest, ApprovalStorage } from '../../../src/dashboard/approval-storage';
+import { decideDiscovery } from '../../../src/dashboard/decide-discovery';
 import { ImplementationLogManager } from '../../../src/dashboard/implementation-log-manager';
 import { readProjectFile } from '../../../src/dashboard/project-files';
 import { changeTaskStatus } from '../../../src/dashboard/tasks';
@@ -15,11 +16,12 @@ import { feedbackSummary } from '../../../src/dashboard_frontend/src/lib/feedbac
 import {
   DOCUMENTS,
   type Decision,
+  type DiscoveryDecision,
   type DocumentName,
+  type ImplementationLogEntry,
   type ParsedTask,
   type ProjectState,
   type Review,
-  type SelectedSpec,
   type SpecRef,
   type SpecSummary,
   STEERING_DOCUMENTS,
@@ -93,23 +95,20 @@ export class Project {
     const [specs, archived, reviews, steering] = await Promise.all([this.parser.getAllSpecs(), this.parser.getAllArchivedSpecs(), this.getReviews(), this.getSteering()]);
     // A spec can move between the two lists while it is selected
     const list = selected?.archived ? archived : specs;
+    const logs = new Map(await Promise.all(specs.map(async ({ name }) => [name, await this.getLogs({ name, archived: false })] as const)));
     const current = selected && list.some((spec) => spec.name === selected.name) ? selected : null;
     return {
       folder: { path: this.folder, custom: this.custom, isOpen: this.isOpen, found },
-      specs: specs.map(summarize).sort(newestFirst),
+      specs: specs.map((spec) => ({ ...summarize(spec), newDiscoveries: countNew(logs.get(spec.name)) })).sort(newestFirst),
       archived: archived.map(summarize).sort(newestFirst),
       reviews,
       steering,
-      selected: current && (await this.getDetails(current)),
+      selected: current && { ...current, tasks: await this.getTasks(current), logs: (!current.archived && logs.get(current.name)) || (await this.getLogs(current)) },
     };
   }
 
-  private async getDetails(ref: SpecRef): Promise<SelectedSpec> {
-    const [tasks, logs] = await Promise.all([
-      this.getTasks(ref),
-      new ImplementationLogManager(this.specPath(ref)).getAllLogs().catch(() => []),
-    ]);
-    return { ...ref, tasks, logs };
+  private async getLogs(ref: SpecRef): Promise<ImplementationLogEntry[]> {
+    return new ImplementationLogManager(this.specPath(ref)).getAllLogs().catch(() => []);
   }
 
   async getTasks(ref: SpecRef): Promise<ParsedTask[]> {
@@ -181,6 +180,11 @@ export class Project {
   setTaskStatus(spec: string, task: string, status: TaskStatus, reason?: string) {
     PathUtils.validateSimplePathSegment(spec, 'spec name');
     return changeTaskStatus(this.folders, spec, task, { status, reason });
+  }
+
+  decideDiscovery(spec: string, logId: string, id: string, decision: DiscoveryDecision) {
+    PathUtils.validateSimplePathSegment(spec, 'spec name');
+    return decideDiscovery(this.folders, spec, { logId, id, decision });
   }
 
   archive(spec: string): Promise<string> {
@@ -271,4 +275,5 @@ export class Project {
 }
 
 const summarize = (spec: ParsedSpec): SpecSummary => spec;
+const countNew = (logs: ImplementationLogEntry[] = []) => logs.flatMap((log) => log.discoveries ?? []).filter(({ decision }) => !decision).length;
 const newestFirst = (a: SpecSummary, b: SpecSummary) => (b.lastModified ?? '').localeCompare(a.lastModified ?? '');
