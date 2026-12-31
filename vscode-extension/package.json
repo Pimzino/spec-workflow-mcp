@@ -46,6 +46,11 @@
         "category": "Spec Workflow"
       },
       {
+        "command": "spec-workflow.changeLanguage",
+        "title": "%command.changeLanguage%",
+        "category": "Spec Workflow"
+      },
+      {
         "command": "spec-workflow.openSettings",
         "title": "%command.openSettings%",
         "category": "Spec Workflow"
@@ -286,30 +291,30 @@
           "enum": [
             "auto",
             "en",
-            "ja",
-            "zh",
-            "es",
-            "pt",
+            "ar",
             "de",
+            "es",
             "fr",
-            "ru",
             "it",
+            "ja",
             "ko",
-            "ar"
+            "pt",
+            "ru",
+            "zh"
           ],
           "enumDescriptions": [
             "%config.language.auto.description%",
             "English",
-            "日本語",
-            "中文",
-            "Español",
-            "Português",
+            "العربية",
             "Deutsch",
+            "Español",
             "Français",
-            "Русский",
             "Italiano",
+            "日本語",
             "한국어",
-            "العربية"
+            "Português",
+            "Русский",
+            "中文"
           ],
           "default": "auto",
           "scope": "window",

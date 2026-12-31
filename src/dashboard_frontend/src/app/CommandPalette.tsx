@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { useApi } from '../api/ApiProvider';
 import { DOCS, waitingReviews } from '../api/phases';
 import type { ProjectTask } from '../api/types';
+import { LANGUAGES, LANGUAGE_WORDS, setLanguage } from '../i18n';
 import { cn } from '../lib/cn';
 import { Dialog } from '../ui/Dialog';
 import { SECTIONS } from './navigation';
@@ -14,13 +15,19 @@ interface Command {
   id: string;
   label: string;
   hint?: string;
-  run: () => void;
+  /** More words that find it. */
+  keywords?: string;
+  /** Language of the label, if it is not that of the page. */
+  lang?: string;
+  /** Goes into the search field instead of closing the search. Only offered while the field is empty. */
+  fill?: string;
+  run?: () => void;
 }
 
 const PER_GROUP = 6;
 
 function useCommands(open: boolean) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { specs, approvals, getTasks } = useApi();
   const { resolved, setTheme } = useTheme();
@@ -35,13 +42,17 @@ function useCommands(open: boolean) {
     const seg = encodeURIComponent;
     const titles = new Map(specs.map((s) => [s.name, s.displayName]));
     const reviews = waitingReviews(approvals);
-    const groups: { label: string; items: Command[] }[] = [
+    const names = new Intl.DisplayNames(i18n.language, { type: 'language' });
+    const englishNames = new Intl.DisplayNames('en', { type: 'language' });
+    const groups: { label: string; items: Command[]; showAll?: boolean }[] = [
       { label: t('search.pages'), items: SECTIONS.map(({ path, label }) => ({ id: path, label: t(label), run: go(path) })).concat({ id: '/projects', label: t('projects.title'), run: go('/projects') }) },
       {
         label: t('search.actions'),
         items: [
           ...(reviews[0] ? [{ id: 'next-review', label: t('search.nextReview'), hint: reviews[0].title, run: go(`/reviews/${seg(reviews[0].id)}`) }] : []),
           { id: 'theme', label: t(resolved === 'dark' ? 'search.useLight' : 'search.useDark'), run: () => setTheme(resolved === 'dark' ? 'light' : 'dark') },
+          // The space lets people type on to filter the languages
+          { id: 'language', label: t('search.changeLanguage'), hint: i18n.language === 'en' ? undefined : 'Language', fill: `${t('prefs.language')} ` },
         ],
       },
       { label: t('nav.reviews'), items: reviews.map((a) => ({ id: a.id, label: a.title, hint: a.categoryName, run: go(`/reviews/${seg(a.id)}`) })) },
@@ -65,9 +76,21 @@ function useCommands(open: boolean) {
           run: go(`/tasks?spec=${seg(task.specName)}&task=${seg(task.id)}`),
         })),
       },
+      {
+        label: t('prefs.language'),
+        showAll: true,
+        items: Object.entries(LANGUAGES).map(([code, name]) => ({
+          id: code,
+          label: name,
+          lang: code,
+          hint: code === i18n.language ? t('prefs.currentLanguage') : names.of(code),
+          keywords: `${englishNames.of(code)} ${LANGUAGE_WORDS} ${t('search.changeLanguage')}`,
+          run: () => void setLanguage(code),
+        })),
+      },
     ];
     return groups;
-  }, [t, navigate, specs, approvals, tasks, resolved, setTheme]);
+  }, [t, i18n.language, navigate, specs, approvals, tasks, resolved, setTheme]);
 }
 
 /** Ctrl or Cmd + K. Every word has to match, in any order. */
@@ -78,7 +101,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  const input = useRef<HTMLInputElement>(null);
+  // Before the dialog gets the focus, or a key typed at once brings the old text back
+  useLayoutEffect(() => {
     if (open) setQuery('');
     setActive(0);
   }, [open]);
@@ -87,18 +112,24 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const shown = groups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => words.every((w) => `${item.label} ${item.hint ?? ''}`.toLowerCase().includes(w))),
+      items: group.items.filter((item) => !(words.length && item.fill) && words.every((w) => `${item.label} ${item.hint ?? ''} ${item.keywords ?? ''}`.toLowerCase().includes(w))),
     }))
     // Without a query only pages, actions and waiting reviews are useful. The rest would be noise.
     .filter((group, i) => group.items.length && (words.length || i < 3))
-    .map((group) => ({ ...group, items: group.items.slice(0, PER_GROUP) }));
+    .map((group) => ({ ...group, items: group.showAll ? group.items : group.items.slice(0, PER_GROUP) }));
   const flat = shown.flatMap((group) => group.items);
   const current = Math.min(active, flat.length - 1);
 
   const run = (command: Command | undefined) => {
     if (!command) return;
+    if (command.fill) {
+      setQuery(command.fill);
+      setActive(0);
+      input.current?.focus(); // a click takes the focus away
+      return;
+    }
     onClose();
-    command.run();
+    command.run?.();
   };
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'ArrowDown') setActive((current + 1) % flat.length);
@@ -117,6 +148,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       <div className="flex items-center gap-2.5 border-b border-line px-4">
         <MagnifyingGlassIcon className="size-4 shrink-0 text-ink-3" aria-hidden />
         <input
+          ref={input}
           role="combobox"
           aria-label={t('search.open')}
           aria-expanded
@@ -150,7 +182,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   onClick={() => run(item)}
                   className={cn('flex min-h-8 cursor-pointer items-center gap-3 rounded-control px-2.5', at === current && 'bg-ink text-on-ink')}
                 >
-                  <span className="truncate">{item.label}</span>
+                  <span lang={item.lang} className="truncate">
+                    {item.label}
+                  </span>
                   {item.hint && <span className={cn('ms-auto max-w-[45%] truncate text-xs', at === current ? 'opacity-75' : 'text-ink-3')}>{item.hint}</span>}
                 </div>
               );

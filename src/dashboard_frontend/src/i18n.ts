@@ -17,6 +17,9 @@ export const LANGUAGES = {
   zh: '中文',
 } as const;
 
+/** The word for "language" in all of them, for people who cannot read the current one. */
+export const LANGUAGE_WORDS = 'Language اللغة Sprache Idioma Langue Lingua 言語 언어 Язык 语言';
+
 const loaders = import.meta.glob<{ default: object }>('./locales/*.json');
 
 async function load(language: string) {
@@ -45,7 +48,7 @@ export async function initI18n() {
       interpolation: { escapeValue: false }, // React escapes
       react: { useSuspense: false },
     });
-  await setLanguage(i18n.language.split('-')[0] ?? 'en');
+  await setLanguage(i18n.language.split(/[-_]/)[0] ?? 'en');
 }
 
 export async function setLanguage(language: string) {

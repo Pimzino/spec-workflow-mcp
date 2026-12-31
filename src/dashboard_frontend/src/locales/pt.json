@@ -313,6 +313,7 @@
       "dark": "Escuro"
     },
     "language": "Idioma",
+    "currentLanguage": "Atual",
     "sound": "Som de notificação",
     "volume": "Volume",
     "testSound": "Reproduzir",
@@ -382,6 +383,7 @@
     "nextReview": "Abrir a revisão mais antiga",
     "useLight": "Usar o tema claro",
     "useDark": "Usar o tema escuro",
+    "changeLanguage": "Alterar idioma",
     "none": "Nenhum resultado"
   },
   "table": {
