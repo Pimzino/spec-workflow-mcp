@@ -24,12 +24,12 @@ export function IconButton({ icon, label, ...rest }: { icon: string; label: stri
 }
 
 /** The dot repeats what the word says, so colour never carries the meaning alone. */
-export function StatusText({ status }: { status: Status }) {
+export function StatusText({ status, label }: { status: Status; label?: string }) {
   const { t } = useTranslation();
   return (
     <span className="status">
       <span aria-hidden className={`dot ${status}`} />
-      {t(`status.${status}`)}
+      {label ?? t(`status.${status}`)}
     </span>
   );
 }
@@ -88,14 +88,14 @@ export function Section({ title, action, children }: { title: string; action?: R
 }
 
 /** Choose one of the active specs. Shared by tasks and logs. */
-export function SpecPicker({ specs, value, onChange }: { specs: SpecSummary[]; value: string; onChange: (name: string) => void }) {
+export function SpecPicker<T extends SpecSummary>({ specs, value, onChange, nameOf = (spec) => spec.displayName, title }: { specs: T[]; value: string; onChange: (name: string) => void; nameOf?: (spec: T) => string; title?: string }) {
   const { t } = useTranslation();
   return (
-    <select dir="auto" aria-label={t('reviews.columns.spec')} value={value} onChange={(e) => onChange(e.target.value)}>
+    <select dir="auto" title={title} aria-label={t('reviews.columns.spec')} value={value} onChange={(e) => onChange(e.target.value)}>
       {!value && <option value="">{t('list.chooseSpec')}</option>}
       {specs.map((spec) => (
         <option key={spec.name} value={spec.name}>
-          {spec.displayName}
+          {nameOf(spec)}
         </option>
       ))}
     </select>

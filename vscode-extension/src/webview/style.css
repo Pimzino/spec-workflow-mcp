@@ -53,7 +53,7 @@ button {
   cursor: pointer;
 }
 
-button:disabled {
+button:is(:disabled, [aria-disabled='true']) {
   cursor: default;
   opacity: 0.6;
 }
@@ -273,6 +273,27 @@ main {
     display: none;
   }
 
+  /* Nothing else shows new discoveries there */
+  .tabs #tab-logs {
+    position: relative;
+  }
+
+  .tabs #tab-logs .count {
+    position: absolute;
+    inset-block-start: 7px;
+    inset-inline-end: 1px;
+    display: block;
+    width: 7px;
+    min-width: 0;
+    height: 7px;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid rgb(0 0 0 / 0.55);
+    border-radius: 50%;
+    background: var(--marker);
+    color: transparent;
+  }
+
   .rows .task-bar {
     padding-inline: 12px 8px;
   }
@@ -309,6 +330,12 @@ main {
   height: 7px;
   border: 1px solid var(--quiet);
   border-radius: 50%;
+}
+
+/* Next to the first line of a longer text */
+.status .dot {
+  align-self: start;
+  margin-block-start: calc((1lh - 7px) / 2);
 }
 
 .dot.missing {
@@ -656,6 +683,32 @@ section {
 
 .artifact strong {
   font-weight: 600;
+}
+
+.discovery {
+  display: grid;
+  gap: 3px;
+  padding-block: 6px 10px;
+}
+
+.discovery + .discovery {
+  border-top: 1px solid var(--line);
+}
+
+.discovery strong {
+  font-weight: 600;
+}
+
+.discovery .decision {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+}
+
+.details .discovery .buttons {
+  margin: 0;
+  padding: 5px 0 0;
 }
 
 .elsewhere {

@@ -3,9 +3,10 @@ import { FastifyInstance } from 'fastify';
 import { hasCode, UserError } from '../../core/errors.js';
 import { PathUtils } from '../../core/path-utils.js';
 import type { DiscoveryDecision, NewImplementationLogEntry } from '../../types.js';
-import { DECISIONS, setDecision, splitDiscoveries } from '../discoveries.js';
+import { decideDiscovery } from '../decide-discovery.js';
+import { DECISIONS } from '../discoveries.js';
 import { ImplementationLogManager } from '../implementation-log-manager.js';
-import { changeProjectFile, type DocumentState, readProjectFile, saveSpecDocument, writeProjectFile } from '../project-files.js';
+import { type DocumentState, readProjectFile, saveSpecDocument } from '../project-files.js';
 import type { ProjectContext } from '../project-manager.js';
 import { readSpecAsset, SPEC_ASSET_CSP } from '../spec-assets.js';
 import { discoveriesSchema } from '../../tools/log-implementation.js';
@@ -149,18 +150,7 @@ export async function specRoutes(app: FastifyInstance, { hub }: { hub: WebSocket
   app.put<{ Params: { name: string; logId: string; id: string }; Body: { decision: DiscoveryDecision } }>('/specs/:name/implementation-log/:logId/discoveries/:id', {
     schema: { body: { type: 'object', required: ['decision'], properties: { decision: { enum: DECISIONS } } } }
   }, async ({ project, params: { name, logId, id }, body }) => {
-    const path = await getLogs(project, name).findFile(logId);
-    if (!path) throw new UserError('Implementation log not found', 404);
-    const discovery = await changeProjectFile(path, async () => {
-      const { content, version } = await readProjectFile(project, path);
-      const updated = setDecision(content, id, body.decision, new Date().toISOString());
-      if (updated === null) throw new UserError('Discovery not found', 404);
-      await writeProjectFile(project, path, updated, { version, mustExist: true });
-      return splitDiscoveries(updated).discoveries.find(item => item.id === id);
-    }).catch(error => {
-      // The spec was archived or the log removed in the meantime
-      throw hasCode(error, 'ENOENT') ? new UserError('Implementation log not found', 404) : error;
-    });
+    const discovery = await decideDiscovery(project, name, { logId, id, decision: body.decision });
     hub.logsChanged(project.projectId, name);
     return { success: true, discovery };
   });

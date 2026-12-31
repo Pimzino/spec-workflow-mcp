@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { UserError } from '../../src/core/errors';
 import { setLog } from './host/console';
 import { findNews } from './host/news';
 import { ReviewEditor } from './host/editor';
@@ -58,6 +59,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
           await session.own(async () => {
             if (message.status !== 'blocked' || reason !== undefined) await project.setTaskStatus(message.spec, message.task, message.status, reason?.trim());
           });
+        });
+      case 'decide-discovery':
+        return session.run(async (project) => {
+          try {
+            await session.own(() => project.decideDiscovery(message.spec, message.log, message.discovery, message.decision));
+          } catch (error) {
+            // The list shows what is saved now
+            await session.refresh();
+            throw error instanceof UserError ? new UserError(`${t('logs.discoveries.failed')}: ${error.message}`) : error;
+          }
         });
       case 'copy-task-prompt':
         return session.run(async (project) => {

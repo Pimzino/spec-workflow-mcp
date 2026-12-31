@@ -67,6 +67,15 @@ test('shows discoveries and saves what a person decides', async ({ page, dashboa
 
   // A wrong click can be corrected
   await second.getByRole('button', { name: 'Change' }).click();
+  await expect(second.getByRole('button', { pressed: true })).toHaveText('Not right');
+  const before = await dashboard.read('shop', file);
+  await second.getByRole('button', { name: 'Cancel' }).click();
+  await expect(second.getByRole('button')).toHaveText(['Change']);
+  await second.getByRole('button', { name: 'Change' }).click();
+  await second.getByRole('button', { name: 'Not right' }).click();
+  await expect(second.getByRole('button', { name: 'Change' })).toBeFocused();
+  expect(await dashboard.read('shop', file)).toBe(before);
+  await second.getByRole('button', { name: 'Change' }).click();
   await second.getByRole('button', { name: 'Only a detail' }).click();
   await expect(second.getByRole('button')).toHaveText(['Change']);
   const saved = await dashboard.read('shop', file);

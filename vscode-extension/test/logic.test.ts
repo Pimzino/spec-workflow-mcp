@@ -13,6 +13,7 @@ describe('messages from the page', () => {
     expect(parseMessage({ type: 'ready' })).toEqual({ type: 'ready' });
     expect(parseMessage({ type: 'decide', ids: ['a'], decision: 'approve' })).not.toBeNull();
     expect(parseMessage({ type: 'set-task-status', spec: 's', task: '1.2', status: 'blocked' })).not.toBeNull();
+    expect(parseMessage({ type: 'decide-discovery', spec: 's', log: 'l', discovery: '1', decision: 'plan-change' })).not.toBeNull();
   });
 
   it.each([
@@ -25,6 +26,8 @@ describe('messages from the page', () => {
     { type: 'decide', ids: [], decision: 'approve' }, { type: 'decide', ids: 'a', decision: 'approve' }, { type: 'decide', ids: [{}], decision: 'approve' },
     { type: 'decide', ids: ['a'], decision: 'delete' }, { type: 'decide', ids: Array(101).fill('a'), decision: 'approve' },
     { type: 'set-task-status', spec: 's', task: '1', status: 'done' },
+    { type: 'decide-discovery', spec: 's', log: 'l', discovery: '1', decision: 'approve' }, { type: 'decide-discovery', spec: 's', log: 'l', discovery: 1, decision: 'detail' },
+    { type: 'decide-discovery', spec: 's', log: 'l', discovery: '1', decision: 'detail', decidedAt: 'x' },
   ])('refuses %j', (message) => expect(parseMessage(message)).toBeNull());
 });
 
@@ -94,7 +97,7 @@ describe('news', () => {
   const state = (reviews: string[], completed: Record<string, number>): ProjectState => ({
     folder: null, archived: [], steering: [], selected: null,
     reviews: reviews.map(review),
-    specs: Object.entries(completed).map(([name, done]) => ({ name, displayName: name, taskProgress: { completed: done, total: 9 } })),
+    specs: Object.entries(completed).map(([name, done]) => ({ name, displayName: name, newDiscoveries: 0, taskProgress: { completed: done, total: 9 } })),
   });
   it('reports reviews that were not there before', () => {
     expect(findNews(state(['a'], {}), state(['a', 'b'], {})).reviews.map(({ id }) => id)).toEqual(['b']);

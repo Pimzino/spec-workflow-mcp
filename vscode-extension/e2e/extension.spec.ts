@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { Workspace } from './seed';
@@ -551,6 +551,85 @@ test('shows text from files as text', async ({ editor: { page, view, problems },
   expect(await view.locator('body').getAttribute('data-hacked')).toBeNull();
   expect(await view.locator('img').count()).toBe(0);
   expect(problems).toEqual([]);
+});
+
+test('shows discoveries, saves what a person decides and finds them again', async ({ editor: { view, problems }, workspace }) => {
+  const file = 'specs/checkout-redesign/Implementation Logs/task-2_20260102_abd.md';
+  const requirements = await workspace.read('specs/checkout-redesign/requirements.md');
+  await workspace.discoveries(file, 'abd-2', 'Built the payment form', '<img src=x onerror="document.body.dataset.hacked=1"> [click](https://example.com/)');
+  await workspace.discoveries('specs/gift-cards/Implementation Logs/task-2_20260102_abe.md', 'abe-2', 'Built the balance');
+  await view.getByRole('tab', { name: 'Logs: 2 new discoveries' }).click();
+  await view.getByRole('combobox', { name: 'Spec' }).selectOption({ label: 'Checkout redesign (1 new)' });
+  const row = view.getByRole('button', { name: /^Built the payment form/ });
+  await expect(row).toContainText('1 new discovery');
+  await expect(view.getByRole('button', { name: /^Added the payment table/ })).not.toContainText('discover');
+
+  await view.getByRole('combobox', { name: 'Discoveries' }).selectOption('New discoveries');
+  await expect(view.getByRole('button', { name: /^Added the payment table/ })).toHaveCount(0);
+  await row.click();
+  const [first, second] = [view.locator('.discovery').first(), view.locator('.discovery').last()];
+  await expect(first).toContainText('Affects: Requirements, 1');
+  await expect(first).toContainText('Allow 3 seconds for the bank');
+  await expect(first).toContainText('<img src=x onerror=');
+  await expect(view.locator('.details').locator('img, a')).toHaveCount(0);
+  await expect(second.getByRole('button')).toHaveText(['Change']);
+
+  // With the keyboard, which goes on at the button that takes the place of the three
+  await first.getByRole('button', { name: 'Plan should change' }).press('Enter');
+  await expect(first.getByRole('button', { name: 'Change', exact: true })).toBeFocused();
+  await expect(first).toContainText('Plan should change');
+  expect(await workspace.read(file)).toContain('- **Proposal:** Allow 3 seconds for the bank\n- **Decision:** plan-change\n- **Decided:** ');
+  await expect(view.getByRole('tab', { name: 'Logs: 1 new discovery' })).toBeVisible();
+  // It is not new any more, and still does not disappear under the hand of the person
+  await expect(row).toContainText('2 discoveries');
+
+  // Nothing is written without another choice
+  const before = await workspace.read(file);
+  await second.getByRole('button', { name: 'Change', exact: true }).click();
+  await expect(second.getByRole('button', { pressed: true })).toHaveText('Only a detail');
+  await second.getByRole('button', { name: 'Cancel' }).click();
+  await expect(second.getByRole('button')).toHaveText(['Change']);
+  await second.getByRole('button', { name: 'Change', exact: true }).click();
+  await second.getByRole('button', { name: 'Only a detail' }).press('Enter');
+  await expect(second.getByRole('button', { name: 'Change', exact: true })).toBeFocused();
+  expect(await workspace.read(file)).toBe(before);
+
+  // An open choice survives other news
+  await second.getByRole('button', { name: 'Change', exact: true }).click();
+  await workspace.discoveries('specs/gift-cards/Implementation Logs/task-3_20260103_abf.md', 'abf-3', 'Built the code');
+  await expect(view.getByRole('tab', { name: 'Logs: 2 new discoveries' })).toBeVisible();
+  await second.getByRole('button', { name: 'Not right' }).click();
+  await expect(second.getByRole('button')).toHaveText(['Change']);
+  await expect(second).toContainText('Not right');
+  expect((await workspace.read(file)).match(/\*\*Decision:\*\* .*/g)).toEqual(['**Decision:** plan-change', '**Decision:** not-right']);
+
+  await view.getByRole('combobox', { name: 'Discoveries' }).selectOption('Plan should change');
+  await expect(row).toBeVisible();
+  await view.getByRole('combobox', { name: 'Discoveries' }).selectOption('New discoveries');
+  await expect(row).toHaveCount(0);
+  expect(await workspace.read('specs/checkout-redesign/requirements.md')).toBe(requirements);
+  expect(await view.locator('body').getAttribute('data-hacked')).toBeNull();
+  expect(problems).toEqual([]);
+});
+
+test('says when a decision on a discovery is not saved', async ({ editor: { page, view }, workspace }) => {
+  test.skip(process.platform === 'win32', 'folders cannot be made read-only that way');
+  const folder = 'specs/checkout-redesign/Implementation Logs';
+  await workspace.discoveries(`${folder}/task-2_20260102_abd.md`, 'abd-2', 'Built the payment form');
+  await view.getByRole('tab', { name: 'Logs: 1 new discovery' }).click();
+  await view.getByRole('combobox', { name: 'Spec' }).selectOption({ label: 'Checkout redesign (1 new)' });
+  await view.getByRole('button', { name: /^Built the payment form/ }).click();
+  const first = view.locator('.discovery').first();
+  await chmod(workspace.path(folder), 0o555);
+  try {
+    await first.getByRole('button', { name: 'Only a detail' }).click();
+    await expect(page.locator('.notification-list-item-message')).toContainText('did not work');
+    await expect(first).toContainText('New');
+  } finally {
+    await chmod(workspace.path(folder), 0o755);
+  }
+  await first.getByRole('button', { name: 'Only a detail' }).click();
+  await expect(first.getByRole('button')).toHaveText(['Change']);
 });
 
 test('shows review texts as plain text in messages and dialogs', async ({ editor: { page, view }, workspace }) => {

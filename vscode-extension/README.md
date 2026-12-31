@@ -28,7 +28,7 @@ You can also decide with the icons in the list. **Select** decides several revie
 | Reviews | Documents that wait for you, oldest first |
 | Specs | Active and archived specs with their documents |
 | Tasks | Tasks of a spec. Change a status, or copy the prompt for your agent |
-| Logs | What your agent did for each task |
+| Logs | What your agent did for each task, and the [discoveries](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/USER-GUIDE.md#decide-on-discoveries) that wait for your decision |
 | Steering | The documents about your product, technology and structure |
 
 ## Settings
