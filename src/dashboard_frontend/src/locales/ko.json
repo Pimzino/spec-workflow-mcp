@@ -25,7 +25,14 @@
     "docs": "문서"
   },
   "support": {
-    "project": "프로젝트 지원하기"
+    "project": "프로젝트 지원하기",
+    "reminder": {
+      "title": "Spec Workflow가 마음에 드시나요?",
+      "body": "Spec Workflow는 무료 오픈 소스입니다. 시간을 아껴 준다면 커피 한 잔이 프로젝트를 이어 가는 데 도움이 됩니다.",
+      "donate": "커피 한 잔 사 주기",
+      "later": "나중에",
+      "never": "다시 표시 안 함"
+    }
   },
   "connection": {
     "ok": "연결됨",
