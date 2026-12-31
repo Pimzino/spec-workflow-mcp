@@ -19,7 +19,9 @@ interface Command {
   keywords?: string;
   /** Language of the label, if it is not that of the page. */
   lang?: string;
-  run: () => void;
+  /** Goes into the search field instead of closing the search. Only offered while the field is empty. */
+  fill?: string;
+  run?: () => void;
 }
 
 const PER_GROUP = 6;
@@ -49,6 +51,8 @@ function useCommands(open: boolean) {
         items: [
           ...(reviews[0] ? [{ id: 'next-review', label: t('search.nextReview'), hint: reviews[0].title, run: go(`/reviews/${seg(reviews[0].id)}`) }] : []),
           { id: 'theme', label: t(resolved === 'dark' ? 'search.useLight' : 'search.useDark'), run: () => setTheme(resolved === 'dark' ? 'light' : 'dark') },
+          // The space lets people type on to filter the languages
+          { id: 'language', label: t('search.changeLanguage'), hint: i18n.language === 'en' ? undefined : 'Language', fill: `${t('prefs.language')} ` },
         ],
       },
       { label: t('nav.reviews'), items: reviews.map((a) => ({ id: a.id, label: a.title, hint: a.categoryName, run: go(`/reviews/${seg(a.id)}`) })) },
@@ -80,7 +84,7 @@ function useCommands(open: boolean) {
           label: name,
           lang: code,
           hint: code === i18n.language ? t('prefs.currentLanguage') : names.of(code),
-          keywords: `${englishNames.of(code)} ${LANGUAGE_WORDS}`,
+          keywords: `${englishNames.of(code)} ${LANGUAGE_WORDS} ${t('search.changeLanguage')}`,
           run: () => void setLanguage(code),
         })),
       },
@@ -97,6 +101,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const list = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (open) setQuery('');
     setActive(0);
@@ -106,7 +111,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const shown = groups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => words.every((w) => `${item.label} ${item.hint ?? ''} ${item.keywords ?? ''}`.toLowerCase().includes(w))),
+      items: group.items.filter((item) => !(words.length && item.fill) && words.every((w) => `${item.label} ${item.hint ?? ''} ${item.keywords ?? ''}`.toLowerCase().includes(w))),
     }))
     // Without a query only pages, actions and waiting reviews are useful. The rest would be noise.
     .filter((group, i) => group.items.length && (words.length || i < 3))
@@ -116,8 +121,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   const run = (command: Command | undefined) => {
     if (!command) return;
+    if (command.fill) {
+      setQuery(command.fill);
+      setActive(0);
+      input.current?.focus(); // a click takes the focus away
+      return;
+    }
     onClose();
-    command.run();
+    command.run?.();
   };
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'ArrowDown') setActive((current + 1) % flat.length);
@@ -136,6 +147,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       <div className="flex items-center gap-2.5 border-b border-line px-4">
         <MagnifyingGlassIcon className="size-4 shrink-0 text-ink-3" aria-hidden />
         <input
+          ref={input}
           role="combobox"
           aria-label={t('search.open')}
           aria-expanded

@@ -154,7 +154,7 @@ Read the discoveries marked plan-change in the logs of user-auth. Update the req
 
 ## Find your way around the dashboard
 
-Press Ctrl+K, or Cmd+K on a Mac, and type a few letters. The search finds specs, documents, tasks, reviews and pages. It also changes the theme and the language: type `language`, or the name of a language, such as `Deutsch` or `German`. Press `?` to see all keyboard shortcuts.
+Press Ctrl+K, or Cmd+K on a Mac, and type a few letters. The search finds specs, documents, tasks, reviews and pages. It also changes the theme and the language: choose **Change language**, or type the name of a language, such as `Deutsch` or `German`. Press `?` to see all keyboard shortcuts.
 
 | Page | Shows |
 | --- | --- |

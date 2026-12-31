@@ -30,8 +30,16 @@ test('search changes the language, also from a language you cannot read', async 
   await search('');
   await expect(options.filter({ hasText: 'theme' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Language' })).toHaveCount(0);
-  await page.keyboard.type('language');
-  await expect(page.getByRole('group', { name: 'Language' }).getByRole('option')).toHaveCount(11);
+  // The visible row leads to all of them, with the mouse and with the keyboard
+  await options.filter({ hasText: 'Change language' }).click();
+  await expect(page.getByRole('combobox')).toBeFocused();
+  await expect(options).toHaveCount(11);
+  await page.keyboard.type('germ');
+  await expect(options).toHaveText(['DeutschGerman']);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('combobox')).toHaveCount(0);
+  await search('change language');
+  await expect(options).toHaveCount(11);
   await page.keyboard.press('Escape');
 
   await search('arabic');
@@ -43,7 +51,13 @@ test('search changes the language, also from a language you cannot read', async 
   await expect(html).toHaveAttribute('dir', 'rtl');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-  // Words of other languages find it too
+  await search('');
+  await expect(options.filter({ hasText: 'تغيير اللغة' })).toHaveText('تغيير اللغةLanguage');
+  while ((await options.filter({ hasText: 'تغيير اللغة' }).getAttribute('aria-selected')) !== 'true') await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(options).toHaveCount(11);
+  await page.keyboard.press('Escape');
+  // Words of other languages find them too
   await search('sprache');
   await expect(options).toHaveCount(11);
   await expect(options.filter({ hasText: 'الحالية' })).toHaveText('العربيةالحالية');

@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Change the language from the search with Ctrl+K or Cmd+K. Type `language`, or the name of a language in your own or in the current language.
+- Change the language from the search with Ctrl+K or Cmd+K. Choose **Change language**, or type the name of a language in that language, in English or in the current language.
 
 ## [3.1.0] - 2026-12-31
 
