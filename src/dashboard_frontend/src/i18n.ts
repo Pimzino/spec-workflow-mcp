@@ -48,7 +48,7 @@ export async function initI18n() {
       interpolation: { escapeValue: false }, // React escapes
       react: { useSuspense: false },
     });
-  await setLanguage(i18n.language.split('-')[0] ?? 'en');
+  await setLanguage(i18n.language.split(/[-_]/)[0] ?? 'en');
 }
 
 export async function setLanguage(language: string) {

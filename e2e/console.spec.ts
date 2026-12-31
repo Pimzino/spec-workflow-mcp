@@ -77,6 +77,16 @@ test('search changes the language, also from a language you cannot read', async 
   await expect(page.getByRole('combobox', { name: 'Language' })).toHaveValue('en');
 });
 
+test('a saved language with an underscore works', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('preferred-language', 'de_DE'));
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('sprache');
+  await expect(page.getByRole('option')).toHaveCount(11);
+});
+
 test('tables sort, filter, select with the keyboard and keep their state', async ({ page }) => {
   await page.goto('/specs');
   await page.getByRole('link', { name: 'Checkout redesign' }).focus();
