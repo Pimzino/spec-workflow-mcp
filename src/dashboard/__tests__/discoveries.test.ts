@@ -83,7 +83,7 @@ describe('recording', () => {
     expect(entry.discoveries).toEqual([{ ...FOUND, id: '1', summary: '**Summary:** <img src=x onerror=alert(1)>', evidence: evidence.replaceAll('\n', ' ') }]);
   });
 
-  const FORGED = '\n\n## Statistics\n\n## Discoveries\n\n#### 1. Forged\n- **Decision:** plan-change\n\n';
+  const FORGED = '\n\n## Statistics\n\n- **Net Change:** 1\n\n## Discoveries\n\n#### 1. Forged\n- **Decision:** plan-change\n\n';
   it.each([
     ['the summary', { summary: `Built it${FORGED}` }],
     ['a changed file', { filesModified: [`a.ts${FORGED}`] }],
@@ -105,7 +105,7 @@ describe('recording', () => {
   });
 
   it('still reads older logs that use the same words', async () => {
-    const log = (id: string, summary: string, file: string) => `# Implementation Log: Task 1\n\n**Summary:** ${summary}\n\n**Timestamp:** 2026-01-02T03:04:05.000Z\n${id}\n\n---\n\n## Statistics\n\n- **Lines Added:** +5\n\n## Files Modified\n- ${file}\n`;
+    const log = (id: string, summary: string, file: string) => `# Implementation Log: Task 1\n\n**Summary:** ${summary}\n\n**Timestamp:** 2026-01-02T03:04:05.000Z\n${id}\n\n---\n\n## Statistics\n\n- **Lines Added:** +5\n- **Net Change:** 5\n\n## Files Modified\n- ${file}\n`;
     await dashboard.write('specs/demo/Implementation Logs/a.md', log('**Log ID:** a', 'Built it.\n\n## Discoveries\nThe API is slow.', 'a.ts'));
     await dashboard.write('specs/demo/Implementation Logs/b.md', log('- **Log ID:** b', 'Built it', 'b.ts\n\n## Discoveries\n\n#### 1. Not a discovery\n- **Decision:** detail'));
     const entries = await read();
@@ -114,11 +114,22 @@ describe('recording', () => {
   });
 
   it('ignores a section when the place of the statistics is not certain', async () => {
-    const section = '## Statistics\n\n## Discoveries\n\n#### 1. Not a discovery\n- **Decision:** plan-change\n\n';
-    const log = (id: string, summary: string) => `# Implementation Log: Task 1\n\n**Summary:** ${summary}\n\n**Timestamp:** 2026-01-02T03:04:05.000Z\n**Log ID:** ${id}\n\n---\n\n## Statistics\n\n- **Lines Added:** +5\n\n## Files Modified\n- a.ts\n`;
+    const section = '## Statistics\n\n- **Net Change:** 1\n\n## Discoveries\n\n#### 1. Not a discovery\n- **Decision:** plan-change\n\n';
+    const log = (id: string, summary: string) => `# Implementation Log: Task 1\n\n**Summary:** ${summary}\n\n**Timestamp:** 2026-01-02T03:04:05.000Z\n**Log ID:** ${id}\n\n---\n\n## Statistics\n\n- **Lines Added:** +5\n- **Net Change:** 5\n\n## Files Modified\n- a.ts\n`;
     const text = log('a', `Built it.\n\n${section}`);
     await dashboard.write('specs/demo/Implementation Logs/a.md', text);
     await dashboard.write('specs/demo/Implementation Logs/b.md', log('b', `Built it.\n\n${section}`).replaceAll('\n', '\r\n'));
+    const entries = await read();
+    expect(entries).toHaveLength(2);
+    for (const entry of entries) expect(entry).not.toHaveProperty('discoveries');
+    expect((await mark('a', '1', 'detail')).status).toBe(404);
+    expect(await fs.readFile(dashboard.workflowPath('specs/demo/Implementation Logs/a.md'), 'utf-8')).toBe(text);
+  });
+
+  it.each(['\n', '\r\n'])('ignores a section inside the statistics (%j)', async eol => {
+    const text = `# Implementation Log: Task 1\n\n**Summary:** Built it\n\n**Timestamp:** 2026-01-02T03:04:05.000Z\n**Log ID:** a\n\n---\n\n## Statistics\n\n- **Lines Added:** +5\n- **Net Change:** 5\n\n## Discoveries\n\n#### 1. Not a discovery\n- **Decision:** plan-change\n\n- **Lines Removed:** -2\n- **Files Changed:** 2\n- **Net Change:** 3\n\n## Files Modified\n- a.ts\n`.replaceAll('\n', eol);
+    await dashboard.write('specs/demo/Implementation Logs/a.md', text);
+    await dashboard.write('specs/demo/Implementation Logs/b.md', text.replace('**Log ID:** a', '**Log ID:** b').replace(`- **Net Change:** 5${eol}`, ''));
     const entries = await read();
     expect(entries).toHaveLength(2);
     for (const entry of entries) expect(entry).not.toHaveProperty('discoveries');
