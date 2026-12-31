@@ -9,7 +9,7 @@ import { DataTable, FILL } from '../../table/DataTable';
 import { RowLink } from '../../table/RowLink';
 import { NoResults, Pager, Toolbar } from '../../table/Toolbar';
 import { useTable, type Column, type Filter } from '../../table/useTable';
-import type { DiscoveryDecision, ImplementationLogEntry } from '../../types';
+import type { Discovery, DiscoveryDecision, ImplementationLogEntry } from '../../types';
 import { WithSidePanel } from '../../ui/SidePanel';
 import { StatusBadge } from '../../ui/StatusBadge';
 import { EmptyState, ErrorState, Skeleton, SkeletonRows } from '../../ui/states';
@@ -39,7 +39,9 @@ function useSpecLogs(specName: string | null, revision: number) {
   const change = (name: string, next: (entries: ImplementationLogEntry[]) => ImplementationLogEntry[]) =>
     setData((prev) => (prev?.specName === name ? { ...prev, entries: next(prev.entries) } : prev));
   useWsEvent<{ specName: string; entries: ImplementationLogEntry[] }>('implementation-log-update', (update) => change(update.specName, () => update.entries));
-  return { full: data && data.specName === specName ? data : null, change };
+  /** Without an answer the page keeps what it has. */
+  const reload = (name: string) => getImplementationLogs(name).then(({ entries }) => change(name, () => entries), () => {});
+  return { full: data && data.specName === specName ? data : null, change, reload };
 }
 
 function DiscoveryCount({ discoveries, newDiscoveries }: LogRow) {
@@ -74,7 +76,7 @@ export function LogsView({ specName, header }: Props) {
   const chosen = params.get('spec')?.split(',') ?? [];
   const single = specName ?? (chosen.length === 1 ? chosen[0]! : null);
   const open = logs?.find((log) => log.logId === params.get('log')) ?? null;
-  const { full, change } = useSpecLogs(open?.specName ?? single, logs?.length ?? 0);
+  const { full, change, reload } = useSpecLogs(open?.specName ?? single, logs?.length ?? 0);
   // With the full records at hand, the search also finds files and artifacts
   const texts = useMemo(() => new Map(full?.entries.map((entry) => [entry.id, JSON.stringify([entry.filesCreated, entry.filesModified, entry.artifacts, entry.discoveries])])), [full]);
 
@@ -123,14 +125,16 @@ export function LogsView({ specName, header }: Props) {
     search: (x) => `${x.summary} ${x.taskId} ${titleOf(x.specName)} ${texts.get(x.logId) ?? ''}`,
     defaultSort: '-at',
   });
-  const decide = async (log: LogRow, id: string, decision: DiscoveryDecision) => {
-    const { ok, data: saved, error: problem } = await decideDiscovery(log.specName, log.logId, id, decision);
+  const decide = async (log: LogRow, item: Discovery, decision: DiscoveryDecision) => {
+    const { ok, status, data: saved, error: problem } = await decideDiscovery(log.specName, log.logId, item, decision);
     if (!ok || !saved) {
-      toast({ tone: 'error', message: t('logs.discoveries.failed'), detail: problem });
+      // The page shows what is saved now
+      await reload(log.specName);
+      toast({ tone: 'error', message: t('logs.discoveries.failed'), detail: status === 412 ? t('logs.discoveries.changed') : problem });
       return false;
     }
     change(log.specName, (entries) =>
-      entries.map((item) => (item.id === log.logId ? { ...item, discoveries: item.discoveries?.map((found) => (found.id === id ? saved.discovery : found)) } : item)),
+      entries.map((entry) => (entry.id === log.logId ? { ...entry, discoveries: entry.discoveries?.map((found) => (found.id === item.id ? saved.discovery : found)) } : entry)),
     );
     refresh();
     return true;
@@ -148,7 +152,7 @@ export function LogsView({ specName, header }: Props) {
         open && {
           title: t('logs.panelTitle', { task: open.taskId }),
           content: entry ? (
-            <LogDetails key={entry.id} entry={entry} onDecide={(id, decision) => decide(open, id, decision)} specName={open.specName} specTitle={titleOf(open.specName)} />
+            <LogDetails key={entry.id} entry={entry} onDecide={(item, decision) => decide(open, item, decision)} specName={open.specName} specTitle={titleOf(open.specName)} />
           ) : (
             <div className="p-4">{full ? <ErrorState title={t('ui.loadFailed')} detail={full.error} /> : <Skeleton />}</div>
           ),

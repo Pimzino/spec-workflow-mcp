@@ -515,6 +515,7 @@
       "proposal": "建议",
       "change": "更改",
       "failed": "你的选择未保存",
+      "changed": "文本已更改。请先阅读新版本，然后重新选择。",
       "count_other": "{{count}} 个发现",
       "newCount_other": "{{count}} 个新发现",
       "decision": {

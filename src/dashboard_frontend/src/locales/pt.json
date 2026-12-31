@@ -523,6 +523,7 @@
       "proposal": "Proposta",
       "change": "Alterar",
       "failed": "Sua escolha não foi salva",
+      "changed": "O texto mudou. Leia a nova versão e escolha novamente.",
       "count_one": "{{count}} descoberta",
       "count_many": "{{count}} de descobertas",
       "count_other": "{{count}} descobertas",

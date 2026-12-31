@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { DiscoveryDecision, ImplementationLogEntry, ProjectState } from '../../shared/protocol';
+import type { Discovery, DiscoveryDecision, ImplementationLogEntry, ProjectState } from '../../shared/protocol';
 import { Ago, Empty, Icon, Long, SpecPicker } from '../ui';
 import { send } from '../vscode';
 import { Discoveries, DiscoveryCount } from './Discoveries';
@@ -60,9 +60,9 @@ function Entries({ spec, logs }: { spec: string; logs: ImplementationLogEntry[] 
       })
       .sort(SORTS[sort]);
   }, [logs, query, task, filter, kept, sort]);
-  const decide = (log: string, discovery: string, decision: DiscoveryDecision) => {
+  const decide = (log: string, { id, summary, affects, evidence, proposal }: Discovery, decision: DiscoveryDecision) => {
     setKept([...kept, log]);
-    send({ type: 'decide-discovery', spec, log, discovery, decision });
+    send({ type: 'decide-discovery', spec, log, discovery: id, decision, seen: { summary, affects, evidence, proposal } });
   };
   const sum = (key: 'linesAdded' | 'linesRemoved') => shown.reduce((total, entry) => total + entry.statistics[key], 0).toLocaleString(i18n.language);
   return (
@@ -129,7 +129,7 @@ const LABELS: Record<string, string> = {
 };
 const KINDS = { apiEndpoints: 'logs.endpoints', components: 'logs.components', functions: 'logs.functions', classes: 'logs.classes', integrations: 'logs.integrations' } as const;
 
-function Entry({ entry, onDecide }: { entry: ImplementationLogEntry; onDecide: (discovery: string, decision: DiscoveryDecision) => void }) {
+function Entry({ entry, onDecide }: { entry: ImplementationLogEntry; onDecide: (discovery: Discovery, decision: DiscoveryDecision) => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { linesAdded, linesRemoved, filesChanged } = entry.statistics;

@@ -14,7 +14,7 @@ export function DiscoveryCount({ items = [] }: { items?: Discovery[] }) {
 }
 
 /** What the agent learned about the plan. A person says what it means for it. */
-export function Discoveries({ items, onDecide }: { items: Discovery[]; onDecide: (id: string, decision: DiscoveryDecision) => void }) {
+export function Discoveries({ items, onDecide }: { items: Discovery[]; onDecide: (item: Discovery, decision: DiscoveryDecision) => void }) {
   const { t } = useTranslation();
   return (
     <div>
@@ -22,7 +22,7 @@ export function Discoveries({ items, onDecide }: { items: Discovery[]; onDecide:
         {t('logs.discoveries.title')} ({items.length})
       </dt>
       {items.map((item, i) => (
-        <Item key={i} item={item} onDecide={(decision) => onDecide(item.id, decision)} />
+        <Item key={i} item={item} onDecide={(decision) => onDecide(item, decision)} />
       ))}
     </div>
   );
@@ -38,19 +38,18 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: (decision: Discov
   const asking = !decision || changing;
 
   // The pressed button is gone once the answer is saved, so the keyboard goes on from here
-  const answered = useRef(false);
+  const answered = useRef<DiscoveryDecision>(undefined);
   useEffect(() => {
     if (asking || !answered.current) return;
-    answered.current = false;
+    answered.current = undefined;
     // Unless the person is somewhere else by now
     if (document.activeElement === document.body) change.current?.focus();
   }, [asking]);
 
-  // The extension answers with a new state, also when it could not save. Other news leaves an open choice alone.
+  // The extension answers with a new state, also when it could not save. An open choice stays until its answer is saved.
   useEffect(() => {
-    if (!saving) return;
     setSaving(false);
-    setChanging(false);
+    if (decision === answered.current) setChanging(false);
   }, [item]);
 
   const facts = [
@@ -90,7 +89,7 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: (decision: Discov
               aria-disabled={saving}
               onClick={() => {
                 if (saving) return;
-                answered.current = true;
+                answered.current = option;
                 // The choice stays as it is
                 if (option === decision) return setChanging(false);
                 setSaving(true);

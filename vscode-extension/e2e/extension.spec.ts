@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { chmod, mkdir, symlink } from 'node:fs/promises';
+import { chmod, mkdir, rm, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { Workspace } from './seed';
@@ -604,6 +604,29 @@ test('says when a decision on a discovery is not saved', async ({ editor: { page
   }
   await first.getByRole('button', { name: 'Only a detail' }).click();
   await expect(first.getByRole('button')).toHaveText(['Change']);
+});
+
+test('shows the new text when a discovery changed before the decision on it was saved', async ({ editor: { page, view }, workspace }) => {
+  const file = 'specs/checkout-redesign/Implementation Logs/task-2_20260102_abd.md';
+  await workspace.discoveries(file, 'abd-2', 'Built the payment form');
+  await view.getByRole('tab', { name: 'Logs: 1 new discovery' }).click();
+  await view.getByRole('combobox', { name: 'Spec' }).selectOption({ label: 'Checkout redesign (1 new)' });
+  await view.getByRole('button', { name: /^Built the payment form/ }).click();
+  const second = view.locator('.discovery').last();
+  await second.getByRole('button', { name: 'Change', exact: true }).click();
+  // The dashboard is writing the file at this moment, so the extension waits
+  const changed = (await workspace.read(file)).replace('Reuse it', 'Write a new one');
+  await workspace.write(`${file}.lock`, 'the dashboard');
+  await second.getByRole('button', { name: 'Not right' }).click();
+  await workspace.write(file, changed);
+  await rm(workspace.path(`${file}.lock`));
+  await expect(page.locator('.notification-list-item-message')).toContainText('Your choice was not saved: The text has changed.');
+  await expect(second).toContainText('Write a new one');
+  expect(await workspace.read(file)).toBe(changed);
+
+  await second.getByRole('button', { name: 'Not right' }).click();
+  await expect(second.getByRole('button')).toHaveText(['Change']);
+  expect(await workspace.read(file)).toContain('- **Proposal:** Write a new one\n- **Decision:** not-right\n');
 });
 
 test('shows review texts as plain text in messages and dialogs', async ({ editor: { page, view }, workspace }) => {

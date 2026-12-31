@@ -17,6 +17,7 @@ import {
   DOCUMENTS,
   type Decision,
   type DiscoveryDecision,
+  type DiscoveryInput,
   type DocumentName,
   type ImplementationLogEntry,
   type ParsedTask,
@@ -190,9 +191,9 @@ export class Project {
     return changeTaskStatus(this.folders, spec, task, { status, reason });
   }
 
-  decideDiscovery(spec: string, logId: string, id: string, decision: DiscoveryDecision) {
+  decideDiscovery(spec: string, logId: string, id: string, decision: DiscoveryDecision, seen: DiscoveryInput) {
     PathUtils.validateSimplePathSegment(spec, 'spec name');
-    return decideDiscovery(this.folders, spec, { logId, id, decision });
+    return decideDiscovery(this.folders, spec, { logId, id, decision, seen });
   }
 
   archive(spec: string): Promise<string> {

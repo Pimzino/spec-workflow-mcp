@@ -1,6 +1,6 @@
 import { dirname } from 'path';
 import { setTimeout as delay } from 'timers/promises';
-import { runExclusive, writeFileAtomic } from '../core/atomic-file.js';
+import { runExclusive, withFileLock, writeFileAtomic } from '../core/atomic-file.js';
 import { getVersion, readDocumentFile } from '../core/document-file.js';
 import { hasCode, UserError } from '../core/errors.js';
 import { PathUtils } from '../core/path-utils.js';
@@ -60,11 +60,13 @@ export async function writeProjectFile(
 }
 
 /**
- * Changes a file based on what is in it now. Requests for the same file wait for each other,
+ * Changes a file based on what is in it now. The dashboard and the VS Code extension wait for each other,
  * and when an agent writes it at the same time, `attempt` runs again with the new text.
  */
-export function changeProjectFile<T>(filePath: string, attempt: () => Promise<T>): Promise<T> {
-  return runExclusive(filePath, async () => {
+export async function changeProjectFile<T>(project: ProjectFolders, filePath: string, attempt: () => Promise<T>): Promise<T> {
+  // The lock is a file next to it, and nothing is written outside the project
+  await PathUtils.resolveRealPathWithinBases(dirname(filePath), getProjectBases(project));
+  return withFileLock(filePath, async () => {
     for (let left = 5; ; left--) {
       try {
         return await attempt();

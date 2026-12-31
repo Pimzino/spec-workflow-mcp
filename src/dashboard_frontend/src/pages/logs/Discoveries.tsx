@@ -7,12 +7,13 @@ import { PanelSection } from '../../ui/SidePanel';
 import { StatusBadge, type Status } from '../../ui/StatusBadge';
 
 /** Resolves to false when the decision was not saved. */
-export type Decide = (id: string, decision: DiscoveryDecision) => Promise<boolean>;
+export type Decide = (item: Discovery, decision: DiscoveryDecision) => Promise<boolean>;
 
 const DECISIONS: DiscoveryDecision[] = ['plan-change', 'detail', 'not-right'];
 const LOOK: Record<DiscoveryDecision, Status> = { 'plan-change': 'changes-requested', detail: 'written', 'not-right': 'written' };
 
-function Item({ id, summary, affects, evidence, proposal, decision, onDecide }: Discovery & { onDecide: Decide }) {
+function Item({ item, onDecide }: { item: Discovery; onDecide: Decide }) {
+  const { summary, affects, evidence, proposal, decision } = item;
   const { t } = useTranslation();
   const badge = useId();
   const [changing, setChanging] = useState(false);
@@ -35,7 +36,7 @@ function Item({ id, summary, affects, evidence, proposal, decision, onDecide }: 
       return setChanging(false);
     }
     setSaving(next);
-    answered.current = await onDecide(id, next);
+    answered.current = await onDecide(item, next);
     setSaving(undefined);
     if (answered.current) setChanging(false);
   };
@@ -84,7 +85,7 @@ export function Discoveries({ items, onDecide }: { items: Discovery[]; onDecide:
     <PanelSection title={`${t('logs.discoveries.title')} (${items.length})`}>
       <ul className="divide-y divide-line">
         {items.map((item, i) => (
-          <Item key={i} {...item} onDecide={onDecide} />
+          <Item key={i} item={item} onDecide={onDecide} />
         ))}
       </ul>
     </PanelSection>
