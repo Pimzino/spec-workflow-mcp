@@ -42,7 +42,8 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: (decision: Discov
   useEffect(() => {
     if (asking || !answered.current) return;
     answered.current = false;
-    change.current?.focus();
+    // Unless the person is somewhere else by now
+    if (document.activeElement === document.body) change.current?.focus();
   }, [asking]);
 
   // The extension answers with a new state, also when it could not save. Other news leaves an open choice alone.
@@ -50,7 +51,6 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: (decision: Discov
     if (!saving) return;
     setSaving(false);
     setChanging(false);
-    if (!decision) answered.current = false;
   }, [item]);
 
   const facts = [

@@ -108,12 +108,20 @@ export class Project {
   }
 
   private async getLogs(ref: SpecRef): Promise<ImplementationLogEntry[]> {
-    return new ImplementationLogManager(this.specPath(ref)).getAllLogs().catch(() => []);
+    try {
+      return await new ImplementationLogManager(this.specPath(ref)).getAllLogs();
+    } catch {
+      // Also for a name that is not allowed: one such spec must not hide the others
+      return [];
+    }
   }
 
   async getTasks(ref: SpecRef): Promise<ParsedTask[]> {
-    const file = await readProjectFile(this.folders, join(this.specPath(ref), 'tasks.md')).catch(() => null);
-    return file ? parseTasksFromMarkdown(file.content).tasks : [];
+    try {
+      return parseTasksFromMarkdown((await readProjectFile(this.folders, join(this.specPath(ref), 'tasks.md'))).content).tasks;
+    } catch {
+      return [];
+    }
   }
 
   private async getReviews(): Promise<Review[]> {
