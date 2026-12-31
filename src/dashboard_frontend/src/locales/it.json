@@ -521,7 +521,7 @@
       "affects": "Riguarda",
       "evidence": "Prova",
       "proposal": "Proposta",
-      "change": "Cambia",
+      "change": "Cambia scelta",
       "failed": "La tua scelta non è stata salvata",
       "count_one": "{{count}} scoperta",
       "count_many": "{{count}} di scoperte",
@@ -535,7 +535,7 @@
         "not-right": "Non è corretto"
       },
       "meaning": {
-        "plan-change": "È vero, e i requisiti o la progettazione andrebbero aggiornati.",
+        "plan-change": "È vero, ma i requisiti o la progettazione sono ancora da aggiornare.",
         "detail": "È vero, ma il piano può restare com’è.",
         "not-right": "La prova non conferma questa scoperta."
       }

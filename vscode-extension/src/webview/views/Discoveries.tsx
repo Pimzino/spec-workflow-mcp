@@ -12,11 +12,11 @@ export function DiscoveryMarks({ items = [] }: { items?: Discovery[] }) {
   const planChange = items.some(({ decision }) => decision === 'plan-change');
   if (!items.length) return null;
   return (
-    <>
+    <span className="marks">
       {fresh > 0 && <StatusText status="in-review" label={t('logs.discoveries.newCount', { count: fresh })} />}
       {planChange && <StatusText status="changes-requested" label={t('logs.discoveries.decision.plan-change')} />}
       {!fresh && !planChange && <StatusText status="written" label={t('logs.discoveries.count', { count: items.length })} />}
-    </>
+    </span>
   );
 }
 

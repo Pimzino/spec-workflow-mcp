@@ -546,11 +546,11 @@ test('shows discoveries, saves what a person decides and finds them again', asyn
   await expect(first).toContainText('Allow 3 seconds for the bank');
   await expect(first).toContainText('<img src=x onerror=');
   await expect(view.locator('.details').locator('img, a')).toHaveCount(0);
-  await expect(second.getByRole('button')).toHaveText(['Change']);
+  await expect(second.getByRole('button')).toHaveText(['Change choice']);
 
   // With the keyboard, which goes on at the button that takes the place of the three
   await first.getByRole('button', { name: 'Plan should change' }).press('Enter');
-  await expect(first.getByRole('button', { name: 'Change', exact: true })).toBeFocused();
+  await expect(first.getByRole('button', { name: 'Change choice' })).toBeFocused();
   await expect(first).toContainText('Plan should change');
   expect(await workspace.read(file)).toContain('- **Proposal:** Allow 3 seconds for the bank\n- **Decision:** plan-change\n- **Decided:** ');
   await expect(view.getByRole('tab', { name: 'Logs: 1 new discovery' })).toBeVisible();
@@ -560,21 +560,21 @@ test('shows discoveries, saves what a person decides and finds them again', asyn
 
   // Nothing is written without another choice
   const before = await workspace.read(file);
-  await second.getByRole('button', { name: 'Change', exact: true }).click();
+  await second.getByRole('button', { name: 'Change choice' }).click();
   await expect(second.getByRole('button', { pressed: true })).toHaveText('Only a detail');
   await second.getByRole('button', { name: 'Cancel' }).click();
-  await expect(second.getByRole('button')).toHaveText(['Change']);
-  await second.getByRole('button', { name: 'Change', exact: true }).click();
+  await expect(second.getByRole('button')).toHaveText(['Change choice']);
+  await second.getByRole('button', { name: 'Change choice' }).click();
   await second.getByRole('button', { name: 'Only a detail' }).press('Enter');
-  await expect(second.getByRole('button', { name: 'Change', exact: true })).toBeFocused();
+  await expect(second.getByRole('button', { name: 'Change choice' })).toBeFocused();
   expect(await workspace.read(file)).toBe(before);
 
   // An open choice survives other news
-  await second.getByRole('button', { name: 'Change', exact: true }).click();
+  await second.getByRole('button', { name: 'Change choice' }).click();
   await workspace.discoveries('specs/gift-cards/Implementation Logs/task-3_20260103_abf.md', 'abf-3', 'Built the code');
   await expect(view.getByRole('tab', { name: 'Logs: 2 new discoveries' })).toBeVisible();
   await second.getByRole('button', { name: 'Not right' }).click();
-  await expect(second.getByRole('button')).toHaveText(['Change']);
+  await expect(second.getByRole('button')).toHaveText(['Change choice']);
   await expect(second).toContainText('Not right');
   expect((await workspace.read(file)).match(/\*\*Decision:\*\* .*/g)).toEqual(['**Decision:** plan-change', '**Decision:** not-right']);
 
@@ -597,7 +597,7 @@ test('marks a plan that should change next to new discoveries, and explains the 
   const shown = view.locator('.tooltip:popover-open');
   const group = first.getByRole('group');
   const meaning = {
-    'Plan should change': 'True, and the requirements or the design should be updated.',
+    'Plan should change': 'True, but the requirements or the design still need an update.',
     'Only a detail': 'True, but the plan can stay as it is.',
     'Not right': 'The evidence does not support this discovery.',
   };
@@ -618,11 +618,11 @@ test('marks a plan that should change next to new discoveries, and explains the 
   await page.keyboard.press('Escape');
   await expect(shown).toHaveCount(0);
 
-  await second.getByRole('button', { name: 'Change', exact: true }).click();
+  await second.getByRole('button', { name: 'Change choice' }).click();
   await second.getByRole('button', { name: 'Plan should change' }).click();
   await expect(row).toContainText('Plan should change');
   await expect(row).toContainText('1 new discovery');
-  await second.getByRole('button', { name: 'Change', exact: true }).click();
+  await second.getByRole('button', { name: 'Change choice' }).click();
   await second.getByRole('button', { name: 'Not right' }).click();
   await first.getByRole('button', { name: 'Only a detail' }).click();
   await expect(row).toContainText('2 discoveries');
@@ -647,7 +647,7 @@ test('says when a decision on a discovery is not saved', async ({ editor: { page
     await chmod(workspace.path(folder), 0o755);
   }
   await first.getByRole('button', { name: 'Only a detail' }).click();
-  await expect(first.getByRole('button')).toHaveText(['Change']);
+  await expect(first.getByRole('button')).toHaveText(['Change choice']);
 });
 
 test('shows review texts as plain text in messages and dialogs', async ({ editor: { page, view }, workspace }) => {

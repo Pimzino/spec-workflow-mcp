@@ -57,7 +57,7 @@ test('every view fits, in every language, down to the narrowest side bar', async
           const bad = await button.evaluate((element) => {
             const tip = element.nextElementSibling!.getBoundingClientRect();
             const group = element.closest('[role=group]')!.getBoundingClientRect();
-            return !element.nextElementSibling!.matches(':popover-open') || tip.left < 0 || tip.right > innerWidth || tip.bottom > innerHeight || (tip.top < group.bottom && tip.bottom > group.top);
+            return !element.nextElementSibling!.matches(':popover-open') || tip.left < 0 || tip.right > innerWidth || tip.bottom > innerHeight || tip.top < group.bottom;
           });
           if (bad) problems.push(`${language}, ${width}px: explanation of "${await button.textContent()}"`);
         }
@@ -91,7 +91,7 @@ test('the keyboard goes on at Change, also when an older state arrives before th
   await receive(before);
   await expect(first.getByRole('button', { name: 'Plan should change' })).toHaveAttribute('aria-disabled', 'false');
   await receive(after);
-  await expect(first.getByRole('button', { name: 'Change', exact: true })).toBeFocused();
+  await expect(first.getByRole('button', { name: 'Change choice' })).toBeFocused();
   await browser.close();
   await rm(folder, { recursive: true, force: true });
 });

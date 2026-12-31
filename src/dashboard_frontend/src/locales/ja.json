@@ -513,7 +513,7 @@
       "affects": "影響範囲",
       "evidence": "根拠",
       "proposal": "提案",
-      "change": "変更",
+      "change": "選択を変更",
       "failed": "選択を保存できませんでした",
       "count_other": "発見事項 {{count}} 件",
       "newCount_other": "新しい発見事項 {{count}} 件",
@@ -523,7 +523,7 @@
         "not-right": "正しくない"
       },
       "meaning": {
-        "plan-change": "内容は正しく、要件または設計を更新すべきです。",
+        "plan-change": "内容は正しいですが、要件または設計の更新がまだ必要です。",
         "detail": "内容は正しいですが、計画はこのままで構いません。",
         "not-right": "根拠がこの発見事項を裏付けていません。"
       }

@@ -517,7 +517,7 @@
       "affects": "Betrifft",
       "evidence": "Beleg",
       "proposal": "Vorschlag",
-      "change": "Ändern",
+      "change": "Auswahl ändern",
       "failed": "Deine Auswahl wurde nicht gespeichert",
       "count_one": "{{count}} Erkenntnis",
       "count_other": "{{count}} Erkenntnisse",
@@ -529,7 +529,7 @@
         "not-right": "Stimmt nicht"
       },
       "meaning": {
-        "plan-change": "Stimmt, und die Anforderungen oder das Design sollten angepasst werden.",
+        "plan-change": "Stimmt, aber die Anforderungen oder das Design müssen noch angepasst werden.",
         "detail": "Stimmt, aber der Plan kann so bleiben.",
         "not-right": "Der Beleg stützt diese Erkenntnis nicht."
       }

@@ -47,7 +47,7 @@ function Item({ id, summary, affects, evidence, proposal, decision, onDecide }: 
     { label: t('logs.discoveries.proposal'), value: proposal },
   ];
   return (
-    <li className="space-y-2 py-2.5 last:pb-0">
+    <li className="space-y-2 py-3 last:pb-0">
       <p className="font-medium break-words">
         <bdi>{summary}</bdi>
       </p>
@@ -69,7 +69,7 @@ function Item({ id, summary, affects, evidence, proposal, decision, onDecide }: 
         <div role="group" aria-label={summary} className="flex flex-wrap gap-1.5 pt-1">
           {DECISIONS.map((option) => (
             <Tooltip key={option} id={`${badge}-${option}`} text={t(`logs.discoveries.meaning.${option}`)}>
-              <Button size="sm" aria-describedby={`${badge}-${option}`} aria-pressed={decision && option === decision} className="aria-pressed:border-ink-2 aria-pressed:bg-hover" loading={saving === option} disabled={Boolean(saving)} onClick={() => void decide(option)}>
+              <Button size="sm" aria-describedby={`${badge}-${option}`} aria-pressed={decision && option === decision} className="scroll-mb-28 aria-pressed:border-ink-2 aria-pressed:bg-hover" loading={saving === option} disabled={Boolean(saving)} onClick={() => void decide(option)}>
                 {t(`logs.discoveries.decision.${option}`)}
               </Button>
             </Tooltip>

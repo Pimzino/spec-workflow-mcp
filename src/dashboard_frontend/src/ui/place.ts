@@ -23,5 +23,5 @@ export function place(float: HTMLElement, anchor: DOMRect, placement: Placement,
 export function placeExplanation(float: HTMLElement, button: Element) {
   const { left, width } = button.getBoundingClientRect();
   const { top, height } = button.closest('[role=group]')!.getBoundingClientRect();
-  place(float, new DOMRect(left, top, width, height), 'bottom-start');
+  place(float, new DOMRect(left, top, width, height), 'bottom-start', 4);
 }

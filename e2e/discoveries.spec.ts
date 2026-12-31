@@ -55,8 +55,8 @@ test('shows discoveries and saves what a person decides', async ({ page, dashboa
   await expect(panel.getByRole('heading', { level: 3 })).toHaveText(['Discoveries (2)', 'Files changed (1)']);
 
   await first.getByRole('button', { name: 'Plan should change' }).click();
-  await expect(first.getByRole('button')).toHaveText(['Change']);
-  await expect(first.getByRole('button', { name: 'Change' })).toBeFocused();
+  await expect(first.getByRole('button')).toHaveText(['Change choice']);
+  await expect(first.getByRole('button', { name: 'Change choice' })).toBeFocused();
   await expect(first).toContainText('Plan should change');
   await expect(menu).toHaveAccessibleName('Implementation logs 1 new discovery');
   expect(await dashboard.read('shop', file)).toContain('- **Decision:** plan-change');
@@ -72,32 +72,32 @@ test('shows discoveries and saves what a person decides', async ({ page, dashboa
   await expect(row).not.toContainText('discover');
 
   // A wrong click can be corrected
-  await second.getByRole('button', { name: 'Change' }).click();
+  await second.getByRole('button', { name: 'Change choice' }).click();
   await expect(second.getByRole('button', { pressed: true })).toHaveText('Not right');
   const before = await dashboard.read('shop', file);
   await second.getByRole('button', { name: 'Cancel' }).click();
-  await expect(second.getByRole('button')).toHaveText(['Change']);
-  await second.getByRole('button', { name: 'Change' }).click();
+  await expect(second.getByRole('button')).toHaveText(['Change choice']);
+  await second.getByRole('button', { name: 'Change choice' }).click();
   await second.getByRole('button', { name: 'Not right' }).click();
-  await expect(second.getByRole('button', { name: 'Change' })).toBeFocused();
+  await expect(second.getByRole('button', { name: 'Change choice' })).toBeFocused();
   expect(await dashboard.read('shop', file)).toBe(before);
-  await second.getByRole('button', { name: 'Change' }).click();
+  await second.getByRole('button', { name: 'Change choice' }).click();
   await second.getByRole('button', { name: 'Only a detail' }).click();
-  await expect(second.getByRole('button')).toHaveText(['Change']);
+  await expect(second.getByRole('button')).toHaveText(['Change choice']);
   const saved = await dashboard.read('shop', file);
   expect(saved.match(/Decision:\*\* .*/g)).toEqual(['Decision:** plan-change', 'Decision:** detail']);
   expect(await dashboard.read('shop', 'specs/checkout-redesign/requirements.md')).toBe(requirements);
 
   await page.reload();
   await expect(first).toContainText('Plan should change');
-  await first.getByRole('button', { name: 'Change' }).click();
+  await first.getByRole('button', { name: 'Change choice' }).click();
   await first.getByRole('button', { name: 'Only a detail' }).click();
   await expect(row).toContainText('2 discoveries');
   await expect(row).not.toContainText('Plan should change');
 });
 
 const MEANING = {
-  'Plan should change': 'True, and the requirements or the design should be updated.',
+  'Plan should change': 'True, but the requirements or the design still need an update.',
   'Only a detail': 'True, but the plan can stay as it is.',
   'Not right': 'The evidence does not support this discovery.',
 };
@@ -149,7 +149,7 @@ test.describe('on a phone', () => {
     await first.getByRole('button', { name: 'Only a detail' }).tap();
     await page.waitForTimeout(600);
     await expect(page.locator('.tooltip:popover-open')).toHaveCount(0);
-    await expect(first.getByRole('button')).toHaveText(['Change']);
+    await expect(first.getByRole('button')).toHaveText(['Change choice']);
   });
 });
 

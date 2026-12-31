@@ -89,9 +89,9 @@ export function LogsView({ specName, header }: Props) {
   const columns: Column<LogRow>[] = [
     { id: 'at', header: t('activity.columns.time'), sort: (x) => x.at, cell: (x) => <Time at={x.at} absolute />, className: 'tabular whitespace-nowrap text-ink-2' },
     { id: 'summary', header: t('logs.columns.summary'), phone: true, className: FILL, sort: (x) => x.summary, cell: (x) => (
-      // The text has its own direction, the row follows the page. Marks that would squeeze the text go below it.
+      // The text has its own direction, the row follows the page. Marks go below a text that leaves them no room.
       <span dir={i18n.dir()} className="flex flex-wrap items-center gap-x-2 gap-y-1 md:py-1.5">
-        <RowLink dir="auto" to={hrefOf(x)} title={x.summary} className="min-w-0 md:max-w-max md:grow md:basis-40 md:truncate">{x.summary}</RowLink>
+        <RowLink dir="auto" to={hrefOf(x)} title={x.summary} className="max-w-full md:truncate">{x.summary}</RowLink>
         <DiscoveryMarks {...x} />
       </span>
     ) },
