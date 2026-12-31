@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.2.0] - 2026-12-31
 
 ### Added
 - The list of logs marks the ones with a discovery you decided on as "Plan should change", next to the mark for new ones.
@@ -14,10 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Change** on a discovery is now **Change choice**. It marks your current choice, and **Cancel** keeps it.
-- Saving a decision on a discovery and the status of a task is more reliable. If a page is still open from before the update, reload it before you decide on a discovery.
 
 ### Fixed
 - Dialogs in the dashboard no longer get scroll bars when a browser extension, such as a password manager, adds a menu to them. Dragging such a scroll bar closed the dialog and lost what you had typed.
+- A decision on a discovery is only saved when its text is still the one on your screen. If an agent changed it in the meantime, nothing is saved, you see the new text and choose again. Before, your decision could be recorded for a text you had not read. Reload dashboard pages that were open during the update before you decide on a discovery.
+- When the dashboard and the VS Code extension changed the status of tasks in the same spec at the same moment, one of the two changes could be lost without a message. Now they wait for each other, also for decisions on discoveries. Update both to get this.
 
 ## [3.1.0] - 2026-12-31
 
