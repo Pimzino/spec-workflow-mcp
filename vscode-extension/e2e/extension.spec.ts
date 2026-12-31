@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, symlink } from 'node:fs/promises';
+import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { Workspace } from './seed';
@@ -28,6 +28,31 @@ test('opens every view and shows what is in the project', async ({ editor: { vie
   await expect(view.getByRole('button', { name: /Structure/ })).toBeDisabled();
   await view.getByRole('button', { name: /Technology/ }).click();
   expect(problems).toEqual([]);
+});
+
+test('changes the language from the Command Palette', async ({ editor: { page, view, command }, workspace }) => {
+  const input = page.locator('.quick-input-widget .quick-input-box input').first();
+  const lines = page.locator('.quick-input-list .monaco-list-row');
+  await command('Spec Workflow: Change Language');
+  await expect(page.locator('.quick-input-title')).toHaveText('Language');
+  await expect(lines).toHaveCount(12);
+  await input.fill('german');
+  await expect(lines).toHaveCount(1);
+  await expect(lines).toContainText('Deutsch');
+  await input.press('Enter');
+  await expect(view.locator('html')).toHaveAttribute('lang', 'de');
+
+  // A language saved for the workspace wins, so the command changes that one
+  const file = join(workspace.folder, '.vscode', 'settings.json');
+  await mkdir(join(workspace.folder, '.vscode'));
+  await writeFile(file, '{ "specWorkflow.language": "fr" }');
+  await expect(view.locator('html')).toHaveAttribute('lang', 'fr');
+  await command('Spec Workflow: Change Language');
+  await input.fill('العربية');
+  await expect(lines).toHaveCount(1);
+  await input.press('Enter');
+  await expect(view.locator('html')).toHaveAttribute('dir', 'rtl');
+  expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ 'specWorkflow.language': 'ar' });
 });
 
 test('approves a review in the side bar and takes it back', async ({ editor: { page, view }, workspace }) => {

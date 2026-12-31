@@ -154,7 +154,7 @@ Read the discoveries marked plan-change in the logs of user-auth. Update the req
 
 ## Find your way around the dashboard
 
-Press Ctrl+K, or Cmd+K on a Mac, and type a few letters. The search finds specs, documents, tasks, reviews and pages. Press `?` to see all keyboard shortcuts.
+Press Ctrl+K, or Cmd+K on a Mac, and type a few letters. The search finds specs, documents, tasks, reviews and pages. It also changes the theme and the language: type `language`, or the name of a language, such as `Deutsch` or `German`. Press `?` to see all keyboard shortcuts.
 
 | Page | Shows |
 | --- | --- |
@@ -285,4 +285,4 @@ The [Spec Workflow extension](https://marketplace.visualstudio.com/items?itemNam
 3. To comment, select text and choose **Add Comment** in the title bar of the editor, or click the plus sign next to a line.
 4. Click **Approve**, **Request changes** or **Reject** above the first line. Your comments are sent when you request changes.
 
-The side bar also shows specs, tasks, logs and steering documents. It speaks the same 11 languages as the dashboard and follows the language of VS Code. The [README of the extension](../vscode-extension/README.md) lists all settings.
+The side bar also shows specs, tasks, logs and steering documents. It speaks the same 11 languages as the dashboard and follows the language of VS Code. To choose another one, run **Spec Workflow: Change Language** from the Command Palette. The [README of the extension](../vscode-extension/README.md) lists all settings.

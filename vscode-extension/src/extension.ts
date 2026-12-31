@@ -97,6 +97,19 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       if (path) await openFile(path);
     });
 
+  const changeLanguage = async () => {
+    const settings = vscode.workspace.getConfiguration('specWorkflow');
+    // The list of the settings page, so both offer the same
+    const { enum: codes, enumDescriptions } = context.extension.packageJSON.contributes.configuration.properties['specWorkflow.language'] as { enum: string[]; enumDescriptions: string[] };
+    const names = new Intl.DisplayNames(session.texts.language, { type: 'language' });
+    const items = codes.map((code, i) => ({ label: enumDescriptions[i]!, description: code === 'auto' || code === session.texts.language ? undefined : names.of(code), code }));
+    const choice = await vscode.window.showQuickPick(items, { title: t('prefs.language'), matchOnDescription: true });
+    if (!choice) return;
+    // A language saved for this workspace wins over the one of the user, so it has to change there
+    const inWorkspace = settings.inspect('language')?.workspaceValue !== undefined;
+    await settings.update('language', choice.code, inWorkspace ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global);
+  };
+
   context.subscriptions.push(
     log,
     session,
@@ -105,6 +118,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand('spec-workflow.openDashboard', () => sidebar.show()),
     vscode.commands.registerCommand('spec-workflow.refreshData', () => session.refresh()),
     vscode.commands.registerCommand('spec-workflow.openSpec', openSpec),
+    vscode.commands.registerCommand('spec-workflow.changeLanguage', changeLanguage),
     vscode.commands.registerCommand('spec-workflow.openSettings', () => vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${context.extension.id}`)),
     vscode.commands.registerCommand('spec-workflow.support', () => vscode.env.openExternal(vscode.Uri.parse(SUPPORT_URL))),
     session.onDidChange(({ before, now }) => {

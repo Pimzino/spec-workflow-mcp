@@ -5,6 +5,7 @@ import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { useApi } from '../api/ApiProvider';
 import { DOCS, waitingReviews } from '../api/phases';
 import type { ProjectTask } from '../api/types';
+import { LANGUAGES, setLanguage } from '../i18n';
 import { cn } from '../lib/cn';
 import { Dialog } from '../ui/Dialog';
 import { SECTIONS } from './navigation';
@@ -14,13 +15,17 @@ interface Command {
   id: string;
   label: string;
   hint?: string;
+  /** More words that find it. */
+  keywords?: string;
+  /** Language of the label, if it is not that of the page. */
+  lang?: string;
   run: () => void;
 }
 
 const PER_GROUP = 6;
 
 function useCommands(open: boolean) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { specs, approvals, getTasks } = useApi();
   const { resolved, setTheme } = useTheme();
@@ -35,7 +40,8 @@ function useCommands(open: boolean) {
     const seg = encodeURIComponent;
     const titles = new Map(specs.map((s) => [s.name, s.displayName]));
     const reviews = waitingReviews(approvals);
-    const groups: { label: string; items: Command[] }[] = [
+    const languageNames = new Intl.DisplayNames(i18n.language, { type: 'language' });
+    const groups: { label: string; items: Command[]; showAll?: boolean }[] = [
       { label: t('search.pages'), items: SECTIONS.map(({ path, label }) => ({ id: path, label: t(label), run: go(path) })).concat({ id: '/projects', label: t('projects.title'), run: go('/projects') }) },
       {
         label: t('search.actions'),
@@ -65,9 +71,21 @@ function useCommands(open: boolean) {
           run: go(`/tasks?spec=${seg(task.specName)}&task=${seg(task.id)}`),
         })),
       },
+      {
+        label: t('prefs.language'),
+        showAll: true,
+        items: Object.entries(LANGUAGES).map(([code, name]) => ({
+          id: code,
+          label: name,
+          lang: code,
+          hint: code === i18n.language ? undefined : languageNames.of(code),
+          keywords: t('prefs.language'),
+          run: () => void setLanguage(code),
+        })),
+      },
     ];
     return groups;
-  }, [t, navigate, specs, approvals, tasks, resolved, setTheme]);
+  }, [t, i18n.language, navigate, specs, approvals, tasks, resolved, setTheme]);
 }
 
 /** Ctrl or Cmd + K. Every word has to match, in any order. */
@@ -87,11 +105,11 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const shown = groups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => words.every((w) => `${item.label} ${item.hint ?? ''}`.toLowerCase().includes(w))),
+      items: group.items.filter((item) => words.every((w) => `${item.label} ${item.hint ?? ''} ${item.keywords ?? ''}`.toLowerCase().includes(w))),
     }))
     // Without a query only pages, actions and waiting reviews are useful. The rest would be noise.
     .filter((group, i) => group.items.length && (words.length || i < 3))
-    .map((group) => ({ ...group, items: group.items.slice(0, PER_GROUP) }));
+    .map((group) => ({ ...group, items: group.showAll ? group.items : group.items.slice(0, PER_GROUP) }));
   const flat = shown.flatMap((group) => group.items);
   const current = Math.min(active, flat.length - 1);
 
@@ -150,7 +168,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   onClick={() => run(item)}
                   className={cn('flex min-h-8 cursor-pointer items-center gap-3 rounded-control px-2.5', at === current && 'bg-ink text-on-ink')}
                 >
-                  <span className="truncate">{item.label}</span>
+                  <span lang={item.lang} className="truncate">
+                    {item.label}
+                  </span>
                   {item.hint && <span className={cn('ms-auto max-w-[45%] truncate text-xs', at === current ? 'opacity-75' : 'text-ink-3')}>{item.hint}</span>}
                 </div>
               );

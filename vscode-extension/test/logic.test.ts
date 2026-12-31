@@ -129,7 +129,7 @@ describe('languages', () => {
   it('has every text that the code asks for', () => {
     const { t } = createTexts('en');
     const sources = readdirSync(join(import.meta.dirname, '../src'), { recursive: true, encoding: 'utf8' }).filter((file) => /\.tsx?$/.test(file));
-    const keys = sources.flatMap((file) => [...readFileSync(join(import.meta.dirname, '../src', file), 'utf8').matchAll(/'((?:list|folder|host|nav|ui|status|phase|review|reviews|specs|tasks|logs|overview|steering|table|search)\.[\w.-]+)'/g)].map((match) => match[1]!));
+    const keys = sources.flatMap((file) => [...readFileSync(join(import.meta.dirname, '../src', file), 'utf8').matchAll(/'((?:list|folder|host|nav|ui|status|phase|review|reviews|specs|tasks|logs|overview|steering|table|search|prefs)\.[\w.-]+)'/g)].map((match) => match[1]!));
     expect(keys.length).toBeGreaterThan(80);
     expect([...new Set(keys)].filter((key) => key !== 'tasks.md' && t(key, { count: 1 }) === key)).toEqual([]);
   });

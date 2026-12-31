@@ -4,6 +4,11 @@ All notable changes to the "spec-workflow-mcp" extension will be documented in t
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [Unreleased]
+
+### Added
+- **Change Language** in the Command Palette. It lists all 11 languages by their own name and by their name in the current language.
+
 ## [1.2.0] - 2026-12-30
 
 Version 1.1.8 was never published. This version includes its changes.

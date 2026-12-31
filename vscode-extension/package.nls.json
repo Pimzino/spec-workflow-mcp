@@ -4,6 +4,7 @@
   "command.openDashboard": "Open Dashboard",
   "command.refreshData": "Refresh",
   "command.openSpec": "Open Spec",
+  "command.changeLanguage": "Change Language",
   "command.openSettings": "Open Settings",
   "command.support": "Support This Project",
   "command.approve": "Approve",

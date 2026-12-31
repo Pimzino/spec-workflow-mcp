@@ -17,6 +17,44 @@ test('search opens a task, a spec and a page', async ({ page }) => {
   await expect(page).toHaveURL(/specs\/gift-cards/);
 });
 
+test('search changes the language, also from a language you cannot read', async ({ page }) => {
+  await page.goto('/');
+  const html = page.locator('html');
+  const options = page.getByRole('option');
+  const search = async (text: string) => {
+    await page.keyboard.press('Control+k');
+    await expect(page.getByRole('combobox')).toBeFocused();
+    await page.keyboard.type(text);
+  };
+  await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
+  await search('');
+  await expect(options.filter({ hasText: 'theme' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Language' })).toHaveCount(0);
+  await page.keyboard.type('language');
+  await expect(page.getByRole('group', { name: 'Language' }).getByRole('option')).toHaveCount(11);
+  await page.keyboard.press('Escape');
+
+  await search('arabic');
+  await expect(options).toHaveText(['العربيةArabic']);
+  await page.keyboard.press('Enter');
+  await expect(html).toHaveAttribute('lang', 'ar');
+  await expect(html).toHaveAttribute('dir', 'rtl');
+  await page.reload();
+  await expect(html).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+  await search('deutsch');
+  await expect(options).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(html).toHaveAttribute('lang', 'de');
+  await expect(html).toHaveAttribute('dir', 'ltr');
+  await search('englisch');
+  await options.filter({ hasText: 'English' }).click();
+  await expect(html).toHaveAttribute('lang', 'en');
+  await page.goto('/settings');
+  await expect(page.getByRole('combobox', { name: 'Language' })).toHaveValue('en');
+});
+
 test('tables sort, filter, select with the keyboard and keep their state', async ({ page }) => {
   await page.goto('/specs');
   await page.getByRole('link', { name: 'Checkout redesign' }).focus();

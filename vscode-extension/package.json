@@ -46,6 +46,11 @@
         "category": "Spec Workflow"
       },
       {
+        "command": "spec-workflow.changeLanguage",
+        "title": "%command.changeLanguage%",
+        "category": "Spec Workflow"
+      },
+      {
         "command": "spec-workflow.openSettings",
         "title": "%command.openSettings%",
         "category": "Spec Workflow"
