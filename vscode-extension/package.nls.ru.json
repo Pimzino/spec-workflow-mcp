@@ -4,6 +4,7 @@
   "command.openDashboard": "Открыть панель",
   "command.refreshData": "Обновить",
   "command.openSpec": "Открыть спецификацию",
+  "command.changeLanguage": "Изменить язык",
   "command.openSettings": "Открыть настройки",
   "command.support": "Поддержать проект",
   "command.approve": "Одобрить",

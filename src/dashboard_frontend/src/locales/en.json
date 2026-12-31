@@ -309,6 +309,7 @@
       "dark": "Dark"
     },
     "language": "Language",
+    "currentLanguage": "Current",
     "sound": "Notification sound",
     "volume": "Volume",
     "testSound": "Play",
@@ -378,6 +379,7 @@
     "nextReview": "Open the oldest review",
     "useLight": "Use the light theme",
     "useDark": "Use the dark theme",
+    "changeLanguage": "Change language",
     "none": "No results"
   },
   "table": {

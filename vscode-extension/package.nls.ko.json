@@ -4,6 +4,7 @@
   "command.openDashboard": "대시보드 열기",
   "command.refreshData": "새로 고침",
   "command.openSpec": "스펙 열기",
+  "command.changeLanguage": "언어 변경",
   "command.openSettings": "설정 열기",
   "command.support": "프로젝트 지원하기",
   "command.approve": "승인",

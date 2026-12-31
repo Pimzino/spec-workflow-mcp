@@ -17,6 +17,76 @@ test('search opens a task, a spec and a page', async ({ page }) => {
   await expect(page).toHaveURL(/specs\/gift-cards/);
 });
 
+test('search changes the language, also from a language you cannot read', async ({ page }) => {
+  await page.goto('/');
+  const html = page.locator('html');
+  const options = page.getByRole('option');
+  const search = async (text: string) => {
+    await page.keyboard.press('Control+k');
+    await expect(page.getByRole('combobox')).toBeFocused();
+    await page.keyboard.type(text);
+  };
+  await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
+  await search('');
+  await expect(options.filter({ hasText: 'theme' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Language' })).toHaveCount(0);
+  // The visible row leads to all of them, with the mouse and with the keyboard
+  await options.filter({ hasText: 'Change language' }).click();
+  await expect(page.getByRole('combobox')).toBeFocused();
+  await expect(options).toHaveCount(11);
+  await page.keyboard.type('germ');
+  await expect(options).toHaveText(['DeutschGerman']);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('combobox')).toHaveCount(0);
+  await search('change language');
+  await expect(options).toHaveCount(11);
+  await page.keyboard.press('Escape');
+
+  await search('arabic');
+  await expect(options).toHaveText(['العربيةArabic']);
+  await page.keyboard.press('Enter');
+  await expect(html).toHaveAttribute('lang', 'ar');
+  await expect(html).toHaveAttribute('dir', 'rtl');
+  await page.reload();
+  await expect(html).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+  await search('');
+  await expect(options.filter({ hasText: 'تغيير اللغة' })).toHaveText('تغيير اللغةLanguage');
+  while ((await options.filter({ hasText: 'تغيير اللغة' }).getAttribute('aria-selected')) !== 'true') await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(options).toHaveCount(11);
+  await page.keyboard.press('Escape');
+  // Words of other languages find them too
+  await search('sprache');
+  await expect(options).toHaveCount(11);
+  await expect(options.filter({ hasText: 'الحالية' })).toHaveText('العربيةالحالية');
+  await page.keyboard.press('ArrowUp');
+  await expect(options.last()).toHaveAttribute('aria-selected', 'true');
+  await expect(options.last()).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await search('german');
+  await expect(options).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(html).toHaveAttribute('lang', 'de');
+  await expect(html).toHaveAttribute('dir', 'ltr');
+  await search('englisch');
+  await options.filter({ hasText: 'English' }).click();
+  await expect(html).toHaveAttribute('lang', 'en');
+  await page.goto('/settings');
+  await expect(page.getByRole('combobox', { name: 'Language' })).toHaveValue('en');
+});
+
+test('a saved language with an underscore works', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('preferred-language', 'de_DE'));
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('sprache');
+  await expect(page.getByRole('option')).toHaveCount(11);
+});
+
 test('tables sort, filter, select with the keyboard and keep their state', async ({ page }) => {
   await page.goto('/specs');
   await page.getByRole('link', { name: 'Checkout redesign' }).focus();

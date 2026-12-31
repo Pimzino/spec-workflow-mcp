@@ -4,6 +4,7 @@
   "command.openDashboard": "Ouvrir le tableau de bord",
   "command.refreshData": "Actualiser",
   "command.openSpec": "Ouvrir une spécification",
+  "command.changeLanguage": "Changer de langue",
   "command.openSettings": "Ouvrir les paramètres",
   "command.support": "Soutenir le projet",
   "command.approve": "Approuver",

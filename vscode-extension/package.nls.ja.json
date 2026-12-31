@@ -4,6 +4,7 @@
   "command.openDashboard": "ダッシュボードを開く",
   "command.refreshData": "更新",
   "command.openSpec": "仕様を開く",
+  "command.changeLanguage": "言語を変更",
   "command.openSettings": "設定を開く",
   "command.support": "プロジェクトをサポート",
   "command.approve": "承認",

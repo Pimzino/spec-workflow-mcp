@@ -4,6 +4,7 @@
   "command.openDashboard": "Dashboard öffnen",
   "command.refreshData": "Aktualisieren",
   "command.openSpec": "Spezifikation öffnen",
+  "command.changeLanguage": "Sprache ändern",
   "command.openSettings": "Einstellungen öffnen",
   "command.support": "Projekt unterstützen",
   "command.approve": "Genehmigen",
