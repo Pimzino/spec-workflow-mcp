@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Client, StreamableHTTPClientTransport, type VersionNegotiationMode } from '@modelcontextprotocol/client';
@@ -148,6 +148,15 @@ test('a call without a usable folder explains itself and creates nothing', async
   expect((await agent.call('spec-status', { projectPath: join(dashboard.root, 'empty') })).message).toContain("'specName'");
   expect(await readdir(dashboard.root, { recursive: true })).toEqual(before);
   expect(await list(dashboard)).toEqual([]);
+});
+
+test('a folder that was deleted while the dashboard runs comes back with the next call', async ({ dashboard, agent }) => {
+  await mkdir(join(dashboard.root, 'shop'));
+  const call = () => agent.call('spec-workflow-guide', { projectPath: join(dashboard.root, 'shop') });
+  await call();
+  await rm(dashboard.path('shop'), { recursive: true });
+  expect((await call()).success).toBe(true);
+  expect(await dashboard.exists('shop', 'templates/design-template.md')).toBe(true);
 });
 
 test('a worktree and a subfolder use the specs of the main checkout', async ({ dashboard, agent }) => {

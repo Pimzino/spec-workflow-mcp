@@ -73,7 +73,7 @@
   },
   "noProjects": {
     "title": "Noch kein Projekt verbunden",
-    "body": "Füge diese Adresse in deinem Coding-Agenten als MCP-Server vom Typ HTTP hinzu. Das Projekt erscheint hier, sobald der Agent ihn zum ersten Mal aufruft.",
+    "body": "Füge diese Adresse in deinem Coding-Agenten als MCP-Server vom Typ HTTP hinzu. Öffne dann dein Projekt im Agenten und bitte ihn, Spec Workflow zu verwenden. Das Projekt erscheint dann hier.",
     "hint": "Diese Seite aktualisiert sich von selbst."
   },
   "ui": {

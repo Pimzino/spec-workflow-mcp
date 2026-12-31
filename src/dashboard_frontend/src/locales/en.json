@@ -73,7 +73,7 @@
   },
   "noProjects": {
     "title": "No project is connected yet",
-    "body": "Add this address to your coding agent as an MCP server of the type HTTP. The project shows up here as soon as the agent makes its first call.",
+    "body": "Add this address to your coding agent as an HTTP MCP server. Then open your project in the agent and ask it to use Spec Workflow. The project will appear here.",
     "hint": "This page updates by itself."
   },
   "ui": {

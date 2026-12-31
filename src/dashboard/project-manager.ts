@@ -1,7 +1,8 @@
 import assert from 'assert/strict';
 import { EventEmitter } from 'events';
+import { existsSync } from 'fs';
 import { stat } from 'fs/promises';
-import { isAbsolute, resolve } from 'path';
+import { isAbsolute, join, resolve } from 'path';
 import { runExclusive } from '../core/atomic-file.js';
 import { UserError } from '../core/errors.js';
 import { SpecParser } from '../core/parser.js';
@@ -266,8 +267,14 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     const { workspacePath, workflowRootPath } = this.findFolders(projectPath);
     const root = await validateProjectPath(PathUtils.translatePath(workflowRootPath));
 
-    if (!this.prepared.has(root)) this.prepared.set(root, new WorkspaceInitializer(root, getRunningVersion()).initializeWorkspace());
-    await this.prepared.get(root);
+    const prepare = () => {
+      const done = new WorkspaceInitializer(root, getRunningVersion()).initializeWorkspace();
+      this.prepared.set(root, done);
+      return done;
+    };
+    await (this.prepared.get(root) ?? prepare());
+    // The dashboard runs for days, so someone may have deleted the folder since
+    if (!existsSync(join(PathUtils.getWorkflowRoot(root), 'templates'))) await prepare();
 
     const projectId = generateProjectId(workspacePath);
     if (this.projects.get(projectId)?.workflowRootPath !== workflowRootPath) {
