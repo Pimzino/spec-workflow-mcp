@@ -314,6 +314,7 @@ export function createSecurityHeadersMiddleware(port?: number) {
     // Add security headers
     reply.header('X-Content-Type-Options', 'nosniff'); // Prevent MIME type sniffing
     reply.header('X-Frame-Options', 'DENY'); // Prevent clickjacking
+    reply.header('Cross-Origin-Resource-Policy', 'same-origin'); // Keep other sites from loading files of the dashboard
     reply.header('X-XSS-Protection', '1; mode=block'); // Enable XSS protection
     reply.header('Referrer-Policy', 'strict-origin-when-cross-origin'); // Prevent referrer leakage
 

@@ -57,7 +57,9 @@ try {
 
   compose('up', '--build', '--detach');
   await waitFor('the dashboard answers', async () => (await get('/api/test')).json());
-  assert.match(await (await get('/')).text(), /<script[^>]+src=/);
+  const page = await get('/');
+  assert.equal(page.headers.get('cross-origin-resource-policy'), 'same-origin');
+  assert.match(await page.text(), /<script[^>]+src=/);
   await get('/api/changelog/2.2.7');
   assert.equal(compose('exec', '-T', 'spec-workflow-mcp', 'whoami').trim(), 'node');
   console.log('ok: the page and the changelog are served, and the container does not run as root');

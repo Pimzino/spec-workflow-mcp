@@ -3,7 +3,7 @@ import { promises as fs, type Stats } from 'fs';
 import { getVersion } from '../../core/document-file.js';
 import { readProjectFile } from '../project-files.js';
 import type { ProjectContext } from '../project-manager.js';
-import { DashboardHarness } from './dashboard-harness.js';
+import { DashboardHarness, whileSaving } from './dashboard-harness.js';
 
 let dashboard: DashboardHarness;
 const DESIGN = 'specs/demo/design.md';
@@ -11,18 +11,6 @@ const path = () => dashboard.workflowPath(DESIGN);
 const project = () => ({ projectPath: dashboard.project, workspacePath: dashboard.project }) as ProjectContext;
 const put = (document: string, body: object) => dashboard.send('PUT', `${dashboard.base}/${document}`, body);
 const open = async () => (await dashboard.send('GET', `${dashboard.base}/specs/demo/all`)).body.design as { content: string; lastModified: string; version: string };
-
-/** Lets somebody else act at the moment when the dashboard has written its temporary file. */
-function whileSaving(act: () => Promise<unknown>) {
-  const writeFile = fs.writeFile;
-  let done = false;
-  vi.spyOn(fs, 'writeFile').mockImplementation(async (...args) => {
-    await writeFile(...args);
-    if (done || !String(args[0]).endsWith('.tmp') || !String(args[0]).includes('.spec-workflow')) return;
-    done = true;
-    await act();
-  });
-}
 
 beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -222,6 +210,14 @@ it('keeps what an agent writes into tasks.md while a status changes', async () =
   whileSaving(() => fs.appendFile(dashboard.workflowPath('specs/demo/tasks.md'), '- [ ] 2. Second\n'));
   expect((await put('specs/demo/tasks/1/status', { status: 'completed' })).status).toBe(200);
   expect(await fs.readFile(dashboard.workflowPath('specs/demo/tasks.md'), 'utf-8')).toBe('- [x] 1. First\n- [ ] 2. Second\n');
+});
+
+it('does not bring tasks.md back when it is deleted while a status changes', async () => {
+  const tasks = dashboard.workflowPath('specs/demo/tasks.md');
+  await dashboard.write('specs/demo/tasks.md', '- [ ] 1. First\n');
+  whileSaving(() => fs.rm(tasks));
+  expect((await put('specs/demo/tasks/1/status', { status: 'completed' })).status).toBe(404);
+  expect(await fs.readdir(dashboard.workflowPath('specs/demo'))).toEqual(['design.md']);
 });
 
 describe('saving into a spec that is gone', () => {

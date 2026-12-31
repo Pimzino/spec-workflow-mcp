@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Agents can record discoveries with `log-implementation`: what they learned that contradicts, narrows or extends the approved requirements or design. You see new ones in the dashboard under **Implementation logs** and mark each as "Plan should change", "Only a detail" or "Not right". Documents are never changed automatically (#232, thanks @SuhaibAslam).
 
+### Changed
+- The dashboard sends `Cross-Origin-Resource-Policy: same-origin`, so browsers do not let other websites load its files.
+
+### Fixed
+- Changing the status of a task no longer brings `tasks.md` back when it was deleted at the same moment.
+- Implementation logs with Windows line endings are read correctly, so you can filter them by task.
+
 ## [3.0.0] - 2026-12-30
 
 Please update: this release includes security fixes. Versions 2.2.6 and 2.2.7 were never published to npm, so this release also brings their changes.
