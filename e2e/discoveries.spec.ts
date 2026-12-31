@@ -161,6 +161,18 @@ test('keeps an explanation with its choice when the window or the page moves', a
   // Tab can scroll the choice into view first, and that must not close it
   await page.waitForTimeout(200);
   await expect(shown).toBeVisible();
+  // Nor does something else that scrolls
+  await page.evaluate(() => {
+    const box = document.createElement('div');
+    box.style.cssText = 'position: fixed; inset: 0 auto auto 0; height: 20px; overflow: auto';
+    box.innerHTML = '<div style="height: 99px"></div>';
+    document.body.append(box);
+    return new Promise((done) => {
+      box.addEventListener('scroll', done, { once: true });
+      box.scrollTop = 50;
+    });
+  });
+  await expect(shown).toBeVisible();
   await page.keyboard.press('ArrowDown');
   await expect(shown).toHaveCount(0);
   await expect(first).toBeFocused();
