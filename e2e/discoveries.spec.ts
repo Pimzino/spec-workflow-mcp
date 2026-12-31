@@ -164,8 +164,9 @@ test('keeps an explanation with its choice when the window or the page moves', a
   // Nor does something else that scrolls
   await page.evaluate(() => {
     const box = document.createElement('div');
-    box.style.cssText = 'position: fixed; inset: 0 auto auto 0; height: 20px; overflow: auto';
-    box.innerHTML = '<div style="height: 99px"></div>';
+    box.style.cssText = 'position: fixed; inset: 0 auto auto 0; width: 20px; height: 20px; overflow: auto';
+    box.append(document.createElement('div'));
+    (box.firstChild as HTMLElement).style.height = '99px';
     document.body.append(box);
     return new Promise<void>((done) => {
       box.addEventListener('scroll', () => done(), { once: true });
