@@ -23,12 +23,12 @@ export function formatDiscoveries(discoveries: DiscoveryInput[]): string {
 /**
  * The lines of the section without its heading, as [start, end). Only the place where it is written counts:
  * summaries and file names in older logs can have line breaks, and so the same headings. With more than one
- * `## Statistics` that place is not certain, and nothing counts.
+ * `Net Change`, the last line of the statistics, that place is not certain, and nothing counts.
  */
 function findSection(lines: string[]): [number, number] {
-  const [statistics, second] = lines.flatMap((line, index) => line.trimEnd() === '## Statistics' ? [index] : []);
-  if (statistics === undefined || second !== undefined) return [0, 0];
-  const heading = lines.findIndex((line, index) => index > statistics && line.startsWith('## '));
+  const [netChange, second] = lines.flatMap((line, index) => line.startsWith('- **Net Change:** ') ? [index] : []);
+  if (netChange === undefined || second !== undefined) return [0, 0];
+  const heading = lines.findIndex((line, index) => index > netChange && line.startsWith('## '));
   if (lines[heading]?.trimEnd() !== HEADING) return [0, 0];
   const next = lines.findIndex((line, index) => index > heading && line.startsWith('## '));
   return [heading + 1, next < 0 ? lines.length : next];
