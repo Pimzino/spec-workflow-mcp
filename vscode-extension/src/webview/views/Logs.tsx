@@ -23,6 +23,7 @@ export function Logs({ state }: { state: ProjectState }) {
   const { specs, selected } = state;
   const active = selected && !selected.archived ? selected : null;
   if (specs.length === 0) return <Empty title={t('logs.none')} />;
+  const chosen = specs.find(({ name }) => name === active?.name);
   return (
     <>
       <div className="toolbar">
@@ -30,6 +31,7 @@ export function Logs({ state }: { state: ProjectState }) {
           specs={specs}
           value={active?.name ?? ''}
           onChange={(spec) => send({ type: 'select', spec, archived: false })}
+          title={chosen && (chosen.newDiscoveries ? `${chosen.displayName}: ${t('logs.discoveries.newCount', { count: chosen.newDiscoveries })}` : chosen.displayName)}
           nameOf={({ displayName, newDiscoveries }) => (newDiscoveries ? t('list.withNew', { name: displayName, amount: newDiscoveries }) : displayName)}
         />
       </div>

@@ -67,9 +67,9 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: (decision: Discov
         <span id={status}>
           <StatusText status={decision ? LOOK[decision] : 'in-review'} label={t(decision ? `logs.discoveries.decision.${decision}` : 'logs.discoveries.new')} />
         </span>
-        {!asking && (
-          <button ref={change} type="button" className="link" aria-describedby={status} onClick={() => setChanging(true)}>
-            {t('logs.discoveries.change')}
+        {decision && (
+          <button ref={change} type="button" className="link" aria-describedby={status} aria-disabled={saving} onClick={() => !saving && setChanging(!changing)}>
+            {t(changing ? 'ui.cancel' : 'logs.discoveries.change')}
           </button>
         )}
       </span>
@@ -86,11 +86,14 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: (decision: Discov
             <OnceButton
               key={option}
               className="secondary"
+              aria-pressed={decision && option === decision}
               aria-disabled={saving}
               onClick={() => {
                 if (saving) return;
-                setSaving(true);
                 answered.current = true;
+                // The choice stays as it is
+                if (option === decision) return setChanging(false);
+                setSaving(true);
                 onDecide(option);
               }}
             >

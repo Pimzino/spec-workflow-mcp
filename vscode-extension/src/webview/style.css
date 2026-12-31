@@ -332,6 +332,12 @@ main {
   border-radius: 50%;
 }
 
+/* Next to the first line of a longer text */
+.status .dot {
+  align-self: start;
+  margin-block-start: calc((1lh - 7px) / 2);
+}
+
 .dot.missing {
   border-style: dashed;
 }

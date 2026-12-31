@@ -557,6 +557,17 @@ test('shows discoveries, saves what a person decides and finds them again', asyn
   // It is not new any more, and still does not disappear under the hand of the person
   await expect(row).toContainText('2 discoveries');
 
+  // Nothing is written without another choice
+  const before = await workspace.read(file);
+  await second.getByRole('button', { name: 'Change', exact: true }).click();
+  await expect(second.getByRole('button', { pressed: true })).toHaveText('Only a detail');
+  await second.getByRole('button', { name: 'Cancel' }).click();
+  await expect(second.getByRole('button')).toHaveText(['Change']);
+  await second.getByRole('button', { name: 'Change', exact: true }).click();
+  await second.getByRole('button', { name: 'Only a detail' }).press('Enter');
+  await expect(second.getByRole('button', { name: 'Change', exact: true })).toBeFocused();
+  expect(await workspace.read(file)).toBe(before);
+
   // An open choice survives other news
   await second.getByRole('button', { name: 'Change', exact: true }).click();
   await workspace.discoveries('specs/gift-cards/Implementation Logs/task-3_20260103_abf.md', 'abf-3', 'Built the code');

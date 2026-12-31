@@ -29,6 +29,11 @@ function Item({ id, summary, affects, evidence, proposal, decision, onDecide }: 
   }, [asking]);
 
   const decide = async (next: DiscoveryDecision) => {
+    // The choice stays as it is
+    if (next === decision) {
+      answered.current = true;
+      return setChanging(false);
+    }
     setSaving(next);
     answered.current = await onDecide(id, next);
     setSaving(undefined);
@@ -49,9 +54,9 @@ function Item({ id, summary, affects, evidence, proposal, decision, onDecide }: 
         <span id={badge} className="contents">
           {decision ? <StatusBadge status={LOOK[decision]} label={t(`logs.discoveries.decision.${decision}`)} /> : <StatusBadge status="in-review" label={t('logs.discoveries.new')} />}
         </span>
-        {!asking && (
-          <Button ref={change} variant="ghost" size="sm" aria-describedby={badge} onClick={() => setChanging(true)}>
-            {t('logs.discoveries.change')}
+        {decision && (
+          <Button ref={change} variant="ghost" size="sm" aria-describedby={badge} disabled={Boolean(saving)} onClick={() => setChanging(!changing)}>
+            {t(changing ? 'ui.cancel' : 'logs.discoveries.change')}
           </Button>
         )}
       </div>
@@ -62,7 +67,7 @@ function Item({ id, summary, affects, evidence, proposal, decision, onDecide }: 
       {asking && (
         <div role="group" aria-label={summary} className="flex flex-wrap gap-1.5 pt-1">
           {DECISIONS.map((option) => (
-            <Button key={option} size="sm" loading={saving === option} disabled={Boolean(saving)} onClick={() => void decide(option)}>
+            <Button key={option} size="sm" aria-pressed={decision && option === decision} className="aria-pressed:border-ink-2 aria-pressed:bg-hover" loading={saving === option} disabled={Boolean(saving)} onClick={() => void decide(option)}>
               {t(`logs.discoveries.decision.${option}`)}
             </Button>
           ))}

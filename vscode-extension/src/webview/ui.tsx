@@ -88,10 +88,10 @@ export function Section({ title, action, children }: { title: string; action?: R
 }
 
 /** Choose one of the active specs. Shared by tasks and logs. */
-export function SpecPicker<T extends SpecSummary>({ specs, value, onChange, nameOf = (spec) => spec.displayName }: { specs: T[]; value: string; onChange: (name: string) => void; nameOf?: (spec: T) => string }) {
+export function SpecPicker<T extends SpecSummary>({ specs, value, onChange, nameOf = (spec) => spec.displayName, title }: { specs: T[]; value: string; onChange: (name: string) => void; nameOf?: (spec: T) => string; title?: string }) {
   const { t } = useTranslation();
   return (
-    <select dir="auto" aria-label={t('reviews.columns.spec')} value={value} onChange={(e) => onChange(e.target.value)}>
+    <select dir="auto" title={title} aria-label={t('reviews.columns.spec')} value={value} onChange={(e) => onChange(e.target.value)}>
       {!value && <option value="">{t('list.chooseSpec')}</option>}
       {specs.map((spec) => (
         <option key={spec.name} value={spec.name}>
