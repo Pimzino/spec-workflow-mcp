@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '../lib/cn';
@@ -25,6 +25,12 @@ interface ModalProps {
 /** The browser counts clicks that follow each other quickly in one place. */
 const ignoreSecondClick = (e: MouseEvent) => {
   if (e.detail > 1) e.stopPropagation();
+};
+
+/** The backdrop and the dialog's own scroll bars both report the dialog as target. Only the backdrop is outside its box. */
+const isOutside = (e: PointerEvent<HTMLDialogElement>) => {
+  const box = e.currentTarget.getBoundingClientRect();
+  return e.target === e.currentTarget && (e.clientX < box.left || e.clientX >= box.right || e.clientY < box.top || e.clientY >= box.bottom);
 };
 
 /** Native <dialog>: focus trap, inert background and Escape come from the browser. */
@@ -59,14 +65,14 @@ function Modal({ open, onClose, title, children, className, width, side, hideTit
         // A key that is still held from before must not confirm
         if (e.repeat && (e.key === 'Enter' || e.key === ' ') && (e.target as Element).closest('button')) e.preventDefault();
       }}
-      onPointerDown={(e) => e.target === ref.current && onClose()}
+      onPointerDown={(e) => isOutside(e) && onClose()}
       style={width ? ({ '--w': width } as React.CSSProperties) : undefined}
       className={cn('modal focus-visible:outline-none', className)}
     >
       {open && (
         <>
           <header className={cn('flex shrink-0 items-start justify-between gap-4 px-4 pt-3 pb-1', hideTitle && 'sr-only')}>
-            <h2 id={`${id}t`} className="pt-1 text-base font-medium">
+            <h2 id={`${id}t`} className="min-w-0 pt-1 text-base font-medium wrap-anywhere">
               {title}
             </h2>
             {!hideTitle && (
