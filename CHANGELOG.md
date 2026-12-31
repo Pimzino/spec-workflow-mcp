@@ -5,10 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.1.0] - 2026-12-31
 
 ### Added
-- Agents can record discoveries with `log-implementation`: what they learned that contradicts, narrows or extends the approved requirements or design. You see new ones in the dashboard under **Implementation logs** and mark each as "Plan should change", "Only a detail" or "Not right". Documents are never changed automatically (#232, thanks @SuhaibAslam).
+- Agents can record discoveries with `log-implementation`: approved requirements or design that are wrong or cannot be met as written, or a decision of yours that the task needed and they do not contain. You see new ones in the dashboard under **Implementation logs** and mark each as "Plan should change", "Only a detail" or "Not right". Documents are never changed automatically. The VS Code extension does not show discoveries yet (#232, thanks @SuhaibAslam).
 
 ### Changed
 - The dashboard sends `Cross-Origin-Resource-Policy: same-origin`, so browsers do not let other websites load its files.
