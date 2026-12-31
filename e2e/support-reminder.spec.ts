@@ -71,9 +71,16 @@ test('the support reminder waits two weeks, comes back every two months, waits h
   await shoot(page, '5-never-again-hidden.png');
 });
 
-test('closing the support reminder puts it off like "Maybe later"', async ({ page }) => {
+test('a message stacks above the support reminder, and closing the reminder puts it off like "Maybe later"', async ({ page, dashboard }) => {
   await visit(page, 0);
   await visit(page, 20);
+  await dashboard.requestApproval('shop', { spec: 'checkout-redesign', doc: 'design', title: 'Payment design', hoursAgo: 0 });
+  const message = page.getByRole('region', { name: 'Messages' }).getByText('Payment design');
+  await expect(message).toBeVisible();
+  // The reminder is not part of the live region, so it is not read out as a message
+  await expect(page.getByRole('region', { name: 'Messages' }).getByText('Enjoying Spec Workflow?')).toHaveCount(0);
+  const toast = (await page.getByRole('region', { name: 'Messages' }).boundingBox())!;
+  expect(toast.y + toast.height).toBeLessThanOrEqual((await reminder(page).boundingBox())!.y);
   await reminder(page).getByRole('button', { name: 'Close' }).click();
   await expect(reminder(page)).toBeHidden();
   await visit(page, 20 + 59);

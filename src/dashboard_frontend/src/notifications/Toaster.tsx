@@ -29,16 +29,15 @@ const LOOK = {
 export function Toaster({ toasts, onDismiss }: { toasts: ToastData[]; onDismiss: (id: number) => void }) {
   const { t } = useTranslation();
   return (
-    <section
-      aria-label={t('notify.region')}
-      aria-live="polite"
-      className="pointer-events-none fixed end-4 bottom-[calc(1rem+var(--bar,0px))] z-40 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2"
-    >
-      {toasts.map((toast) => (
-        <Toast key={toast.id} toast={toast} onDismiss={() => onDismiss(toast.id)} />
-      ))}
+    <div className="pointer-events-none fixed end-4 bottom-[calc(1rem+var(--bar,0px))] z-40 w-[min(24rem,calc(100vw-2rem))]">
+      {/* The card is not a message: outside the live region, a screen reader only reads it on request */}
+      <section aria-label={t('notify.region')} aria-live="polite" className="flex flex-col gap-2 not-empty:mb-2">
+        {toasts.map((toast) => (
+          <Toast key={toast.id} toast={toast} onDismiss={() => onDismiss(toast.id)} />
+        ))}
+      </section>
       <SupportReminder />
-    </section>
+    </div>
   );
 }
 
