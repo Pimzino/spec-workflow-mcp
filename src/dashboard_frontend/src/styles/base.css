@@ -71,7 +71,8 @@
     display: flex;
     flex-direction: column;
     opacity: 1;
-    translate: 0 0;
+    /* Not 0: that would shift fixed elements that browser extensions add, such as a password manager's menu. */
+    translate: none;
   }
 
   @starting-style {
