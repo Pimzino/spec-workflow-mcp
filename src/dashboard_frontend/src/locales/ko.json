@@ -305,6 +305,7 @@
       "dark": "다크"
     },
     "language": "언어",
+    "currentLanguage": "현재",
     "sound": "알림 소리",
     "volume": "음량",
     "testSound": "재생",

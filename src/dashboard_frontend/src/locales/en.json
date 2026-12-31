@@ -309,6 +309,7 @@
       "dark": "Dark"
     },
     "language": "Language",
+    "currentLanguage": "Current",
     "sound": "Notification sound",
     "volume": "Volume",
     "testSound": "Play",

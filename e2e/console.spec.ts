@@ -43,7 +43,15 @@ test('search changes the language, also from a language you cannot read', async 
   await expect(html).toHaveAttribute('dir', 'rtl');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-  await search('deutsch');
+  // Words of other languages find it too
+  await search('sprache');
+  await expect(options).toHaveCount(11);
+  await expect(options.filter({ hasText: 'الحالية' })).toHaveText('العربيةالحالية');
+  await page.keyboard.press('ArrowUp');
+  await expect(options.last()).toHaveAttribute('aria-selected', 'true');
+  await expect(options.last()).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await search('german');
   await expect(options).toHaveCount(1);
   await page.keyboard.press('Enter');
   await expect(html).toHaveAttribute('lang', 'de');

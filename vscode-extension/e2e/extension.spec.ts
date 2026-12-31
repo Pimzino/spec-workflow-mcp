@@ -36,6 +36,7 @@ test('changes the language from the Command Palette', async ({ editor: { page, v
   await command('Spec Workflow: Change Language');
   await expect(page.locator('.quick-input-title')).toHaveText('Language');
   await expect(lines).toHaveCount(12);
+  await expect(lines.filter({ hasText: 'Current' })).toHaveText(/Same language as the editor/);
   await input.fill('german');
   await expect(lines).toHaveCount(1);
   await expect(lines).toContainText('Deutsch');

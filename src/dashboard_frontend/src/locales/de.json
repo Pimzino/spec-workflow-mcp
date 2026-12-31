@@ -309,6 +309,7 @@
       "dark": "Dunkel"
     },
     "language": "Sprache",
+    "currentLanguage": "Aktuell",
     "sound": "Benachrichtigungston",
     "volume": "Lautstärke",
     "testSound": "Abspielen",

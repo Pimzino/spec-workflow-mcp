@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JavaScript build script
 import { compareLocale } from '../../../../scripts/validate-i18n.js';
+import { LANGUAGES, LANGUAGE_WORDS } from '../i18n';
 import en from '../locales/en.json';
 
 describe('validate-i18n', () => {
@@ -20,6 +21,15 @@ describe('validate-i18n', () => {
     expect(compareLocale('ja', english, { n_other: '{{count}}' })).toEqual([]);
     expect(compareLocale('ja', english, { n_one: '{{count}}', n_other: '{{count}}' })).toEqual(['extra key: n_one']);
     expect(compareLocale('ru', english, { n_one: '{{count}}', n_other: '{{count}}' })).toEqual(['missing key: n_few', 'missing key: n_many']);
+  });
+});
+
+describe('languages', () => {
+  it('knows the word for "language" in each of them', () => {
+    for (const code of Object.keys(LANGUAGES)) {
+      const texts = JSON.parse(readFileSync(join(import.meta.dirname, `../locales/${code}.json`), 'utf8')) as typeof en;
+      expect(LANGUAGE_WORDS.split(' '), code).toContain(texts.prefs.language);
+    }
   });
 });
 

@@ -101,8 +101,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     const settings = vscode.workspace.getConfiguration('specWorkflow');
     // The list of the settings page, so both offer the same
     const { enum: codes, enumDescriptions } = context.extension.packageJSON.contributes.configuration.properties['specWorkflow.language'] as { enum: string[]; enumDescriptions: string[] };
+    const setting = settings.get('language', 'auto');
     const names = new Intl.DisplayNames(session.texts.language, { type: 'language' });
-    const items = codes.map((code, i) => ({ label: enumDescriptions[i]!, description: code === 'auto' || code === session.texts.language ? undefined : names.of(code), code }));
+    const items = codes.map((code, i) => ({
+      label: enumDescriptions[i]!,
+      description: code === setting ? t('prefs.currentLanguage') : code === 'auto' || code === session.texts.language ? undefined : names.of(code),
+      code,
+    }));
     const choice = await vscode.window.showQuickPick(items, { title: t('prefs.language'), matchOnDescription: true });
     if (!choice) return;
     // A language saved for this workspace wins over the one of the user, so it has to change there

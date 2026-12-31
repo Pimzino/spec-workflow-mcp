@@ -313,6 +313,7 @@
       "dark": "Scuro"
     },
     "language": "Lingua",
+    "currentLanguage": "Attuale",
     "sound": "Suono di notifica",
     "volume": "Volume",
     "testSound": "Riproduci",

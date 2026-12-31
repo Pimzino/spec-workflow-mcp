@@ -325,6 +325,7 @@
       "dark": "داكن"
     },
     "language": "اللغة",
+    "currentLanguage": "الحالية",
     "sound": "صوت الإشعارات",
     "volume": "مستوى الصوت",
     "testSound": "تشغيل",

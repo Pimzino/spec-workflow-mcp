@@ -317,6 +317,7 @@
       "dark": "Тёмная"
     },
     "language": "Язык",
+    "currentLanguage": "Текущий",
     "sound": "Звук уведомлений",
     "volume": "Громкость",
     "testSound": "Прослушать",

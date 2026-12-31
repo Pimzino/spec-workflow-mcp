@@ -313,6 +313,7 @@
       "dark": "Escuro"
     },
     "language": "Idioma",
+    "currentLanguage": "Atual",
     "sound": "Som de notificação",
     "volume": "Volume",
     "testSound": "Reproduzir",

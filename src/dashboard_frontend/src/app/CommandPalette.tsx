@@ -5,7 +5,7 @@ import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { useApi } from '../api/ApiProvider';
 import { DOCS, waitingReviews } from '../api/phases';
 import type { ProjectTask } from '../api/types';
-import { LANGUAGES, setLanguage } from '../i18n';
+import { LANGUAGES, LANGUAGE_WORDS, setLanguage } from '../i18n';
 import { cn } from '../lib/cn';
 import { Dialog } from '../ui/Dialog';
 import { SECTIONS } from './navigation';
@@ -40,7 +40,8 @@ function useCommands(open: boolean) {
     const seg = encodeURIComponent;
     const titles = new Map(specs.map((s) => [s.name, s.displayName]));
     const reviews = waitingReviews(approvals);
-    const languageNames = new Intl.DisplayNames(i18n.language, { type: 'language' });
+    const names = new Intl.DisplayNames(i18n.language, { type: 'language' });
+    const englishNames = new Intl.DisplayNames('en', { type: 'language' });
     const groups: { label: string; items: Command[]; showAll?: boolean }[] = [
       { label: t('search.pages'), items: SECTIONS.map(({ path, label }) => ({ id: path, label: t(label), run: go(path) })).concat({ id: '/projects', label: t('projects.title'), run: go('/projects') }) },
       {
@@ -78,8 +79,8 @@ function useCommands(open: boolean) {
           id: code,
           label: name,
           lang: code,
-          hint: code === i18n.language ? undefined : languageNames.of(code),
-          keywords: t('prefs.language'),
+          hint: code === i18n.language ? t('prefs.currentLanguage') : names.of(code),
+          keywords: `${englishNames.of(code)} ${LANGUAGE_WORDS}`,
           run: () => void setLanguage(code),
         })),
       },

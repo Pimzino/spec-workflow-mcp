@@ -305,6 +305,7 @@
       "dark": "ダーク"
     },
     "language": "言語",
+    "currentLanguage": "現在",
     "sound": "通知音",
     "volume": "音量",
     "testSound": "再生",
