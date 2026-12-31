@@ -62,8 +62,6 @@
     box-shadow: var(--float);
     max-width: none;
     max-height: none;
-    /* The body scrolls, never the dialog itself: a press on the dialog's own scroll bar counts as outside. */
-    overflow: clip;
     opacity: 0;
     transition: opacity var(--quick), translate var(--quick), display var(--quick) allow-discrete,
       overlay var(--quick) allow-discrete;
