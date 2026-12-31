@@ -123,6 +123,14 @@ describe('discoveries', () => {
     expect(selected?.logs[0]?.discoveries?.map(({ decision }) => decision)).toEqual(['detail', 'plan-change']);
   });
 
+  it.skipIf(process.platform === 'win32')('still lists everything when the name of one spec is not allowed', async () => {
+    await write(file('shop-cart', 'a'), log('a', found(1)));
+    await write('specs/bad\\name/requirements.md', '# x\n');
+    const { specs, reviews } = await project.getState({ name: 'bad\\name', archived: false });
+    expect(Object.fromEntries(specs.map((spec) => [spec.name, spec.newDiscoveries]))).toEqual({ 'shop-cart': 1, 'bad\\name': 0 });
+    expect(reviews).toHaveLength(3);
+  });
+
   it('refuses what is not there, and names that lead elsewhere', async () => {
     await write(file('shop-cart', 'a'), log('a', found(1)));
     await expect(project.decideDiscovery('shop-cart', 'a', '9', 'detail')).rejects.toThrow('Discovery not found');
