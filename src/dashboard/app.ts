@@ -15,6 +15,7 @@ import type { ProjectContext, ProjectManager } from './project-manager.js';
 import { approvalRoutes } from './routes/approvals.js';
 import { changelogRoutes } from './routes/changelog.js';
 import { jobRoutes } from './routes/jobs.js';
+import { mcpRoutes } from './routes/mcp.js';
 import { projectRoutes } from './routes/projects.js';
 import { specRoutes } from './routes/specs.js';
 import { steeringRoutes } from './routes/steering.js';
@@ -34,12 +35,14 @@ export interface AppOptions {
   hub: WebSocketHub;
   security: SecurityConfig;
   port: number;
+  /** Where people and agents reach this server. */
+  url: string;
   publicDir?: string;
 }
 
 /** Puts the HTTP server together. It does not listen yet. */
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
-  const { projects, jobs, hub, security, port } = options;
+  const { projects, jobs, hub, security, port, url } = options;
   const app = fastify({
     logger: false,
     // A tab with a slow request must not hold up the shutdown
@@ -63,7 +66,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     const limit = rateLimiter.middleware();
     app.addHook('onRequest', async (request, reply) => {
       // One page of the UI loads about 20 files. Counting them would use up the limit after a few pages.
-      if (request.routeOptions.url !== '/*') return limit(request, reply);
+      // All agents on this computer have the same address, so with a limit they would block each other and the UI.
+      const { url: route } = request.routeOptions;
+      if (route !== '/*' && route !== '/mcp') return limit(request, reply);
     });
     app.addHook('onClose', async () => rateLimiter.stop());
   }
@@ -85,6 +90,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   }, (socket, request) => hub.connect(socket, request.query.projectId));
 
   app.get('/api/test', async () => ({ message: DASHBOARD_TEST_MESSAGE }));
+  await app.register(mcpRoutes, { projects, url });
   await app.register(jobRoutes, { prefix: '/api/jobs', jobs });
   await app.register(changelogRoutes);
   await app.register(projectRoutes, { prefix: '/api/projects', projects });

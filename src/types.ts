@@ -62,6 +62,9 @@ export interface ToolContext {
   dashboardUrl?: string;
 }
 
+/** Finds the project of a call. A server that works for all projects needs the path that the agent gave. */
+export type GetContext = (projectPath?: string) => Promise<ToolContext>;
+
 export interface SpecData {
   name: string;
   description?: string;

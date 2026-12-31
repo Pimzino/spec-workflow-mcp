@@ -27,7 +27,8 @@ ARGUMENTS:
 
 OPTIONS:
   --help                  Show this help message
-  --dashboard             Run dashboard-only mode (no MCP server)
+  --dashboard             Run the dashboard and the MCP server for all projects
+                         at http://localhost:5000/mcp
   --port <number>         Specify dashboard port (1024-65535)
                          Default: 5000
                          Only use if port 5000 is unavailable
@@ -37,51 +38,23 @@ OPTIONS:
                          Disable shared .spec-workflow in git worktrees
                          Use workspace-local .spec-workflow instead of main repo
 
-IMPORTANT:
-  Only ONE dashboard instance runs at a time. All MCP servers connect to the
-  same dashboard. The dashboard runs on port 5000 by default.
-
 MODES OF OPERATION:
 
-1. MCP Server Only (default):
-   spec-workflow-mcp
+1. Dashboard with MCP over HTTP (recommended):
+   spec-workflow-mcp --dashboard
+   spec-workflow-mcp --dashboard --port 8080 --no-open
+
+   Start it once and leave it running. It serves the dashboard at
+   http://localhost:5000 and one MCP server for all projects at
+   http://localhost:5000/mcp. Add that address to your AI tool once. A project
+   appears in the dashboard when an agent makes its first call.
+   Only ONE dashboard runs at a time.
+
+2. MCP server for one project over stdio (default):
    spec-workflow-mcp ~/my-project
 
-   Starts MCP server without dashboard. Dashboard can be started separately.
-
-2. Dashboard Only Mode:
-   spec-workflow-mcp --dashboard
-   spec-workflow-mcp --dashboard --port 8080
-   spec-workflow-mcp --dashboard --no-open
-
-   Runs only the web dashboard without MCP server (default port: 5000).
-   Projects will automatically appear in the dashboard as MCP servers register.
-   Only one dashboard instance is needed for all your projects.
-   Use --no-open to prevent automatic browser launch (useful in restricted environments).
-
-EXAMPLES:
-  # Start MCP server in current directory (no dashboard)
-  spec-workflow-mcp
-
-  # Start MCP server in a specific project directory
-  spec-workflow-mcp ~/projects/my-app
-
-  # Run dashboard (default port 5000) - START THIS FIRST
-  spec-workflow-mcp --dashboard
-
-  # Run dashboard on custom port (if 5000 is unavailable)
-  spec-workflow-mcp --dashboard --port 8080
-
-TYPICAL WORKFLOW:
-  1. Start the dashboard once:
-     spec-workflow-mcp --dashboard
-
-  2. Start MCP servers for your projects (in separate terminals):
-     spec-workflow-mcp ~/project1
-     spec-workflow-mcp ~/project2
-     spec-workflow-mcp ~/project3
-
-  All projects will appear in the same dashboard at http://localhost:5000
+   For AI tools that start the server themselves. It has no dashboard. Start
+   that separately, as above.
 
 PARAMETER FORMATS:
   --port 3456             Space-separated format
@@ -156,7 +129,7 @@ function envFlag(name: string): boolean | undefined {
   return value === 'true' ? true : value === 'false' ? false : undefined;
 }
 
-async function createDashboardServer(port: number, autoOpen: boolean) {
+async function createDashboardServer(port: number, autoOpen: boolean, noSharedWorktreeSpecs: boolean) {
   // Loaded here so MCP servers start without the web server code
   const { MultiProjectDashboardServer } = await import('./dashboard/multi-server.js');
   const rateLimitEnabled = envFlag('SPEC_WORKFLOW_RATE_LIMIT_ENABLED');
@@ -166,6 +139,7 @@ async function createDashboardServer(port: number, autoOpen: boolean) {
     return new MultiProjectDashboardServer({
       autoOpen,
       port,
+      noSharedWorktreeSpecs,
       bindAddress: process.env.SPEC_WORKFLOW_BIND_ADDRESS || undefined,
       allowExternalAccess: envFlag('SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS'),
       // The dashboard merges these over its defaults, so an unset flag must be absent
@@ -199,7 +173,7 @@ function stopOnSignal(stop: () => Promise<void>, signals: NodeJS.Signals[] = ['S
   }
 }
 
-async function runDashboard(port: number | undefined, noOpen: boolean) {
+async function runDashboard(port: number | undefined, noOpen: boolean, noSharedWorktreeSpecs: boolean) {
   const existingSession = await new DashboardSessionManager().getDashboardSession();
   if (existingSession) {
     throw new Error(`Dashboard is already running at: ${existingSession.url}
@@ -217,12 +191,13 @@ Note: Only one dashboard instance is needed for all your projects.`);
     console.error('Browser auto-open disabled (--no-open)');
   }
 
-  const dashboard = await createDashboardServer(port ?? DEFAULT_DASHBOARD_PORT, !noOpen);
+  const dashboard = await createDashboardServer(port ?? DEFAULT_DASHBOARD_PORT, !noOpen, noSharedWorktreeSpecs);
   const url = await dashboard.start().catch((error: Error) => {
     throw new Error(`Failed to start dashboard: ${error.message}`);
   });
   console.error(`Dashboard started at: ${url}`);
-  console.error('Projects will automatically appear as MCP servers register.');
+  console.error(`MCP server for your AI tools: ${url}/mcp`);
+  console.error('A project appears when an agent makes its first call.');
   console.error('Press Ctrl+C to stop the dashboard');
 
   stopOnSignal(async () => {
@@ -262,7 +237,7 @@ export async function main() {
     }
 
     if (isDashboardMode) {
-      await runDashboard(port, noOpen);
+      await runDashboard(port, noOpen, noSharedWorktreeSpecs);
     } else {
       await runMcpServer(workflowRootPath, workspacePath);
     }

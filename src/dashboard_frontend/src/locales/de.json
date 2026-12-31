@@ -73,7 +73,7 @@
   },
   "noProjects": {
     "title": "Noch kein Projekt verbunden",
-    "body": "Füge den MCP-Server zu deinem Coding-Agenten hinzu. Das Projekt erscheint hier, sobald der Agent ihn startet.",
+    "body": "Füge diese Adresse in deinem Coding-Agenten als MCP-Server vom Typ HTTP hinzu. Das Projekt erscheint hier, sobald der Agent ihn zum ersten Mal aufruft.",
     "hint": "Diese Seite aktualisiert sich von selbst."
   },
   "ui": {

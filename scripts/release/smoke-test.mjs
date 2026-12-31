@@ -9,7 +9,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { Client } from '@modelcontextprotocol/client';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 
 const tarball = resolve(process.argv[2]);
@@ -54,6 +54,13 @@ try {
   const page = await fetch(`http://localhost:${port}/`);
   assert.match(await page.text(), /<script[^>]+src=/, 'The dashboard page is missing');
   console.log('Dashboard answered /api/test and served its page');
+
+  const overHttp = new Client({ name: 'smoke-test', version: '1.0.0' });
+  await overHttp.connect(new StreamableHTTPClientTransport(new URL(`http://localhost:${port}/mcp`)));
+  const status = await overHttp.callTool({ name: 'spec-workflow-guide', arguments: { projectPath: project } });
+  await overHttp.close();
+  assert.ok(!status.isError, `The call over HTTP failed: ${JSON.stringify(status)}`);
+  console.log('MCP server answered over HTTP');
 } finally {
   if (dashboard && dashboard.exitCode === null) {
     dashboard.kill();

@@ -6,12 +6,25 @@ import { validateProjectPath } from './core/path-utils.js';
 import { WorkspaceInitializer } from './core/workspace-initializer.js';
 import { ProjectRegistry } from './core/project-registry.js';
 import { DashboardSessionManager } from './core/dashboard-session.js';
-import { ToolContext } from './types.js';
+import { GetContext, ToolContext } from './types.js';
 import { readFileSync } from 'fs';
 import { PassThrough } from 'stream';
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8')) as { version: string };
 
+/** Answers MCP requests, over stdio and HTTP. A shared server works for all projects, so every call must name its project. */
+export function createServer(getContext: GetContext, shared = false): Server {
+  const server = new Server({ name: 'spec-workflow-mcp', version }, { capabilities: { tools: {}, prompts: {} } });
+
+  server.setRequestHandler('tools/list', () => ({ tools: listTools(shared) }));
+  server.setRequestHandler('tools/call', ({ params }) => handleToolCall(params.name, params.arguments ?? {}, getContext, shared));
+  server.setRequestHandler('prompts/list', () => ({ prompts: listPrompts(shared) }));
+  server.setRequestHandler('prompts/get', ({ params }) => handlePromptGet(params.name, params.arguments ?? {}, getContext, shared));
+
+  return server;
+}
+
+/** The MCP server for one project, which an AI tool starts and talks to over stdio. */
 export class SpecWorkflowMCPServer {
   private projectRegistry = new ProjectRegistry();
   private registered = false;
@@ -74,7 +87,7 @@ export class SpecWorkflowMCPServer {
     });
 
     const transport = new StdioServerTransport(input);
-    this.connection = serveStdio(() => this.createServer(), {
+    this.connection = serveStdio(() => createServer(() => this.getContext()), {
       transport,
       onerror: error => console.error('MCP error:', error.message)
     });
@@ -87,21 +100,6 @@ export class SpecWorkflowMCPServer {
       await this.stop();
       process.exit(0);
     };
-  }
-
-  private createServer(): Server {
-    const server = new Server({ name: 'spec-workflow-mcp', version }, { capabilities: { tools: {}, prompts: {} } });
-
-    server.setRequestHandler('tools/list', () => ({ tools: listTools() }));
-    server.setRequestHandler('tools/call', ({ params }) =>
-      handleToolCall(params.name, params.arguments ?? {}, () => this.getContext())
-    );
-    server.setRequestHandler('prompts/list', () => ({ prompts: listPrompts() }));
-    server.setRequestHandler('prompts/get', ({ params }) =>
-      handlePromptGet(params.name, params.arguments ?? {}, () => this.getContext())
-    );
-
-    return server;
   }
 
   /** Runs on every call, because the dashboard can start, stop or move at any time. */

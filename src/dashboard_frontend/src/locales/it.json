@@ -74,7 +74,7 @@
   },
   "noProjects": {
     "title": "Nessun progetto ancora connesso",
-    "body": "Aggiungi il server MCP al tuo agente di programmazione. Il progetto appare qui appena l’agente lo avvia.",
+    "body": "Aggiungi questo indirizzo al tuo agente di programmazione come server MCP di tipo HTTP. Il progetto appare qui appena l’agente fa la prima chiamata.",
     "hint": "Questa pagina si aggiorna da sola."
   },
   "ui": {

@@ -1,15 +1,19 @@
+import assert from 'assert/strict';
 import { EventEmitter } from 'events';
 import { stat } from 'fs/promises';
+import { isAbsolute, resolve } from 'path';
 import { runExclusive } from '../core/atomic-file.js';
 import { UserError } from '../core/errors.js';
 import { SpecParser } from '../core/parser.js';
 import { SpecWatcher } from './watcher.js';
 import { ApprovalStorage } from './approval-storage.js';
 import { SpecArchiveService } from '../core/archive-service.js';
-import { isInstanceRunning, ProjectRegistry, ProjectRegistryEntry, ProjectInstance } from '../core/project-registry.js';
-import { PathUtils } from '../core/path-utils.js';
+import { generateProjectId, isInstanceRunning, ProjectRegistry, ProjectRegistryEntry, ProjectInstance } from '../core/project-registry.js';
+import { PathUtils, validateProjectPath } from '../core/path-utils.js';
+import { WorkspaceInitializer } from '../core/workspace-initializer.js';
 import { resolveGitRoot, resolveGitWorkspaceRoot } from '../core/git-utils.js';
 import { SteeringStatus } from '../types.js';
+import { getRunningVersion } from './version.js';
 import { type FSWatcher, watchFiles } from './watch-files.js';
 
 export interface ProjectContext {
@@ -21,6 +25,7 @@ export interface ProjectContext {
   projectName: string;
   available: boolean;            // False while the folder does not exist. Nothing is watched then
   instances: ProjectInstance[];  // MCP servers that run for this project
+  httpAgent?: { connectedAt: number; lastCallAt: number }; // Agents that call this dashboard over HTTP
   parser: SpecParser;
   watcher: SpecWatcher;
   approvalStorage: ApprovalStorage;
@@ -38,6 +43,9 @@ export interface ProjectSummary {
 /** How often to look for folders that went away or came back, and for agents that were killed. */
 const CHECK_INTERVAL_MS = 2000;
 
+/** Over HTTP nobody says goodbye, so an agent counts as connected for this long after its last call. */
+const HTTP_AGENT_MS = 10 * 60 * 1000;
+
 interface ProjectManagerEvents {
   'projects-update': [ProjectSummary[]];
   'project-changed': [projectId: string]; // Added, or its folder went away or came back
@@ -54,8 +62,11 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
   private registryWatcher?: FSWatcher;
   private checkTimer?: NodeJS.Timeout;
   private lastList = '';
+  /** Folders whose .spec-workflow was brought up to date since the start. */
+  private readonly prepared = new Map<string, Promise<void>>();
 
-  constructor() {
+  /** @param noSharedWorktreeSpecs Every git worktree has its own specs instead of those of the main checkout */
+  constructor(private readonly noSharedWorktreeSpecs = false) {
     super();
     this.registry = new ProjectRegistry();
   }
@@ -230,8 +241,45 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
       projectName: project.projectName,
       projectPath: project.originalProjectPath,  // Return original path for display
       available: project.available,
-      instances: project.instances.filter(isInstanceRunning).map(({ pid, registeredAt }) => ({ pid, registeredAt }))
+      instances: [
+        ...project.instances.filter(isInstanceRunning).map(({ pid, registeredAt }) => ({ pid, registeredAt })),
+        // For agents over HTTP, this process is the MCP server
+        ...(isHttpAgentConnected(project) ? [{ pid: process.pid, registeredAt: new Date(project.httpAgent.connectedAt).toISOString() }] : [])
+      ]
     }));
+  }
+
+  private findFolders(projectPath: string): { workspacePath: string; workflowRootPath: string } {
+    const workspacePath = resolve(resolveGitWorkspaceRoot(projectPath));
+    return { workspacePath, workflowRootPath: this.noSharedWorktreeSpecs ? workspacePath : resolve(resolveGitRoot(workspacePath)) };
+  }
+
+  /**
+   * The project of a call over HTTP. The first call of a project adds it to the list.
+   * Everything is checked before anything is written.
+   */
+  async openForAgent(projectPath: string): Promise<ProjectContext> {
+    if (!isAbsolute(PathUtils.translatePath(projectPath))) {
+      throw new UserError(`projectPath must be an absolute path, but this is not one: "${projectPath}"`);
+    }
+    await validateProjectPath(PathUtils.translatePath(projectPath));
+    const { workspacePath, workflowRootPath } = this.findFolders(projectPath);
+    const root = await validateProjectPath(PathUtils.translatePath(workflowRootPath));
+
+    if (!this.prepared.has(root)) this.prepared.set(root, new WorkspaceInitializer(root, getRunningVersion()).initializeWorkspace());
+    await this.prepared.get(root);
+
+    const projectId = generateProjectId(workspacePath);
+    if (this.projects.get(projectId)?.workflowRootPath !== workflowRootPath) {
+      await this.registry.addProject(workspacePath, { workflowRootPath });
+      await this.syncWithRegistry();
+    }
+    const project = this.projects.get(projectId);
+    assert(project, `Could not open ${workspacePath}. The log of the dashboard has the reason.`);
+
+    const now = Date.now();
+    project.httpAgent = { connectedAt: isHttpAgentConnected(project) ? project.httpAgent.connectedAt : now, lastCallAt: now };
+    return project;
   }
 
   /**
@@ -241,8 +289,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     const stats = await stat(PathUtils.translatePath(projectPath)).catch(() => null);
     if (!stats?.isDirectory()) throw new UserError(`Folder not found: ${projectPath}`);
 
-    const workspacePath = resolveGitWorkspaceRoot(projectPath);
-    const workflowRootPath = resolveGitRoot(workspacePath);
+    const { workspacePath, workflowRootPath } = this.findFolders(projectPath);
 
     return this.exclusive(async () => {
       let entry = await this.registry.getProject(workspacePath);
@@ -281,6 +328,10 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     // Remove all listeners
     this.removeAllListeners();
   }
+}
+
+function isHttpAgentConnected(project: ProjectContext): project is ProjectContext & { httpAgent: object } {
+  return project.httpAgent !== undefined && Date.now() - project.httpAgent.lastCallAt < HTTP_AGENT_MS;
 }
 
 async function stopWatching({ watcher, approvalStorage }: ProjectContext): Promise<void> {

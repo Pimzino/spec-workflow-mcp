@@ -17,6 +17,7 @@ export interface MultiDashboardOptions {
   bindAddress?: string; // Network binding address
   allowExternalAccess?: boolean; // Explicit opt-in for non-localhost binding
   security?: Partial<SecurityConfig>; // Security features configuration
+  noSharedWorktreeSpecs?: boolean; // Every git worktree has its own specs
 }
 
 /**
@@ -24,8 +25,8 @@ export interface MultiDashboardOptions {
  * and WebSocketHub tells open tabs about changes.
  */
 export class MultiProjectDashboardServer {
-  private readonly projects = new ProjectManager();
-  private readonly jobs = new JobScheduler(this.projects);
+  private readonly projects: ProjectManager;
+  private readonly jobs: JobScheduler;
   private readonly session = new DashboardSessionManager();
   private bindAddress: string;
   private readonly security: SecurityConfig;
@@ -40,6 +41,8 @@ export class MultiProjectDashboardServer {
         'This exposes your dashboard to network access. Use 127.0.0.1 for localhost-only access.'
       );
     }
+    this.projects = new ProjectManager(options.noSharedWorktreeSpecs);
+    this.jobs = new JobScheduler(this.projects);
     this.security = getSecurityConfig(options.security, options.port);
   }
 
@@ -56,7 +59,7 @@ export class MultiProjectDashboardServer {
     this.hub = new WebSocketHub(this.projects);
     await this.projects.initialize();
     await this.jobs.initialize();
-    this.app = await buildApp({ projects: this.projects, jobs: this.jobs, hub: this.hub, security: this.security, port });
+    this.app = await buildApp({ projects: this.projects, jobs: this.jobs, hub: this.hub, security: this.security, port, url: this.getUrl() });
     await this.app.listen({ port, host: this.bindAddress });
 
     await this.session.registerDashboard(this.getUrl(), port, process.pid);
