@@ -1,7 +1,8 @@
-import { Component, type ComponentProps, type ReactNode, useEffect, useState } from 'react';
+import { Component, type ComponentProps, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SpecSummary } from '../shared/protocol';
 import { specStatus } from '../../../src/dashboard_frontend/src/api/phases';
+import { placeExplanation } from '../../../src/dashboard_frontend/src/ui/place';
 
 export type Status = ReturnType<typeof specStatus>;
 
@@ -12,6 +13,44 @@ export function Icon({ name }: { name: string }) {
 /** For a decision. The list moves up afterwards, so the second half of a double click or a held key would hit the next entry. */
 export function OnceButton({ onClick, ...rest }: ComponentProps<'button'>) {
   return <button type="button" {...rest} onKeyDown={(e) => e.repeat && e.preventDefault()} onClick={(e) => e.detail < 2 && onClick?.(e)} />;
+}
+
+/** One choice of a group. A mouse and the keyboard show what it means, and a screen reader says it. The `title` attribute leaves out the keyboard. */
+export function ExplainedButton({ explanation, ...rest }: { explanation: string } & ComponentProps<'button'>) {
+  const id = useId();
+  const tip = useRef<HTMLSpanElement>(null);
+  const timer = useRef<number>(undefined);
+  const hide = () => {
+    clearTimeout(timer.current);
+    if (tip.current?.matches(':popover-open')) tip.current.hidePopover();
+  };
+  const show = (delay: number) => {
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      const button = tip.current?.previousElementSibling;
+      if (!tip.current || !button) return;
+      tip.current.showPopover();
+      placeExplanation(tip.current, button);
+    }, delay);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (
+    <span
+      className="explained"
+      onPointerEnter={(e) => e.pointerType === 'mouse' && show(450)}
+      onPointerLeave={hide}
+      onPointerDown={hide}
+      onFocus={(e) => e.target.matches(':focus-visible') && show(0)}
+      onBlur={hide}
+      onClick={hide}
+      onKeyDown={(e) => e.key === 'Escape' && hide()}
+    >
+      <OnceButton aria-describedby={id} {...rest} />
+      <span ref={tip} id={id} popover="manual" aria-hidden className="tooltip">
+        {explanation}
+      </span>
+    </span>
+  );
 }
 
 /** A button with only an icon. The label is the tooltip and what a screen reader says. */

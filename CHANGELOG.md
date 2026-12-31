@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The list of logs marks the ones with a discovery you decided on as "Plan should change", next to the mark for new ones.
+- "Plan should change", "Only a detail" and "Not right" explain themselves when you point at them or reach them with the keyboard. Screen readers say it too.
+
 ### Changed
 - **Change** on a discovery marks your current choice, and **Cancel** keeps it.
 

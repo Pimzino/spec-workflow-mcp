@@ -1,9 +1,17 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Kbd } from './Kbd';
-import { place } from './place';
+import { place, placeExplanation } from './place';
 
-/** Repeats a visible-on-hover label. The wrapped control must carry its own accessible name. */
-export function Tooltip({ text, shortcut, children }: { text: string; shortcut?: string; children: ReactNode }) {
+interface Props {
+  text: string;
+  shortcut?: string;
+  /** For a text that explains one choice of a group. The control points to it with `aria-describedby`. */
+  id?: string;
+  children: ReactNode;
+}
+
+/** Repeats a label, or explains a choice. The wrapped control must carry its own accessible name. */
+export function Tooltip({ text, shortcut, id, children }: Props) {
   const wrap = useRef<HTMLSpanElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
   const timer = useRef<number>(undefined);
@@ -18,7 +26,8 @@ export function Tooltip({ text, shortcut, children }: { text: string; shortcut?:
       const anchor = wrap.current?.firstElementChild;
       if (!tip.current || !anchor?.isConnected) return;
       tip.current.showPopover();
-      place(tip.current, anchor.getBoundingClientRect(), 'top');
+      if (id) placeExplanation(tip.current, anchor);
+      else place(tip.current, anchor.getBoundingClientRect(), 'top');
     }, delay);
   };
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -32,10 +41,19 @@ export function Tooltip({ text, shortcut, children }: { text: string; shortcut?:
       onPointerDown={hide}
       onFocus={(e) => e.target.matches(':focus-visible') && show(0)}
       onBlur={hide}
-      onKeyDown={(e) => e.key === 'Escape' && hide()}
+      onClick={hide}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return;
+        // The first Escape only puts the explanation away, not the panel around it
+        if (id && tip.current?.matches(':popover-open')) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        hide();
+      }}
     >
       {children}
-      <span ref={tip} popover="manual" aria-hidden className="tooltip">
+      <span ref={tip} id={id} popover="manual" aria-hidden className="tooltip">
         {text}
         {shortcut && <Kbd className="ms-2 bg-transparent text-inherit opacity-70">{shortcut}</Kbd>}
       </span>

@@ -42,13 +42,16 @@ function useSpecLogs(specName: string | null, revision: number) {
   return { full: data && data.specName === specName ? data : null, change };
 }
 
-function DiscoveryCount({ discoveries, newDiscoveries }: LogRow) {
+/** What still needs a person: new discoveries, and plans that should change. Without either, only how many there are. */
+function DiscoveryMarks({ discoveries, newDiscoveries, planChanges }: LogRow) {
   const { t } = useTranslation();
   if (!discoveries) return null;
-  return newDiscoveries ? (
-    <StatusBadge status="in-review" label={t('logs.discoveries.newCount', { count: newDiscoveries })} />
-  ) : (
-    <StatusBadge status="written" label={t('logs.discoveries.count', { count: discoveries })} />
+  return (
+    <span className="flex flex-wrap gap-x-2 gap-y-1">
+      {newDiscoveries > 0 && <StatusBadge status="in-review" label={t('logs.discoveries.newCount', { count: newDiscoveries })} />}
+      {planChanges > 0 && <StatusBadge status="changes-requested" label={t('logs.discoveries.decision.plan-change')} />}
+      {!newDiscoveries && !planChanges && <StatusBadge status="written" label={t('logs.discoveries.count', { count: discoveries })} />}
+    </span>
   );
 }
 
@@ -86,10 +89,10 @@ export function LogsView({ specName, header }: Props) {
   const columns: Column<LogRow>[] = [
     { id: 'at', header: t('activity.columns.time'), sort: (x) => x.at, cell: (x) => <Time at={x.at} absolute />, className: 'tabular whitespace-nowrap text-ink-2' },
     { id: 'summary', header: t('logs.columns.summary'), phone: true, className: FILL, sort: (x) => x.summary, cell: (x) => (
-      // The text has its own direction, the row follows the page
-      <span dir={i18n.dir()} className="flex items-center gap-2 max-md:flex-wrap">
-        <RowLink dir="auto" to={hrefOf(x)} title={x.summary} className="min-w-0 md:truncate">{x.summary}</RowLink>
-        <DiscoveryCount {...x} />
+      // The text has its own direction, the row follows the page. Marks that would squeeze the text go below it.
+      <span dir={i18n.dir()} className="flex flex-wrap items-center gap-x-2 gap-y-1 md:py-1.5">
+        <RowLink dir="auto" to={hrefOf(x)} title={x.summary} className="min-w-0 md:max-w-max md:grow md:basis-40 md:truncate">{x.summary}</RowLink>
+        <DiscoveryMarks {...x} />
       </span>
     ) },
     ...(specName ? [] : [{ id: 'specName', header: t('reviews.columns.spec'), room: 'medium' as const, optional: true, sort: (x: LogRow) => titleOf(x.specName), cell: (x: LogRow) => titleOf(x.specName), className: 'max-w-72 truncate text-ink-2' }]),

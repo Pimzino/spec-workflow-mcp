@@ -527,6 +527,11 @@
         "plan-change": "Plan sollte sich ändern",
         "detail": "Nur ein Detail",
         "not-right": "Stimmt nicht"
+      },
+      "meaning": {
+        "plan-change": "Stimmt, und die Anforderungen oder das Design sollten angepasst werden.",
+        "detail": "Stimmt, aber der Plan kann so bleiben.",
+        "not-right": "Der Beleg stützt diese Erkenntnis nicht."
       }
     }
   },

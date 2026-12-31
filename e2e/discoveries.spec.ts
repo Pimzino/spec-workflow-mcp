@@ -60,10 +60,16 @@ test('shows discoveries and saves what a person decides', async ({ page, dashboa
   await expect(first).toContainText('Plan should change');
   await expect(menu).toHaveAccessibleName('Implementation logs 1 new discovery');
   expect(await dashboard.read('shop', file)).toContain('- **Decision:** plan-change');
+  // Both marks: one does not hide the other
+  await expect(row).toContainText('1 new discovery');
+  await expect(row).toContainText('Plan should change');
+  // Next to the open log there is less room, and the title stays readable
+  expect(await page.getByRole('link', { name: 'Built the payment form' }).evaluate((link) => link.scrollWidth <= link.clientWidth)).toBe(true);
 
   await second.getByRole('button', { name: 'Not right' }).click();
   await expect(menu).toHaveAccessibleName('Implementation logs');
-  await expect(row).toContainText('2 discoveries');
+  await expect(row).toContainText('Plan should change');
+  await expect(row).not.toContainText('discover');
 
   // A wrong click can be corrected
   await second.getByRole('button', { name: 'Change' }).click();
@@ -84,6 +90,67 @@ test('shows discoveries and saves what a person decides', async ({ page, dashboa
 
   await page.reload();
   await expect(first).toContainText('Plan should change');
+  await first.getByRole('button', { name: 'Change' }).click();
+  await first.getByRole('button', { name: 'Only a detail' }).click();
+  await expect(row).toContainText('2 discoveries');
+  await expect(row).not.toContainText('Plan should change');
+});
+
+const MEANING = {
+  'Plan should change': 'True, and the requirements or the design should be updated.',
+  'Only a detail': 'True, but the plan can stay as it is.',
+  'Not right': 'The evidence does not support this discovery.',
+};
+
+test('explains the choices to a mouse, the keyboard and a screen reader', async ({ page, dashboard }) => {
+  await seed(dashboard);
+  await page.goto('/logs?log=22222222-0000-4000-8000-000000000000');
+  const panel = page.getByRole('complementary', { name: 'Log of task 2' });
+  const group = panel.getByRole('group').first();
+  const shown = page.locator('.tooltip:popover-open');
+  for (const [name, text] of Object.entries(MEANING)) {
+    const button = group.getByRole('button', { name, exact: true });
+    await expect(button).toHaveAccessibleDescription(text);
+    await button.hover();
+    await expect(shown).toHaveText(text);
+    // It covers neither a choice nor the text above
+    expect((await shown.boundingBox())!.y).toBeGreaterThan((await group.boundingBox())!.y + (await group.boundingBox())!.height);
+  }
+  await page.mouse.move(0, 0);
+  await expect(shown).toHaveCount(0);
+
+  await group.getByRole('button').first().focus();
+  await page.keyboard.press('Shift+Tab');
+  for (const text of Object.values(MEANING)) {
+    await page.keyboard.press('Tab');
+    await expect(shown).toHaveText(text);
+  }
+  await page.keyboard.press('Escape');
+  await expect(shown).toHaveCount(0);
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('shows both marks, and a tap decides without an explanation in the way', async ({ page, dashboard }) => {
+    await dashboard.write('shop', file, LOG.replace(/^(- \*\*Proposal:.* it)$/m, '$1\n- **Decision:** plan-change'));
+    await page.goto('/logs');
+    const row = page.getByRole('row', { name: /Built the payment form/ });
+    for (const mark of ['1 new discovery', 'Plan should change']) await expect(row.getByText(mark)).toBeInViewport({ ratio: 1 });
+    await page.getByRole('link', { name: 'Built the payment form' }).tap();
+    const first = page.getByRole('dialog').getByRole('listitem').filter({ hasText: 'Cards need' });
+    // Longer than the wait before a mouse sees it
+    await page.route('**/discoveries/1', async (route) => {
+      await new Promise((done) => setTimeout(done, 700));
+      await route.continue();
+    });
+    await first.getByRole('button', { name: 'Only a detail' }).tap();
+    await page.waitForTimeout(600);
+    await expect(page.locator('.tooltip:popover-open')).toHaveCount(0);
+    await expect(first.getByRole('button')).toHaveText(['Change']);
+  });
 });
 
 test('finds the logs with new discoveries', async ({ page, dashboard }) => {

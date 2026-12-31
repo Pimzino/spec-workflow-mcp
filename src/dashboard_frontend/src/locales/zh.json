@@ -521,6 +521,11 @@
         "plan-change": "计划应更改",
         "detail": "只是细节",
         "not-right": "不正确"
+      },
+      "meaning": {
+        "plan-change": "属实，需求或设计应当更新。",
+        "detail": "属实，但计划可以保持不变。",
+        "not-right": "依据不支持这个发现。"
       }
     }
   },

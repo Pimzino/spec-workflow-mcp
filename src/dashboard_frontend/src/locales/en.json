@@ -527,6 +527,11 @@
         "plan-change": "Plan should change",
         "detail": "Only a detail",
         "not-right": "Not right"
+      },
+      "meaning": {
+        "plan-change": "True, and the requirements or the design should be updated.",
+        "detail": "True, but the plan can stay as it is.",
+        "not-right": "The evidence does not support this discovery."
       }
     }
   },

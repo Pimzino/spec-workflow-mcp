@@ -5,6 +5,7 @@ import { Button } from '../../ui/Button';
 import { Facts } from '../../ui/Panel';
 import { PanelSection } from '../../ui/SidePanel';
 import { StatusBadge, type Status } from '../../ui/StatusBadge';
+import { Tooltip } from '../../ui/Tooltip';
 
 /** Resolves to false when the decision was not saved. */
 export type Decide = (id: string, decision: DiscoveryDecision) => Promise<boolean>;
@@ -67,9 +68,11 @@ function Item({ id, summary, affects, evidence, proposal, decision, onDecide }: 
       {asking && (
         <div role="group" aria-label={summary} className="flex flex-wrap gap-1.5 pt-1">
           {DECISIONS.map((option) => (
-            <Button key={option} size="sm" aria-pressed={decision && option === decision} className="aria-pressed:border-ink-2 aria-pressed:bg-hover" loading={saving === option} disabled={Boolean(saving)} onClick={() => void decide(option)}>
-              {t(`logs.discoveries.decision.${option}`)}
-            </Button>
+            <Tooltip key={option} id={`${badge}-${option}`} text={t(`logs.discoveries.meaning.${option}`)}>
+              <Button size="sm" aria-describedby={`${badge}-${option}`} aria-pressed={decision && option === decision} className="aria-pressed:border-ink-2 aria-pressed:bg-hover" loading={saving === option} disabled={Boolean(saving)} onClick={() => void decide(option)}>
+                {t(`logs.discoveries.decision.${option}`)}
+              </Button>
+            </Tooltip>
           ))}
         </div>
       )}

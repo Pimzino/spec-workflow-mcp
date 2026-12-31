@@ -40,6 +40,18 @@ test('every view fits, in every language, down to the narrowest side bar', async
           return [...document.querySelectorAll('#root *')].filter((e) => out(e) && ![...e.children].some(out)).map((e) => `${e.tagName}.${e.className} "${e.textContent?.slice(0, 20)}"`)[0] ?? 'unknown';
         });
         if (wide) problems.push(`${language}, ${width}px, view ${tab + 1}: ${wide}`);
+        // The explanation of a choice stays on the page and leaves the choices free
+        for (const button of await page.locator('.explained > button').all()) {
+          await page.keyboard.press('Tab');
+          await button.focus();
+          await page.locator('.tooltip:popover-open[data-placed]').waitFor({ timeout: 2_000 });
+          const bad = await button.evaluate((element) => {
+            const tip = element.nextElementSibling!.getBoundingClientRect();
+            const group = element.closest('[role=group]')!.getBoundingClientRect();
+            return !element.nextElementSibling!.matches(':popover-open') || tip.left < 0 || tip.right > innerWidth || tip.bottom > innerHeight || (tip.top < group.bottom && tip.bottom > group.top);
+          });
+          if (bad) problems.push(`${language}, ${width}px: explanation of "${await button.textContent()}"`);
+        }
       }
     }
     await page.close();

@@ -533,6 +533,11 @@
         "plan-change": "Le plan doit changer",
         "detail": "Juste un détail",
         "not-right": "Inexact"
+      },
+      "meaning": {
+        "plan-change": "C’est vrai, et les exigences ou la conception devraient être mises à jour.",
+        "detail": "C’est vrai, mais le plan peut rester tel quel.",
+        "not-right": "La preuve ne confirme pas cette découverte."
       }
     }
   },

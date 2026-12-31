@@ -142,9 +142,11 @@ You can decide in the dashboard or in the [VS Code extension](#use-vs-code-inste
 
 | Choice | Meaning |
 | --- | --- |
-| **Plan should change** | The requirements or the design should follow |
-| **Only a detail** | True, but the plan stays as it is |
-| **Not right** | The evidence does not support it |
+| **Plan should change** | True, and the requirements or the design should be updated |
+| **Only a detail** | True, but the plan can stay as it is |
+| **Not right** | The evidence does not support this discovery |
+
+Point at a choice, or move to it with the Tab key, to see its meaning there. In the list, an orange mark "Plan should change" shows the logs with such a choice. It stays until you change your choice.
 
 **Change** lets you choose again, and **Cancel** keeps your choice. The **Discoveries** filter finds logs with new ones and with plans that should change. In the extension it searches the logs of the chosen spec. Your choice is only saved in the log. No document changes by itself, and no task waits for you. To change the plan, ask your agent:
 
