@@ -519,7 +519,7 @@
       "affects": "Affects",
       "evidence": "Evidence",
       "proposal": "Proposal",
-      "change": "Change",
+      "change": "Change choice",
       "failed": "Your choice was not saved",
       "changed": "The text has changed. Read the new version, then choose again.",
       "count_one": "{{count}} discovery",
@@ -530,6 +530,11 @@
         "plan-change": "Plan should change",
         "detail": "Only a detail",
         "not-right": "Not right"
+      },
+      "meaning": {
+        "plan-change": "True, but the requirements or the design still need an update.",
+        "detail": "True, but the plan can stay as it is.",
+        "not-right": "The evidence does not support this discovery."
       }
     }
   },

@@ -7,7 +7,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 ## [Unreleased]
 
 ### Added
-- Discoveries on the **Logs** view, as in the web dashboard: approved requirements or design that are wrong or cannot be met as written, or a decision of yours that the task needed and they do not contain. The tab counts the new ones of all active specs. Mark each as "Plan should change", "Only a detail" or "Not right", change that later, and filter the logs by it. Agents record discoveries with version 3.1.0 of the MCP server or newer.
+- Discoveries on the **Logs** view, as in the web dashboard: approved requirements or design that are wrong or cannot be met as written, or a decision of yours that the task needed and they do not contain. The tab counts the new ones of all active specs. Mark each as "Plan should change", "Only a detail" or "Not right", change that later, and filter the logs by it. The list marks the logs with a plan that should change, and each choice explains itself when you point at it or reach it with the keyboard. Agents record discoveries with version 3.1.0 of the MCP server or newer.
 - **Change Language** in the Command Palette. It lists all 11 languages by their own name and by their name in the current language.
 
 ### Changed

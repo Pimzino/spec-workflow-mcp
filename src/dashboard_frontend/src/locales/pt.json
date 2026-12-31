@@ -523,7 +523,7 @@
       "affects": "Afeta",
       "evidence": "Evidência",
       "proposal": "Proposta",
-      "change": "Alterar",
+      "change": "Alterar escolha",
       "failed": "Sua escolha não foi salva",
       "changed": "O texto mudou. Leia a nova versão e escolha novamente.",
       "count_one": "{{count}} descoberta",
@@ -536,6 +536,11 @@
         "plan-change": "O plano deve mudar",
         "detail": "Só um detalhe",
         "not-right": "Não está certo"
+      },
+      "meaning": {
+        "plan-change": "É verdade, mas ainda é preciso atualizar os requisitos ou o design.",
+        "detail": "É verdade, mas o plano pode ficar como está.",
+        "not-right": "A evidência não sustenta esta descoberta."
       }
     }
   },

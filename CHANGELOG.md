@@ -8,10 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- The list of logs marks the ones with a discovery you decided on as "Plan should change", next to the mark for new ones.
+- "Plan should change", "Only a detail" and "Not right" explain themselves when you point at them or reach them with the keyboard. Screen readers say it too.
 - Change the language from the search with Ctrl+K or Cmd+K. Choose **Change language**, or type the name of a language in that language, in English or in the current language.
 
 ### Changed
-- **Change** on a discovery marks your current choice, and **Cancel** keeps it.
+- **Change** on a discovery is now **Change choice**. It marks your current choice, and **Cancel** keeps it.
 - Saving a decision on a discovery and the status of a task is more reliable. If a page is still open from before the update, reload it before you decide on a discovery.
 
 ### Fixed

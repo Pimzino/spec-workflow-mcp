@@ -1,16 +1,23 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DISCOVERY_DECISIONS, type Discovery, type DiscoveryDecision } from '../../shared/protocol';
-import { OnceButton, type Status, StatusText } from '../ui';
+import { ExplainedButton, type Status, StatusText } from '../ui';
 
 const LOOK: Record<DiscoveryDecision, Status> = { 'plan-change': 'changes-requested', detail: 'written', 'not-right': 'written' };
 
-/** How many discoveries a log has. New ones come first, because they wait for a person. */
-export function DiscoveryCount({ items = [] }: { items?: Discovery[] }) {
+/** What still needs a person: new discoveries, and plans that should change. Without either, only how many there are. */
+export function DiscoveryMarks({ items = [] }: { items?: Discovery[] }) {
   const { t } = useTranslation();
   const fresh = items.filter(({ decision }) => !decision).length;
+  const planChange = items.some(({ decision }) => decision === 'plan-change');
   if (!items.length) return null;
-  return fresh ? <StatusText status="in-review" label={t('logs.discoveries.newCount', { count: fresh })} /> : <StatusText status="written" label={t('logs.discoveries.count', { count: items.length })} />;
+  return (
+    <span className="marks">
+      {fresh > 0 && <StatusText status="in-review" label={t('logs.discoveries.newCount', { count: fresh })} />}
+      {planChange && <StatusText status="changes-requested" label={t('logs.discoveries.decision.plan-change')} />}
+      {!fresh && !planChange && <StatusText status="written" label={t('logs.discoveries.count', { count: items.length })} />}
+    </span>
+  );
 }
 
 /** What the agent learned about the plan. A person says what it means for it. */
@@ -82,8 +89,9 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: (decision: Discov
       {asking && (
         <span role="group" aria-label={summary} className="buttons">
           {DISCOVERY_DECISIONS.map((option) => (
-            <OnceButton
+            <ExplainedButton
               key={option}
+              explanation={t(`logs.discoveries.meaning.${option}`)}
               className="secondary"
               aria-pressed={decision && option === decision}
               aria-disabled={saving}
@@ -97,7 +105,7 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: (decision: Discov
               }}
             >
               {t(`logs.discoveries.decision.${option}`)}
-            </OnceButton>
+            </ExplainedButton>
           ))}
         </span>
       )}
