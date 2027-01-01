@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useApi } from '../../api/ApiProvider';
 import type { ActivityEvent } from '../../api/types';
 import { useWsEvent } from '../../api/WebSocketProvider';
+import { oneAtATime } from '../../lib/oneAtATime';
 import { useNotifications } from '../../notifications/NotificationProvider';
 import { DataTable, FILL } from '../../table/DataTable';
 import { RowLink } from '../../table/RowLink';
@@ -21,34 +22,38 @@ export type LogRow = Extract<ActivityEvent, { type: 'task-logged' }>;
 const NONE: LogRow[] = [];
 const rowId = (log: LogRow) => log.logId;
 
+interface SpecLogs { entries: ImplementationLogEntry[]; error?: string }
+
 /** The full records of one spec. The list itself only needs a line per record. */
-function useSpecLogs(specName: string | null, revision: number) {
+function useSpecLogs(specName: string | null) {
   const { getImplementationLogs } = useApi();
-  const [data, setData] = useState<{ specName: string; entries: ImplementationLogEntry[]; error?: string } | null>(null);
-  const underway = useRef(new Set<string>());
-  const load = useCallback((name: string) => {
-    underway.current.add(name);
-    return getImplementationLogs(name).finally(() => underway.current.delete(name));
+  const [data, setData] = useState<Record<string, SpecLogs>>({});
+  const full = specName ? data[specName] : undefined;
+  const load = useMemo(() => {
+    const loads = new Map<string, () => Promise<void>>();
+    const create = (name: string) => oneAtATime(() =>
+      getImplementationLogs(name).then(
+        ({ entries }) => setData((prev) => ({ ...prev, [name]: { entries } })),
+        // Without an answer the page keeps what it has
+        (e: Error) => setData((prev) => ({ [name]: { entries: [], error: e.message }, ...prev })),
+      ),
+    );
+    return (name: string) => {
+      if (!loads.has(name)) loads.set(name, create(name));
+      return loads.get(name)!();
+    };
   }, [getImplementationLogs]);
   useEffect(() => {
-    if (!specName) return;
-    let live = true;
-    load(specName).then(
-      ({ entries }) => live && setData({ specName, entries }),
-      (e: Error) => live && setData({ specName, entries: [], error: e.message }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [load, specName, revision]);
+    if (specName) void load(specName);
+  }, [load, specName]);
   const change = (name: string, next: (entries: ImplementationLogEntry[]) => ImplementationLogEntry[]) =>
-    setData((prev) => (prev?.specName === name ? { ...prev, entries: next(prev.entries) } : prev));
-  useWsEvent<{ specName: string; entries: ImplementationLogEntry[] }>('implementation-log-update', (update) => change(update.specName, () => update.entries));
-  /** Without an answer the page keeps what it has. */
-  const reload = (name: string) => load(name).then(({ entries }) => change(name, () => entries), () => {});
-  // As in useTasks
-  useWsEvent('initial', () => specName && !underway.current.has(specName) && void reload(specName));
-  return { full: data && data.specName === specName ? data : null, change, reload };
+    setData((prev) => (prev[name] ? { ...prev, [name]: { entries: next(prev[name].entries) } } : prev));
+  useWsEvent<{ specName: string; entries: ImplementationLogEntry[] }>('implementation-log-update', (update) =>
+    update.specName === specName && !full ? void load(specName) : change(update.specName, () => update.entries),
+  );
+  // Comes after a connection, and when live updates may have been lost
+  useWsEvent('initial', () => specName && void load(specName));
+  return { full, change, load };
 }
 
 /** What still needs a person: new discoveries, and plans that should change. Without either, only how many there are. */
@@ -86,7 +91,7 @@ export function LogsView({ specName, header }: Props) {
   const chosen = params.get('spec')?.split(',') ?? [];
   const single = specName ?? (chosen.length === 1 ? chosen[0]! : null);
   const open = logs?.find((log) => log.logId === params.get('log')) ?? null;
-  const { full, change, reload } = useSpecLogs(open?.specName ?? single, logs?.length ?? 0);
+  const { full, change, load } = useSpecLogs(open?.specName ?? single);
   // With the full records at hand, the search also finds files and artifacts
   const texts = useMemo(() => new Map(full?.entries.map((entry) => [entry.id, JSON.stringify([entry.filesCreated, entry.filesModified, entry.artifacts, entry.discoveries])])), [full]);
 
@@ -139,7 +144,7 @@ export function LogsView({ specName, header }: Props) {
     const { ok, status, data: saved, error: problem } = await decideDiscovery(log.specName, log.logId, item, decision);
     if (!ok || !saved) {
       // The page shows what is saved now
-      await reload(log.specName);
+      await load(log.specName);
       if (status === 412) return 'changed';
       toast({ tone: 'error', message: t('logs.discoveries.failed'), detail: problem });
       return 'failed';

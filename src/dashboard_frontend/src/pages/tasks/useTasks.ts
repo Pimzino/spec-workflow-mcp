@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApi } from '../../api/ApiProvider';
 import type { ProjectTask, TaskStatus, TaskStatusEvent } from '../../api/types';
 import { useWsEvent } from '../../api/WebSocketProvider';
+import { oneAtATime } from '../../lib/oneAtATime';
 import { markOwnChange } from '../../lib/ownChanges';
 import { useNotifications } from '../../notifications/NotificationProvider';
 
@@ -18,22 +19,18 @@ export function useTasks() {
   /** Changes on their way to the server. An update that was sent before must not undo them on screen. */
   const pending = useRef(new Map<string, ProjectTask>());
 
-  const underway = useRef(false);
-
-  const load = useCallback(() => {
-    underway.current = true;
-    void getTasks().then(
+  const load = useMemo(() => oneAtATime(() =>
+    getTasks().then(
       (next) => {
         setTasks(next.map((task) => pending.current.get(taskKey(task)) ?? task));
         setError(undefined);
       },
       (e: Error) => setError(e.message),
-    ).finally(() => (underway.current = false));
-  }, [getTasks]);
-  useEffect(load, [load]);
-  // Comes after a connection, and when live updates may have been lost. A request that is underway may be waiting
-  // because there were too many, and brings the newest state when it is done.
-  useWsEvent('initial', () => underway.current || load());
+    ),
+  ), [getTasks]);
+  useEffect(() => void load(), [load]);
+  // Comes after a connection, and when live updates may have been lost
+  useWsEvent('initial', load);
 
   useWsEvent<TaskStatusEvent>('task-status-update', ({ specName, taskList }) => {
     const fresh = taskList.map(({ id, description, status, blockedReason, files }) => {
