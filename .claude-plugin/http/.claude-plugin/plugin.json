@@ -9,6 +9,12 @@
       "default": 5000,
       "min": 1,
       "max": 65535
+    },
+    "token": {
+      "type": "string",
+      "title": "Access token",
+      "description": "Only for a dashboard with a login. Create one there under Settings > Access tokens. Leave this empty without a login.",
+      "sensitive": true
     }
   }
 }

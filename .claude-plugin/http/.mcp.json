@@ -2,7 +2,8 @@
   "mcpServers": {
     "spec-workflow": {
       "type": "http",
-      "url": "http://127.0.0.1:${user_config.port}/mcp"
+      "url": "http://127.0.0.1:${user_config.port}/mcp",
+      "headers": { "Authorization": "Bearer ${user_config.token}" }
     }
   }
 }

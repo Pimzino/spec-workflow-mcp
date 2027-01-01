@@ -13,7 +13,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - **Connect** in the dashboard shows how to add the server to each AI tool, with the address you really use, ready to copy. The page is there before the first project too.
 - The Docker container serves the same address, so you no longer need Node.js on your computer for it.
 - `--no-shared-worktree-specs` works together with `--dashboard`, for agents that connect over HTTP.
-- **Claude Code plugin for HTTP.** `spec-workflow` connects Claude Code to the dashboard that you started, for all your projects. The plugins `spec-workflow-mcp` and `spec-workflow-mcp-with-dashboard` still start a server per project and work as before. See [Claude Code](docs/CLIENTS.md#claude-code).
+- **Claude Code plugin for HTTP.** `spec-workflow` connects Claude Code to the dashboard that you started, for all your projects. It has settings for the port and for the access token of a dashboard with a login. The plugins `spec-workflow-mcp` and `spec-workflow-mcp-with-dashboard` still start a server per project and work as before. See [Claude Code](docs/CLIENTS.md#claude-code).
 
 ### Changed
 - Calls of agents over HTTP, and checks whether the dashboard runs (`/api/test`), do not count for the rate limit of the dashboard.

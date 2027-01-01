@@ -65,6 +65,14 @@ claude plugin install spec-workflow@spec-workflow-mcp-marketplace
 
 If you started the dashboard on another port, add `--config port=5001` to the second command. The plugin does not start the dashboard. Use either the plugin or the command above, not both.
 
+If your dashboard has a login, create an access token there under **Settings > Access tokens**. Then run this in Claude Code and paste the token:
+
+```text
+/plugin configure spec-workflow@spec-workflow-mcp-marketplace
+```
+
+Claude Code keeps the token in the macOS Keychain. On other systems it is in `~/.claude/.credentials.json`, which is a plain text file.
+
 The older plugins `spec-workflow-mcp` and `spec-workflow-mcp-with-dashboard` [use stdio](#claude-code-1) and work as before. To change to the new one, first run `claude plugin uninstall` with the name of each one that you have. Otherwise the agent sees every tool twice. The tools get new names with it, so allow them again if you saved permissions for them.
 
 [Claude Code documentation](https://code.claude.com/docs/en/mcp)
