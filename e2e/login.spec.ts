@@ -196,6 +196,8 @@ test.describe('without a login', () => {
     });
     await page.goto('http://specs.example.com/');
     await expect(page.getByRole('alert')).toContainText('This dashboard is open to others.');
+    // Nothing answers to this name without the route, so the page leaves first
+    await page.goto('about:blank');
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 });
