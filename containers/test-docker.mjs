@@ -114,8 +114,16 @@ try {
   assert.match(refused.stderr, /It listens on 0\.0\.0\.0/);
   // What it says for a container that only this computer uses
   assert.match(refused.stderr, /-p 127\.0\.0\.1:5000:5000, and set SPEC_WORKFLOW_PUBLISHED_ADDRESS=127\.0\.0\.1/);
-  execFileSync('docker', ['run', '--rm', '--detach', '--name', OWN, '-p', '127.0.0.1:5056:5000', '-e', 'SPEC_WORKFLOW_PUBLISHED_ADDRESS=127.0.0.1', PREBUILT]);
-  await waitFor('a container of your own starts without a login when its port is open only here', async () => (await fetch('http://localhost:5056/api/projects/list')).status === 200);
+  assert.match(refused.stderr, /With --network host, set SPEC_WORKFLOW_BIND_ADDRESS=127\.0\.0\.1/);
+  for (const [what, ...args] of [
+    ['its port is open only here', '-p', '127.0.0.1:5056:5000', '-e', 'SPEC_WORKFLOW_PUBLISHED_ADDRESS=127.0.0.1'],
+    ['it listens only here, in the network of this computer', '--network', 'host', '-e', 'DASHBOARD_PORT=5056', '-e', 'SPEC_WORKFLOW_BIND_ADDRESS=127.0.0.1']
+  ]) {
+    execFileSync('docker', ['run', '--rm', '--detach', '--name', OWN, ...args, PREBUILT]);
+    await waitFor(`a container of your own starts without a login when ${what}`, async () => (await fetch('http://127.0.0.1:5056/api/projects/list')).status === 200);
+    execFileSync('docker', ['stop', OWN]);
+    await waitFor('it is gone', () => spawnSync('docker', ['inspect', OWN]).status !== 0);
+  }
   const packages = Number(execFileSync('docker', ['run', '--rm', '--entrypoint', 'sh', PREBUILT, '-c', 'ls -d /app/node_modules/vite /app/node_modules/react /app/node_modules/vitest 2>/dev/null | wc -l'], { encoding: 'utf8' }));
   assert.equal(packages, 0, 'development tools are in the image');
   console.log('ok: the prebuilt image starts, refuses to run without a login, and has no development tools');

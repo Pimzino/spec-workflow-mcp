@@ -55,7 +55,7 @@ export function checkReach(mode: AuthMode, { bindAddress, allowedHosts }: Reach)
   const isLocal = isLocalhostAddress(address);
   // Only a container has to listen on every address, but not everything that does is one. So the text names both.
   const mayBeContainer = isEveryAddress(bindAddress);
-  const closePort = 'open its port only on this computer, as with -p 127.0.0.1:5000:5000, and set SPEC_WORKFLOW_PUBLISHED_ADDRESS=127.0.0.1. With the Compose file of this project, DASHBOARD_HOST=127.0.0.1 does both';
+  const closePort = 'open its port only on this computer, as with -p 127.0.0.1:5000:5000, and set SPEC_WORKFLOW_PUBLISHED_ADDRESS=127.0.0.1. The dashboard trusts this and cannot check it. With the current Compose file of this project, DASHBOARD_HOST=127.0.0.1 does both. With --network host, set SPEC_WORKFLOW_BIND_ADDRESS=127.0.0.1 instead';
 
   if (mode === 'external') {
     const problem = !isLocal ? `it listens on ${address}, so people could go around that login. It must listen on 127.0.0.1${mayBeContainer ? `. In a container, ${closePort}` : ''}`
