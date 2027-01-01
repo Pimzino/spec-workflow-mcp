@@ -176,7 +176,8 @@ test('it explains what is in the way, and changes nothing', async ({ computer })
 
   const dashboard = spawn(process.execPath, [CLI, '--dashboard', '--no-open', '--port', String(port)], { env: computer.env(), stdio: 'ignore' });
   await expect.poll(computer.state, { timeout: 30_000 }).toEqual({ on: false, port });
-  refused(['on', '--port', String(port)], 'A dashboard is already running');
+  refused(['on', '--port', String(port), '--auth', 'password'], 'A dashboard is already running');
+  expect(existsSync(join(home, 'auth.db'))).toBe(false);
   dashboard.kill();
   await expect.poll(computer.state).toBe('not running');
   expect(await computer.entries()).toEqual(before);

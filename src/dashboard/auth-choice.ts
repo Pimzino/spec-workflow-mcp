@@ -4,6 +4,7 @@ import { chmodSync, closeSync, existsSync, openSync, readFileSync, realpathSync,
 import { dirname, isAbsolute, join, relative } from 'path';
 import { DatabaseSync } from 'node:sqlite';
 import { AUTH_MODES, type AuthMode, hasLogin, LOGIN_HELP, StartRefused } from '../core/auth-mode.js';
+import { UserError } from '../core/errors.js';
 import { ensureGlobalDir, getGlobalDir } from '../core/global-dir.js';
 import { isRecord } from '../core/json-file.js';
 import { PathUtils } from '../core/path-utils.js';
@@ -112,9 +113,25 @@ export async function saveMode(mode: AuthMode): Promise<void> {
   if (settings.mode !== mode) await new SettingsManager().setAuth(mode);
 }
 
+/** The folder with auth.db, without links. */
+const findFolder = () => existsSync(getGlobalDir()) ? realpathSync(getGlobalDir()) : getGlobalDir();
+
+function contains(path: string, folder: string): boolean {
+  if (!existsSync(path)) return false;
+  const way = relative(realpathSync(path), folder);
+  return !way.startsWith('..') && !isAbsolute(way);
+}
+
+/** For a new project. Once it is in the list, the dashboard would not start any more. */
+export function checkNewProject(...paths: string[]): void {
+  if (existsSync(databasePath()) && paths.some(path => contains(PathUtils.translatePath(path), findFolder()))) {
+    throw new UserError(`This folder cannot be a project, because the login of the dashboard is stored in it: ${paths[0]}`);
+  }
+}
+
 /** An agent or a commit must not get at the people and sessions. */
 export async function checkFolder(): Promise<void> {
-  const folder = existsSync(getGlobalDir()) ? realpathSync(getGlobalDir()) : getGlobalDir();
+  const folder = findFolder();
   const refuse = (place: string) => {
     throw new StartRefused(`A login needs a folder that is not in a project, but ${getGlobalDir()} is inside ${place}.
 Set SPEC_WORKFLOW_HOME to another folder, here and for every AI tool that starts the server itself.
@@ -125,9 +142,8 @@ Help: ${LOGIN_HELP}`);
     if (parent === dirname(parent)) break;
   }
   for (const { projectPath, workflowRootPath } of await new ProjectRegistry().getAllProjects()) {
-    for (const path of [projectPath, workflowRootPath].map(path => PathUtils.translatePath(path)).filter(path => existsSync(path))) {
-      const way = relative(realpathSync(path), folder);
-      if (!way.startsWith('..') && !isAbsolute(way)) refuse(`the project ${path}`);
+    for (const path of [projectPath, workflowRootPath]) {
+      if (contains(PathUtils.translatePath(path), folder)) refuse(`the project ${path}`);
     }
   }
 }

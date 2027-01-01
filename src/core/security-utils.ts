@@ -182,7 +182,7 @@ export interface AuditLogEntry {
 
 /** Of an address or the name of a browser. */
 const MAX_LOGGED_LENGTH = 300;
-/** Requests without a rate limit are not logged any more when the file of the day is this large. */
+/** Requests of strangers without a rate limit are not logged any more when the file of the day is this large. */
 const MAX_LOG_BYTES = 50_000_000;
 
 /**
@@ -274,7 +274,7 @@ export class AuditLogger {
       reply.then(
         () => {
           // A new day starts a new file, so the size only counts today
-          if (isUnlimited(request) && this.size > MAX_LOG_BYTES && this.day === today()) return;
+          if (isUnlimited(request) && !request.person?.id && this.size > MAX_LOG_BYTES && this.day === today()) return;
           const url = request.url.slice(0, MAX_LOGGED_LENGTH);
           const entry: AuditLogEntry = {
             timestamp: new Date().toISOString(),

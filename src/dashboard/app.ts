@@ -46,7 +46,7 @@ export interface AppOptions {
   publicDir?: string;
 }
 
-const UNLIMITED = ['/*', '/mcp', '/api/test', '/api/auth/link'];
+const UNLIMITED = ['/*', '/mcp', '/api/test', '/api/auth/session', '/api/auth/link'];
 const isUnlimited = (request: FastifyRequest) => UNLIMITED.includes(request.routeOptions.url ?? '');
 
 /** Puts the HTTP server together. It does not listen yet. */
@@ -56,6 +56,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     logger: false,
     // A tab with a slow request must not hold up the shutdown
     forceCloseConnections: true,
+    requestTimeout: 60_000,
     // Percent-encoded names in other scripts are much longer than they look
     routerOptions: { maxParamLength: 2000 },
     // Check what was sent instead of converting it
@@ -73,7 +74,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.addHook('onRequest', createSecurityHeadersMiddleware(port));
   app.addHook('onRequest', async (request, reply) => {
     // A proxy or a tunnel must not keep answers that were meant for one person
-    if (request.url.startsWith('/api/')) reply.header('Cache-Control', 'private, no-store');
+    if (request.routeOptions.url?.startsWith('/api/')) reply.header('Cache-Control', 'private, no-store');
   });
   app.decorateRequest('person', null);
   app.addHook('onRequest', identify(auth));
@@ -85,7 +86,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       // One page of the UI loads about 20 files. Counting them would use up the limit after a few pages.
       // All agents on this computer have the same address, so with a limit they would block each other and the UI.
       // Who asks for /api/test wants to know whether the dashboard runs, and "too many requests" would look like a no.
-      // A link must work while a stranger uses up the limit, and its code cannot be guessed.
+      // A link and its page must work while a stranger uses up the limit. The code cannot be guessed.
       const isStranger = request.routeOptions.url === '/mcp' && !request.person;
       if (!isUnlimited(request) || isStranger) return limit(request, reply);
     });

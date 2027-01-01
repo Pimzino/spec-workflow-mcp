@@ -8,6 +8,7 @@ import { UserError } from '../core/errors.js';
 import { SpecParser } from '../core/parser.js';
 import { SpecWatcher } from './watcher.js';
 import { ApprovalStorage } from './approval-storage.js';
+import { checkNewProject } from './auth-choice.js';
 import { SpecArchiveService } from '../core/archive-service.js';
 import { generateProjectId, isInstanceRunning, ProjectRegistry, ProjectRegistryEntry, ProjectInstance } from '../core/project-registry.js';
 import { PathUtils, validateProjectPath } from '../core/path-utils.js';
@@ -271,6 +272,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     }
     await validateProjectPath(PathUtils.translatePath(projectPath));
     const { workspacePath, workflowRootPath } = this.findFolders(projectPath);
+    checkNewProject(workspacePath, workflowRootPath);
     const root = await validateProjectPath(PathUtils.translatePath(workflowRootPath));
 
     const prepare = () => {
@@ -303,6 +305,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     if (!stats?.isDirectory()) throw new UserError(`Folder not found: ${projectPath}`);
 
     const { workspacePath, workflowRootPath } = this.findFolders(projectPath);
+    checkNewProject(workspacePath, workflowRootPath);
 
     return this.exclusive(async () => {
       let entry = await this.registry.getProject(workspacePath);

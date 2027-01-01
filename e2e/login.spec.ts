@@ -488,6 +488,19 @@ test('wrong passwords wait longer each time, but not for a browser that is known
   expect((await signIn(dashboard, PASSWORD)).status).toBe(401);
   expect((await signIn(dashboard, 'an entirely new password')).status).toBe(200);
 
+  // A sign-in with the old password that is still running must not outlive the change, and its browsers are strangers again
+  const old = 'an entirely new password';
+  const known: string[] = [];
+  while (known.length < 10) known.push(cookieOf(await signIn(dashboard, old)));
+  const link = codeIn(dashboard.run(['--auth-link']).text);
+  const during = known.map((browser) => signIn(dashboard, old, { cookie: browser.split('; ').find((part) => part.includes('-device='))! }));
+  const changed = call(dashboard.url, 'POST', '/api/auth/link', { origin: dashboard.url }, { code: link, password: 'the last password of all' });
+  expect((await changed).status).toBe(200);
+  const sessions = (await Promise.all(during)).filter(({ status }) => status === 200).map(cookieOf);
+  for (const session of [...known, ...sessions]) expect(await isSignedIn(session)).toBe(401);
+  for (let i = 0; i < 6; i++) await guess({ cookie: known[i]! });
+  expect((await guess({ cookie: known[7]! })).status).toBe(429);
+
   // None of it is written down
   await dashboard.stop();
   const audit = await readFile(join(dashboard.home, 'audit.log'), 'utf8');
@@ -568,6 +581,31 @@ test('the token of a reviewer opens only listed projects, and does not tell whic
   expect(missing).toEqual(exists);
   expect(await readdir(join(dashboard.root, 'unlisted'))).toEqual([]);
   await client.close();
+});
+
+test.describe('a stranger with many requests', () => {
+  test.use({ env: { SPEC_WORKFLOW_RATE_LIMIT_ENABLED: 'true' } });
+
+  test('does not keep the owner out', async ({ dashboard, page }) => {
+    const statuses = [];
+    for (let i = 0; i < 125; i++) statuses.push((await call(dashboard.url, 'GET', '/api/projects/list')).status);
+    expect(statuses.at(-1)).toBe(429);
+    await page.goto(`/setup#${codeIn(dashboard.log)}`);
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Connect your agents' })).toBeVisible();
+  });
+});
+
+test('a project cannot contain the login, and a password that is too long keeps the link', async ({ dashboard }) => {
+  const tooLong = await call(dashboard.url, 'POST', '/api/auth/link', { origin: dashboard.url }, { code: codeIn(dashboard.log), password: '\u{1F600}'.repeat(70) });
+  expect(tooLong.status).toBe(400);
+  const headers = { origin: dashboard.url, cookie: await setPassword(dashboard) };
+  const reply = await call(dashboard.url, 'POST', '/api/projects/add', headers, { projectPath: dashboard.root });
+  expect(reply.status).toBe(400);
+  expect(reply.body).toContain('the login of the dashboard is stored in it');
+  await dashboard.stop();
+  await dashboard.start();
 });
 
 test.describe('the folder and the log', () => {

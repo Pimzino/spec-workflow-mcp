@@ -276,13 +276,14 @@ async function turnOn(port: number | undefined, noSharedWorktreeSpecs: boolean, 
   const script = findScript();
   const command = [findNode(), starterFile()];
   entry.check?.(command);
-  await (await import('./index.js')).createDashboardServer(settings.port, false, settings.noSharedWorktreeSpecs, true, auth);
   const session = await new DashboardSessionManager().getDashboardSession();
   const running = session && await isDashboardAt(session.url) ? session : null;
   if (running && !running.startedAtLogin) {
     throw new Error(`A dashboard is already running at ${running.url}. Stop it first (${howToStop(running)}), then run this again.`);
   }
   if (running?.port !== settings.port) await validateAndCheckPort(settings.port, host);
+  // Last, because it saves who has to sign in
+  await (await import('./index.js')).createDashboardServer(settings.port, false, settings.noSharedWorktreeSpecs, true, auth);
 
   await removeAll(entry);
   try {

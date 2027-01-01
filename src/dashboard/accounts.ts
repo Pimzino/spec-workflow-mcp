@@ -5,6 +5,7 @@ import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { parseCookies } from 'better-auth/cookies';
 import { getMigrations } from 'better-auth/db/migration';
 import { username } from 'better-auth/plugins/username';
+import { runExclusive } from '../core/atomic-file.js';
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type Person, ROLES } from '../core/auth-mode.js';
 import { UserError } from '../core/errors.js';
 import { openDatabase, readState } from './auth-choice.js';
@@ -147,11 +148,22 @@ export class Accounts {
 
   /** Sets the password and signs in. Returns the cookies. */
   async useLink(code: string, password: string, isSecure: boolean): Promise<{ person: Person; cookies: string[] }> {
+    // The library counts like this, and would refuse the password when it is too late
+    if (password.length > MAX_PASSWORD_LENGTH) throw new UserError('This password is too long.');
     const gone = new UserError('This link no longer works. It was used already, or it is too old.', 410);
     // Hashing a password takes a while, so nobody gets it for free
     if (!this.db.prepare('SELECT 1 FROM link WHERE hash = ? AND expiresAt > ?').get(this.hashLink(code), Date.now())) throw gone;
-    const { internalAdapter, password: passwords } = await this.local.$context;
-    const hash = await passwords.hash(password);
+    const hash = await (await this.local.$context).password.hash(password);
+    return this.exclusive(() => this.setPassword(code, password, hash, isSecure, gone));
+  }
+
+  /** One after another. A sign-in that has checked the old password must not get a session after the others have ended. */
+  private exclusive<T>(task: () => Promise<T>): Promise<T> {
+    return runExclusive('sign-in', task);
+  }
+
+  private async setPassword(code: string, password: string, hash: string, isSecure: boolean, gone: UserError): Promise<{ person: Person; cookies: string[] }> {
+    const { internalAdapter } = await this.local.$context;
     // One statement, so of two browsers only one gets the row
     const link = this.db.prepare('DELETE FROM link WHERE hash = ? AND expiresAt > ? RETURNING userId').get(this.hashLink(code), Date.now());
     if (!link) throw gone;
@@ -171,7 +183,7 @@ export class Accounts {
     // A stranger who guesses must not lock out a browser that this person signed in with before
     const device = this.findDevice(cookieHeader);
     const key = `local ${id}${device?.userId === id ? ` on ${device.id}` : ''}`;
-    const session = await this.tries.run(key, LOCAL_TRIES, () => this.startSession(password, isSecure));
+    const session = await this.tries.run(key, LOCAL_TRIES, () => this.exclusive(() => this.startSession(password, isSecure)));
     if (!session) throw new UserError('Wrong password.', 401);
     return session;
   }
@@ -193,7 +205,7 @@ export class Accounts {
       person: this.toPerson(user as unknown as Person),
       cookies: [
         ...result.headers.getSetCookie(),
-        `${this.deviceCookie(isSecure)}=${device}.${this.sign(`device ${device}`)}; Max-Age=${DEVICE_SECONDS}; Path=/; HttpOnly; SameSite=Strict${isSecure ? '; Secure' : ''}`
+        `${this.deviceCookie(isSecure)}=${device}.${this.signDevice(device, userId)}; Max-Age=${DEVICE_SECONDS}; Path=/; HttpOnly; SameSite=Strict${isSecure ? '; Secure' : ''}`
       ]
     };
   }
@@ -202,12 +214,18 @@ export class Accounts {
     return `${isSecure ? this.cookies.secure : this.cookies.local}-device`;
   }
 
+  /** With the password, so that a new one ends it. */
+  private signDevice(device: string, userId: string): string {
+    const account = this.db.prepare('SELECT password FROM account WHERE userId = ? AND password IS NOT NULL').get(userId);
+    return this.sign(`device ${device} ${account?.password}`);
+  }
+
   /** A browser that somebody signed in with before, even if nobody is signed in now. */
   findDevice(cookieHeader: string | undefined): Device | undefined {
     const cookies = parseCookies(cookieHeader ?? '');
     const value = cookies.get(this.deviceCookie(true)) ?? cookies.get(this.deviceCookie(false));
     const [id = '', userId = '', signature = ''] = value?.split('.') ?? [];
-    const expected = Buffer.from(this.sign(`device ${id}.${userId}`));
+    const expected = Buffer.from(this.signDevice(`${id}.${userId}`, userId));
     const given = Buffer.from(signature);
     return given.length === expected.length && timingSafeEqual(given, expected) ? { id, userId } : undefined;
   }
