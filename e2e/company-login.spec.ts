@@ -953,20 +953,35 @@ test('a removed person stays out after a detour over another provider, also as a
   const tom = await idOf(admin, dashboard, 'sso:tom');
   expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${tom}`, {})).status).toBe(200);
 
+  const isOut = async () => expect((await signInAgain()).getByRole('alert')).toContainText('You have no access');
   const detour = () => setUpWith(admin, dashboard, { kind: 'keycloak', issuer: company.issuer, claim: 'groups' }, roles);
   await detour();
   await setUpWith(admin, dashboard, first, roles);
-  await expect((await signInAgain()).getByRole('alert')).toContainText('You have no access');
+  await isOut();
   await detour();
+  // Entra ID goes by another ID
+  await setUpWith(admin, dashboard, { ...first, kind: 'entra' }, roles);
+  await isOut();
+  fake.claims = { ...fake.claims, sub: 'person-2', oid: 'object-2', preferred_username: 'lena', name: 'Lena Novak' };
+  await expect(accountMenu(await signInAgain())).toBeVisible();
+
+  // Without a detour, everybody would get another ID at once
   const { page } = admin;
   await page.goto('/settings/login/company');
   await page.getByRole('button', { name: 'Connection' }).click();
-  await fillConnectionAs(page, 'Microsoft Entra ID', fake.issuer);
+  await fillConnectionAs(page, 'Okta', fake.issuer);
   await pressTest(page);
   await expect(page.getByRole('alert').filter({ visible: true })).toContainText('People have signed in here with another kind of provider at this address.');
   await expect(page.getByRole('button', { name: 'Next: roles' })).toBeDisabled();
-  await setUpWith(admin, dashboard, { ...first, kind: 'keycloak' }, roles);
-  await expect((await signInAgain()).getByRole('alert')).toContainText('You have no access');
+
+  // Google has a domain on top
+  await detour();
+  await setUpWith(admin, dashboard, { kind: 'google', issuer: fake.issuer, domain: 'acme.example' }, []);
+  fake.claims = { sub: 'person-3', hd: 'acme.example', name: 'Ben Ode', email: 'ben@acme.example' };
+  await expect((await signInAgain()).getByRole('alert')).toContainText('An admin has to choose a role');
+  expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${await idOf(admin, dashboard, 'sso:ben@acme.example')}`, {})).status).toBe(200);
+  await setUpWith(admin, dashboard, { kind: 'keycloak', issuer: fake.issuer, claim: 'hd' }, [{ group: 'acme.example', role: 'reviewer' }]);
+  await isOut();
 });
 
 test.describe('the mode of the login', () => {

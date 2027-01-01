@@ -95,6 +95,13 @@ export class CompanyLogins {
   save({ settings, secret }: Login): void {
     this.db.prepare(`INSERT INTO sign_in_method (method, isOn, settings, secret) VALUES ('sso', 1, ?, ?)
       ON CONFLICT (method) DO UPDATE SET isOn = 1, settings = excluded.settings, secret = excluded.secret`).run(JSON.stringify(settings), secret);
+    this.forgetTests();
+  }
+
+  /** They were about the login from before. */
+  private forgetTests(): void {
+    this.drafts.clear();
+    this.tries.clear();
   }
 
   /** Whether the provider sends people back to this dashboard. Its public name can have changed since the set-up. */
@@ -102,13 +109,9 @@ export class CompanyLogins {
     return !getAllowedHostsFromEnv().includes(new URL(address).hostname);
   }
 
-  /** From the first person on, the ID of everybody at this provider is of one kind. It outlives a change of the provider. */
-  rememberIds({ issuer, kind }: Connection): void {
-    this.db.prepare('INSERT INTO state (key, value) VALUES (?, ?) ON CONFLICT (key) DO NOTHING').run(`ids ${issuer}`, PROVIDERS[kind].subject);
-  }
-
   turnOff(): void {
     this.db.exec("UPDATE sign_in_method SET isOn = 0 WHERE method = 'sso'");
+    this.forgetTests();
   }
 
   /** Asks the provider about itself. Says what is wrong, and remembers the settings for the next steps when nothing is. */
@@ -120,9 +123,9 @@ export class CompanyLogins {
     if (!secret) throw new UserError('Enter the client secret.');
     try {
       const found = await discover(connection.issuer, true);
-      // Everybody would have another ID then, also those who were removed
-      const ids = this.db.prepare('SELECT value FROM state WHERE key = ?').get(`ids ${found.issuer}`)?.value;
-      if (ids !== undefined && ids !== PROVIDERS[connection.kind].subject) throw new UserError('This address belongs to another kind of provider.', 409);
+      // Everybody who has signed in would have another ID then
+      const isOtherKind = saved?.settings.issuer === found.issuer && PROVIDERS[saved.settings.kind].subject !== PROVIDERS[connection.kind].subject;
+      if (isOtherKind && this.db.prepare('SELECT 1 FROM account WHERE providerId = ?').get(providerId(saved.settings))) throw new UserError('This address belongs to another kind of provider.', 409);
       await checkKeys(found);
       const id = randomBytes(16).toString('base64url');
       this.drafts.set(adminId, { id, login: { settings: { ...connection, issuer: found.issuer, address, roles: [] }, secret } });

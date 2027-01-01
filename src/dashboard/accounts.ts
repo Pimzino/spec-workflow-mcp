@@ -650,6 +650,12 @@ export class Accounts {
     }
   }
 
+  /** Also when the provider was set up in another way then, such as as another kind or for another domain. */
+  private wasRemoved(issuer: string, ids: string[]): boolean {
+    return this.db.prepare(`SELECT 1 FROM user JOIN account ON account.userId = user.id
+      WHERE role = 'blocked' AND instr(providerId || ' ', ? || ' ') = 1 AND accountId IN (SELECT value FROM json_each(?))`).get(`sso ${issuer}`, JSON.stringify(ids)) !== undefined;
+  }
+
   /** Reads the role from the groups, and finds or adds the person, by the ID at the provider and never by a name or an email address. */
   private admit({ flow, login, identity }: Returned): string {
     const { current } = this.company;
@@ -661,7 +667,7 @@ export class Accounts {
       if (known?.id !== flow.userId) throw new SignInProblem('other-person');
       if (!this.company.isFresh(flow, identity)) throw new SignInProblem('not-fresh');
     }
-    if (known?.role === 'blocked') throw new SignInProblem('no-access', 'This person was removed');
+    if (this.wasRemoved(current.settings.issuer, identity.ids)) throw new SignInProblem('no-access', 'This person was removed');
     const role = byHand ? known?.role ?? 'none' : findRole(current.settings.roles, identity.groups)?.role ?? 'none';
     const problem = role !== 'none' ? undefined : new SignInProblem(byHand ? 'waiting' : 'no-access');
     // Nobody can do anything about a stranger without a group, so that one is not in the list
@@ -679,7 +685,6 @@ export class Accounts {
       this.db.prepare('UPDATE user SET name = ?, username = ?, displayUsername = ?, lastSignInAt = ? WHERE id = ?').run(identity.name, username, username, now, id);
       this.db.prepare('INSERT INTO person_groups (userId, names) VALUES (?, ?) ON CONFLICT (userId) DO UPDATE SET names = excluded.names').run(id, JSON.stringify(identity.groups));
       this.setCompanyRole(id, role as Role | 'none');
-      this.company.rememberIds(current.settings);
     });
     // After the change, because somebody who left all groups loses the open sessions too
     if (problem) throw problem;

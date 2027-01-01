@@ -16,6 +16,8 @@ interface Discovery {
 /** Who signed in, as the provider says. */
 export interface Identity {
   subject: string;
+  /** All that never change, whichever of them this kind of provider goes by. */
+  ids: string[];
   name: string;
   /** For people to read. It can change, and two people can have the same. */
   login: string;
@@ -145,7 +147,7 @@ function readIdentity({ kind, claim, domain }: Connection, claims: Record<string
   if (!groups.every(group => typeof group === 'string')) throw new SignInProblem('failed', `"${claim}" in the identity is not a list of names`);
   const login = toText(claims.preferred_username) ?? toText(claims.email) ?? subject;
   return {
-    subject, login: login.slice(0, 100), name: (toText(claims.name) ?? login).slice(0, 100), groups,
+    subject, ids: [claims.sub, claims.oid].filter(id => typeof id === 'string'), login: login.slice(0, 100), name: (toText(claims.name) ?? login).slice(0, 100), groups,
     signedInAt: typeof claims.auth_time === 'number' ? claims.auth_time : undefined
   };
 }
