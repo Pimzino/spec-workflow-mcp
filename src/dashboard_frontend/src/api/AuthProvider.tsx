@@ -50,6 +50,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => removeEventListener(SIGNED_OUT_EVENT, onSignedOut);
   }, [reload]);
 
+  // Somebody may have signed in, or set the password, in another tab
+  const waiting = state?.session === null;
+  useEffect(() => {
+    if (!waiting) return;
+    const onFocus = () => void reload();
+    addEventListener('focus', onFocus);
+    return () => removeEventListener('focus', onFocus);
+  }, [waiting, reload]);
+
   const value = useMemo(() => state && { ...state, reload, newToken, setNewToken }, [state, reload, newToken]);
   return value ? <AuthContext.Provider value={value}>{children}</AuthContext.Provider> : null;
 }

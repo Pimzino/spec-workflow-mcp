@@ -74,7 +74,7 @@ const test = base.extend<{ args: string[]; env: Record<string, string>; seed: bo
     await dashboard.dispose();
   },
   // The browser reports every refused request
-  allowErrors: [/401|409|410|429/],
+  allowErrors: [/401|409|410|429|no valid credentials available/],
 });
 
 /** From the approved design. A route that is not here, or that the program knows and this list does not, fails the test. */
@@ -678,6 +678,35 @@ test('unsaved text survives the end of the session, and signing out asks first',
   await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await expect(field).toHaveCount(0);
+});
+
+test.describe('a login that is turned on in another tab', () => {
+  test.use({ args: [] });
+
+  test('keeps the text, and gives it back once the password is set there', async ({ page, dashboard }) => {
+    await dashboard.addProject('shop');
+    await page.goto('/specs/gift-cards/requirements');
+    await page.getByRole('button', { name: 'Edit' }).click();
+    const field = page.getByRole('textbox', { name: 'Markdown of Requirements' });
+    await field.press('ControlOrMeta+a');
+    await field.pressSequentially('My own words');
+
+    const other = await page.context().newPage();
+    await other.goto('/settings/login');
+    await other.getByRole('radio', { name: 'Password' }).check();
+    await other.getByRole('button', { name: 'Turn on the password' }).click();
+    await expect(page.getByRole('heading', { name: 'One step left' })).toBeVisible();
+    // Until this tab has stopped asking by itself
+    await page.waitForTimeout(3_000);
+    await other.goto(`/setup#${codeIn(dashboard.log)}`);
+    await other.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await other.keyboard.press('Enter');
+    await expect(other.getByRole('heading', { name: 'Connect your agents' })).toBeVisible();
+    // Playwright gives every tab the focus all the time, so this says what a browser says when somebody comes back
+    await page.evaluate(() => dispatchEvent(new Event('focus')));
+    await expect(page.getByRole('heading', { name: 'One step left' })).toHaveCount(0);
+    await expect(field).toHaveValue('My own words');
+  });
 });
 
 test.describe('the folder and the log', () => {
