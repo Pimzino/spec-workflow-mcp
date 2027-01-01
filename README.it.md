@@ -56,6 +56,12 @@ npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 
 Apre http://localhost:5000 nel tuo browser. Una sola dashboard mostra tutti i tuoi progetti. La dashboard è anche il server MCP per tutti.
 
+Per avviarla a ogni accesso, senza terminale, esegui invece questo. [Avvio all'accesso](docs/CONFIGURATION.md#start-at-login) spiega come disattivarlo:
+
+```bash
+npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
+```
+
 Se usi VS Code, puoi fare le revisioni anche nell'[estensione Spec Workflow](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp).
 
 ### 2. Aggiungi il server al tuo strumento IA
@@ -72,6 +78,8 @@ La maggior parte degli strumenti accetta questa configurazione. La aggiungi una 
   }
 }
 ```
+
+**Connetti**, nella dashboard, mostra la configurazione di ogni strumento IA con il tuo indirizzo, pronta da copiare.
 
 [Configurazione per strumento IA](docs/CLIENTS.md) spiega dove inserirla e quali strumenti richiedono un altro formato. Poi riavvia lo strumento IA. La guida mostra anche l'alternativa, in cui lo strumento IA avvia un server per ogni progetto tramite stdio.
 
