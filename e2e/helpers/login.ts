@@ -147,3 +147,20 @@ export async function accept(browser: Browser, dashboard: Dashboard, link: strin
   await expect(member.page.getByRole('heading', { name: 'Set your password' })).toHaveCount(0);
   return member;
 }
+
+/** A page on a desktop and a phone, light and dark. */
+export const shoot = async (page: Page, path: (name: string) => string, name: string) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const [size, viewport] of Object.entries({ desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 844 } })) {
+      // The page scrolls inside its frame, so the window grows with it
+      await page.setViewportSize(viewport);
+      const hidden = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('main, html')].map((part) => part.scrollHeight - part.clientHeight)));
+      await page.setViewportSize({ ...viewport, height: viewport.height + hidden });
+      await page.waitForTimeout(250);
+      await page.screenshot({ path: path(`${name}-${size}-${colorScheme}.png`) });
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+};

@@ -7,10 +7,13 @@ import { parseCookies, setSessionCookie } from 'better-auth/cookies';
 import { getMigrations } from 'better-auth/db/migration';
 import { username } from 'better-auth/plugins/username';
 import { runExclusive } from '../core/atomic-file.js';
+import { setTimeout as sleep } from 'timers/promises';
 import { type AuthMode, hasRole, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type Person, type Role, ROLES, USERNAME } from '../core/auth-mode.js';
 import { UserError } from '../core/errors.js';
+import { DirectoryError, type DirectoryGroup, type DirectoryPerson, type DomainController } from './active-directory.js';
 import { openDatabase, readState } from './auth-choice.js';
-import { CompanyLogins, isPaused, providerId, type Returned, type Start, toUsername } from './company-login.js';
+import { CompanyLogins, isPaused, providerId, type Returned, type Start } from './company-login.js';
+import { describeCertificate, directoryId, DirectoryLogins, type DirectoryRole, readCertificate, type Settings as DirectorySettings, toRule } from './directory-login.js';
 import { findRole, type GroupRole } from './group-roles.js';
 import { type Connection, rolesByHand, SignInProblem } from './providers.js';
 import { ReviewHistory } from './review-history.js';
@@ -23,9 +26,10 @@ export interface Token {
   hint: string;
   createdAt: string;
   lastUsedAt: string | null;
-  /** Whose agent uses it. */
+  /** Whose agent uses it, and how that person signs in. */
   owner: string;
-  /** Until the owner signs in with the company login again. */
+  method: SignInMethod;
+  /** Until the owner signs in with the company login again, or Active Directory answers. */
   paused: boolean;
 }
 
@@ -67,7 +71,7 @@ interface SignedIn {
 }
 
 /** How somebody signed in. The session keeps it, and it decides how long the session lasts. */
-const SESSION_SECONDS = { local: 7 * 24 * 60 * 60, sso: 12 * 60 * 60 };
+const SESSION_SECONDS = { local: 7 * 24 * 60 * 60, sso: 12 * 60 * 60, ad: 12 * 60 * 60 };
 export type SignInMethod = keyof typeof SESSION_SECONDS;
 export const SIGN_IN_METHODS = Object.keys(SESSION_SECONDS) as SignInMethod[];
 /** Browsers keep a cookie for 400 days at most. */
@@ -76,7 +80,11 @@ const LINK_MS = 30 * 60 * 1000;
 /** The other person may read the message tomorrow. */
 const INVITATION_MS = 24 * 60 * 60 * 1000;
 /** For passwords that are checked here. */
-const LOCAL_TRIES: TryRule = { free: 5, firstWaitSeconds: 10, maxWaitSeconds: 5 * 60 };
+const LOCAL_TRIES: TryRule = { free: 5, firstWaitSeconds: 10, maxWaitSeconds: 5 * 60, forgetSeconds: 24 * 60 * 60 };
+/** Every refusal takes this long, so that nobody can tell why. */
+const REFUSAL_MS = 1_500;
+/** Without an answer from Active Directory, tokens pause after this. Nobody would notice that their owner has left. */
+const DIRECTORY_MS = 24 * 60 * 60 * 1000;
 
 /** The first person, until they have chosen a name. With a password only, nobody is ever asked for one. */
 const FIRST_USERNAME = 'admin';
@@ -99,7 +107,11 @@ const STEPS = [
    CREATE INDEX review_project ON review (project);`,
   // The groups are those of the last sign-in, so that a new role for a group counts at once
   `CREATE TABLE sign_in_method (method TEXT PRIMARY KEY, isOn INTEGER NOT NULL, settings TEXT NOT NULL, secret TEXT NOT NULL);
-   CREATE TABLE person_groups (userId TEXT PRIMARY KEY REFERENCES user (id) ON DELETE CASCADE, names TEXT NOT NULL);`
+   CREATE TABLE person_groups (userId TEXT PRIMARY KEY REFERENCES user (id) ON DELETE CASCADE, names TEXT NOT NULL);`,
+  // What Active Directory said last about somebody
+  `ALTER TABLE try ADD COLUMN forgetAt INTEGER NOT NULL DEFAULT 0;
+   UPDATE try SET forgetAt = until + 86400000;
+   CREATE TABLE directory_person (userId TEXT PRIMARY KEY REFERENCES user (id) ON DELETE CASCADE, passwordSetAt TEXT NOT NULL, checkedAt INTEGER NOT NULL);`
 ];
 
 function runSteps(db: DatabaseSync): void {
@@ -171,6 +183,7 @@ interface Device {
 export class Accounts {
   readonly history: ReviewHistory;
   readonly company: CompanyLogins;
+  readonly directory: DirectoryLogins;
   private readonly tries: SignInTries;
   private readonly secret: string;
   /** Cookies count for all ports of a computer, so the name has the port. Browsers accept __Host- only over HTTPS. */
@@ -182,6 +195,7 @@ export class Accounts {
     this.secret = readState(db, 'secret');
     this.history = new ReviewHistory(db);
     this.tries = new SignInTries(db);
+    this.directory = new DirectoryLogins(db, this.tries);
     this.cookies = { local: `swm-${port}`, secure: `__Host-swm-${port}` };
     // People come back to an address with https://, always
     this.company = new CompanyLogins(db, text => this.sign(text), `${this.cookies.secure}-sso`);
@@ -228,6 +242,7 @@ export class Accounts {
   }
 
   close(): void {
+    this.directory.close();
     this.db.close();
   }
 
@@ -246,9 +261,13 @@ export class Accounts {
   }
 
   /** The sign-in page shows these, and asks for what they need. */
-  getMethods(): ({ method: 'local'; asksUsername: boolean } | { method: 'sso'; name: string; address: string })[] {
+  getMethods(): ({ method: 'local'; asksUsername: boolean } | { method: 'sso'; name: string; address: string } | { method: 'ad' })[] {
     const company = this.company.current?.settings;
-    return [{ method: 'local', asksUsername: this.mode === 'accounts' }, ...(company ? [{ method: 'sso' as const, name: company.name, address: company.address }] : [])];
+    return [
+      { method: 'local', asksUsername: this.mode === 'accounts' },
+      ...(company ? [{ method: 'sso' as const, name: company.name, address: company.address }] : []),
+      ...(this.directory.current ? [{ method: 'ad' as const }] : [])
+    ];
   }
 
   /** The code of a link that sets the password. It works once, and only the newest one of a person. Only its hash is stored. */
@@ -329,12 +348,12 @@ export class Accounts {
     return session;
   }
 
-  /** `username` is missing when only a password is asked for. */
-  async signIn(username: string | undefined, password: string, cookieHeader: string | undefined, isSecure: boolean): Promise<SignedIn> {
-    const name = this.mode === 'password' ? this.listPeople()[0]!.username : username?.toLowerCase();
+  /** `username` is empty when only a password is asked for. */
+  async signIn(username: string, password: string, cookieHeader: string | undefined, isSecure: boolean): Promise<SignedIn> {
+    const name = this.mode === 'password' ? this.listPeople()[0]!.username : username.toLowerCase();
     if (!name) throw new UserError('The username is missing.');
     // The same words, count and work for a name that nobody has, so that nobody can find out which ones exist
-    const session = await this.tries.run(this.toTryKey(name, cookieHeader), LOCAL_TRIES, () => this.exclusive(() => this.startSession(name, password, isSecure)));
+    const session = await this.tries.run({ [this.toTryKey(name, cookieHeader)]: LOCAL_TRIES }, () => this.exclusive(() => this.startSession(name, password, isSecure)));
     if (!session) throw new UserError('Wrong username or password.', 401);
     return session;
   }
@@ -349,7 +368,7 @@ export class Accounts {
   /** Somebody may have found an open tab. Counts like a sign-in. */
   private async confirm(userId: string, password: string, cookieHeader: string | undefined): Promise<void> {
     const { username } = this.getPerson(userId);
-    const isRight = await this.tries.run(this.toTryKey(username, cookieHeader), LOCAL_TRIES, async () => await this.isPassword(username, password) || null);
+    const isRight = await this.tries.run({ [this.toTryKey(username, cookieHeader)]: LOCAL_TRIES }, async () => await this.isPassword(username, password) || null);
     if (!isRight) throw new UserError('Wrong password.', 401);
   }
 
@@ -366,6 +385,11 @@ export class Accounts {
   private async startSession(username: string, password: string, isSecure: boolean): Promise<SignedIn | null> {
     if (!await this.isPassword(username, password)) return null;
     const userId = String(this.db.prepare('SELECT id FROM user WHERE username = ?').get(username)!.id);
+    return this.openOnDevice(userId, isSecure);
+  }
+
+  /** Also remembers the browser, for the next time. */
+  private async openOnDevice(userId: string, isSecure: boolean): Promise<SignedIn> {
     const { person, cookies } = await this.openSession(userId, isSecure);
     const device = `${randomUUID()}.${userId}`;
     cookies.push(`${this.deviceCookie(isSecure)}=${device}.${this.signDevice(device, userId)}; Max-Age=${DEVICE_SECONDS}; Path=/; HttpOnly; SameSite=Strict${isSecure ? '; Secure' : ''}`);
@@ -386,7 +410,7 @@ export class Accounts {
 
   /** With the password, so that a new one ends it. */
   private signDevice(device: string, userId: string): string {
-    const account = this.db.prepare('SELECT password FROM account WHERE userId = ? AND password IS NOT NULL').get(userId);
+    const account = this.db.prepare('SELECT password FROM account WHERE userId = ? AND password IS NOT NULL UNION SELECT passwordSetAt FROM directory_person WHERE userId = ?').get(userId, userId);
     return this.sign(`device ${device} ${account?.password}`);
   }
 
@@ -437,14 +461,15 @@ export class Accounts {
 
   listPeople(): Account[] {
     const company = this.company.read();
+    const directory = this.directory.read();
     const people = this.db.prepare(`SELECT user.id, user.name, username, user.method, role, lastSignInAt, password IS NOT NULL AS hasPassword, providerId,
       (SELECT MAX(expiresAt) FROM link WHERE link.userId = user.id AND expiresAt > ?) AS linkExpiresAt
       FROM user LEFT JOIN account ON account.userId = user.id ORDER BY user.createdAt`).all(Date.now()) as unknown as (Omit<Account, 'hasPassword' | 'linkExpiresAt' | 'roleByHand' | 'isOld'> & { hasPassword: number; linkExpiresAt: number | null; providerId: string | null })[];
     return people.map(({ hasPassword, linkExpiresAt, providerId: of, ...person }) => {
-      const isOld = person.method === 'sso' && (!company || of !== providerId(company.settings));
+      const isOld = person.method === 'sso' ? !company || of !== providerId(company.settings) : person.method === 'ad' && (!directory || of !== directoryId(directory.settings));
       return {
         ...person, isOld, hasPassword: hasPassword === 1, linkExpiresAt: linkExpiresAt === null ? null : new Date(linkExpiresAt).toISOString(),
-        roleByHand: person.method === 'local' || !isOld && person.role !== 'blocked' && rolesByHand(company!.settings)
+        roleByHand: person.method === 'local' || person.method === 'sso' && !isOld && person.role !== 'blocked' && rolesByHand(company!.settings)
       };
     });
   }
@@ -487,8 +512,14 @@ export class Accounts {
    */
   private async confirmFor(needed: boolean, userId: string, { password, confirmation }: Proof, cookieHeader: string | undefined): Promise<void> {
     if (!needed) return;
-    if (this.getPerson(userId).method === 'sso') return this.company.useConfirmation(userId, confirmation);
+    const { method } = this.getPerson(userId);
+    if (method === 'sso') return this.company.useConfirmation(userId, confirmation);
     if (!password) throw new UserError('Enter your own password for this.', 401);
+    if (method === 'ad') {
+      const { accountId } = this.db.prepare('SELECT accountId FROM account WHERE userId = ?').get(userId)!;
+      await this.askDirectory(async () => String(accountId), '', password, cookieHeader);
+      return;
+    }
     await this.confirm(userId, password, cookieHeader);
   }
 
@@ -537,7 +568,7 @@ export class Accounts {
   }
 
   /**
-   * Sessions, tokens and links go with the person. What they decided stays. Somebody with a company login could come
+   * Sessions, tokens and links go with the person. What they decided stays. Somebody from the company could come
    * straight back, so the identity stays blocked until an admin allows it again.
    */
   async remove(adminId: string, id: string, proof: Proof, cookieHeader: string | undefined): Promise<Identity> {
@@ -547,15 +578,15 @@ export class Accounts {
       this.checkStillConfirmed(isConfirmed, id);
       const person = this.getPerson(id);
       if (person.role === 'blocked') throw new UserError('This person was removed already.', 410);
-      if (person.method === 'sso') {
-        for (const table of ['session', 'token', 'person_groups']) this.db.prepare(`DELETE FROM ${table} WHERE userId = ?`).run(id);
+      if (person.method !== 'local') {
+        for (const table of ['session', 'token', 'person_groups', 'directory_person']) this.db.prepare(`DELETE FROM ${table} WHERE userId = ?`).run(id);
         this.db.prepare("UPDATE user SET role = 'blocked' WHERE id = ?").run(id);
       } else this.db.prepare('DELETE FROM user WHERE id = ?').run(id);
       return person;
     });
   }
 
-  /** Forgets somebody who was removed, so that the company login decides again. */
+  /** Forgets somebody who was removed, so that the company decides again. */
   async allowAgain(adminId: string, id: string, proof: Proof, cookieHeader: string | undefined): Promise<Identity> {
     await this.confirmFor(true, adminId, proof, cookieHeader);
     return this.changePeople(adminId, () => {
@@ -581,9 +612,14 @@ export class Accounts {
       // Nobody is the same person at another provider
       this.db.prepare("DELETE FROM session WHERE userId IN (SELECT userId FROM account WHERE providerId LIKE 'sso %' AND providerId <> ?)").run(provider);
       if (byHand) return;
-      const people = this.db.prepare("SELECT user.id, names FROM user JOIN account ON account.userId = user.id JOIN person_groups ON person_groups.userId = user.id WHERE providerId = ? AND role <> 'blocked'").all(provider);
-      for (const { id, names } of people) this.setCompanyRole(String(id), findRole(roles, JSON.parse(String(names)) as string[])?.role ?? 'none');
+      this.applyRoles(provider, roles);
     });
+  }
+
+  /** New roles count at once, with the groups from the last time that somebody asked about them. */
+  private applyRoles(provider: string, roles: readonly GroupRole[]): void {
+    const people = this.db.prepare("SELECT user.id, names FROM user JOIN account ON account.userId = user.id JOIN person_groups ON person_groups.userId = user.id WHERE providerId = ? AND role <> 'blocked'").all(provider);
+    for (const { id, names } of people) this.setCompanyRole(String(id), findRole(roles, JSON.parse(String(names)) as string[])?.role ?? 'none');
   }
 
   /** Asks another provider about itself. While the company login is on, a stolen session must not lead its admins there. */
@@ -599,14 +635,15 @@ export class Accounts {
     await this.confirmFor(true, adminId, proof, cookieHeader);
     await this.changePeople(adminId, () => {
       this.company.turnOff();
-      this.db.exec("DELETE FROM session WHERE userId IN (SELECT id FROM user WHERE method = 'sso')");
+      this.endSessions('sso');
     });
   }
 
   /** Who loses access when it is turned off. */
-  countCompanyPeople(): { people: number; tokens: number } {
-    const company = this.company.read();
-    const count = (from: string) => Number(this.db.prepare(`SELECT COUNT(*) AS n FROM ${from} JOIN account ON account.userId = user.id WHERE providerId = ? AND role NOT IN ('none', 'blocked')`).get(company ? providerId(company.settings) : '')!.n);
+  countPeople(method: 'sso' | 'ad'): { people: number; tokens: number } {
+    const [company, directory] = [this.company.read(), this.directory.read()];
+    const provider = method === 'sso' ? company && providerId(company.settings) : directory && directoryId(directory.settings);
+    const count = (from: string) => Number(this.db.prepare(`SELECT COUNT(*) AS n FROM ${from} JOIN account ON account.userId = user.id WHERE providerId = ? AND role NOT IN ('none', 'blocked')`).get(provider ?? '')!.n);
     return { people: count('user'), tokens: count('token JOIN user ON user.id = token.userId') };
   }
 
@@ -668,41 +705,235 @@ export class Accounts {
     const problem = role !== 'none' ? undefined : new SignInProblem(byHand ? 'waiting' : 'no-access');
     // Nobody can do anything about a stranger without a group, so that one is not in the list
     if (problem && !byHand && !known) throw problem;
-    const id = known?.id ?? randomUUID();
-    this.changeNow(() => {
-      const now = new Date().toISOString();
-      const isTaken = this.db.prepare('SELECT 1 FROM user WHERE username = ? AND id <> ?').get(toUsername(identity.login), id) !== undefined;
-      const username = toUsername(identity.login, isTaken ? id : undefined);
-      if (!known) {
-        this.db.prepare(`INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt, username, displayUsername, role, method)
-          VALUES (?, ?, ?, 0, ?, ?, ?, ?, 'none', 'sso')`).run(id, identity.name, `${id}@sso.invalid`, now, now, username, username);
-        this.db.prepare('INSERT INTO account (id, providerId, accountId, userId, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)').run(randomUUID(), provider, identity.subject, id, now, now);
-      }
-      this.db.prepare('UPDATE user SET name = ?, username = ?, displayUsername = ?, lastSignInAt = ? WHERE id = ?').run(identity.name, username, username, now, id);
-      this.db.prepare('INSERT INTO person_groups (userId, names) VALUES (?, ?) ON CONFLICT (userId) DO UPDATE SET names = excluded.names').run(id, JSON.stringify(identity.groups));
-      this.setCompanyRole(id, role as Role | 'none');
+    const id = this.changeNow(() => {
+      const id = this.savePerson('sso', provider, identity, role as Role | 'none', known?.id);
+      this.db.prepare('UPDATE user SET lastSignInAt = ? WHERE id = ?').run(new Date().toISOString(), id);
+      return id;
     });
     // After the change, because somebody who left all groups loses the open sessions too
     if (problem) throw problem;
     return id;
   }
 
+  /** Adds somebody from the company, or updates what is known about them. Only inside `changeNow`. */
+  private savePerson(method: 'sso' | 'ad', provider: string, { subject, login, name, groups }: { subject: string; login: string; name: string; groups: readonly string[] }, role: Role | 'none', known?: string): string {
+    const id = known ?? randomUUID();
+    const now = new Date().toISOString();
+    // No local account can have this name, because of the colon. The ID at the end is there when two people have the same.
+    const plain = `${method}:${login.toLowerCase()}`;
+    const username = this.db.prepare('SELECT 1 FROM user WHERE username = ? AND id <> ?').get(plain, id) ? `${plain}#${id.slice(0, 8)}` : plain;
+    if (!known) {
+      this.db.prepare(`INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt, username, displayUsername, role, method)
+        VALUES (?, ?, ?, 0, ?, ?, ?, ?, 'none', ?)`).run(id, name, `${id}@${method}.invalid`, now, now, username, username, method);
+      this.db.prepare('INSERT INTO account (id, providerId, accountId, userId, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)').run(randomUUID(), provider, subject, id, now, now);
+    }
+    this.db.prepare('UPDATE user SET name = ?, username = ?, displayUsername = ? WHERE id = ?').run(name, username, username, id);
+    this.db.prepare('INSERT INTO person_groups (userId, names) VALUES (?, ?) ON CONFLICT (userId) DO UPDATE SET names = excluded.names').run(id, JSON.stringify(groups));
+    this.setCompanyRole(id, role);
+    return id;
+  }
+
+  /** Who it is in the Active Directory that is on, after their password was checked there and nowhere else. */
+  private async askDirectory(find: (controller: DomainController) => Promise<string | undefined>, typed: string, password: string, cookieHeader: string | undefined): Promise<DirectoryPerson> {
+    const began = Date.now();
+    try {
+      const login = this.directory.current;
+      if (!login) throw new UserError('Active Directory is off.', 409);
+      const device = this.findDevice(cookieHeader);
+      const known = device && this.db.prepare('SELECT accountId FROM account WHERE userId = ? AND providerId = ?').get(device.userId, directoryId(login.settings))?.accountId;
+      return await this.directory.limitStrangers(!known, () => this.directory.report(() => this.directory.use(login, async controller => {
+        const id = await find(controller);
+        const person = id && await controller.readPerson(id) || undefined;
+        const lock = person ? await controller.readLockRule(person) : controller.domain.lock;
+        const tries = Math.min(lock.tries, login.settings.maxTries ?? lock.tries);
+        const key = `ad ${person?.id ?? `? ${typed.toLowerCase()}`}`;
+        // The same words, count and time for everybody who cannot get in, also for names that nobody has
+        const answer = tries === 0 ? null : await this.tries.run({
+          [key]: toRule(tries, lock),
+          ...(known !== person?.id || !person ? { [`${key} new`]: toRule(Math.ceil(tries / 2), lock) } : {})
+        }, async () => {
+          if (!person || password.includes('\0') || this.toDirectoryRole(login.settings, person) === 'none' || this.findFromDirectory(login.settings, person.id)?.role === 'blocked') return null;
+          const answer = await controller.checkPassword(person, password);
+          return answer === 'wrong' ? null : answer;
+        });
+        if (!answer) throw new UserError('Wrong username or password, or no access.', 401);
+        if (answer === 'must-change') throw new UserError('This Windows password has expired. Change it in Windows first.', 428);
+        return person!;
+      })));
+    } catch (error) {
+      await sleep(Math.max(0, began + REFUSAL_MS - Date.now()));
+      throw error;
+    }
+  }
+
+  async signInWithDirectory(username: string, password: string, cookieHeader: string | undefined, isSecure: boolean): Promise<SignedIn> {
+    if (/[@\\]/.test(username)) throw new UserError('Enter only the Windows username, without @ or \\.');
+    const person = await this.askDirectory(controller => controller.findPerson(username), username, password, cookieHeader);
+    return this.exclusive(async () => {
+      const userId = this.changeNow(() => this.updateFromDirectory(person));
+      if (!userId) throw new UserError('Active Directory was changed in the meantime. Try again.', 401);
+      return this.openOnDevice(userId, isSecure);
+    });
+  }
+
+  private findFromDirectory(settings: DirectorySettings, id: string): { id: string; role: Standing } | undefined {
+    return this.db.prepare('SELECT user.id, role FROM user JOIN account ON account.userId = user.id WHERE providerId = ? AND accountId = ?').get(directoryId(settings), id) as { id: string; role: Standing } | undefined;
+  }
+
+  private toDirectoryRole({ roles }: Pick<DirectorySettings, 'roles'>, { standing, groups }: DirectoryPerson): Role | 'none' {
+    return standing === 'ok' ? findRole(roles, groups)?.role ?? 'none' : 'none';
+  }
+
+  /**
+   * What Active Directory says about somebody now. Without access, or after a new password, everything from before ends.
+   * Returns who may come in. Only inside `changeNow`.
+   */
+  private updateFromDirectory(person: DirectoryPerson): string | undefined {
+    const settings = this.directory.current?.settings;
+    if (!settings) return undefined;
+    const known = this.findFromDirectory(settings, person.id);
+    const role = this.toDirectoryRole(settings, person);
+    if (known ? known.role === 'blocked' : role === 'none') return undefined;
+    const id = this.savePerson('ad', directoryId(settings), { ...person, subject: person.id }, role, known?.id);
+    const before = this.db.prepare('SELECT passwordSetAt FROM directory_person WHERE userId = ?').get(id)?.passwordSetAt;
+    if (role === 'none' || before !== person.passwordSetAt) this.endAccess(id);
+    this.db.prepare('INSERT INTO directory_person (userId, passwordSetAt, checkedAt) VALUES (?, ?, ?) ON CONFLICT (userId) DO UPDATE SET passwordSetAt = excluded.passwordSetAt, checkedAt = excluded.checkedAt').run(id, person.passwordSetAt, Date.now());
+    return role === 'none' ? undefined : id;
+  }
+
+  private endAccess(id: string): void {
+    for (const table of ['session', 'token']) this.db.prepare(`DELETE FROM ${table} WHERE userId = ?`).run(id);
+  }
+
+  /** Only the dashboard itself calls this. Nobody tells it when somebody leaves, so it asks. */
+  watchDirectory(): void {
+    const login = this.directory.read();
+    if (login?.isOn && this.directory.isOnQuickTunnel) {
+      console.error('Nobody can sign in with Active Directory while SPEC_WORKFLOW_ALLOWED_HOSTS has a name of a quick tunnel, because anybody can open one.');
+      this.endSessions('ad');
+    }
+    this.directory.watch(() => this.checkDirectory());
+  }
+
+  private async checkDirectory(): Promise<void> {
+    const login = this.directory.current!;
+    await this.directory.use(login, async controller => {
+      const names = await controller.readGroups(login.settings.roles.map(({ group }) => group));
+      const people = this.db.prepare(`SELECT user.id, accountId FROM user JOIN account ON account.userId = user.id WHERE providerId = ?
+        AND (EXISTS (SELECT 1 FROM session WHERE userId = user.id) OR EXISTS (SELECT 1 FROM token WHERE userId = user.id))`).all(directoryId(login.settings)) as { id: string; accountId: string }[];
+      let unreadable: DirectoryError | undefined;
+      for (const { id, accountId } of people) {
+        try {
+          const person = await controller.readPerson(accountId);
+          await this.exclusive(async () => this.changeNow(() => {
+            if (person) return this.updateFromDirectory(person);
+            this.setCompanyRole(id, 'none');
+            this.endAccess(id);
+          }));
+        } catch (error) {
+          // Nothing is known about this one, and the others still count
+          if (!(error instanceof DirectoryError && error.problem === 'unreadable')) throw error;
+          unreadable = error;
+        }
+      }
+      // A group keeps its role under a new name, and the page shows that name
+      await this.exclusive(async () => {
+        const current = this.directory.current;
+        if (current) this.directory.save({ ...current, settings: { ...current.settings, roles: current.settings.roles.map(role => ({ ...role, ...names.find(({ group }) => group === role.group) })) } });
+      });
+      if (unreadable) throw unreadable;
+    });
+  }
+
+  private endSessions(method: SignInMethod): void {
+    this.db.prepare('DELETE FROM session WHERE userId IN (SELECT id FROM user WHERE method = ?)').run(method);
+  }
+
+  /** Turns Active Directory on, or changes it, with what this admin has tested. */
+  async setUpDirectory(adminId: string, { tested, roles, maxTries }: { tested?: string; roles: DirectoryRole[]; maxTries: number }, proof: Proof, cookieHeader: string | undefined): Promise<void> {
+    if (this.directory.isOnQuickTunnel) throw new UserError('Active Directory does not work with a name of a quick tunnel in SPEC_WORKFLOW_ALLOWED_HOSTS. Anybody can open one, and could try Windows passwords there.', 409);
+    await this.confirmFor(true, adminId, proof, cookieHeader);
+    await this.changePeople(adminId, () => {
+      const { settings, secret } = this.directory.choose(adminId, tested);
+      if (roles.length === 0) throw new UserError('Add at least one group.');
+      const provider = directoryId(settings);
+      this.directory.save({ settings: { ...settings, roles, maxTries }, secret });
+      this.directory.forgetTests();
+      // Nobody is the same person in another domain
+      this.db.prepare("DELETE FROM session WHERE userId IN (SELECT userId FROM account WHERE providerId LIKE 'ad %' AND providerId <> ?)").run(provider);
+      this.applyRoles(provider, roles);
+    });
+    this.directory.checkSoon();
+  }
+
+  /** Ends the sessions and pauses the tokens. Nobody is removed, so everybody can go on when it is on again. */
+  async turnDirectoryOff(adminId: string, proof: Proof, cookieHeader: string | undefined): Promise<void> {
+    await this.confirmFor(true, adminId, proof, cookieHeader);
+    await this.changePeople(adminId, () => {
+      this.directory.turnOff();
+      this.endSessions('ad');
+    });
+  }
+
+  /** For the page of the admin, without the password of the service account. */
+  describeDirectory() {
+    const login = this.directory.read();
+    const { ca, ...settings } = login?.settings ?? {};
+    return { isOn: login?.isOn ?? false, onQuickTunnel: this.directory.isOnQuickTunnel, settings: login && settings, certificate: ca && describeCertificate(ca), problem: login?.isOn ? this.directory.problem : undefined, people: this.countPeople('ad') };
+  }
+
+  /** An open tab is enough only for the one that is on. Otherwise it could try the passwords of any account. */
+  async testDirectory(adminId: string, { certificate, ...given }: { servers: string[]; account: string; secret?: string; certificate?: string }, proof: Proof, cookieHeader: string | undefined) {
+    const ca = certificate === undefined ? this.directory.read()?.settings.ca : certificate ? readCertificate(certificate) : undefined;
+    const connection = { ...given, ...(ca && { ca }) };
+    await this.confirmFor(!this.directory.isCurrent(connection), adminId, proof, cookieHeader);
+    return this.directory.test(adminId, connection);
+  }
+
+  findGroups(adminId: string, name: string, tested: string | undefined): Promise<DirectoryGroup[]> {
+    const login = this.directory.choose(adminId, tested);
+    return this.directory.report(() => this.directory.use(login, controller => controller.findGroups(name)));
+  }
+
+  /** Whether somebody would get in, and why not. Needs no password and signs nobody in. */
+  async tryPerson(adminId: string, { username, roles, tested }: { username: string; roles: GroupRole[]; tested?: string }) {
+    const login = this.directory.choose(adminId, tested);
+    return this.directory.report(() => this.directory.use(login, async controller => {
+      const id = await controller.findPerson(username);
+      const person = id && await controller.readPerson(id);
+      if (!person) return { problem: 'unknown' as const };
+      const { name, standing, isLocked, groups } = person;
+      const match = findRole(roles, groups);
+      const isBlocked = this.findFromDirectory(login.settings, person.id)?.role === 'blocked';
+      const problem = standing !== 'ok' ? standing : !match ? 'no-group' as const : isBlocked ? 'blocked' as const : isLocked ? 'locked' as const : undefined;
+      return { name, problem, match };
+    }));
+  }
+
+
   /** An admin sees those of everybody. */
   listTokens(person: Person): Token[] {
-    const company = this.company.current;
-    return this.db.prepare(`SELECT token.id, token.name, hint, token.createdAt, lastUsedAt, user.name AS owner, user.method, providerId, role, lastSignInAt
-      FROM token JOIN user ON user.id = token.userId LEFT JOIN account ON account.userId = user.id
+    return this.db.prepare(`SELECT token.id, token.name, hint, token.createdAt, lastUsedAt, user.name AS owner, user.method, providerId, role, lastSignInAt, checkedAt
+      FROM token JOIN user ON user.id = token.userId LEFT JOIN account ON account.userId = user.id LEFT JOIN directory_person ON directory_person.userId = user.id
       WHERE user.id = ? OR ? ORDER BY token.createdAt DESC`).all(person.id, Number(hasRole(person, 'admin')))
-      .map(({ method, providerId, role, lastSignInAt, ...token }) => ({ ...token, paused: method === 'sso' && isPaused({ providerId, role, lastSignInAt }, company) }) as unknown as Token);
+      .map(({ providerId, role, lastSignInAt, checkedAt, ...token }) => ({ ...token, paused: this.isPaused({ method: token.method, providerId, role, lastSignInAt, checkedAt }) }) as unknown as Token);
+  }
+
+  /** Whoever has left the company, or may have left, has no agents here. */
+  private isPaused(row: Record<string, unknown>): boolean {
+    if (row.method === 'sso') return isPaused(row, this.company.current);
+    if (row.method !== 'ad') return false;
+    const login = this.directory.current;
+    return !login || row.providerId !== directoryId(login.settings) || row.role === 'none' || row.role === 'blocked' || Number(row.checkedAt) < Date.now() - DIRECTORY_MS;
   }
 
   /** The only time that the token itself is known. It goes on after the session, so whoever asks has to confirm that it is them. */
   async createToken({ id: userId }: Person, name: string, proof: Proof, cookieHeader: string | undefined): Promise<{ token: string } & Token> {
     await this.confirmFor(true, userId, proof, cookieHeader);
-    const { role, name: owner } = this.getPerson(userId);
+    const { role, name: owner, method } = this.getPerson(userId);
     if (role === 'none' || role === 'blocked' || !hasRole({ role }, 'reviewer')) throw new UserError('Your role does not allow this.', 403);
     const token = `swm_${newCode()}`;
-    const entry: Token = { id: randomUUID(), name, hint: token.slice(-4), createdAt: new Date().toISOString(), lastUsedAt: null, owner, paused: false };
+    const entry: Token = { id: randomUUID(), name, hint: token.slice(-4), createdAt: new Date().toISOString(), lastUsedAt: null, owner, method, paused: false };
     this.db.prepare('INSERT INTO token (id, hash, hint, userId, name, createdAt) VALUES (?, ?, ?, ?, ?, ?)')
       .run(entry.id, hashOf(token), entry.hint, userId, name, entry.createdAt);
     return { token, ...entry };
@@ -718,11 +949,11 @@ export class Accounts {
   /** The person behind the token of an agent, with the role they have now. */
   findTokenOwner(authorization: string | undefined): Person & { token: string; isPaused?: true } | null {
     const token = /^Bearer (swm_[\w-]+)$/i.exec(authorization ?? '')?.[1];
-    const row = token && this.db.prepare(`SELECT token.id AS tokenId, token.name AS token, token.lastUsedAt, user.id, user.name, user.username, user.role, user.method, lastSignInAt, providerId
-      FROM token JOIN user ON user.id = token.userId LEFT JOIN account ON account.userId = user.id WHERE token.hash = ?`).get(hashOf(token));
+    const row = token && this.db.prepare(`SELECT token.id AS tokenId, token.name AS token, token.lastUsedAt, user.id, user.name, user.username, user.role, user.method, lastSignInAt, providerId, checkedAt
+      FROM token JOIN user ON user.id = token.userId LEFT JOIN account ON account.userId = user.id LEFT JOIN directory_person ON directory_person.userId = user.id WHERE token.hash = ?`).get(hashOf(token));
     if (!row) return null;
     const { id, name, username, token: agent } = row as unknown as Person & { token: string };
-    if (row.method === 'sso' && isPaused(row, this.company.current)) return { id, name, username, role: 'viewer', token: agent, isPaused: true };
+    if (this.isPaused(row)) return { id, name, username, role: 'viewer', token: agent, isPaused: true };
     const now = new Date().toISOString();
     // To the minute is enough, and an agent can make many calls
     if (String(row.lastUsedAt).slice(0, 16) !== now.slice(0, 16)) this.db.prepare('UPDATE token SET lastUsedAt = ? WHERE id = ?').run(now, row.tokenId);

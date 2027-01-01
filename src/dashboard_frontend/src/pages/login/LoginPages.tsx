@@ -93,13 +93,25 @@ function SignIn() {
   const returned = pathname === '/sign-in' && hash ? t(toProblem(hash.slice(1))) : undefined;
   const [error, setError] = useState(returned);
   const [waiting, setWaiting] = useState(false);
+  /** Not when the server is down or somebody has to wait: then nothing is wrong with what they typed. */
+  const [invalid, setInvalid] = useState<true>();
   const asksUsername = methods.some((way) => way.method === 'local' && way.asksUsername);
   const company = methods.find((way) => way.method === 'sso');
+  const hasDirectory = methods.some((way) => way.method === 'ad');
+  const [wantsLocal, setWantsLocal] = useState(false);
+  // A password goes only to the way that is on the page
+  const isWindows = hasDirectory && !wantsLocal;
+  const hasOther = company !== undefined || hasDirectory;
   const signIn = async () => {
+    setInvalid(true);
     if (!password || (asksUsername && !username)) return setError(t(asksUsername ? 'login.emptyBoth' : 'login.empty'));
-    const res = await sendOnce('sign-in', { method: 'local', password, ...(asksUsername && { username: username.trim() }) });
+    if (isWindows && /[@\\]/.test(username)) return setError(t('directory.usernameHint'));
+    const res = await sendOnce('sign-in', { method: isWindows ? 'ad' : 'local', password, ...(asksUsername && { username: username.trim() }) });
     if (res?.ok) return reload();
-    setError(res?.status === 401 ? t(asksUsername ? 'login.wrongBoth' : 'login.wrong') : problem(res));
+    if (res?.status !== 401) setInvalid(undefined);
+    // Sending the same one again would only use up a try
+    if (isWindows) setPassword('');
+    setError(res?.status === 401 ? t(isWindows ? 'directory.refused' : asksUsername ? 'login.wrongBoth' : 'login.wrong') : problem(res, isWindows));
     if (res?.status !== 429) return;
     setWaiting(true);
     setTimeout(() => {
@@ -107,10 +119,10 @@ function SignIn() {
       setError(undefined);
     }, secondsToWait(res) * 1000);
   };
-  const invalid = error && error !== returned ? true : undefined;
   return (
     <Frame title={t('login.signIn')} intro={unsaved && t('login.kept')}>
       <CardForm
+        key={isWindows ? 'ad' : 'local'}
         submit={t('login.signIn')}
         error={error}
         waiting={waiting}
@@ -128,18 +140,37 @@ function SignIn() {
         }
       >
         {/* The server knows the only person */}
-        {asksUsername ? <UsernameField label={company && t('login.dashboardUsername')} value={username} onChange={setUsername} invalid={invalid} /> : <HiddenUsername />}
+        {asksUsername ? (
+          <UsernameField label={isWindows ? t('directory.username') : hasOther ? t('login.dashboardUsername') : undefined} hint={isWindows ? t('directory.usernameHint') : undefined} value={username} onChange={setUsername} invalid={invalid} />
+        ) : (
+          <HiddenUsername />
+        )}
         {/* With two ways in, people would type the password of their company here */}
-        <PasswordField label={t(company ? 'login.dashboardPassword' : 'login.password')} value={password} onChange={setPassword} invalid={invalid} />
+        <PasswordField label={t(isWindows ? 'directory.password' : hasOther ? 'login.dashboardPassword' : 'login.password')} value={password} onChange={setPassword} invalid={invalid} />
       </CardForm>
-      <details>
-        <summary className="touch flex w-fit items-center gap-1.5 text-ink-3 before:content-['▸'] hover:text-ink in-open:before:content-['▾'] rtl:before:content-['◂'] rtl:in-open:before:content-['▾']">{t(company ? 'login.forgotDashboard' : 'login.forgot')}</summary>
+      {hasDirectory && (
+        <button
+          type="button"
+          className="touch text-ink-2 underline underline-offset-4 hover:text-ink"
+          onClick={() => {
+            setWantsLocal(!wantsLocal);
+            setPassword('');
+            setError(undefined);
+            setInvalid(undefined);
+            setWaiting(false);
+          }}
+        >
+          {t(wantsLocal ? 'directory.useDirectory' : 'directory.useLocal')}
+        </button>
+      )}
+      {!isWindows && <details>
+        <summary className="touch flex w-fit items-center gap-1.5 text-ink-3 before:content-['▸'] hover:text-ink in-open:before:content-['▾'] rtl:before:content-['◂'] rtl:in-open:before:content-['▾']">{t(hasOther ? 'login.forgotDashboard' : 'login.forgot')}</summary>
         <div className="mt-2 space-y-3">
           <p className="text-ink-2">{t(asksUsername ? 'login.askAdmin' : 'login.forgotHint')}</p>
           {/* Without brackets, which a terminal would take for something else */}
           <Commands username={asksUsername ? (isUsername(username) ? username : 'USERNAME') : undefined} />
         </div>
-      </details>
+      </details>}
     </Frame>
   );
 }

@@ -11,6 +11,7 @@ import { frame } from '../../ui/Panel';
 import { WrappedCommand } from '../../ui/states';
 import { useStartAtLogin } from '../connect/useStartAtLogin';
 import { ChangePassword } from '../login/ChangePassword';
+import { ActiveDirectory } from './ActiveDirectory';
 import { CompanyLogin } from './CompanyLogin';
 
 type Mode = Session['mode'];
@@ -88,7 +89,7 @@ function Choose() {
   );
 }
 
-function Method({ id, isOn, action, to }: { id: 'password' | 'company'; isOn: boolean; action: string; to: string }) {
+function Method({ id, isOn, action, to }: { id: 'password' | 'company' | 'directory'; isOn: boolean; action: string; to: string }) {
   const { t } = useTranslation();
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line px-4 py-3 last:border-b-0">
@@ -110,12 +111,13 @@ function Method({ id, isOn, action, to }: { id: 'password' | 'company'; isOn: bo
 export function Login() {
   const { item } = useParams();
   const isTeam = useIsTeam();
-  return item === 'company' && isTeam ? <CompanyLogin /> : <Overview />;
+  if (!isTeam) return <Overview />;
+  return item === 'company' ? <CompanyLogin /> : item === 'directory' ? <ActiveDirectory /> : <Overview />;
 }
 
 function Overview() {
   const { t } = useTranslation();
-  const { mode, fixed, company, method } = useAuth().session!;
+  const { mode, fixed, company, directory = false, method } = useAuth().session!;
   const hasLogin = useHasLogin();
   const startAtLogin = useStartAtLogin();
   const [changing, setChanging] = useState(false);
@@ -152,6 +154,7 @@ function Overview() {
               <ul aria-label={t('prefs.section.login')} className={frame}>
                 <Method id="password" isOn action={t('prefs.section.people')} to="/settings/people" />
                 <Method id="company" isOn={company !== undefined} action={t(company ? 'loginSettings.changeWay' : 'loginSettings.setUp')} to="/settings/login/company" />
+                <Method id="directory" isOn={directory} action={t(directory ? 'loginSettings.changeWay' : 'loginSettings.setUp')} to="/settings/login/directory" />
               </ul>
             ) : (
               <div className={cn(frame, 'px-4 py-3')}>

@@ -83,7 +83,7 @@ function Modal({ open, onClose, title, children, className, width, side, hideTit
           </header>
           <div className={cn('min-h-0 flex-1 overflow-y-auto px-4 pb-4', bodyClassName)}>
             {description && (
-              <p id={`${id}d`} className="mb-4 text-ink-2">
+              <p id={`${id}d`} className="mb-4 whitespace-pre-line text-ink-2">
                 {description}
               </p>
             )}

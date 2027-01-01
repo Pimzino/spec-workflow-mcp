@@ -6,34 +6,40 @@ export interface TryRule {
   free: number;
   firstWaitSeconds: number;
   maxWaitSeconds: number;
+  /** After the last wrong password, when nobody has to wait. */
+  forgetSeconds: number;
+  /** Also count a try that nobody answered, because another program may have counted it. */
+  countsWithoutAnswer?: true;
 }
-
-/** After the last try. */
-const FORGET_MS = 24 * 60 * 60 * 1000;
 
 /** Waits after wrong passwords, longer each time, also after a restart. A key names the way to sign in and the person. */
 export class SignInTries {
   constructor(private readonly db: DatabaseSync) {}
 
   /** Runs `check`, which returns null for a wrong password. The try counts before that, so sending many at once does not help. */
-  async run<T>(key: string, rule: TryRule, check: () => Promise<T | null>): Promise<T | null> {
-    const before = this.db.prepare('SELECT count, until FROM try WHERE key = ?').get(key) as { count: number; until: number } | undefined;
-    const wait = Math.ceil(((before?.until ?? 0) - Date.now()) / 1000);
-    if (wait > 0) throw new TooManyTries(wait);
-    const count = (before?.count ?? 0) + 1;
-    const next = count < rule.free ? 0 : Math.min(rule.maxWaitSeconds, rule.firstWaitSeconds * 2 ** (count - rule.free));
-    this.db.prepare('INSERT INTO try (key, count, until) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET count = excluded.count, until = excluded.until')
-      .run(key, count, Date.now() + next * 1000);
+  async run<T>(rules: Record<string, TryRule>, check: () => Promise<T | null>): Promise<T | null> {
+    const now = Date.now();
     // Strangers can try names without an end
-    this.db.prepare('DELETE FROM try WHERE until < ?').run(Date.now() - FORGET_MS);
+    this.db.prepare('DELETE FROM try WHERE forgetAt < ?').run(now);
+    const limits = Object.entries(rules).map(([key, rule]) => ({ key, rule, before: this.db.prepare('SELECT count, until FROM try WHERE key = ?').get(key) as { count: number; until: number } | undefined }));
+    const wait = Math.ceil((Math.max(...limits.map(({ before }) => before?.until ?? 0)) - now) / 1000);
+    if (wait > 0) throw new TooManyTries(wait);
+    for (const { key, rule, before } of limits) {
+      const count = (before?.count ?? 0) + 1;
+      const until = now + (count < rule.free ? 0 : Math.min(rule.maxWaitSeconds, rule.firstWaitSeconds * 2 ** (count - rule.free))) * 1000;
+      this.db.prepare('INSERT INTO try (key, count, until, forgetAt) VALUES (?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET count = excluded.count, until = excluded.until, forgetAt = excluded.forgetAt')
+        .run(key, count, until, Math.max(until, now + rule.forgetSeconds * 1000));
+    }
     try {
       const result = await check();
-      if (result !== null) this.forget(key);
+      if (result !== null) for (const { key } of limits) this.forget(key);
       return result;
     } catch (error) {
-      // Nobody knows whether the password was right, so it does not count
-      this.db.prepare('UPDATE try SET count = count - 1, until = ? WHERE key = ?').run(Date.now(), key);
-      this.db.prepare('DELETE FROM try WHERE key = ? AND count = 0').run(key);
+      // Nobody knows whether the password was right
+      for (const { key, rule } of limits) if (!rule.countsWithoutAnswer) {
+        this.db.prepare('UPDATE try SET count = count - 1, until = ? WHERE key = ?').run(Date.now(), key);
+        this.db.prepare('DELETE FROM try WHERE key = ? AND count = 0').run(key);
+      }
       throw error;
     }
   }

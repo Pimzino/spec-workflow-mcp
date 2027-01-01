@@ -75,6 +75,12 @@ export const ROUTES: Record<Access, string[]> = {
     'DELETE /api/auth/sso/settings',
     'POST /api/auth/sso/settings/test',
     'POST /api/auth/sso/settings/tried',
+    'GET /api/auth/ad/settings',
+    'PUT /api/auth/ad/settings',
+    'DELETE /api/auth/ad/settings',
+    'POST /api/auth/ad/settings/test',
+    'POST /api/auth/ad/settings/groups',
+    'POST /api/auth/ad/settings/person',
     'GET /api/auth/people',
     'POST /api/auth/people',
     'PUT /api/auth/people/:id',
@@ -99,7 +105,7 @@ declare module 'fastify' {
 /** Agents show it to the person who has to add the token. */
 export const TOKEN_NEEDED = 'This dashboard has a login, so an agent needs a token. Create one in the dashboard under Settings > Access tokens, and add it as the header "Authorization: Bearer <token>".';
 
-const TOKEN_PAUSED = 'This token is paused. Its owner has not signed in to the dashboard with the company login for 7 days, or has no access any more. After the next sign-in, it works again.';
+const TOKEN_PAUSED = 'This token is paused. Its owner has no access any more, or nobody can tell: the last sign-in with the company login was 7 days ago, or Active Directory has not answered for 24 hours. It works again after the next sign-in of its owner, or when Active Directory answers.';
 
 /** Without a login, everybody who gets through is the owner of this computer. */
 const OWNER: Person = { id: '', name: '', username: '', role: 'admin' };
@@ -141,6 +147,7 @@ async function openAccounts(port: number, mode: AuthMode): Promise<Accounts> {
   const { Accounts } = await import('./accounts.js');
   const accounts = await Accounts.open(port, mode);
   accounts.arrangePeople();
+  accounts.watchDirectory();
   return accounts;
 }
 

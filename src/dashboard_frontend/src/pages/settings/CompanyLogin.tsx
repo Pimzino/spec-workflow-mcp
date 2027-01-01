@@ -15,6 +15,7 @@ import { Confirm, isGiven, type Proof, useCompanyWindow, useWrongProof } from '.
 import { Problem, sendOnce, useProblem } from '../login/fields';
 import { Ask, type Question } from './Ask';
 import { GroupRoles, type GroupRole } from './GroupRoles';
+import { WhatRolesDo } from './RoleSelect';
 import { TestSteps } from './TestSteps';
 
 /** The same as in providers.ts on the server. */
@@ -70,7 +71,7 @@ function Help({ kind }: { kind: Kind }) {
 const bold = { b: <bdi className="font-medium" /> };
 const code = { code: <code className="font-mono text-sm" /> };
 
-function Notice({ title, children }: { title: string; children: ReactNode }) {
+export function Notice({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className={cn(frame, 'flex items-start gap-2.5 px-4 py-3')}>
       <ExclamationTriangleIcon className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
@@ -305,8 +306,9 @@ function RolesForm({ saved, chosen, roles, setRoles, onBack, onDone, onTurnOff }
         <Notice title={t('company.google')}>{t('company.googleHint')}</Notice>
       ) : (
         <div className="space-y-2">
-          <GroupRoles roles={roles} onChange={setRoles} />
+          <GroupRoles roles={roles} onChange={setRoles} intro={t('groups.intro')} none={t('groups.none')} column={t('groups.column')} />
           <p className="text-sm text-ink-3">{t(`groups.hint.${chosen.kind === 'entra' && chosen.claim === 'groups' ? 'entraIds' : chosen.kind}`)}</p>
+          <WhatRolesDo />
         </div>
       )}
       <Try roles={roles} chosen={chosen} onAdd={(group) => setRoles([...roles.filter((entry) => entry.group.trim()), { group, role: 'viewer' }])} />

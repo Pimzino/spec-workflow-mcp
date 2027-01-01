@@ -50,7 +50,7 @@ export function AccountMenu({ className }: { className: string }) {
           </button>
         )}
         items={[
-          ...(session.method === 'sso' ? [] : [{ id: 'password', label: t('login.change'), onSelect: () => setChanging(true) }]),
+          ...(session.method === 'sso' || session.method === 'ad' ? [] : [{ id: 'password', label: t('login.change'), onSelect: () => setChanging(true) }]),
           { id: 'sign-out', label: t('login.signOut'), onSelect: () => void signOut() },
         ]}
       />

@@ -18,6 +18,8 @@ export interface Session {
   method?: SignInMethod['method'];
   /** What the company login is called, if there is one. */
   company?: string;
+  /** Whether people can sign in with Active Directory. */
+  directory?: boolean;
 }
 
 export interface NewToken {

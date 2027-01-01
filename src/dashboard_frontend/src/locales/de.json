@@ -805,6 +805,10 @@
       "company": {
         "name": "Firmenanmeldung",
         "what": "Single Sign-on mit Microsoft Entra ID, Okta, Keycloak oder Google Workspace. Sie kann einen zweiten Faktor verlangen."
+      },
+      "directory": {
+        "name": "Active Directory",
+        "what": "Für eine Windows-Domäne im eigenen Netz. Dieses Dashboard bekommt dann Windows-Passwörter, und es gibt keinen zweiten Faktor. Nimm die Firmenanmeldung, wenn du sie hast."
       }
     },
     "fixedTeam": "Konten wurden beim Start mit <code>--auth</code> oder <code>SPEC_WORKFLOW_AUTH</code> eingeschaltet. Nur die Befehlszeile kann sie ausschalten.",
@@ -835,7 +839,8 @@
     "everybody": "Als Admin siehst du die von allen.",
     "listed": "Deine Tokens funktionieren nur für Projekte, die schon in der Liste sind. Ein Admin kann weitere hinzufügen.",
     "confirmHint": "Ein Agent kann das Token auch nutzen, wenn du abgemeldet bist. Ein offener Tab allein reicht deshalb nicht.",
-    "paused": "Pausiert, bis {{name}} sich wieder anmeldet"
+    "paused": "Pausiert, bis {{name}} sich wieder anmeldet",
+    "pausedDirectory": "Pausiert: {{name}} hat keinen Zugang, oder Active Directory antwortet nicht"
   },
   "people": {
     "intro": "Alle, die sich anmelden können. Eine Rolle gilt für alle Projekte.",
@@ -893,12 +898,14 @@
     "noGroup": "In keiner Gruppe mit einer Rolle",
     "blocked": "Entfernt. Kann nicht zurückkommen",
     "oldCompany": "Frühere Firmenanmeldung",
-    "removeBodyCompany": "Diese Person wird sofort überall abgemeldet, und ihre Agenten können sich nicht mehr verbinden. Die Firmenanmeldung lässt sie erst wieder herein, wenn ein Admin es erlaubt. Ihre Entscheidungen bleiben im Verlauf.",
+    "removeBodyCompany": "Diese Person wird sofort überall abgemeldet, und ihre Agenten können sich nicht mehr verbinden. Sie kann sich erst wieder anmelden, wenn ein Admin es erlaubt. Ihre Entscheidungen bleiben im Verlauf.",
     "allow": "Wieder erlauben",
     "allowTitle": "{{name}} wieder anmelden lassen?",
-    "allowBody": "Damit verschwindet die Person aus der Liste. Bei der nächsten Anmeldung entscheidet die Firmenanmeldung über sie wie über alle anderen. Ihre alten Zugriffstokens kommen nicht zurück.",
+    "allowBody": "Damit verschwindet die Person aus der Liste. Bei der nächsten Anmeldung entscheiden die Gruppen der Firma über sie wie über alle anderen. Ihre alten Zugriffstokens kommen nicht zurück.",
     "noAccess": "Kein Zugang",
-    "linkForOther": "Wer diesen Link hat, kann sich als diese Person anmelden."
+    "linkForOther": "Wer diesen Link hat, kann sich als diese Person anmelden.",
+    "noDirectory": "Kein Zugang in Active Directory",
+    "oldDomain": "Frühere Domäne"
   },
   "groups": {
     "intro": "Nur wer in einer dieser Gruppen ist, kommt hinein. Bei mehreren Gruppen zählt die höchste Rolle.",
@@ -987,7 +994,7 @@
     "saved": "Gespeichert. Neue Rollen gelten sofort.",
     "turnOff": "Ausschalten",
     "turnOffTitle": "Firmenanmeldung ausschalten?",
-    "turnOffBody": "Personen, die sich nicht mehr damit anmelden können: {{people}}. Zugriffstokens, die nicht mehr funktionieren: {{tokens}}. Niemand wird entfernt. Wenn du sie wieder einschaltest, geht es für alle weiter wie vorher.",
+    "turnOffBody": "Personen, die sich nicht mehr damit anmelden können: {{people}}\nZugriffstokens, die nicht mehr funktionieren: {{tokens}}\nNiemand wird entfernt. Wenn du sie wieder einschaltest, geht es für alle weiter wie vorher.",
     "isOff": "Die Firmenanmeldung ist aus",
     "noAddress": "Dafür braucht es eine feste Adresse mit https://",
     "noAddressHint": "Der Anbieter schickt die Leute an eine Adresse zurück, die sich nie ändert. Starte das Dashboard mit <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> und seinem öffentlichen Namen, zum Beispiel specs.example.com. Ein Quick Tunnel geht nicht, weil sich sein Name ändert.",
@@ -1018,5 +1025,104 @@
     "secretEntra": "Kopiere den Wert des Geheimnisses, nicht seine ID. Er liegt unverschlüsselt auf dem Computer mit dem Dashboard.",
     "moved": "Das Dashboard hat eine neue Adresse",
     "movedHint": "Die Firmenanmeldung führt noch zu {{before}}, deshalb kommt niemand damit hinein. Trage die neue Redirect URI beim Anbieter ein. Dann teste und speichere."
+  },
+  "directory": {
+    "title": "Active Directory",
+    "titleConnect": "Mit Active Directory verbinden",
+    "intro": "Deine IT hat diese Angaben. Es gehen nur verschlüsselte Verbindungen.",
+    "agents": "Laufen Agenten unter demselben Benutzer wie dieses Dashboard?",
+    "agentsHint": "Dann könnten sie die Windows-Passwörter mitlesen, die Leute eingeben. Lass sie zuerst unter einem anderen Benutzer oder in einem Container laufen.",
+    "servers": "Domänencontroller",
+    "serversHint": "Ein vollständiger Name pro Zeile. Antwortet der erste nicht, kommt der nächste dran.",
+    "account": "Dienstkonto",
+    "accountHint": "Nimm ein Konto, das nur lesen darf, ohne Adminrechte.",
+    "secret": "Passwort des Dienstkontos",
+    "secretHint": "Liegt unverschlüsselt auf dem Computer mit dem Dashboard. Wird wieder gebraucht, wenn du einen Server, das Konto oder das Zertifikat änderst.",
+    "certificate": "Stammzertifikat deiner Firma (CA)",
+    "chooseFile": "Datei wählen",
+    "noFile": "Keine Datei. Dieser Computer entscheidet, welchen Zertifikaten er vertraut.",
+    "certificateUntil": "{{name}}, gültig bis {{date}}",
+    "certificateHint": "Nötig, wenn der Test dem Server nicht vertraut. Es ist eine Datei mit .pem, .crt oder .cer.",
+    "badCertificate": "Diese Datei ist kein Stammzertifikat.",
+    "step": {
+      "reach": "Domänencontroller",
+      "certificate": "Zertifikate",
+      "account": "Dienstkonto",
+      "read": "Personen und Gruppen",
+      "lock": "Sperrregel"
+    },
+    "ok": {
+      "reach": "Sie antworten auf Port 636: {{servers}}",
+      "certificate": "Die Zertifikate sind vertrauenswürdig",
+      "account": "Das Dienstkonto kann sich anmelden",
+      "read": "Es kann Personen und ihre Gruppen lesen",
+      "domain": "Domäne: {{name}}",
+      "lockNever": "Windows sperrt nie ein Konto",
+      "tries": "Dieses Dashboard gibt höchstens {{tries}} pro Person weiter und wartet dann {{minutes}} Minuten.",
+      "lock": "So viele falsche Passwörter, und Windows sperrt ein Konto: {{threshold}}"
+    },
+    "bad": {
+      "down": "{{server}} antwortet nicht auf Port 636",
+      "no-certificate": "{{server}} hat kein Zertifikat",
+      "untrusted": "Das Zertifikat von {{server}} ist nicht vertrauenswürdig",
+      "expired": "Das Zertifikat von {{server}} ist heute nicht gültig",
+      "wrong-name": "Das Zertifikat von {{server}} hat einen anderen Namen",
+      "not-ad": "{{server}} ist kein Active Directory",
+      "account": "{{server}} lehnt das Dienstkonto ab",
+      "unreadable": "Das Dienstkonto darf nicht genug lesen",
+      "other-domain": "{{server}} gehört zu einer anderen Domäne",
+      "locks-at-once": "Windows sperrt ein Konto nach 1 falschen Passwort"
+    },
+    "help": {
+      "down": "Prüfe den Namen. Eine Firewall muss das Dashboard auf Port 636 dieses Servers lassen.",
+      "no-certificate": "Der Server legt auf, wenn er verschlüsselt sprechen soll. Bitte deine IT um ein Zertifikat für LDAPS auf diesem Server.",
+      "untrusted": "Ausgestellt von {{issuer}}. Diese Stelle kennt dieser Computer nicht. Bitte deine IT um ihr Stammzertifikat als Datei mit .pem, .crt oder .cer. Wähle es oben aus und teste noch einmal.",
+      "expired": "Bitte deine IT um ein neues, und prüfe die Uhr dieses Computers.",
+      "wrong-name": "Gib den vollständigen Namen des Servers wie im Zertifikat ein, keine IP-Adresse und nicht den Namen der Domäne.",
+      "not-ad": "Andere Verzeichnisse wie OpenLDAP gehen hier nicht. Verbinde sie über Keycloak und die Firmenanmeldung.",
+      "account": "Prüfe Name und Passwort. Das Konto kann auch gesperrt oder deaktiviert sein. Nach 2 Ablehnungen musst du warten, damit Windows es nicht sperrt.",
+      "unreadable": "Bitte deine IT, dass es die Kontoeinschränkungen und die Gruppen von Personen lesen darf. Die Hilfe sagt, wie.",
+      "other-domain": "Alle Server müssen zur selben Domäne gehören.",
+      "locks-at-once": "Ein Tippfehler hier würde jemanden aus Windows aussperren. Darum geht es mit dieser Domäne nicht."
+    },
+    "broken": "Gerade kann sich niemand mit Active Directory anmelden",
+    "quickTunnel": "Mit einem Quick Tunnel geht das nicht",
+    "quickTunnelHint": "Einen Quick Tunnel kann jeder im Internet erreichen und dort Windows-Passwörter ausprobieren. Entferne den Namen, der auf trycloudflare.com endet, aus <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> und starte das Dashboard neu.",
+    "rolesIntro": "Nur wer in einer dieser Gruppen ist, kommt hinein, auch über eine Gruppe in einer Gruppe. Bei mehreren Gruppen zählt die höchste Rolle.",
+    "rename": "Bekommt eine Gruppe einen neuen Namen, bleibt ihre Rolle.",
+    "noGroups": "Noch keine Gruppen. Füge für jede Rolle eine hinzu.",
+    "column": "Gruppe in Active Directory",
+    "findGroup": "Name der Gruppe",
+    "findGroupHint": "Die ersten Buchstaben reichen. Nur Sicherheitsgruppen zählen.",
+    "find": "Suchen",
+    "nothingFound": "Keine Sicherheitsgruppe beginnt so.",
+    "tries": "Falsche Passwörter pro Person",
+    "triesHint": "Nach so vielen falschen Passwörtern muss die Person hier warten, bevor Windows das Konto sperrt. Wähle eine kleinere Zahl, wenn sich Leute auch anderswo oft vertippen.",
+    "try": "Eine Person ausprobieren",
+    "tryHint": "Das braucht kein Passwort und meldet niemanden an.",
+    "check": "Prüfen",
+    "tried": {
+      "unknown": "Niemand in dieser Domäne hat diesen Benutzernamen.",
+      "disabled": "<b>{{name}}</b> kann sich nicht anmelden. Das Konto ist in Windows deaktiviert.",
+      "expired": "<b>{{name}}</b> kann sich nicht anmelden. Das Konto ist in Windows abgelaufen.",
+      "locked": "<b>{{name}}</b> kann sich gerade nicht anmelden. Windows hat das Konto gesperrt.",
+      "blocked": "<b>{{name}}</b> kann sich nicht anmelden. Ein Admin hat diese Person hier entfernt.",
+      "no-group": "<b>{{name}}</b> kann sich nicht anmelden. Diese Person ist in keiner dieser Gruppen."
+    },
+    "turnOn": "Active Directory einschalten",
+    "isOn": "Active Directory ist an",
+    "isOff": "Active Directory ist aus",
+    "turnOffTitle": "Active Directory ausschalten?",
+    "username": "Windows-Benutzername",
+    "usernameHint": "Nur der Name, etwa tberg. Ohne @ oder \\.",
+    "password": "Windows-Passwort",
+    "ownPassword": "Dein Windows-Passwort",
+    "refused": "Anmeldung fehlgeschlagen. Prüfe Benutzername und Passwort. Stimmen sie, ist vielleicht dein Windows-Konto gesperrt (frage die IT), oder du hast hier keinen Zugang (frage einen Dashboard-Admin).",
+    "mustChange": "Dein Windows-Passwort ist abgelaufen. Ändere es an deinem Windows-Computer mit Strg+Alt+Entf und melde dich dann hier an. Geht das nicht, frage die IT.",
+    "tooMany": "Zu viele falsche Passwörter. Wartezeit: {{time}}. So wird dein Windows-Konto nicht gesperrt.",
+    "down": "Der Server deiner Firma antwortet nicht. Versuche es später noch einmal. Bleibt es so, sag deiner IT Bescheid.",
+    "useLocal": "Stattdessen ein Dashboard-Passwort verwenden",
+    "useDirectory": "Stattdessen ein Windows-Konto verwenden",
+    "guide": "Schritt für Schritt für eine Windows-Domäne"
   }
 }

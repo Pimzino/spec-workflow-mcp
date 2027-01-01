@@ -22,7 +22,7 @@ async function checkPage(page: Page, name: string, width: number, language: stri
   expect.soft(state.sideways, `${name} at ${width}px scrolls sideways`).toBeLessThanOrEqual(0);
   expect.soft(state.tables, `${name} at ${width}px cuts a table`).toBe(0);
   // A missing text shows its key, such as `nav.reviews`
-  expect.soft(state.text, `${name} shows a text key`).not.toMatch(/\b(?:nav|connect|ui|status|phase|overview|reviews?|specs?|tasks|logs|table|automation|prefs|about|steering|projects|activity|editor|version|login|loginSettings|tokens|people|groups|company)\.[a-z][A-Za-z.]+\b(?<!\.md)(?<!\.ts)/);
+  expect.soft(state.text, `${name} shows a text key`).not.toMatch(/\b(?:nav|connect|ui|status|phase|overview|reviews?|specs?|tasks|logs|table|automation|prefs|about|steering|projects|activity|editor|version|login|loginSettings|tokens|people|groups|company|directory)\.[a-z][A-Za-z.]+\b(?<!\.md)(?<!\.ts)/);
 }
 
 for (const language of languages) {
@@ -166,5 +166,49 @@ test.describe('the login', () => {
     await each('company-tokens', '/settings/tokens');
     await signOut(page, dashboard);
     await each('company-sign-in', '/sign-in#too-many-groups');
+  });
+
+  test('the pages of Active Directory fit and are translated in every language', async ({ page, dashboard }, testInfo) => {
+    const { each, createAdmin } = await openTeam(page, dashboard, (file) => testInfo.outputPath(file));
+    test.setTimeout(480_000);
+    await createAdmin();
+    const group = (name: string, role: string, i: number) => ({ group: `S-1-5-21-1-2-3-${i}`, name, path: 'corp.example / Groups / Engineering and Infrastructure', role });
+    const settings = { servers: ['dc1.corp.invalid', 'dc2.corp.invalid'], account: 'svc-specs@corp.invalid', domain: { id: 'a'.repeat(32), name: 'corp.invalid' }, maxTries: 4, roles: [group('Spec Workflow Administrators', 'admin', 1), group('Product Team', 'reviewer', 2)] };
+    const turn = (isOn: number) => inDatabase(dashboard, (db) => db.prepare("INSERT OR REPLACE INTO sign_in_method (method, isOn, settings, secret) VALUES ('ad', ?, ?, 'x')").run(isOn, JSON.stringify(settings)));
+    turn(0);
+    await each('directory-connection', '/settings/login/directory');
+    // What the test can say, without a domain
+    const lock = { threshold: 10, tries: 4, quietSeconds: 1860 };
+    const answers = { ok: { tested: 'x', domain: 'corp.invalid', lock }, ...Object.fromEntries(['down', 'no-certificate', 'untrusted', 'expired', 'wrong-name', 'not-ad', 'account', 'unreadable', 'other-domain', 'locks-at-once'].map((problem) => [problem, { problem, server: 'dc1.corp.invalid', issuer: 'Corp Root CA' }])) };
+    let answer: object = {};
+    await page.route('**/api/auth/ad/settings/test', (route) => route.fulfill({ json: answer }));
+    for (const language of languages) {
+      await page.setViewportSize({ width: 390, height: 800 });
+      await page.evaluate((chosen) => localStorage.setItem('preferred-language', chosen), language);
+      await page.goto('/settings/login/directory');
+      for (const [name, next] of Object.entries(answers)) {
+        answer = next;
+        await page.locator('input[name=password]').fill('x');
+        await page.locator('button[type=submit]').click();
+        await expect(page.locator('li', { has: page.locator(`.${name === 'ok' ? 'text-ok' : 'text-bad'}`) }).first()).toBeVisible();
+        await checkPage(page, `directory-test-${name}-${language}`, 390, language);
+      }
+      await page.screenshot({ path: testInfo.outputPath(`directory-test-${language}.png`), fullPage: true });
+    }
+    turn(1);
+    await each('directory-roles', '/settings/login/directory');
+    await each('directory-methods', '/settings/login');
+    inDatabase(dashboard, (db) => {
+      for (const [id, role, domain] of [['a', 'reviewer', 'a'], ['b', 'none', 'a'], ['c', 'blocked', 'a'], ['d', 'viewer', 'b']]) {
+        db.exec(`INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt, username, displayUsername, role, method, lastSignInAt) VALUES ('${id}', 'Tom Berg', '${id}@ad.invalid', 0, '2027-01-01', '2027-01-01', 'ad:${id}', 'ad:${id}', '${role}', 'ad', '2026-01-01T00:00:00.000Z');
+          INSERT INTO account (id, providerId, accountId, userId, createdAt, updatedAt) VALUES ('${id}', 'ad ${domain!.repeat(32)}', '${id.repeat(32)}', '${id}', '2027-01-01', '2027-01-01');
+          INSERT INTO directory_person (userId, passwordSetAt, checkedAt) VALUES ('${id}', '1', 0);
+          INSERT INTO token (id, hash, hint, userId, name, createdAt) VALUES ('${id}', '${id}', 'abcd', '${id}', 'Claude Code on a laptop', '2027-01-01T00:00:00.000Z')`);
+      }
+    });
+    await each('directory-people', '/settings/people');
+    await each('directory-tokens', '/settings/tokens');
+    await signOut(page, dashboard);
+    await each('directory-sign-in', '/');
   });
 });

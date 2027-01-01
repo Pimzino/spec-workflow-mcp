@@ -83,10 +83,11 @@ export function Confirm(props: ConfirmProps) {
   const session = useAuth().session!;
   if (session.method === 'sso') return <WithCompany {...props} />;
   const { hint, error, proof, onChange } = props;
+  const isWindows = session.method === 'ad';
   return (
     <>
-      <HiddenUsername value={session.username} />
-      <PasswordField label={t('people.ownPassword')} hint={hint} error={error} value={proof.password ?? ''} onChange={(password) => onChange({ password })} />
+      <HiddenUsername value={session.username.replace(/^ad:/, '')} />
+      <PasswordField label={t(isWindows ? 'directory.ownPassword' : 'people.ownPassword')} hint={hint} error={error} value={proof.password ?? ''} onChange={(password) => onChange({ password })} />
     </>
   );
 }

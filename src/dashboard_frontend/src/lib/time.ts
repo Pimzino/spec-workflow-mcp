@@ -33,6 +33,7 @@ export function useTime() {
   return {
     relative: (iso: string) => relativeTime(iso, lang),
     absolute: (iso: string) => absoluteTime(iso, lang),
+    date: (iso: string) => new Date(iso).toLocaleDateString(lang, { dateStyle: 'medium' }),
     duration: (iso: string) => duration(iso, lang),
   };
 }

@@ -4,7 +4,7 @@ import type { Browser, Page } from '@playwright/test';
 import type { Dashboard } from './helpers/dashboard';
 import { FakeProvider, strangeKey } from './helpers/fake-provider';
 import { Keycloak, SECRET, type Company } from './helpers/keycloak';
-import { accept, call, connect, createFirstAdmin, inDatabase, invite, openBrowser, PASSWORD, REFUSED, setPassword, signIn, test as base, type Member } from './helpers/login';
+import { accept, call, connect, createFirstAdmin, inDatabase, invite, openBrowser, PASSWORD, REFUSED, setPassword, shoot, signIn, test as base, type Member } from './helpers/login';
 import { Network } from './helpers/network';
 import { askEverything, type Visitors } from './helpers/routes';
 import { expect } from './helpers/test';
@@ -171,22 +171,6 @@ async function createToken(member: Member, username: string, name: string): Prom
   await expect(page.getByRole('heading', { name: `Token for “${name}”` })).toBeFocused();
   return (await page.getByText(/^swm_[\w-]{43}$/).innerText()).trim();
 }
-
-const shoot = async (page: Page, path: (name: string) => string, name: string) => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme });
-    for (const [size, viewport] of Object.entries({ desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 844 } })) {
-      // The page scrolls inside its frame, so the window grows with it
-      await page.setViewportSize(viewport);
-      const hidden = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('main, html')].map((part) => part.scrollHeight - part.clientHeight)));
-      await page.setViewportSize({ ...viewport, height: viewport.height + hidden });
-      await page.waitForTimeout(250);
-      await page.screenshot({ path: path(`${name}-${size}-${colorScheme}.png`) });
-    }
-  }
-  await page.emulateMedia({ colorScheme: 'light' });
-  await page.setViewportSize({ width: 1440, height: 900 });
-};
 
 test('an admin sets it up, tries it, and each group gets its role', async ({ dashboard, browser, net, company }, testInfo) => {
   test.setTimeout(240_000);

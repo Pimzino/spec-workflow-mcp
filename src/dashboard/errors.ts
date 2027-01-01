@@ -5,7 +5,7 @@ import { TooManyTries, UserError } from '../core/errors.js';
 export function handleError(error: FastifyError | UserError | Error, request: FastifyRequest, reply: FastifyReply): void {
   const statusCode = 'statusCode' in error && error.statusCode ? error.statusCode : 500;
   if (error instanceof TooManyTries) reply.header('Retry-After', error.seconds);
-  if (statusCode < 500) {
+  if (statusCode < 500 || error instanceof UserError) {
     reply.code(statusCode).send({ error: error.message });
     return;
   }
