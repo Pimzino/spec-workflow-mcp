@@ -1,9 +1,9 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { expect, test as base } from '@playwright/test';
 import { freePort } from './helpers/dashboard';
@@ -15,18 +15,17 @@ import { freePort } from './helpers/dashboard';
 const CLI = join(import.meta.dirname, '..', 'dist', 'cli.js');
 const WINDOWS = process.platform === 'win32';
 const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
-const AGENTS = join(homedir(), 'Library', 'LaunchAgents');
 const system = (program: string, ...args: string[]) => execFileSync(program, args, { encoding: 'utf8' });
 
-const SYSTEMS: Partial<Record<NodeJS.Platform, { entries: () => Promise<string[]>; logIn: (entry: string, pid: number) => Promise<void> }>> = {
+const SYSTEMS: Partial<Record<NodeJS.Platform, { entries: (home: string) => Promise<string[]>; logIn: (entry: string, pid: number, home: string) => Promise<void> }>> = {
   darwin: {
-    entries: () => readdir(AGENTS).catch(() => []),
-    async logIn(entry) {
+    entries: (home) => readdir(join(home, 'Library', 'LaunchAgents')).catch(() => []),
+    async logIn(entry, _pid, home) {
       const domain = `gui/${process.getuid!()}`;
       const service = `${domain}/${entry.replace('.plist', '')}`;
       spawnSync('launchctl', ['bootout', service]);
       await expect.poll(() => spawnSync('launchctl', ['print', service]).status, { timeout: 20_000 }).not.toBe(0);
-      system('launchctl', 'bootstrap', domain, join(AGENTS, entry));
+      system('launchctl', 'bootstrap', domain, join(home, 'Library', 'LaunchAgents', entry));
     },
   },
   linux: {
@@ -47,14 +46,16 @@ const SYSTEMS: Partial<Record<NodeJS.Platform, { entries: () => Promise<string[]
   },
 };
 const { entries, logIn } = SYSTEMS[process.platform]!;
-const ours = async () => (await entries()).filter((name) => name.includes('spec-workflow-mcp.')).sort();
 
 class Computer {
   readonly transcript: string[] = [];
   command = [process.execPath, CLI];
-  constructor(readonly root: string, readonly home: string, readonly port: number) {}
+  constructor(readonly root: string, readonly user: string, readonly home: string, readonly port: number) {}
 
-  env = (extra: NodeJS.ProcessEnv = {}) => ({ ...process.env, SPEC_WORKFLOW_HOME: this.home, ...extra });
+  env = (extra: NodeJS.ProcessEnv = {}) => ({ ...process.env, HOME: this.user, USERPROFILE: this.user, SPEC_WORKFLOW_HOME: this.home, ...extra });
+  entries = async () => (await entries(this.user)).filter((name) => name.includes('spec-workflow-mcp.')).sort();
+  /** What it keeps in the home directory. */
+  folder = async () => (await readdir(this.user)).filter((name) => name.startsWith('.spec-workflow-mcp.state-')).map((name) => join(this.user, name))[0];
 
   run(args: string[], extra?: NodeJS.ProcessEnv): { code: number | null; text: string } {
     const [program, ...first] = this.command;
@@ -79,15 +80,18 @@ const test = base.extend<{ computer: Computer }>({
   computer: async ({}, use, testInfo) => {
     const root = await realpath(await mkdtemp(join(tmpdir(), 'login-')));
     // Each of these characters means something in a plist, a systemd unit or the registry
-    const home = join(root, 'E2E & $HOME 50%');
-    await mkdir(home);
-    const before = await ours();
-    const computer = new Computer(root, home, await freePort());
+    const special = join(root, 'E2E & $HOME 50%');
+    const home = join(special, 'state');
+    // launchd always uses the real home directory. The others also work with one that has special characters.
+    const user = process.platform === 'darwin' ? homedir() : special;
+    await mkdir(home, { recursive: true });
+    const computer = new Computer(root, user, home, await freePort());
+    const before = await computer.entries();
     await use(computer);
     computer.command = [process.execPath, CLI];
     computer.run(['--start-at-login', 'off']);
     await writeFile(testInfo.outputPath('transcript.txt'), computer.transcript.join('\n'));
-    expect(await ours()).toEqual(before);
+    expect(await computer.entries()).toEqual(before);
     await rm(root, { recursive: true, force: true, maxRetries: 10 });
   },
 });
@@ -96,14 +100,16 @@ test.setTimeout(240_000);
 test.describe.configure({ mode: 'default' });
 
 test('it starts by itself with the same settings, and leaves nothing behind', async ({ computer }) => {
-  const { home, port, root } = computer;
-  const before = await ours();
+  const { home, port, root, user } = computer;
+  const before = await computer.entries();
   expect(computer.run(['--start-at-login', 'status'])).toMatchObject({ code: 0, text: 'Start at login is off.\n' });
   const on = computer.run(['--start-at-login', 'on', '--port', String(port), '--no-shared-worktree-specs'], { SPEC_WORKFLOW_RATE_LIMIT_ENABLED: 'false' });
   expect(on.text).toContain(`MCP server:  http://localhost:${port}/mcp`);
   expect(on.code).toBe(0);
-  const added = (await ours()).filter((name) => !before.includes(name));
-  expect(added).toEqual([expect.stringContaining('E2EHOME50')]);
+  const added = (await computer.entries()).filter((name) => !before.includes(name));
+  expect(added).toEqual([expect.stringContaining('spec-workflow-mcp.state-')]);
+  const folder = (await computer.folder())!;
+  if (!WINDOWS) expect((await stat(folder)).mode & 0o777).toBe(0o700);
 
   const call = async () => {
     const client = new Client({ name: 'e2e', version: '1.0.0' });
@@ -118,10 +124,10 @@ test('it starts by itself with the same settings, and leaves nothing behind', as
   expect(second.text).toContain('--start-at-login off');
 
   let { pid } = await computer.session();
-  await logIn(added[0]!, pid);
+  await logIn(added[0]!, pid, user);
   pid = await computer.expectRestart(pid);
   expect(await call()).toBeFalsy();
-  const log = await readFile(join(home, 'start-at-login', 'dashboard.log'), 'utf8');
+  const log = await readFile(join(folder, 'dashboard.log'), 'utf8');
   expect(log.match(/rate limit off/g)).toHaveLength(2);
 
   if (!WINDOWS) {
@@ -132,27 +138,36 @@ test('it starts by itself with the same settings, and leaves nothing behind', as
   // Again, as for an update: the port stays
   expect(computer.run(['--start-at-login', 'on']).text).toContain(`http://localhost:${port}/mcp`);
   await computer.expectRestart(pid);
-  expect(JSON.parse(await readFile(join(home, 'start-at-login', 'settings.json'), 'utf8'))).toMatchObject({ port, noSharedWorktreeSpecs: true, env: { SPEC_WORKFLOW_RATE_LIMIT_ENABLED: 'false' } });
+  expect(JSON.parse(await readFile(join(folder, 'settings.json'), 'utf8'))).toMatchObject({ port, noSharedWorktreeSpecs: true, env: { SPEC_WORKFLOW_RATE_LIMIT_ENABLED: 'false' } });
 
-  expect(computer.run(['--start-at-login', 'off'])).toMatchObject({ code: 0, text: 'Start at login is off.\n' });
+  // More requests than the limit allows, and the same folder in another spelling
+  const limited = { SPEC_WORKFLOW_RATE_LIMIT_ENABLED: 'true' };
+  expect(computer.run(['--start-at-login', 'on'], limited).code).toBe(0);
+  await expect.poll(computer.state).toEqual({ on: true, port });
+  await expect.poll(async () => (await fetch(`http://localhost:${port}/api/projects/list`)).status, { intervals: [0] }).toBe(429);
+  expect(computer.run(['--start-at-login', 'status']).code).toBe(0);
+  expect(computer.run(['--start-at-login', 'off'], { SPEC_WORKFLOW_HOME: home + sep })).toMatchObject({ code: 0, text: 'Start at login is off.\n' });
   expect(await computer.state()).toBe('not running');
-  expect(await ours()).toEqual(before);
-  for (const name of ['start-at-login', 'activeSession.json']) expect(existsSync(join(home, name)), name).toBe(false);
+  expect(await computer.entries()).toEqual(before);
+  expect(await computer.folder()).toBeUndefined();
+  expect(existsSync(join(home, 'activeSession.json'))).toBe(false);
   expect(computer.run(['--start-at-login', 'off']).code).toBe(0);
 });
 
 test('it explains what is in the way, and changes nothing', async ({ computer }) => {
-  const before = await ours();
-  const { port } = computer;
+  const before = await computer.entries();
+  const { home, port, root } = computer;
   const refused = (args: string[], message: string, extra?: NodeJS.ProcessEnv) => {
     const { code, text } = computer.run(['--start-at-login', ...args], extra);
     expect(text).toContain(message);
     expect(code).toBe(1);
   };
   refused(['maybe'], 'needs on, off or status, not "maybe"');
-  refused(['on', '--port', String(port)], 'must be a full path', { SPEC_WORKFLOW_SHARED_ROOT: 'specs' });
-  // The dashboard itself refuses this, so its log has the reason
-  refused(['on', '--port', String(port)], 'requires explicit allowExternalAccess=true', { SPEC_WORKFLOW_BIND_ADDRESS: '0.0.0.0' });
+
+  // Only the dashboard itself notices this, so its log has the reason
+  await mkdir(join(home, 'activeSession.json'));
+  refused(['on', '--port', String(port)], 'Could not start:');
+  await rm(join(home, 'activeSession.json'), { recursive: true });
 
   const other = createServer().listen(port, '127.0.0.1');
   await expect.poll(() => other.listening).toBe(true);
@@ -163,9 +178,22 @@ test('it explains what is in the way, and changes nothing', async ({ computer })
   await expect.poll(computer.state, { timeout: 30_000 }).toEqual({ on: false, port });
   refused(['on', '--port', String(port)], 'A dashboard is already running');
   dashboard.kill();
+  await expect.poll(computer.state).toBe('not running');
+  expect(await computer.entries()).toEqual(before);
+  expect(await computer.folder()).toBeUndefined();
 
-  expect(await ours()).toEqual(before);
-  expect(existsSync(join(computer.home, 'start-at-login'))).toBe(false);
+  // An update that is refused leaves the one that runs alone
+  expect(computer.run(['--start-at-login', 'on', '--port', String(port)]).code).toBe(0);
+  const { pid } = await computer.session();
+  refused(['on'], 'must be a full path', { SPEC_WORKFLOW_SHARED_ROOT: 'specs' });
+  refused(['on'], 'requires explicit allowExternalAccess=true', { SPEC_WORKFLOW_BIND_ADDRESS: '0.0.0.0' });
+  await cp(join(CLI, '..'), join(root, 'dlx', 'package', 'dist'), { recursive: true });
+  await cp(join(CLI, '..', '..', 'package.json'), join(root, 'dlx', 'package', 'package.json'));
+  await symlink(join(CLI, '..', '..', 'node_modules'), join(root, 'dlx', 'node_modules'), 'junction');
+  computer.command = [process.execPath, join(root, 'dlx', 'package', 'dist', 'cli.js')];
+  refused(['on'], 'This copy of Spec Workflow is temporary');
+  expect(await computer.state()).toEqual({ on: true, port });
+  expect((await computer.session()).pid).toBe(pid);
 });
 
 test('started with npx, it works without the cache of npx', async ({ computer }) => {
@@ -178,7 +206,7 @@ test('started with npx, it works without the cache of npx', async ({ computer })
   expect(on.text).toContain('Start at login is on.');
   await rm(cache, { recursive: true, maxRetries: 10 });
   const { pid } = await computer.session();
-  await logIn((await ours()).find((name) => name.includes('E2EHOME50'))!, pid);
+  await logIn((await computer.entries()).find((name) => name.includes('.state-'))!, pid, computer.user);
   await computer.expectRestart(pid);
   expect(await (await fetch(`http://localhost:${computer.port}/`)).text()).toContain('<script');
 });

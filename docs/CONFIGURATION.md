@@ -53,7 +53,7 @@ The dashboard can start by itself when you log in to your computer, without a te
 npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
 ```
 
-It starts at once, and you see its address when it answers. If something is in the way, such as another program on the port, you see the reason and nothing is changed.
+It starts at once, and you see its address when it answers. If something is in the way, such as another program on the port, you see the reason and nothing is changed. If the dashboard itself cannot start, you see its log and start at login is off.
 
 | To | Run |
 | --- | --- |
@@ -72,7 +72,7 @@ It starts at once, and you see its address when it answers. If something is in t
 | Windows | A value in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`. **Settings > Apps > Startup** shows it. A console window can appear for a moment at login |
 | Linux | A systemd user unit. It runs while you are logged in. On a server, `loginctl enable-linger` keeps it running without you |
 
-Its settings, its log and, with `npx`, a copy of the program are in `start-at-login` in the [shared state](#shared-state). With another `SPEC_WORKFLOW_HOME`, it is a dashboard of its own, so run all commands above with the same value.
+Its settings, its log and, with `npx`, a copy of the program are in `.spec-workflow-mcp-start-at-login` in your home directory. With another `SPEC_WORKFLOW_HOME`, it is a dashboard of its own, so run all commands above with the same value.
 
 In Docker, the [restart policy of the container](../containers/README.md#start) does this.
 
@@ -195,7 +195,6 @@ These files are in `~/.spec-workflow-mcp`, or in `SPEC_WORKFLOW_HOME` if you set
 | `settings.json` | Automation jobs |
 | `job-execution-history.json` | Results of these jobs |
 | `audit.log`, `audit-<date>.log` | Requests to the dashboard, one file per day, kept for 30 days. Requests that were rejected for their host name, their origin or the rate limit are not in it |
-| `start-at-login/` | Settings, log and program of [start at login](#start-at-login), while it is on |
 | `migration.log` | Conversion of implementation logs from older versions |
 
 Theme, language and sound are saved in your browser.

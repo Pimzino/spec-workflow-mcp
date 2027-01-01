@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { DashboardSessionManager, howToStop, isDashboardAt } from './core/dashboard-session.js';
 import { getDefaultGlobalDir, getGlobalDir, SPEC_WORKFLOW_HOME_ENV } from './core/global-dir.js';
 import { SPEC_WORKFLOW_SHARED_ROOT_ENV } from './core/git-utils.js';
-import { isRunning } from './core/process-identity.js';
+import { isHere, isRunning } from './core/process-identity.js';
 import { DEFAULT_DASHBOARD_PORT } from './core/security-utils.js';
 import { toDashboardUrl, validateAndCheckPort } from './dashboard/utils.js';
 
@@ -32,12 +32,18 @@ export interface LoginSettings {
 /** How one operating system starts a program when this user logs in. Adding it also starts the program now, removing it also stops it. */
 interface LoginEntry {
   exists(): boolean;
+  /** Throws when this system cannot start the command. */
+  check?(command: string[]): void;
   add(command: string[]): Promise<void>;
   remove(): Promise<void>;
 }
 
-/** Everything that belongs to start at login, apart from the entry itself. */
-const folder = () => join(getGlobalDir(), 'start-at-login');
+/**
+ * Everything that belongs to start at login, apart from the entry itself.
+ * Not in SPEC_WORKFLOW_HOME: that can be in a project, where an agent in a sandbox could change what runs at login.
+ */
+const folder = () => join(homedir(), `.${entryName()}-start-at-login`);
+const starterFile = () => join(folder(), 'start.mjs');
 const settingsFile = () => join(folder(), 'settings.json');
 const logFile = () => join(folder(), 'dashboard.log');
 
@@ -138,17 +144,23 @@ function runKey(): LoginEntry {
   assert(process.env.SystemRoot, 'Windows always sets SystemRoot');
   const reg = join(process.env.SystemRoot, 'System32', 'reg.exe');
   const value = ['HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '/v', entryName()];
+  const toLine = (command: string[]) => command.map(part => `"${part}"`).join(' ');
   return {
     exists: () => succeeds(reg, 'query', ...value),
+    check(command) {
+      const line = toLine(command);
+      if (line.length > 260) throw new Error(`Windows allows 260 characters for a program that starts at login, but this has ${line.length}: ${line}`);
+    },
     async add(command) {
-      const line = command.map(part => `"${part}"`).join(' ');
-      if (line.length > 260) throw new Error(`Windows allows 260 characters for a program that starts at login, but this has ${line.length}: ${line}\nSet SPEC_WORKFLOW_HOME to a folder with a shorter path.`);
-      run(reg, 'add', ...value, '/t', 'REG_SZ', '/d', line, '/f');
+      run(reg, 'add', ...value, '/t', 'REG_SZ', '/d', toLine(command), '/f');
       startWithoutWindow(command);
     },
     async remove() {
-      const session = await getLoginSession();
-      if (session) {
+      const session = await new DashboardSessionManager().getDashboardSession();
+      if (session?.startedAtLogin && isHere(session)) {
+        if (!await waitUntil(() => isDashboardAt(session.url), 10_000)) {
+          throw new Error(`The dashboard does not answer, so it is not clear whether process ${session.pid} is the dashboard. If it is Node.js, end it in Task Manager. If not, delete activeSession.json in ${getGlobalDir()}. Then run this again.`);
+        }
         process.kill(session.pid);
         if (!await waitUntil(() => !isRunning(session.pid), 20_000)) throw new Error(`The dashboard does not stop (process ${session.pid})`);
         // Windows ends it at once, so its session is still there. Looking for it removes it.
@@ -161,7 +173,7 @@ function runKey(): LoginEntry {
 
 /** Windows opens a console window for Node.js. This starts the program a second time, without one. */
 export function startWithoutWindow([program, ...args]: string[]): void {
-  const log = openSync(logFile(), 'a');
+  const log = openSync(join(dirname(args[0]), basename(logFile())), 'a');
   spawn(program, [...args, '--no-window'], { detached: true, stdio: ['ignore', log, log] }).unref();
 }
 
@@ -220,12 +232,17 @@ function findNode(): string {
   return homebrew;
 }
 
-/** The script that starts the dashboard. npx may delete its copy of this package at any time, so that one is copied. */
-async function placeScript(): Promise<string> {
+/** The script that starts the dashboard. */
+function findScript(): string {
   const script = fileURLToPath(new URL('login.js', import.meta.url));
   if (/[\\/](dlx|dlx-[^\\/]+|bunx-[^\\/]+)[\\/]/.test(script)) {
     throw new Error(`This copy of Spec Workflow is temporary, so it cannot start at login: ${script}\nRun it with npx, or install it first.`);
   }
+  return script;
+}
+
+/** npx may delete its copy of this package at any time, so that one is copied. */
+async function placeScript(script: string): Promise<string> {
   const npx = script.match(/^(.*[\\/]_npx[\\/][^\\/]+)([\\/]node_modules[\\/].*)$/);
   if (!npx) return script;
   await cp(join(npx[1], 'node_modules'), join(folder(), 'node_modules'), { recursive: true, filter: source => basename(source) !== '.bin' });
@@ -248,9 +265,14 @@ async function turnOn(port: number | undefined, noSharedWorktreeSpecs: boolean):
     noSharedWorktreeSpecs: noSharedWorktreeSpecs || (before?.noSharedWorktreeSpecs ?? false),
     env: { ...before?.env, ...getEnvironment() }
   };
-  const host = settings.env.SPEC_WORKFLOW_BIND_ADDRESS ?? '127.0.0.1';
+  Object.assign(process.env, settings.env);
+  const host = process.env.SPEC_WORKFLOW_BIND_ADDRESS ?? '127.0.0.1';
 
   // Everything that can be known before the old entry goes
+  const script = findScript();
+  const command = [findNode(), starterFile()];
+  entry.check?.(command);
+  await (await import('./index.js')).createDashboardServer(settings.port, false, settings.noSharedWorktreeSpecs, true);
   const session = await new DashboardSessionManager().getDashboardSession();
   const running = session && await isDashboardAt(session.url) ? session : null;
   if (running && !running.startedAtLogin) {
@@ -260,12 +282,11 @@ async function turnOn(port: number | undefined, noSharedWorktreeSpecs: boolean):
 
   await removeAll(entry);
   try {
-    await mkdir(folder(), { recursive: true });
+    await mkdir(folder(), { mode: 0o700 });
     await writeFile(settingsFile(), JSON.stringify(settings, null, 2));
     // One short path for the entry, because Windows allows few characters
-    const starter = join(folder(), 'start.mjs');
-    await writeFile(starter, `import ${JSON.stringify(pathToFileURL(await placeScript()).href)};\n`);
-    await entry.add([findNode(), starter]);
+    await writeFile(starterFile(), `import ${JSON.stringify(pathToFileURL(await placeScript(script)).href)};\n`);
+    await entry.add(command);
     let started = false;
     await waitUntil(async () => (started = await getLoginSession() !== null) || readLog().includes(START_FAILED), START_TIMEOUT_MS);
     if (!started) {
@@ -289,7 +310,8 @@ The dashboard is not running now. The log says why.
 To repair it, run: ${COMMAND} on`}
 Log:         ${logFile()}
 Update:      ${COMMAND} on
-Turn off:    ${COMMAND} off`);
+Turn off:    ${COMMAND} off${getGlobalDir() === getDefaultGlobalDir() ? '' : `
+For both, set ${SPEC_WORKFLOW_HOME_ENV} to ${getGlobalDir()}`}`);
   if (!session) process.exitCode = 1;
 }
 

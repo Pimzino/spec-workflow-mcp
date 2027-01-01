@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `--no-shared-worktree-specs` works together with `--dashboard`, for agents that connect over HTTP.
 
 ### Changed
-- Calls of agents over HTTP do not count for the rate limit of the dashboard.
+- Calls of agents over HTTP, and checks whether the dashboard runs (`/api/test`), do not count for the rate limit of the dashboard.
 - Over HTTP, an agent counts as connected for ten minutes after its last call.
 
 ### Fixed

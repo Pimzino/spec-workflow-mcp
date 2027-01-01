@@ -137,7 +137,8 @@ function envFlag(name: string): boolean | undefined {
   return value === 'true' ? true : value === 'false' ? false : undefined;
 }
 
-async function createDashboardServer(port: number, autoOpen: boolean, noSharedWorktreeSpecs: boolean, startedAtLogin: boolean) {
+/** Checks the settings. It does not start yet. */
+export async function createDashboardServer(port: number, autoOpen: boolean, noSharedWorktreeSpecs: boolean, startedAtLogin: boolean) {
   // Loaded here so MCP servers start without the web server code
   const { MultiProjectDashboardServer } = await import('./dashboard/multi-server.js');
   const rateLimitEnabled = envFlag('SPEC_WORKFLOW_RATE_LIMIT_ENABLED');

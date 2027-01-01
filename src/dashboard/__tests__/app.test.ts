@@ -128,7 +128,7 @@ describe('rate limit', () => {
     dashboard = await DashboardHarness.start(undefined, { rateLimitEnabled: true, rateLimitPerMinute: 3 });
     for (let index = 0; index < 10; index++) expect((await dashboard.send('GET', '/favicon.svg')).status).toBe(200);
     const statuses = [];
-    for (let index = 0; index < 4; index++) statuses.push((await dashboard.send('GET', '/api/test')).status);
+    for (let index = 0; index < 4; index++) statuses.push((await dashboard.send('GET', '/api/projects/list')).status);
     expect(statuses).toEqual([200, 200, 200, 429]);
     await expect(dashboard.connect()).rejects.toThrow('429');
   });
@@ -137,7 +137,7 @@ describe('rate limit', () => {
 describe('shutdown', () => {
   it('does not wait for a refused WebSocket', async () => {
     dashboard = await DashboardHarness.start(undefined, { rateLimitEnabled: true, rateLimitPerMinute: 1 });
-    await dashboard.send('GET', '/api/test');
+    await dashboard.send('GET', '/api/projects/list');
     const socket = net.connect(dashboard.port, '127.0.0.1');
     socket.write(['GET /ws HTTP/1.1', `Host: 127.0.0.1:${dashboard.port}`, 'Upgrade: websocket', 'Connection: Upgrade', 'Sec-WebSocket-Version: 13', 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==', '', ''].join('\r\n'));
     expect(String(await new Promise(resolve => socket.once('data', resolve)))).toContain('429');

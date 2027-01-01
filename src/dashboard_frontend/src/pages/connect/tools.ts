@@ -13,7 +13,7 @@ interface Tool {
 
 const KINDS: Record<string, Tool['kind']> = { 'claude-code': 'command', 'claude-desktop': 'stdio', 'augment-code': 'panel', trae: 'panel' };
 
-/** Also fails the build of the page when the guide loses a part that is needed here. */
+/** Fails loudly when the guide loses a part that is needed here. e2e/connect.spec.ts opens every tool. */
 function find(text: string, pattern: RegExp): string {
   const found = pattern.exec(text)?.[1];
   if (!found) throw new Error(`docs/CLIENTS.md has no ${pattern} in: ${text.slice(0, 80)}`);
