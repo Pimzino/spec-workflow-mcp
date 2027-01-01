@@ -146,7 +146,7 @@ try {
   assert.equal(await post('link/person', { code: /setup#([\w-]+)/.exec(again)[1] }), 200);
   // The company login, as far as it goes without a provider: its library is in the image, and the address comes from .env
   const session = (await fetch(`${url}/api/auth/sign-in`, { method: 'POST', headers, body: JSON.stringify({ method: 'local', username: 'priya', password: account.password }) })).headers.getSetCookie().map(line => line.split(';')[0]).join('; ');
-  const provider = { kind: 'keycloak', issuer: 'https://login.acme.invalid/realms/acme', clientId: 'x', secret: 'x', name: 'Acme', claim: 'groups' };
+  const provider = { kind: 'keycloak', issuer: 'https://login.acme.invalid/realms/acme', clientId: 'x', secret: 'x', name: 'Acme', claim: 'groups', password: account.password };
   const tested = await fetch(`${url}/api/auth/sso/settings/test`, { method: 'POST', headers: { ...headers, cookie: session }, body: JSON.stringify(provider) });
   assert.deepEqual(await tested.json(), { problem: 'down' });
   console.log('ok: the company login asks its provider from inside the container');

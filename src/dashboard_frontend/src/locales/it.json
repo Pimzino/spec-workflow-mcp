@@ -1025,14 +1025,16 @@
       "no-access": "Non hai accesso a questa dashboard. Chiedi a un amministratore.",
       "waiting": "Un amministratore deve prima scegliere un ruolo per te. Poi accedi di nuovo.",
       "not-fresh": "Il provider non ha dimostrato che hai appena effettuato l’accesso. Esci lì e riprova. Alcuni provider non lo dimostrano mai. In quel caso chiedi a un amministratore.",
-      "other-person": "Era un altro account. Usa quello con cui hai effettuato l’accesso qui."
+      "other-person": "Era un altro account. Usa quello con cui hai effettuato l’accesso qui.",
+      "moved": "La dashboard ha un nuovo indirizzo, quindi ora nessuno può usare l’accesso aziendale. Un amministratore può accedere con una password della dashboard. Impostazioni > Accesso > Accesso aziendale indica che cosa fare."
     },
     "backFailed": "L’accesso non è stato confermato",
     "backFailedHint": "Chiudi questa finestra e riprova dalla dashboard.",
     "clientIdEntra": "Lì si chiama ID applicazione (client).",
     "secretEntra": "Copia il Valore del segreto, non il suo ID. Viene salvato senza cifratura sul computer con la dashboard.",
     "moved": "La dashboard ha un nuovo indirizzo",
-    "movedHint": "L’accesso aziendale porta ancora a {{before}}, quindi nessuno può entrare così. Inserisci il nuovo URI di reindirizzamento presso il provider. Poi prova e salva."
+    "movedHint": "L’accesso aziendale porta ancora a {{before}}, quindi nessuno può usarlo. Presso il provider sostituisci il vecchio URI di reindirizzamento con quello nuovo. Poi prova e salva.",
+    "otherKind": "Questo indirizzo è di un altro tipo di provider. Scegli quello giusto, e lo stesso di prima se qualcuno ha già effettuato l’accesso qui."
   },
   "directory": {
     "title": "Active Directory",

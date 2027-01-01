@@ -885,7 +885,10 @@ test('off and on again removes nobody, another domain is other people, and it wo
   // The connection that is on can be tested at any time
   expect(JSON.parse((await testConnection(admin, dashboard, { secret: undefined, password: undefined })).body)).toMatchObject({ domain: 'corp.example' });
 
-  // Both ways of a company at once
+  // Both ways of a company at once. The other one needs a public name.
+  await dashboard.stop();
+  dashboard.env.SPEC_WORKFLOW_ALLOWED_HOSTS = 'specs.example.com';
+  await dashboard.start();
   inDatabase(dashboard, (db) => db.prepare("INSERT INTO sign_in_method (method, isOn, settings, secret) VALUES ('sso', 1, ?, 'x')").run(JSON.stringify({ kind: 'okta', issuer: 'https://acme.okta.com', clientId: 'x', name: 'Acme login', claim: 'groups', address: 'https://specs.example.com', roles: [{ group: 'x', role: 'viewer' }] })));
   const both = await openBrowser(browser, dashboard, WINDOWS);
   await both.page.goto('/');

@@ -1025,14 +1025,16 @@
       "no-access": "Você não tem acesso a este painel. Fale com um administrador.",
       "waiting": "Um administrador precisa escolher uma função para você primeiro. Depois, entre de novo.",
       "not-fresh": "O provedor não comprovou que você acabou de entrar. Saia da conta lá e tente de novo. Alguns provedores nunca comprovam. Nesse caso, fale com um administrador.",
-      "other-person": "Essa era outra conta. Use a mesma com que você entrou aqui."
+      "other-person": "Essa era outra conta. Use a mesma com que você entrou aqui.",
+      "moved": "O painel tem um endereço novo, então ninguém consegue usar o login da empresa agora. Um administrador pode entrar com uma senha do painel. Configurações > Login > Login da empresa diz o que fazer."
     },
     "backFailed": "O login não foi confirmado",
     "backFailedHint": "Feche esta janela e tente de novo no painel.",
     "clientIdEntra": "Lá se chama ID do aplicativo (cliente).",
     "secretEntra": "Copie o Valor do segredo, não o ID dele. Fica sem criptografia no computador que tem o painel.",
     "moved": "O painel tem um endereço novo",
-    "movedHint": "O login da empresa ainda leva a {{before}}, então ninguém entra com ele. Informe o novo URI de redirecionamento no provedor. Depois, teste e salve."
+    "movedHint": "O login da empresa ainda leva a {{before}}, então ninguém consegue usá-lo. No provedor, troque o URI de redirecionamento antigo pelo novo. Depois, teste e salve.",
+    "otherKind": "Este endereço é de outro tipo de provedor. Escolha o certo, e o mesmo de antes se alguém já entrou aqui."
   },
   "directory": {
     "title": "Active Directory",

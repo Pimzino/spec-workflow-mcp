@@ -119,16 +119,17 @@ function SignIn() {
       setError(undefined);
     }, secondsToWait(res) * 1000);
   };
+  const moved = company && !company.address ? t('company.problem.moved') : undefined;
   return (
     <Frame title={t('login.signIn')} intro={unsaved && t('login.kept')}>
       <CardForm
         key={isWindows ? 'ad' : 'local'}
         submit={t('login.signIn')}
-        error={error}
+        error={error ?? moved}
         waiting={waiting}
         onSubmit={signIn}
         first={
-          company && (
+          company?.address && (
             <>
               {/* In a new tab when there is unsaved text on this page, which a visit to another site would end */}
               <a href={`${company.address}/api/auth/sso?to=${encodeURIComponent(pathname === '/sign-in' ? '/' : pathname + search)}`} target={unsaved ? '_blank' : undefined} className={buttonClass('primary', 'md', 'w-full')}>

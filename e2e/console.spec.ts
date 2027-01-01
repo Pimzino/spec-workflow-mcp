@@ -203,16 +203,28 @@ test.describe('trouble with the server', () => {
     await expect(page.getByText('Connected', { exact: true })).toBeVisible({ timeout: 20_000 });
   });
 
-  test('waits when there were too many requests, and says so', async ({ page }) => {
-    let calls = 0;
-    await page.route('**/api/projects/*/tasks', (route) =>
-      calls++ ? route.continue() : route.fulfill({ status: 429, headers: { 'retry-after': '1' }, json: { error: 'Too Many Requests' } }),
-    );
-    await page.goto('/tasks');
-    await expect(page.getByText('Too many requests. Trying again in 1 s.')).toBeVisible();
-    await expect(page.getByRole('row')).toHaveCount(5);
-    expect(calls).toBe(2);
-  });
+  for (const { name, path, request, content } of [
+    { name: 'tasks', path: '/tasks', request: '**/api/projects/*/tasks', content: 'Send the confirmation email' },
+    { name: 'logs', path: '/logs?log=11111111-0000-4000-8000-000000000000', request: '**/implementation-log', content: 'src/schema.ts' },
+  ]) {
+    test(`waits when there were too many requests, and says so: ${name}`, async ({ page, dashboard }) => {
+      const calls: number[] = [];
+      await page.route(request, (route) =>
+        calls.push(Date.now()) > 1 ? route.continue() : route.fulfill({ status: 429, headers: { 'retry-after': '5' }, json: { error: 'Too Many Requests' } }),
+      );
+      let states = 0;
+      page.on('websocket', (socket) => socket.on('framereceived', ({ payload }) => (states += Number(String(payload).startsWith('{"type":"initial"')))));
+      await page.goto(path);
+      await expect(page.getByText('Too many requests. Trying again in 5 s.')).toBeVisible();
+      // A new project makes the dashboard send the whole state to all pages. That is no reason to ask earlier
+      const before = states;
+      await dashboard.write('other', 'specs/a/requirements.md', '# A\n');
+      await dashboard.addProject('other');
+      await expect.poll(() => states, { timeout: 4000 }).toBeGreaterThan(before);
+      await expect(page.getByText(content).first()).toBeVisible();
+      expect(calls[1]! - calls[0]!).toBeGreaterThanOrEqual(5000);
+    });
+  }
 });
 
 test('settings: theme, language and the changelog', async ({ page }) => {

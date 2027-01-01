@@ -93,7 +93,7 @@ interface Chosen {
 const CHECKS = ['down', 'issuer', 'unsuitable'] as const;
 
 /** Where the provider is, and how it knows this dashboard. Nothing is saved here. */
-function ConnectionForm({ saved, onDone }: { saved: Saved; onDone: (chosen: Chosen) => void }) {
+function ConnectionForm({ saved, isHidden, onDone }: { saved: Saved; isHidden: boolean; onDone: (chosen: Chosen) => void }) {
   const { t } = useTranslation();
   const problem = useProblem();
   const [connection, setConnection] = useState<Connection>(saved.settings ?? { kind: 'entra', issuer: '', clientId: '', name: '', claim: PROVIDERS.entra.claim });
@@ -107,8 +107,8 @@ function ConnectionForm({ saved, onDone }: { saved: Saved; onDone: (chosen: Chos
   const { kind, issuer, clientId, name, claim = '', domain = '' } = connection;
   const isGoogle = kind === 'google';
   const hasSecret = saved.settings?.issuer === issuer && saved.settings.clientId === clientId;
-  // A stolen session must not lead the admins of this login to another provider
-  const asksProof = saved.isOn && saved.settings!.issuer !== issuer;
+  // An open tab is enough only for the provider that is on
+  const asksProof = !saved.isOn || saved.settings!.issuer !== issuer;
   const change = (next: Partial<Connection>) => {
     setConnection({ ...connection, ...next });
     setResult(undefined);
@@ -124,7 +124,7 @@ function ConnectionForm({ saved, onDone }: { saved: Saved; onDone: (chosen: Chos
     const res = await sendOnce('sso/settings/test', { kind, issuer, clientId, name, ...(secret && { secret }), ...(isGoogle ? { domain } : { claim }), ...(asksProof && proof) });
     setBusy(false);
     setWrong(res?.status === 401 ? wrongProof : undefined);
-    setError(res?.ok || res?.status === 401 ? undefined : problem(res));
+    setError(res?.ok || res?.status === 401 ? undefined : res?.status === 409 ? t('company.otherKind') : problem(res));
     setProof({});
     setResult(res?.ok ? ((await res.json()) as { problem?: string; tested?: string }) : undefined);
   };
@@ -179,7 +179,8 @@ function ConnectionForm({ saved, onDone }: { saved: Saved; onDone: (chosen: Chos
         </div>
       </div>
       {isGoogle && <Notice title={t('company.google')}>{t('company.googleHint')}</Notice>}
-      {asksProof && (
+      {/* One password field at a time, for password managers */}
+      {asksProof && !isHidden && (
         <div className="max-w-[22rem]">
           <Confirm hint={t('company.confirmHint')} error={wrong} proof={proof} onChange={setProof} />
         </div>
@@ -411,10 +412,16 @@ export function CompanyLogin() {
         <>
           {/* Stays, so that going back loses nothing */}
           <div hidden={chosen !== undefined}>
-            <ConnectionForm saved={saved} onDone={go} />
+            <ConnectionForm saved={saved} isHidden={chosen !== undefined} onDone={go} />
           </div>
           {chosen && <RolesForm saved={saved} chosen={chosen} roles={roles} setRoles={setRoles} onBack={() => go()} onTurnOff={turnOff} onDone={() => done(t(saved.isOn ? 'company.saved' : 'company.isOn'))} />}
         </>
+      )}
+      {/* Also without an address or an answer of the provider */}
+      {saved?.isOn && !chosen && (
+        <Button variant="danger-quiet" onClick={turnOff}>
+          {t('company.turnOff')}
+        </Button>
       )}
       <Ask question={question} onClose={() => setQuestion(null)} onDone={() => done(t('company.isOff'))} />
     </div>

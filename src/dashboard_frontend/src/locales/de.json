@@ -1017,14 +1017,16 @@
       "no-access": "Du hast keinen Zugang zu diesem Dashboard. Frage einen Admin.",
       "waiting": "Ein Admin muss zuerst eine Rolle für dich wählen. Melde dich danach noch einmal an.",
       "not-fresh": "Der Anbieter hat nicht bewiesen, dass du dich gerade angemeldet hast. Melde dich dort ab und versuche es noch einmal. Manche Anbieter beweisen es nie. Frage dann einen Admin.",
-      "other-person": "Das war ein anderes Konto. Nimm das, mit dem du hier angemeldet bist."
+      "other-person": "Das war ein anderes Konto. Nimm das, mit dem du hier angemeldet bist.",
+      "moved": "Das Dashboard hat eine neue Adresse, deshalb kann sich gerade niemand mit der Firmenanmeldung anmelden. Ein Admin kann sich mit einem Dashboard-Passwort anmelden. Unter Einstellungen > Anmeldung > Firmenanmeldung steht, was zu tun ist."
     },
     "backFailed": "Die Anmeldung wurde nicht bestätigt",
     "backFailedHint": "Schließe dieses Fenster und versuche es im Dashboard noch einmal.",
     "clientIdEntra": "Heißt dort Anwendungs-ID (Client).",
     "secretEntra": "Kopiere den Wert des Geheimnisses, nicht seine ID. Er liegt unverschlüsselt auf dem Computer mit dem Dashboard.",
     "moved": "Das Dashboard hat eine neue Adresse",
-    "movedHint": "Die Firmenanmeldung führt noch zu {{before}}, deshalb kommt niemand damit hinein. Trage die neue Redirect URI beim Anbieter ein. Dann teste und speichere."
+    "movedHint": "Die Firmenanmeldung führt noch zu {{before}}, deshalb kann sich niemand damit anmelden. Ersetze beim Anbieter die alte Redirect URI durch die neue. Dann teste und speichere.",
+    "otherKind": "Diese Adresse gehört zu einer anderen Art von Anbieter. Wähle die richtige, und dieselbe wie vorher, wenn sich hier schon Leute angemeldet haben."
   },
   "directory": {
     "title": "Active Directory",

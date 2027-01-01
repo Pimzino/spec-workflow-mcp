@@ -1017,14 +1017,16 @@
       "no-access": "You have no access to this dashboard. Ask an admin.",
       "waiting": "An admin has to choose a role for you first. Then sign in again.",
       "not-fresh": "The provider did not prove that you signed in just now. Sign out there, and try again. Some providers never prove it. Then ask an admin.",
-      "other-person": "That was another account. Use the one that you are signed in with here."
+      "other-person": "That was another account. Use the one that you are signed in with here.",
+      "moved": "The dashboard has a new address, so nobody can sign in with the company login now. An admin can sign in with a dashboard password and open Settings > Login > Company login, which says what to do."
     },
     "backFailed": "The sign-in was not confirmed",
     "backFailedHint": "Close this window and try again from the dashboard.",
     "clientIdEntra": "Called Application (client) ID there.",
     "secretEntra": "Copy the Value of the secret, not its Secret ID. It is stored unencrypted on the computer with the dashboard.",
     "moved": "The dashboard has a new address",
-    "movedHint": "The company login still leads to {{before}}, so nobody gets in with it. Enter the new redirect URI at the provider. Then test, and save."
+    "movedHint": "The company login still leads to {{before}}, so nobody can sign in with it. Replace the old redirect URI at the provider with the new one. Then test, and save.",
+    "otherKind": "This address belongs to another kind of provider. Choose the right one, and the same as before if people have signed in here already."
   },
   "directory": {
     "title": "Active Directory",

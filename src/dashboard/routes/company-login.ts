@@ -36,7 +36,7 @@ export async function companyRoutes(app: FastifyInstance, { team, hub, allowedHo
     const login = team().company.read();
     const saved = login?.isOn ? login.settings.address : undefined;
     // With several names, the provider knows the one from the set-up
-    const address = saved && allowedHosts.includes(new URL(saved).hostname) ? saved : findAddress(query.at);
+    const address = saved && !team().company.hasMoved(login!.settings) ? saved : findAddress(query.at);
     // Without the secret, which nobody can read here
     return { redirectUri: address && address + CALLBACK_PATH, movedFrom: saved === address ? undefined : saved, isOn: login?.isOn ?? false, settings: login?.settings, people: team().countPeople('sso') };
   });

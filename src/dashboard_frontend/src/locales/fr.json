@@ -1025,14 +1025,16 @@
       "no-access": "Vous n’avez pas accès à ce tableau de bord. Demandez à un administrateur.",
       "waiting": "Un administrateur doit d’abord vous choisir un rôle. Connectez-vous ensuite de nouveau.",
       "not-fresh": "Le fournisseur n’a pas prouvé que vous venez de vous connecter. Déconnectez-vous chez lui, puis réessayez. Certains fournisseurs ne le prouvent jamais. Demandez alors à un administrateur.",
-      "other-person": "C’était un autre compte. Utilisez celui avec lequel vous êtes connecté ici."
+      "other-person": "C’était un autre compte. Utilisez celui avec lequel vous êtes connecté ici.",
+      "moved": "Le tableau de bord a une nouvelle adresse, donc personne ne peut utiliser la connexion d’entreprise pour l’instant. Un administrateur peut se connecter avec un mot de passe du tableau de bord. Paramètres > Connexion > Connexion d’entreprise indique quoi faire."
     },
     "backFailed": "La connexion n’a pas été confirmée",
     "backFailedHint": "Fermez cette fenêtre et réessayez depuis le tableau de bord.",
     "clientIdEntra": "S’appelle là-bas ID d’application (client).",
     "secretEntra": "Copiez la Valeur du secret, pas son ID. Elle est conservée sans chiffrement sur l’ordinateur du tableau de bord.",
     "moved": "Le tableau de bord a une nouvelle adresse",
-    "movedHint": "La connexion d’entreprise mène encore à {{before}}, donc personne ne peut entrer ainsi. Saisissez la nouvelle URI de redirection chez le fournisseur. Puis testez et enregistrez."
+    "movedHint": "La connexion d’entreprise mène encore à {{before}}, donc personne ne peut l’utiliser. Chez le fournisseur, remplacez l’ancienne URI de redirection par la nouvelle. Puis testez et enregistrez.",
+    "otherKind": "Cette adresse appartient à un autre type de fournisseur. Choisissez le bon, et le même qu’avant si des personnes se sont déjà connectées ici."
   },
   "directory": {
     "title": "Active Directory",
