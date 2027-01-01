@@ -605,7 +605,8 @@ export class Accounts {
 
   /** Who loses access when it is turned off. */
   countCompanyPeople(): { people: number; tokens: number } {
-    const count = (from: string) => Number(this.db.prepare(`SELECT COUNT(*) AS n FROM ${from} WHERE user.method = 'sso' AND role NOT IN ('none', 'blocked')`).get()!.n);
+    const company = this.company.read();
+    const count = (from: string) => Number(this.db.prepare(`SELECT COUNT(*) AS n FROM ${from} JOIN account ON account.userId = user.id WHERE providerId = ? AND role NOT IN ('none', 'blocked')`).get(company ? providerId(company.settings) : '')!.n);
     return { people: count('user'), tokens: count('token JOIN user ON user.id = token.userId') };
   }
 

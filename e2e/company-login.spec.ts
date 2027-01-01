@@ -11,6 +11,7 @@ import { expect } from './helpers/test';
 
 const NAME = 'specs.example.com';
 const URL_ = `https://${NAME}`;
+const NEW_NAME = 'new.example.com';
 const KEYCLOAK = 'login.acme.example';
 /** Names of the real providers. In these tests, a program on this computer plays them. */
 const [ENTRA, OKTA, GOOGLE, OTHER] = ['login.microsoftonline.com', 'acme.okta.com', 'accounts.google.com', 'login.other.example'] as const;
@@ -23,7 +24,7 @@ let companies = 0;
 const test = base.extend<{ company: Company; fake: FakeProvider; issuer: string }, { net: Network; keycloak: Keycloak }>({
   net: [
     async ({}, use) => {
-      const net = await Network.create([NAME, KEYCLOAK, ENTRA, OKTA, GOOGLE, OTHER]);
+      const net = await Network.create([NAME, NEW_NAME, KEYCLOAK, ENTRA, OKTA, GOOGLE, OTHER]);
       await use(net);
       await net.close();
     },
@@ -594,6 +595,11 @@ test('whoever has no password here confirms with a new sign-in, once, and only a
   expect((await people(admin, dashboard)).map(({ username }) => username)).not.toContain('sso:tom');
   await nora.context.clearCookies({ domain: KEYCLOAK });
   await confirmAt(page, 'nora');
+  // Somebody else with the same login cannot use the code of Nora
+  const mine = (JSON.parse(await page.evaluate(() => localStorage.getItem('seen')!)) as { confirmation: string }).confirmation;
+  const tom = await enter(browser, dashboard, net, 'tom');
+  await expect(accountMenu(tom.page)).toBeVisible();
+  expect((await as(tom, dashboard, 'POST', '/api/auth/tokens', { name: 'agent', confirmation: mine })).status).toBe(401);
   await page.getByRole('button', { name: 'Create token' }).click();
   await expect(page.locator('pre').first()).toContainText('Bearer swm_');
 
@@ -654,7 +660,7 @@ test('answers that are forged, old, repeated or for somebody else let nobody in'
 
   // The address that a browser comes back to, used again and in another browser
   const start = async () => {
-    const reply = await call(dashboard.url, 'GET', '/api/auth/sso?to=//evil.example/x', { host: NAME });
+    const reply = await call(dashboard.url, 'GET', '/api/auth/sso?to=/.//evil.example/x', { host: NAME });
     const cookie = (reply.headers['set-cookie'] as string[])[0]!;
     expect(cookie).toMatch(/^__Host-swm-\d+-sso=[\w.-]+; Max-Age=600; Path=\/; HttpOnly; Secure; SameSite=Lax$/);
     const asked = new URL(reply.headers.location as string);
@@ -664,6 +670,7 @@ test('answers that are forged, old, repeated or for somebody else let nobody in'
   };
   const finish = (path: string, cookie?: string) => call(dashboard.url, 'GET', path, { host: NAME, ...(cookie && { cookie }) });
   const landing = ({ headers }: { headers: Record<string, unknown> }) => headers.location;
+  for (const to of ['//', '//evil.example', '/%5Cevil.example', '/%09/evil.example', 'https://evil.example']) expect((await call(dashboard.url, 'GET', `/api/auth/sso?to=${to}`, { host: NAME })).status, to).toBe(400);
   const mine = await start();
   const theirs = await start();
   // Somebody sends a link that would sign in the victim as the attacker, or the other way round
@@ -671,7 +678,7 @@ test('answers that are forged, old, repeated or for somebody else let nobody in'
   expect(landing(await finish(mine.path, theirs.cookie))).toBe('/sign-in#expired');
   expect(landing(await finish(mine.path, `${mine.cookie}x`))).toBe('/sign-in#expired');
   const done = await finish(mine.path, mine.cookie);
-  expect(landing(done)).toBe('/x');
+  expect(landing(done)).toBe('/evil.example/x');
   expect((done.headers['set-cookie'] as string[]).some((cookie) => /^__Host-swm-\d+=.*SameSite=Strict/.test(cookie))).toBe(true);
   expect(landing(await finish(mine.path, mine.cookie))).toBe('/sign-in#expired');
   expect(landing(await finish(theirs.path.replace(/code=[^&]+/, 'code=guessed'), theirs.cookie))).toBe('/sign-in#failed');
@@ -778,8 +785,9 @@ test.describe('imitation of', () => {
       await expect(tom.page.getByRole('alert')).toContainText('The provider did not prove that you signed in just now.');
       await expect(tom.page.getByRole('button', { name: 'Create token' })).toBeDisabled();
       fake.claims = { ...fake.claims, auth_time: now + 3600 };
+      const second = tom.page.waitForEvent('popup');
       await tom.page.getByRole('button', { name: 'Confirm with Acme login' }).click();
-      await expect.poll(() => fake.asked.length).toBe(3);
+      await (await second).waitForEvent('close');
       await expect(tom.page.getByRole('button', { name: 'Create token' })).toBeDisabled();
       fake.claims = { ...fake.claims, auth_time: Math.floor(Date.now() / 1000) };
       await tom.page.getByRole('button', { name: 'Confirm with Acme login' }).click();
@@ -838,6 +846,42 @@ test.describe('imitation of', () => {
       expect((await people(admin, dashboard)).find(({ name }) => name === 'Tom Berg')).toMatchObject({ isOld: true });
     });
   });
+});
+
+test('a new public name says what to do, and the same people get in again', async ({ dashboard, browser, net, company }, testInfo) => {
+  const admin = await openAdmin(browser, dashboard, net);
+  await setUp(admin, company);
+  const tom = await enter(browser, dashboard, net, 'tom');
+  await expect(accountMenu(tom.page)).toBeVisible();
+  const { id } = (await sessionOf(tom, dashboard)) as { id: string };
+  await dashboard.stop();
+  dashboard.env.SPEC_WORKFLOW_ALLOWED_HOSTS = NEW_NAME;
+  await dashboard.start();
+  expect(dashboard.log).toContain(`Nobody can sign in with the company login, because ${NAME}`);
+  net.route(NEW_NAME, Number(new URL(dashboard.url).port));
+  await company.setRedirect(`https://${NEW_NAME}/api/auth/callback/sso`);
+
+  const { page } = await openBrowser(browser, dashboard, PASSWORD, { url: `https://${NEW_NAME}`, proxy: net.proxy });
+  await page.goto('/');
+  await page.getByLabel('Dashboard username').fill('priya');
+  await page.getByLabel('Dashboard password').fill(PASSWORD);
+  await page.keyboard.press('Enter');
+  await expect(accountMenu(page)).toBeVisible();
+  await page.goto('/settings/login/company');
+  await expect(page.getByText(`The company login still leads to ${URL_}`)).toBeVisible();
+  await expect(page.getByText(`https://${NEW_NAME}/api/auth/callback/sso`)).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('moved.png') });
+  await testConnection(page);
+  await expect(page.getByRole('textbox', { name: 'Group 2' })).toHaveValue('Product Team');
+  await page.getByLabel('Your dashboard password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Saved. New roles count at once.')).toBeVisible();
+  const again = await openBrowser(browser, dashboard, '', { url: `https://${NEW_NAME}`, proxy: net.proxy });
+  await again.page.goto('/');
+  await again.page.getByRole('link', { name: 'Continue with Acme login' }).click();
+  await signInAtKeycloak(again.page, 'tom');
+  await expect(accountMenu(again.page)).toBeVisible();
+  expect(await sessionOf(again, dashboard)).toMatchObject({ id });
 });
 
 test.describe('the mode of the login', () => {

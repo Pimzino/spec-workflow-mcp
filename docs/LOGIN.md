@@ -174,7 +174,7 @@ In the [Google Cloud console](https://console.cloud.google.com/auth/clients), in
 
 **Google sends no groups.** After the first sign-in, a person waits in **Settings > People** until an admin chooses a role, and then signs in again.
 
-**Google does not ask people to sign in again,** and [says when they last did](https://developers.google.com/identity/siwg/security-bundle) only to published and verified apps with **Session age claims** turned on. Without that, people with this login cannot create access tokens, and admins with it cannot change other admins or the login. Use somebody with a password for that.
+**Google does not ask people to sign in again,** and [says when they last did](https://developers.google.com/identity/siwg/security-bundle) only to published and verified apps with **Session age claims** turned on. Its guide does not say whether internal apps can have that. Without that, people with this login cannot create access tokens, and admins with it cannot change other admins or the login. Use somebody with a password for that.
 
 ### Confirm that it is you
 
@@ -191,7 +191,9 @@ Some things need more than an open tab: an access token, everything that lets so
 
 - **People are matched by the ID at the provider,** never by name or email address. Somebody with a password and a company login is two people here. Names from the company login start with `sso:` in the log.
 - **One admin with a password always stays.** Admins with the company login do not count, so you get in when the provider is down.
-- **Another provider** makes everybody a new person, because nobody can tell who is who. The old ones stay in the list and cannot sign in. Another client ID at the same provider changes nothing.
+- **Another provider** makes everybody a new person, because nobody can tell who is who. The old ones stay in the list and cannot sign in. Another client ID at the same provider changes nothing. If you go back to an earlier provider, choose the same kind as before, or people who were removed can come back.
+- **Another public name:** the page then asks you to enter the new redirect URI at the provider, test and save. The people stay the same.
+- **Strangers can hold up this login:** after 100 tries in a minute, others have to wait. Passwords still work, and so do people who are signed in.
 - **Turning it off** signs people out and pauses their tokens. Nobody is removed.
 - **The client secret** is stored without encryption in `auth.db`, which only your user can read. The page never shows it again.
 - **A certificate of your own company** at the provider: set `NODE_EXTRA_CA_CERTS` to its file when you start the dashboard. In Docker, mount the file and add the variable to the Compose file.

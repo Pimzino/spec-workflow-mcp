@@ -28,15 +28,17 @@ export async function companyRoutes(app: FastifyInstance, { team, hub, allowedHo
       return reply.redirect(purpose === 'sign-in' ? `/sign-in#${problem}` : `/signed-in#problem=${problem}`, 303);
     }
   };
-  app.get('/', { schema: { querystring: { type: 'object', properties: { to: { ...text(2000), pattern: '^/' } } } } }, go('sign-in'));
+  app.get('/', { schema: { querystring: { type: 'object', properties: { to: { ...text(2000), pattern: '^/(?![/\\\\\\s])' } } } } }, go('sign-in'));
   app.get('/confirm', go('confirm'));
   app.get('/test', { schema: { querystring: { type: 'object', properties: { tested: text(100) } } } }, go('test'));
 
   app.get<{ Querystring: { at?: string } }>('/settings', { schema: { querystring: { type: 'object', properties: { at: text(300) } } } }, async ({ query }) => {
     const login = team().company.read();
-    const address = findAddress(query.at);
+    const saved = login?.isOn ? login.settings.address : undefined;
+    // With several names, the provider knows the one from the set-up
+    const address = saved && allowedHosts.includes(new URL(saved).hostname) ? saved : findAddress(query.at);
     // Without the secret, which nobody can read here
-    return { redirectUri: address && address + CALLBACK_PATH, isOn: login?.isOn ?? false, settings: login?.settings, people: team().countCompanyPeople() };
+    return { redirectUri: address && address + CALLBACK_PATH, movedFrom: saved === address ? undefined : saved, isOn: login?.isOn ?? false, settings: login?.settings, people: team().countCompanyPeople() };
   });
 
   app.post<{ Body: Connection & { secret?: string } & Proof }>('/settings/test', {

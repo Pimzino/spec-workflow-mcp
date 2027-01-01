@@ -88,9 +88,17 @@ export class Company {
     for (const group of all) await this.call(names.includes(group.name) ? 'PUT' : 'DELETE', `/users/${id}/groups/${group.id}`);
   }
 
-  async setSecret(secret: string): Promise<void> {
+  setSecret(secret: string): Promise<void> {
+    return this.changeClient({ secret });
+  }
+
+  setRedirect(uri: string): Promise<void> {
+    return this.changeClient({ redirectUris: [uri] });
+  }
+
+  private async changeClient(change: object): Promise<void> {
     const [client] = await this.call<{ id: string }[]>('GET', '/clients?clientId=spec-workflow');
-    await this.call('PUT', `/clients/${client!.id}`, { ...client, secret });
+    await this.call('PUT', `/clients/${client!.id}`, { ...client, ...change });
   }
 
   async remove(): Promise<void> {

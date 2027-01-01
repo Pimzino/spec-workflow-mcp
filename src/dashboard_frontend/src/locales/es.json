@@ -1023,6 +1023,8 @@
     "backFailed": "No se confirmó el inicio de sesión",
     "backFailedHint": "Cierra esta ventana e inténtalo de nuevo desde el panel.",
     "clientIdEntra": "Allí se llama ID de aplicación (cliente).",
-    "secretEntra": "Copia el Valor del secreto, no su ID. Se guarda sin cifrar en el ordenador que tiene el panel."
+    "secretEntra": "Copia el Valor del secreto, no su ID. Se guarda sin cifrar en el ordenador que tiene el panel.",
+    "moved": "El panel tiene una dirección nueva",
+    "movedHint": "El inicio de sesión de la empresa aún lleva a {{before}}, así que nadie puede entrar con él. Introduce la nueva URI de redirección en el proveedor. Después, prueba y guarda."
   }
 }

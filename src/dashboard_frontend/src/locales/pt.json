@@ -1023,6 +1023,8 @@
     "backFailed": "O login não foi confirmado",
     "backFailedHint": "Feche esta janela e tente de novo no painel.",
     "clientIdEntra": "Lá se chama ID do aplicativo (cliente).",
-    "secretEntra": "Copie o Valor do segredo, não o ID dele. Fica sem criptografia no computador que tem o painel."
+    "secretEntra": "Copie o Valor do segredo, não o ID dele. Fica sem criptografia no computador que tem o painel.",
+    "moved": "O painel tem um endereço novo",
+    "movedHint": "O login da empresa ainda leva a {{before}}, então ninguém entra com ele. Informe o novo URI de redirecionamento no provedor. Depois, teste e salve."
   }
 }

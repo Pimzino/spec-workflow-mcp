@@ -1015,6 +1015,8 @@
     "backFailed": "The sign-in was not confirmed",
     "backFailedHint": "Close this window and try again from the dashboard.",
     "clientIdEntra": "Called Application (client) ID there.",
-    "secretEntra": "Copy the Value of the secret, not its Secret ID. It is stored unencrypted on the computer with the dashboard."
+    "secretEntra": "Copy the Value of the secret, not its Secret ID. It is stored unencrypted on the computer with the dashboard.",
+    "moved": "The dashboard has a new address",
+    "movedHint": "The company login still leads to {{before}}, so nobody gets in with it. Enter the new redirect URI at the provider. Then test, and save."
   }
 }

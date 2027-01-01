@@ -1023,6 +1023,8 @@
     "backFailed": "L’accesso non è stato confermato",
     "backFailedHint": "Chiudi questa finestra e riprova dalla dashboard.",
     "clientIdEntra": "Lì si chiama ID applicazione (client).",
-    "secretEntra": "Copia il Valore del segreto, non il suo ID. Viene salvato senza cifratura sul computer con la dashboard."
+    "secretEntra": "Copia il Valore del segreto, non il suo ID. Viene salvato senza cifratura sul computer con la dashboard.",
+    "moved": "La dashboard ha un nuovo indirizzo",
+    "movedHint": "L’accesso aziendale porta ancora a {{before}}, quindi nessuno può entrare così. Inserisci il nuovo URI di reindirizzamento presso il provider. Poi prova e salva."
   }
 }

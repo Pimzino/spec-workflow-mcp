@@ -1023,6 +1023,8 @@
     "backFailed": "La connexion n’a pas été confirmée",
     "backFailedHint": "Fermez cette fenêtre et réessayez depuis le tableau de bord.",
     "clientIdEntra": "S’appelle là-bas ID d’application (client).",
-    "secretEntra": "Copiez la Valeur du secret, pas son ID. Elle est conservée sans chiffrement sur l’ordinateur du tableau de bord."
+    "secretEntra": "Copiez la Valeur du secret, pas son ID. Elle est conservée sans chiffrement sur l’ordinateur du tableau de bord.",
+    "moved": "Le tableau de bord a une nouvelle adresse",
+    "movedHint": "La connexion d’entreprise mène encore à {{before}}, donc personne ne peut entrer ainsi. Saisissez la nouvelle URI de redirection chez le fournisseur. Puis testez et enregistrez."
   }
 }

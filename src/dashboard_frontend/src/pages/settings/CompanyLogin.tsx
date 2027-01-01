@@ -39,6 +39,8 @@ interface Connection {
 interface Saved {
   /** Missing without a fixed address. */
   redirectUri?: string;
+  /** The address that the provider still knows, when the dashboard has another one now. */
+  movedFrom?: string;
   isOn: boolean;
   settings?: Connection & { roles: GroupRole[] };
   people: { people: number; tokens: number };
@@ -353,7 +355,7 @@ export function CompanyLogin() {
           setSaved(found);
           setError(undefined);
           setRoles(found.settings?.roles ?? []);
-          if (found.isOn) setChosen({ kind: found.settings!.kind, claim: found.settings!.claim });
+          if (found.isOn && !found.movedFrom) setChosen({ kind: found.settings!.kind, claim: found.settings!.claim });
         },
         (reason) => setError(String(reason)),
       ),
@@ -394,6 +396,7 @@ export function CompanyLogin() {
           <Trans i18nKey="company.noAddressHint" components={code} />
         </Notice>
       )}
+      {saved?.redirectUri && saved.movedFrom && <Notice title={t('company.moved')}>{t('company.movedHint', { before: saved.movedFrom })}</Notice>}
       {address && address !== location.origin && (
         <Notice title={t('company.elsewhere')}>
           {t('company.elsewhereHint')}{' '}

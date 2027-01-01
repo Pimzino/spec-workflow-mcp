@@ -235,7 +235,7 @@ export class CompanyLogins {
   useConfirmation(userId: string, code: string | undefined): void {
     const hash = hashOf(code ?? '');
     const confirmation = this.confirmations.get(hash);
-    this.confirmations.delete(hash);
+    if (confirmation?.userId === userId) this.confirmations.delete(hash);
     if (confirmation?.userId !== userId || confirmation.until < Date.now()) throw new UserError('Confirm with your company login that it is you.', 401);
   }
 

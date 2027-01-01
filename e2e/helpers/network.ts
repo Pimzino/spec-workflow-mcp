@@ -26,7 +26,11 @@ export class Network {
       socket.on('error', () => socket.destroy()).on('close', () => network.sockets.delete(socket));
       return socket;
     };
-    const connectBoth = (a: Socket, b: Socket) => void keep(a).pipe(keep(b)).pipe(a);
+    const connectBoth = (a: Socket, b: Socket) => {
+      keep(a).pipe(keep(b)).pipe(a);
+      // A browser would wait for ever on a connection that leads nowhere
+      for (const [one, other] of [[a, b], [b, a]] as const) one.on('close', () => other.destroy());
+    };
     // HTTPS ends here, as in a proxy or a tunnel
     const secure = createTlsServer({ key: readFileSync(key), cert: readFileSync(cert) }, (socket: TLSSocket) => {
       const port = network.ports.get(String(socket.servername));

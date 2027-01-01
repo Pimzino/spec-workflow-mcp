@@ -1015,6 +1015,8 @@
     "backFailed": "Die Anmeldung wurde nicht bestätigt",
     "backFailedHint": "Schließe dieses Fenster und versuche es im Dashboard noch einmal.",
     "clientIdEntra": "Heißt dort Anwendungs-ID (Client).",
-    "secretEntra": "Kopiere den Wert des Geheimnisses, nicht seine ID. Er liegt unverschlüsselt auf dem Computer mit dem Dashboard."
+    "secretEntra": "Kopiere den Wert des Geheimnisses, nicht seine ID. Er liegt unverschlüsselt auf dem Computer mit dem Dashboard.",
+    "moved": "Das Dashboard hat eine neue Adresse",
+    "movedHint": "Die Firmenanmeldung führt noch zu {{before}}, deshalb kommt niemand damit hinein. Trage die neue Redirect URI beim Anbieter ein. Dann teste und speichere."
   }
 }
