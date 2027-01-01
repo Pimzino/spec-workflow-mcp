@@ -204,6 +204,43 @@ test('it explains what is in the way, and changes nothing', async ({ computer })
   expect((await computer.session()).pid).toBe(pid);
 });
 
+test('on Windows, it ends only a process that is its own dashboard', async ({ computer }) => {
+  test.skip(!WINDOWS, 'launchd and systemd know which process they started');
+  const { home, port, root } = computer;
+  const url = `http://localhost:${port}`;
+  const sessionFile = join(home, 'activeSession.json');
+  expect(computer.run(['--start-at-login', 'on', '--port', String(port)]).code).toBe(0);
+  const before = await computer.entries();
+  const session = await computer.session();
+
+  // After a restart of the computer: another dashboard was faster on the port, and another program has the old process ID
+  process.kill(session.pid);
+  await expect.poll(computer.state).toBe('not running');
+  const program = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  const dashboard = spawn(process.execPath, [CLI, '--dashboard', '--no-open', '--port', String(port)], { env: computer.env({ SPEC_WORKFLOW_HOME: join(root, 'other') }), stdio: 'ignore' });
+  const isRunning = () => { try { return process.kill(program.pid!, 0); } catch { return false; } };
+  try {
+    await expect.poll(computer.state, { timeout: 30_000 }).toEqual({ on: false, port });
+    await writeFile(sessionFile, JSON.stringify({ ...session, pid: program.pid }));
+    for (const action of ['off', 'on']) {
+      const { code, text } = computer.run(['--start-at-login', action]);
+      computer.transcript.push(`The other program (process ${program.pid}) ${isRunning() ? 'still runs' : 'was ended'}\n`);
+      expect(isRunning()).toBe(true);
+      expect(text).toContain(`No dashboard at ${url} says that it is process ${program.pid}, so nothing was ended.`);
+      expect(code).toBe(1);
+      expect(await computer.entries()).toEqual(before);
+    }
+    // What the message says
+    await rm(sessionFile);
+    expect(computer.run(['--start-at-login', 'off'])).toMatchObject({ code: 0, text: 'Start at login is off.\n' });
+    expect(isRunning()).toBe(true);
+    expect(await computer.state()).toEqual({ on: false, port });
+  } finally {
+    program.kill();
+    dashboard.kill();
+  }
+});
+
 test('a login that is turned on later stays on, and a refusal is not repeated', async ({ computer }) => {
   const { home, port, user } = computer;
   const url = `http://localhost:${port}`;

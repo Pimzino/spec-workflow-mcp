@@ -6,19 +6,25 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { expect, test } from './helpers/test';
 
 const SECRET = 'TOKEN=not-for-reviews';
+const REFUSED = 'This file cannot be reviewed, because its name starts with a dot';
+const TOOL_SETTINGS = ['.cursor/mcp.json', '.vscode/mcp.json', '.claude/settings.local.json'];
+const SHOWN = ['src/a.ts', '.github/workflows/ci.yml', '.vscode/settings.json', '.claude/settings.json', '.cursor/rules/style.mdc', 'docs/mcp.json'];
 test.use({ allowErrors: [/404|415/] });
 
-test('a review shows source code, but no file whose name starts with a dot and nothing in .git', async ({ page, dashboard }, testInfo) => {
+test('a review shows source code, but no dotfile, nothing in .git and no settings of AI tools that can hold keys', async ({ page, dashboard }, testInfo) => {
   const shop = join(dashboard.root, 'shop');
   const write = async (path: string, text: string) => {
     await mkdir(dirname(join(shop, path)), { recursive: true });
     await writeFile(join(shop, path), text);
   };
-  for (const path of ['.env', '.env.local', 'packages/api/.npmrc', '.git/config']) await write(path, SECRET);
-  for (const path of ['src/a.ts', '.github/workflows/ci.yml', '.vscode/settings.json']) await write(path, 'shown = true');
+  for (const path of ['.env', '.env.local', 'packages/api/.npmrc', '.git/config', ...TOOL_SETTINGS, 'packages/api/.cursor/mcp.json']) await write(path, SECRET);
+  for (const path of SHOWN) await write(path, 'shown = true');
   await symlink('../.env', join(shop, 'src', 'settings.ts'));
   await write('conf/values', SECRET);
   await symlink('values', join(shop, 'conf', '.env'));
+  await symlink('../.vscode/mcp.json', join(shop, 'src', 'servers.json'));
+  await mkdir(join(shop, 'conf', '.cursor'));
+  await symlink('../values', join(shop, 'conf', '.cursor', 'mcp.json'));
   const list = (await (await fetch(`${dashboard.url}/api/projects/list`)).json()) as { projectId: string }[];
   const base = `${dashboard.url}/api/projects/${list[0]!.projectId}`;
   const seen: Record<string, string> = {};
@@ -29,14 +35,14 @@ test('a review shows source code, but no file whose name starts with a dot and n
     seen[filePath] = `${reply.status} ${await reply.text()}`;
     return id;
   };
-  for (const path of ['src/a.ts', '.github/workflows/ci.yml', '.vscode/settings.json']) {
+  for (const path of SHOWN) {
     await ask(path);
     expect.soft(seen[path]).toContain('shown = true');
   }
   let id = '';
-  for (const path of ['.env.local', 'packages/api/.npmrc', '.git/config', 'src/settings.ts', 'conf/.env', '.env']) {
+  for (const path of ['.env.local', 'packages/api/.npmrc', '.git/config', 'src/settings.ts', 'conf/.env', ...TOOL_SETTINGS, 'packages/api/.cursor/mcp.json', '.cursor/../.cursor//mcp.json', 'src/servers.json', 'conf/.cursor/mcp.json', '.env']) {
     id = await ask(path);
-    expect.soft(seen[path]).toContain('its name starts with a dot or it is in a .git folder');
+    expect.soft(seen[path]).toContain(REFUSED);
   }
   // Also a version from before
   await dashboard.write('shop', 'approvals/files/.snapshots/.env/metadata.json', JSON.stringify({ filePath: '.env', currentVersion: 1, snapshots: [{ version: 1, filename: 'snapshot-001.json', timestamp: new Date().toISOString(), trigger: 'initial', approvalId: id, approvalTitle: '.env' }] }));
@@ -46,7 +52,7 @@ test('a review shows source code, but no file whose name starts with a dot and n
   expect(JSON.stringify(seen)).not.toContain(SECRET);
 
   await page.goto(`/reviews/${id}`);
-  await expect(page.getByText('This file cannot be reviewed, because its name starts with a dot')).toBeVisible();
+  await expect(page.getByText(REFUSED)).toBeVisible();
   await page.getByRole('button', { name: 'Reject' }).click();
   await page.getByRole('textbox', { name: 'Reason' }).fill('Not a document');
   await page.getByRole('dialog').getByRole('button', { name: 'Reject' }).click();
@@ -108,14 +114,17 @@ test('a spec or steering document opens only if the file behind it is Markdown',
 
 test('an agent over stdio gets the reason when it asks for a review of such a file', async ({ dashboard }) => {
   const shop = join(dashboard.root, 'shop');
-  await writeFile(join(shop, '.env'), SECRET);
+  for (const path of ['.env', ...TOOL_SETTINGS]) {
+    await mkdir(dirname(join(shop, path)), { recursive: true });
+    await writeFile(join(shop, path), SECRET);
+  }
   await mkdir(join(shop, 'src'), { recursive: true });
   await writeFile(join(shop, 'src', 'a.ts'), 'export {};');
   const agent = new Client({ name: 'e2e', version: '1.0.0' });
   await agent.connect(new StdioClientTransport({ command: process.execPath, args: [join(import.meta.dirname, '..', 'dist', 'index.js'), shop], env: { ...process.env, SPEC_WORKFLOW_HOME: dashboard.home } as Record<string, string>, stderr: 'ignore' }));
   try {
     const ask = async (filePath: string) => JSON.stringify(await agent.callTool({ name: 'approvals', arguments: { action: 'request', title: filePath, filePath, type: 'document', category: 'spec', categoryName: 'files' } }));
-    expect(await ask('.env')).toContain('its name starts with a dot or it is in a .git folder');
+    for (const path of ['.env', ...TOOL_SETTINGS]) expect.soft(await ask(path)).toContain(REFUSED);
     expect(await ask('src/a.ts')).toContain('Approval request created successfully');
   } finally {
     await agent.close();
