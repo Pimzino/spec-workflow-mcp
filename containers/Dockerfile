@@ -27,7 +27,8 @@ RUN apk add --no-cache dumb-init
 
 # Copy only production files
 COPY --from=builder /app/package*.json ./
-RUN npm ci --omit=dev
+# Also without the optional ones: npm counts our development tools as such, because a library could work with them
+RUN npm ci --omit=dev --omit=optional
 
 # Copy built application
 COPY --from=builder /app/dist ./dist
@@ -50,11 +51,9 @@ ENV SPEC_WORKFLOW_HOME=/workspace/.spec-workflow-mcp
 ENV NODE_ENV=production
 
 # Docker networking: Bind to 0.0.0.0 inside container (required for port forwarding to work)
-# Security is controlled by Docker's port mapping (see docker-compose.yml)
-# - Default: 127.0.0.1:5000:5000 exposes only to host's localhost (secure)
-# - Optional: 0.0.0.0:5000:5000 or 5000:5000 exposes to all interfaces (use with caution)
+# From in here, the dashboard cannot see who reaches the port. So it only starts when you choose a login,
+# such as -e SPEC_WORKFLOW_AUTH=password, or when docker-compose.yml says that only this computer does.
 ENV SPEC_WORKFLOW_BIND_ADDRESS=0.0.0.0
-ENV SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS=true
 
 EXPOSE 5000
 

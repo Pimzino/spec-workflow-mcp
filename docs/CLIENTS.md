@@ -22,6 +22,7 @@ The address is `http://localhost:5000/mcp`. Most tools read it from a JSON file 
 }
 ```
 
+- If the dashboard has a login, each setup also needs a token. See [with a login](#with-a-login).
 - Start the dashboard before the AI tool, and leave it running. Without it, the tools are missing. It can [start at login](CONFIGURATION.md#start-at-login).
 - **Connect** in the dashboard shows the HTTP setup of each tool with the address you really use. It reads it from this page.
 - If you start it with another `--port`, use the same number in the address.
@@ -310,3 +311,39 @@ Save the configuration as `.continue/mcpServers/mcp.json` in your project.
 ### Trae
 
 In `.trae/mcp.json`, you can write `${workspaceFolder}` instead of the path.
+
+## With a login
+
+If the dashboard has a [password](LOGIN.md), agents over HTTP need an access token. **Connect** in the dashboard creates one and puts it into the setup of your tool. Use one token for each agent. Setups over stdio need none.
+
+The token is a header. To add it yourself, write it in the format of your tool:
+
+- **Claude Code:** add this to the end of the command:
+
+  ```bash
+  --header "Authorization: Bearer YOUR_TOKEN"
+  ```
+
+- **JSON:** add this next to the address:
+
+  ```json
+  "headers": { "Authorization": "Bearer YOUR_TOKEN" }
+  ```
+
+- **TOML (Codex):** add this below the address:
+
+  ```toml
+  http_headers = { "Authorization" = "Bearer YOUR_TOKEN" }
+  ```
+
+- **YAML (Continue):** add this below the address, with the same indentation:
+
+  ```yaml
+  requestOptions:
+    headers:
+      Authorization: Bearer YOUR_TOKEN
+  ```
+
+Do not commit a file with a token. For a setup that you share with a team, let each person add their own.
+
+The documentation of Augment Code does not describe headers, and we could not check that of Trae. If yours does not accept them, use [stdio](#stdio-the-alternative).

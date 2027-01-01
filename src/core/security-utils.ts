@@ -5,12 +5,21 @@
 
 import type { FastifyCorsOptions } from '@fastify/cors';
 import { FastifyRequest, FastifyReply } from 'fastify';
+import { existsSync } from 'fs';
 import { appendFile, mkdir, readdir, rename, rm, stat } from 'fs/promises';
 import { isIP } from 'net';
 import { basename, dirname, extname, join } from 'path';
 import { SecurityConfig } from '../types.js';
+import type { Person } from './auth-mode.js';
 import { hasCode } from './errors.js';
 import { getGlobalDir } from './global-dir.js';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** Who asks. Null for somebody who is not signed in. access.ts finds out. */
+    person: Person & { token?: string } | null;
+  }
+}
 
 // Default port for the dashboard
 export const DEFAULT_DASHBOARD_PORT = 5000;
@@ -58,7 +67,7 @@ export function isLocalhostAddress(address: string): boolean {
 
 /**
  * Get security configuration with secure defaults
- * Note: Network binding validation (bindAddress/allowExternalAccess) is handled separately at the config layer
+ * Note: checkReach in auth-mode.ts decides which addresses the dashboard may listen on
  * @param userConfig - Optional user-provided security configuration overrides
  * @param port - The port the dashboard is running on (used to generate dynamic allowedOrigins)
  */
@@ -131,12 +140,9 @@ export class RateLimiter {
   /**
    * Create rate limiting middleware
    */
-  public middleware() {
+  public middleware(getClientId: (request: FastifyRequest) => string) {
     return async (request: FastifyRequest, reply: FastifyReply) => {
-      // Use IP address as client identifier
-      const clientId = request.ip || 'unknown';
-
-      const result = this.checkLimit(clientId);
+      const result = this.checkLimit(getClientId(request));
 
       if (!result.allowed) {
         return reply
@@ -175,11 +181,17 @@ export class RateLimiter {
 export interface AuditLogEntry {
   timestamp: string;
   actor: string; // IP address of the client
+  person?: string; // Who was signed in, or whose token it was
   action: string; // HTTP method and path
   resource: string; // Resource being accessed
   result: 'success' | 'failure' | 'denied';
   details?: Record<string, unknown>;
 }
+
+/** Of an address or the name of a browser. */
+const MAX_LOGGED_LENGTH = 300;
+/** Requests of strangers without a rate limit are not logged any more when the file of the day is this large. */
+const MAX_LOG_BYTES = 50_000_000;
 
 /**
  * Audit logger for security events. audit.log holds the current day. Earlier days are kept next to it
@@ -190,6 +202,7 @@ export class AuditLogger {
   private pending = '';
   private writing: Promise<void> = Promise.resolve();
   private day?: string;
+  private size = 0;
 
   constructor(private readonly config: SecurityConfig) {
     this.logPath = config.auditLogPath ?? join(getGlobalDir(), 'audit.log');
@@ -204,7 +217,7 @@ export class AuditLogger {
     }
 
     try {
-      await mkdir(dirname(this.logPath), { recursive: true });
+      await mkdir(dirname(this.logPath), { recursive: true, mode: 0o700 });
       await this.rotate();
     } catch (error) {
       console.error('Failed to initialize audit log:', error);
@@ -231,6 +244,7 @@ export class AuditLogger {
     try {
       if (this.day !== today()) await this.rotate();
       await appendFile(this.logPath, lines, 'utf-8');
+      this.size += Buffer.byteLength(lines);
     } catch (error) {
       console.error('Failed to write audit log:', error);
     }
@@ -248,6 +262,7 @@ export class AuditLogger {
       throw error;
     });
     if (lastWritten !== this.day) await rename(this.logPath, join(dir, `${prefix}${lastWritten}${extension}`));
+    this.size = existsSync(this.logPath) ? (await stat(this.logPath)).size : 0;
 
     const oldest = toDay(new Date(Date.now() - this.config.auditLogRetentionDays * 24 * 60 * 60 * 1000));
     for (const file of await readdir(dir)) {
@@ -259,23 +274,30 @@ export class AuditLogger {
   /**
    * Create audit logging middleware
    */
-  middleware() {
+  middleware(isUnlimited: (request: FastifyRequest) => boolean = () => false) {
     return async (request: FastifyRequest, reply: FastifyReply) => {
       const startTime = Date.now();
+      // Before the answer: a missing file changes the route
+      const unlimited = isUnlimited(request);
 
       // Log after response is sent using reply.then() which fires after response completes
       reply.then(
         () => {
+          // A new day starts a new file, so the size only counts today
+          if (unlimited && !request.person?.id && this.size > MAX_LOG_BYTES && this.day === today()) return;
+          const url = request.url.slice(0, MAX_LOGGED_LENGTH);
           const entry: AuditLogEntry = {
             timestamp: new Date().toISOString(),
             actor: request.ip || 'unknown',
-            action: `${request.method} ${request.url}`,
-            resource: request.url,
+            person: request.person?.name || undefined,
+            action: `${request.method} ${url}`,
+            resource: url,
             result: reply.statusCode < 400 ? 'success' : reply.statusCode === 401 || reply.statusCode === 403 ? 'denied' : 'failure',
             details: {
               statusCode: reply.statusCode,
               duration: Date.now() - startTime,
-              userAgent: request.headers['user-agent']
+              userAgent: request.headers['user-agent']?.slice(0, MAX_LOGGED_LENGTH),
+              token: request.person?.token
             }
           };
 

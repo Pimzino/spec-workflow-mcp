@@ -112,6 +112,11 @@
       "off": "Off. Your AI tools lose Spec Workflow when you close the terminal or restart the computer. To start the dashboard at every login, copy this command. Then press Ctrl+C in the terminal where the dashboard runs, and run the command there.",
       "turnOff": "To stop the dashboard and turn this off, run this:",
       "unavailable": "This system does not offer it. A Docker container starts again by itself."
+    },
+    "token": {
+      "needed": "{{name}} needs a token, because this dashboard has a login. Create one here and the setup below contains it. If you already have one, write it in place of YOUR_TOKEN.",
+      "added": "The setup below contains the token “{{name}}”.",
+      "another": "New token"
     }
   },
   "ui": {
@@ -363,6 +368,8 @@
       "general": "General",
       "notifications": "Notifications",
       "appearance": "Appearance",
+      "login": "Login",
+      "tokens": "Access tokens",
       "about": "About"
     },
     "soundHint": "Plays when a review arrives or a task changes.",
@@ -683,5 +690,91 @@
     "report": "Report a problem",
     "changelog": "Changelog",
     "noNotes": "No release notes for this version."
+  },
+  "login": {
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "password": "Password",
+    "show": "Show password",
+    "hide": "Hide password",
+    "wrong": "Wrong password.",
+    "tooMany": "Too many tries. Try again in {{time}}.",
+    "failed": "That did not work. Check that the dashboard is running, and try again.",
+    "forgot": "Forgot the password?",
+    "forgotHint": "Run this on the computer with the dashboard. It prints a link to set a new one.",
+    "withNpx": "Installed with npx",
+    "inDocker": "In Docker",
+    "oneStep": "One step left",
+    "oneStepHint": "The login is on. Keep the dashboard running. On that computer, run this in a new terminal. Then open the link it prints to set your password.",
+    "whoGetsLink": "Only someone who can run commands on this computer gets the link. That includes agents that run as you.",
+    "setTitle": "Set your password",
+    "set": "Set password",
+    "passwordHint": "At least {{min}} characters. A few random words work well.",
+    "tooShort": "Use at least {{min}} characters.",
+    "linkOnce": "This link works once, within 30 minutes.",
+    "linkGone": "This link no longer works",
+    "linkGoneHint": "It was used already, or it is too old. Run this on the computer with the dashboard to get a new one.",
+    "notEncrypted": "This connection is not encrypted",
+    "notEncryptedHint": "Others in the network could read your password. Open the dashboard with https:// to sign in.",
+    "agents": "Connect your agents",
+    "agentsHint": "Agents that use <code>/mcp</code> need a token from now on. Make one for each agent.",
+    "skip": "Skip for now",
+    "later": "You find this later under Settings, Access tokens.",
+    "public": "This dashboard is open to others.",
+    "publicHint": "You opened it on a public address, and it has no login. Close the tunnel or the proxy, or start the dashboard with <code>--auth password</code>.",
+    "empty": "Enter your password.",
+    "kept": "Your session ended. Sign in again. Your unsaved text is still there."
+  },
+  "loginSettings": {
+    "intro": "Choose who has to sign in. To turn a login off later, you need the command line on this computer.",
+    "inUse": "In use",
+    "modes": {
+      "off": {
+        "name": "Off",
+        "for": "Only you, on this computer",
+        "what": "Nobody signs in. Requests from outside are refused when they can be recognised. That is not always possible, so turn on a login before you share this dashboard."
+      },
+      "password": {
+        "name": "Password",
+        "for": "Only you, from any device",
+        "what": "One password. Good with a tunnel, such as cloudflared."
+      },
+      "external": {
+        "name": "Login in front",
+        "for": "Cloudflare Access or your own proxy",
+        "what": "Another program asks people to sign in. This dashboard has no login of its own."
+      }
+    },
+    "external": "Do you already have a login in front, such as Cloudflare Access? Then start the dashboard with <code>--auth external</code>. This program then has no login of its own.",
+    "agentsHint": "Agents that connect to <code>/mcp</code> need an access token afterwards. You can create one right after you sign in. Agents that start the server themselves need no change.",
+    "turnOn": "Turn on the password",
+    "fixed": "This was chosen with <code>--auth</code> or <code>SPEC_WORKFLOW_AUTH</code> when the dashboard started, so it cannot be changed here.",
+    "turnOff": "To turn it off, run this on the computer with the dashboard. If you started the dashboard in a terminal, press Ctrl+C there first.",
+    "help": "Help with the login",
+    "lock": "The dashboard locks right away. To set the password, you run one command on the computer with the dashboard. Until then, nobody can use it.",
+    "introOn": "You sign in with a password. To turn the login off, you need the command line on the computer with the dashboard.",
+    "change": "To change the password, run this on the computer with the dashboard and open the link it prints. It also signs you out everywhere else."
+  },
+  "tokens": {
+    "intro": "An agent uses a token to connect to <code>/mcp</code>. With it, an agent can ask for a review and log its work, but never decide. Make one for each agent.",
+    "new": "New token",
+    "none": "No tokens yet",
+    "agentName": "Name of the agent",
+    "agentNameHint": "Such as Claude Code on my laptop",
+    "create": "Create token",
+    "created": "Token for “{{name}}”",
+    "copyNow": "Copy it now. You will not see it again.",
+    "one": "Token",
+    "claudeCode": "Only for Claude Code: run this once in a terminal.",
+    "otherTools": "For another tool, the <a>Connect</a> page shows the setup with this token.",
+    "name": "Name",
+    "createdAt": "Created",
+    "lastUsed": "Last used",
+    "never": "Never",
+    "revoke": "Revoke",
+    "revokeOf": "Revoke {{name}}",
+    "revokeTitle": "Revoke {{name}}?",
+    "revokeBody": "The agent that uses this token can no longer connect. This cannot be undone.",
+    "revokeFailed": "Not revoked: {{name}}"
   }
 }

@@ -22,7 +22,12 @@ interface Client {
   socket: WebSocket;
   projectId?: string;
   isAlive: boolean;
+  /** Whether the person is still signed in. */
+  mayStay: () => Promise<boolean>;
 }
+
+/** The page then shows the sign-in. */
+const SIGNED_OUT_CODE = 4401;
 
 /** Knows every open dashboard tab and tells it what changed in its project. */
 export class WebSocketHub {
@@ -44,8 +49,8 @@ export class WebSocketHub {
     projects.on('approval-change', projectId => this.approvalsChanged(projectId));
   }
 
-  connect(socket: WebSocket, projectId?: string): void {
-    const client: Client = { socket, projectId, isAlive: true };
+  connect(socket: WebSocket, projectId: string | undefined, mayStay: Client['mayStay']): void {
+    const client: Client = { socket, projectId, isAlive: true, mayStay };
     this.clients.add(client);
     socket.on('pong', () => { client.isAlive = true; });
     socket.on('close', () => this.clients.delete(client));
@@ -164,7 +169,16 @@ export class WebSocketHub {
     if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
   }
 
+  /** Closes the tabs of people who signed out, or whose session ended. */
+  async checkAccess(): Promise<void> {
+    await Promise.all([...this.clients].map(async ({ socket, mayStay }) => {
+      const stays = await mayStay().catch(error => console.error('Could not check a session:', error));
+      if (!stays) socket.close(SIGNED_OUT_CODE);
+    }));
+  }
+
   private checkConnections(): void {
+    void this.checkAccess();
     for (const client of this.clients) {
       if (!client.isAlive) {
         client.socket.terminate();

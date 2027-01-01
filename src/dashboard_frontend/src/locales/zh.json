@@ -111,6 +111,11 @@
       "off": "已关闭。关闭终端或重启电脑后，你的 AI 工具将无法使用 Spec Workflow。若要在每次登录时启动控制面板，请复制此命令。然后在运行控制面板的终端中按 Ctrl+C，并在那里运行该命令。",
       "turnOff": "要停止控制面板并关闭此功能，请运行：",
       "unavailable": "此系统不支持该功能。Docker 容器会自动重新启动。"
+    },
+    "token": {
+      "needed": "此控制面板需要登录，因此 {{name}} 需要令牌。在这里创建后，下面的设置就会包含它。如果已有令牌，请用它替换 YOUR_TOKEN。",
+      "added": "下面的设置包含令牌“{{name}}”。",
+      "another": "新建令牌"
     }
   },
   "ui": {
@@ -359,6 +364,8 @@
       "general": "常规",
       "notifications": "通知",
       "appearance": "外观",
+      "login": "登录",
+      "tokens": "访问令牌",
       "about": "关于"
     },
     "soundHint": "有新的审阅或任务变化时播放。",
@@ -675,5 +682,91 @@
     "report": "报告问题",
     "changelog": "更改日志",
     "noNotes": "此版本没有发行说明。"
+  },
+  "login": {
+    "signIn": "登录",
+    "signOut": "退出登录",
+    "password": "密码",
+    "show": "显示密码",
+    "hide": "隐藏密码",
+    "wrong": "密码错误。",
+    "tooMany": "尝试次数过多。请在 {{time}}后重试。",
+    "failed": "没有成功。请检查控制面板是否在运行，然后重试。",
+    "forgot": "忘记密码？",
+    "forgotHint": "在运行控制面板的电脑上执行此命令。它会输出一个用于设置新密码的链接。",
+    "withNpx": "通过 npx 安装",
+    "inDocker": "在 Docker 中",
+    "oneStep": "还差一步",
+    "oneStepHint": "登录已开启。请保持控制面板运行。在那台电脑上打开新的终端执行此命令，然后打开它输出的链接来设置密码。",
+    "whoGetsLink": "只有能在这台电脑上执行命令的人才能得到链接，也包括以你的身份运行的代理。",
+    "setTitle": "设置密码",
+    "set": "设置密码",
+    "passwordHint": "至少 {{min}} 个字符。几个随机的词就很好。",
+    "tooShort": "请至少使用 {{min}} 个字符。",
+    "linkOnce": "此链接只能使用一次，30 分钟内有效。",
+    "linkGone": "此链接已失效",
+    "linkGoneHint": "它已被使用或已过期。要获取新链接，请在运行控制面板的电脑上执行此命令。",
+    "notEncrypted": "此连接未加密",
+    "notEncryptedHint": "网络中的其他人可能会读到你的密码。请用 https:// 打开控制面板再登录。",
+    "agents": "连接你的代理",
+    "agentsHint": "使用 <code>/mcp</code> 的代理从现在起需要令牌。请为每个代理创建一个。",
+    "skip": "暂时跳过",
+    "later": "以后可在“设置”的“访问令牌”中找到。",
+    "public": "其他人也能打开此控制面板。",
+    "publicHint": "你是通过公开地址打开的，而它没有登录。请关闭隧道或代理服务器，或使用 <code>--auth password</code> 启动控制面板。",
+    "empty": "请输入密码。",
+    "kept": "会话已结束。请重新登录。未保存的文字仍然保留。"
+  },
+  "loginSettings": {
+    "intro": "选择谁需要登录。以后要关闭登录，需要使用这台电脑的命令行。",
+    "inUse": "使用中",
+    "modes": {
+      "off": {
+        "name": "关闭",
+        "for": "仅限你，在这台电脑上",
+        "what": "无需登录。能够识别的外部请求会被拒绝。但并非总能识别，因此在共享此控制面板之前请先开启登录。"
+      },
+      "password": {
+        "name": "密码",
+        "for": "仅限你，可用任何设备",
+        "what": "一个密码。适合配合 cloudflared 等隧道使用。"
+      },
+      "external": {
+        "name": "前置登录",
+        "for": "Cloudflare Access 或你自己的代理服务器",
+        "what": "由其他程序要求登录。此控制面板自身没有登录。"
+      }
+    },
+    "external": "前面已经有登录了吗，例如 Cloudflare Access？那么请使用 <code>--auth external</code> 启动控制面板。此时本程序自身没有登录。",
+    "agentsHint": "之后，连接到 <code>/mcp</code> 的代理需要访问令牌。登录后即可创建。自行启动服务器的代理无需更改。",
+    "turnOn": "开启密码",
+    "fixed": "这是启动控制面板时通过 <code>--auth</code> 或 <code>SPEC_WORKFLOW_AUTH</code> 选择的，因此无法在此更改。",
+    "turnOff": "要关闭登录，请在运行控制面板的电脑上执行此命令。如果控制面板是在终端中启动的，请先在那里按 Ctrl+C。",
+    "help": "登录帮助",
+    "lock": "控制面板会立即锁定。要设置密码，需要在运行控制面板的电脑上执行一条命令。在此之前，任何人都无法使用它。",
+    "introOn": "你使用密码登录。要关闭登录，需要使用运行控制面板的电脑的命令行。",
+    "change": "要更改密码，请在运行控制面板的电脑上执行此命令，并打开它输出的链接。你在其他地方的登录也会全部退出。"
+  },
+  "tokens": {
+    "intro": "代理使用令牌连接到 <code>/mcp</code>。代理可以借此请求审阅并记录工作，但不能做决定。请为每个代理创建一个。",
+    "new": "新建令牌",
+    "none": "还没有令牌",
+    "agentName": "代理名称",
+    "agentNameHint": "例如：我笔记本电脑上的 Claude Code",
+    "create": "创建令牌",
+    "created": "“{{name}}”的令牌",
+    "copyNow": "请立即复制。之后将不再显示。",
+    "one": "令牌",
+    "claudeCode": "仅适用于 Claude Code：在终端中执行一次此命令。",
+    "otherTools": "对于其他工具，<a>连接</a>页面会显示包含此令牌的设置。",
+    "name": "名称",
+    "createdAt": "创建时间",
+    "lastUsed": "上次使用",
+    "never": "从未",
+    "revoke": "撤销",
+    "revokeOf": "撤销 {{name}}",
+    "revokeTitle": "撤销 {{name}}？",
+    "revokeBody": "使用此令牌的代理将无法再连接。此操作无法撤销。",
+    "revokeFailed": "未撤销：{{name}}"
   }
 }

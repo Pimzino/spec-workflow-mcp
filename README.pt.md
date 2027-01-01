@@ -112,7 +112,7 @@ Abra uma issue e combine a alteração antes de escrever código. Pull requests 
 
 ## Segurança
 
-O painel não tem login e só pode ser acessado no seu próprio computador. Leia [acesso pela rede](docs/CONFIGURATION.md#network-access) antes de mudar isso. Para relatar um problema de segurança, siga [SECURITY.md](SECURITY.md).
+O painel só pode ser acessado no seu próprio computador e, no início, não tem login. Antes de abri-lo em outros dispositivos, [ative um](docs/LOGIN.md). Para relatar um problema de segurança, siga [SECURITY.md](SECURITY.md).
 
 ## Licença
 

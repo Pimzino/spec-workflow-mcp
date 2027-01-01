@@ -9,6 +9,7 @@ import { Drawer } from '../ui/Dialog';
 import { CommandPalette } from './CommandPalette';
 import { ErrorBoundary } from './ErrorBoundary';
 import { ItemProvider } from './Page';
+import { PublicWarning } from './PublicWarning';
 import { ShortcutsProvider } from './Shortcuts';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
@@ -78,6 +79,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </aside>
             )}
             <main ref={main} id="main" tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto outline-none focus-visible:outline-none">
+              <PublicWarning />
               <ProjectNotice />
               {children}
             </main>

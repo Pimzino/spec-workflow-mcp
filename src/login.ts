@@ -1,6 +1,7 @@
 // Started at login by start.mjs, which --start-at-login writes next to the settings.
 import { readFileSync, statSync, truncateSync } from 'fs';
 import { dirname } from 'path';
+import { REFUSED_EXIT_CODE, StartRefused } from './core/auth-mode.js';
 import { START_FAILED, startWithoutWindow, type LoginSettings } from './start-at-login.js';
 
 const MAX_LOG_BYTES = 1_000_000;
@@ -16,6 +17,8 @@ if (process.platform === 'win32' && !noWindow) {
   const { runDashboard } = await import('./index.js');
   await runDashboard(port, true, noSharedWorktreeSpecs, true).catch((error: Error) => {
     console.error(new Date().toISOString(), START_FAILED, error.message);
-    process.exit(1);
+    // launchd starts again after every error, and cannot tell this one from others
+    const refused = process.platform === 'darwin' ? 0 : REFUSED_EXIT_CODE;
+    process.exit(error instanceof StartRefused ? refused : 1);
   });
 }

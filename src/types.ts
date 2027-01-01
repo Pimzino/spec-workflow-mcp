@@ -1,5 +1,6 @@
 // Common types for the spec workflow MCP server
 import type { CallToolResult } from '@modelcontextprotocol/server';
+import type { AuthMode } from './core/auth-mode.js';
 
 // Automation job types
 export interface AutomationJob {
@@ -32,6 +33,7 @@ export interface SecurityConfig {
 }
 
 export interface GlobalSettings {
+  auth?: AuthMode; // Who has to sign in. Missing means nobody
   automationJobs: AutomationJob[];
   security?: SecurityConfig; // Optional for backwards compatibility
   createdAt?: string;

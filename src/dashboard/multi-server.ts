@@ -2,20 +2,24 @@ import dns from 'dns';
 import { isIP } from 'net';
 import { FastifyInstance } from 'fastify';
 import open from 'open';
+import { type AuthMode, checkReach } from '../core/auth-mode.js';
 import { DashboardSessionManager } from '../core/dashboard-session.js';
+import { getAllowedHostsFromEnv } from '../core/request-guard.js';
 import { getSecurityConfig, isLocalhostAddress } from '../core/security-utils.js';
 import { SecurityConfig } from '../types.js';
+import { Auth } from './access.js';
 import { buildApp } from './app.js';
 import { JobScheduler } from './job-scheduler.js';
 import { ProjectManager } from './project-manager.js';
-import { toDashboardUrl, validateAndCheckPort } from './utils.js';
+import { describeLink, toDashboardUrl, validateAndCheckPort } from './utils.js';
 import { WebSocketHub } from './websocket-hub.js';
 
 export interface MultiDashboardOptions {
   autoOpen?: boolean;
   port?: number;
   bindAddress?: string; // Network binding address
-  allowExternalAccess?: boolean; // Explicit opt-in for non-localhost binding
+  auth?: AuthMode; // Who has to sign in. Nobody by default
+  authFixed?: boolean; // Chosen for this start, so the page cannot change it
   security?: Partial<SecurityConfig>; // Security features configuration
   noSharedWorktreeSpecs?: boolean; // Every git worktree has its own specs
   startedAtLogin?: boolean;
@@ -33,15 +37,12 @@ export class MultiProjectDashboardServer {
   private readonly security: SecurityConfig;
   private hub?: WebSocketHub;
   private app?: FastifyInstance;
+  private auth?: Auth;
+  private readonly allowedHosts = getAllowedHostsFromEnv();
 
   constructor(private readonly options: MultiDashboardOptions = {}) {
     this.bindAddress = options.bindAddress || '127.0.0.1';
-    if (!isLocalhostAddress(this.bindAddress) && !options.allowExternalAccess) {
-      throw new Error(
-        `SECURITY ERROR: Binding to '${this.bindAddress}' (non-localhost) requires explicit allowExternalAccess=true. ` +
-        'This exposes your dashboard to network access. Use 127.0.0.1 for localhost-only access.'
-      );
-    }
+    checkReach(options.auth ?? 'off', { bindAddress: this.bindAddress, allowedHosts: this.allowedHosts });
     this.projects = new ProjectManager(options.noSharedWorktreeSpecs);
     this.jobs = new JobScheduler(this.projects);
     this.security = getSecurityConfig(options.security, options.port);
@@ -60,7 +61,11 @@ export class MultiProjectDashboardServer {
     this.hub = new WebSocketHub(this.projects);
     await this.projects.initialize();
     await this.jobs.initialize();
-    this.app = await buildApp({ projects: this.projects, jobs: this.jobs, hub: this.hub, security: this.security, port, url: this.getUrl() });
+    this.auth = await Auth.open({ mode: this.options.auth ?? 'off', fixed: this.options.authFixed ?? false }, port);
+    this.app = await buildApp({
+      projects: this.projects, jobs: this.jobs, hub: this.hub, security: this.security, auth: this.auth, allowedHosts: this.allowedHosts,
+      inContainer: !isLocalhostAddress(this.bindAddress), port, url: this.getUrl()
+    });
     await this.app.listen({ port, host: this.bindAddress });
 
     await this.session.registerDashboard(this.getUrl(), port, process.pid, this.options.startedAtLogin);
@@ -73,7 +78,14 @@ export class MultiProjectDashboardServer {
     await this.hub?.close();
     await this.app?.close();
     await this.projects.stop();
+    this.auth?.accounts?.close();
     await this.session.unregisterDashboard().catch(() => {});
+  }
+
+  /** Lines that say how to get in, while nobody has a password. */
+  describeSetup(): string | undefined {
+    const accounts = this.auth?.accounts;
+    return accounts?.needsSetup() ? describeLink(accounts.createLink(), this.getUrl(), this.allowedHosts) : undefined;
   }
 
   getUrl(): string {
@@ -83,11 +95,8 @@ export class MultiProjectDashboardServer {
   private logSecuritySettings(): void {
     const { rateLimitEnabled, auditLogEnabled, corsEnabled, allowedOrigins } = this.security;
     const state = (enabled: boolean) => enabled ? 'on' : 'off';
-    if (!isLocalhostAddress(this.bindAddress)) {
-      console.error(`WARNING: The dashboard is reachable from the network on ${this.bindAddress}. Everyone who can reach it can read and change your specs.`);
-    }
     console.error(
-      `Security: address ${this.bindAddress}, rate limit ${state(rateLimitEnabled)}, audit log ${state(auditLogEnabled)}, ` +
+      `Security: address ${this.bindAddress}, login ${this.options.auth ?? 'off'}, rate limit ${state(rateLimitEnabled)}, audit log ${state(auditLogEnabled)}, ` +
       `CORS ${state(corsEnabled)}, allowed origins ${allowedOrigins.join(', ')}`
     );
   }

@@ -2,12 +2,13 @@ import assert from 'assert/strict';
 import { EventEmitter } from 'events';
 import { existsSync } from 'fs';
 import { stat } from 'fs/promises';
-import { isAbsolute, join } from 'path';
+import { isAbsolute, join, resolve } from 'path';
 import { runExclusive } from '../core/atomic-file.js';
 import { UserError } from '../core/errors.js';
 import { SpecParser } from '../core/parser.js';
 import { SpecWatcher } from './watcher.js';
 import { ApprovalStorage } from './approval-storage.js';
+import { checkNewProject } from './auth-folder.js';
 import { SpecArchiveService } from '../core/archive-service.js';
 import { generateProjectId, isInstanceRunning, ProjectRegistry, ProjectRegistryEntry, ProjectInstance } from '../core/project-registry.js';
 import { PathUtils, validateProjectPath } from '../core/path-utils.js';
@@ -250,6 +251,12 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     }));
   }
 
+  /** Compares text only, so it says nothing about folders that are not in the list. */
+  isListed(projectPath: string): boolean {
+    const wanted = resolve(PathUtils.translatePath(projectPath));
+    return [...this.projects.values()].some(({ workspacePath }) => resolve(workspacePath) === wanted);
+  }
+
   private findFolders(projectPath: string): { workspacePath: string; workflowRootPath: string } {
     const workspacePath = PathUtils.resolveProjectPath(resolveGitWorkspaceRoot(projectPath));
     return { workspacePath, workflowRootPath: this.noSharedWorktreeSpecs ? workspacePath : PathUtils.resolveProjectPath(resolveGitRoot(workspacePath)) };
@@ -265,6 +272,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     }
     await validateProjectPath(PathUtils.translatePath(projectPath));
     const { workspacePath, workflowRootPath } = this.findFolders(projectPath);
+    checkNewProject(workspacePath, workflowRootPath);
     const root = await validateProjectPath(PathUtils.translatePath(workflowRootPath));
 
     const prepare = () => {
@@ -297,6 +305,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     if (!stats?.isDirectory()) throw new UserError(`Folder not found: ${projectPath}`);
 
     const { workspacePath, workflowRootPath } = this.findFolders(projectPath);
+    checkNewProject(workspacePath, workflowRootPath);
 
     return this.exclusive(async () => {
       let entry = await this.registry.getProject(workspacePath);

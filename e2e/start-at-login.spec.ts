@@ -39,7 +39,7 @@ const SYSTEMS: Partial<Record<NodeJS.Platform, { entries: (home: string) => Prom
     // A new user does not have the key yet
     entries: async () => spawnSync('reg', ['query', RUN_KEY], { encoding: 'utf8' }).stdout.split('\r\n').map((line) => line.trim().split(/\s{4}/)[0]!),
     async logIn(entry, pid) {
-      process.kill(pid);
+      if (pid > 0) process.kill(pid);
       const line = system('reg', 'query', RUN_KEY, '/v', entry).split('REG_SZ')[1]!.trim();
       spawn(line, { shell: true, stdio: 'ignore' });
     },
@@ -157,10 +157,10 @@ test('it starts by itself with the same settings, and leaves nothing behind', as
 test('it explains what is in the way, and changes nothing', async ({ computer }) => {
   const before = await computer.entries();
   const { home, port, root } = computer;
-  const refused = (args: string[], message: string, extra?: NodeJS.ProcessEnv) => {
+  const refused = (args: string[], message: string, extra?: NodeJS.ProcessEnv, expected = 1) => {
     const { code, text } = computer.run(['--start-at-login', ...args], extra);
     expect(text).toContain(message);
-    expect(code).toBe(1);
+    expect(code).toBe(expected);
   };
   refused(['maybe'], 'needs on, off or status, not "maybe"');
 
@@ -176,7 +176,8 @@ test('it explains what is in the way, and changes nothing', async ({ computer })
 
   const dashboard = spawn(process.execPath, [CLI, '--dashboard', '--no-open', '--port', String(port)], { env: computer.env(), stdio: 'ignore' });
   await expect.poll(computer.state, { timeout: 30_000 }).toEqual({ on: false, port });
-  refused(['on', '--port', String(port)], 'A dashboard is already running');
+  refused(['on', '--port', String(port), '--auth', 'password'], 'A dashboard is already running');
+  expect(existsSync(join(home, 'auth.db'))).toBe(false);
   dashboard.kill();
   await expect.poll(computer.state).toBe('not running');
   expect(await computer.entries()).toEqual(before);
@@ -186,7 +187,7 @@ test('it explains what is in the way, and changes nothing', async ({ computer })
   expect(computer.run(['--start-at-login', 'on', '--port', String(port)]).code).toBe(0);
   const { pid } = await computer.session();
   refused(['on'], 'must be a full path', { SPEC_WORKFLOW_SHARED_ROOT: 'specs' });
-  refused(['on'], 'requires explicit allowExternalAccess=true', { SPEC_WORKFLOW_BIND_ADDRESS: '0.0.0.0' });
+  refused(['on'], 'It listens on 0.0.0.0', { SPEC_WORKFLOW_BIND_ADDRESS: '0.0.0.0' }, 78);
   await cp(join(CLI, '..'), join(root, 'dlx', 'package', 'dist'), { recursive: true });
   await cp(join(CLI, '..', '..', 'package.json'), join(root, 'dlx', 'package', 'package.json'));
   await symlink(join(CLI, '..', '..', 'node_modules'), join(root, 'dlx', 'node_modules'), 'junction');
@@ -194,6 +195,46 @@ test('it explains what is in the way, and changes nothing', async ({ computer })
   refused(['on'], 'This copy of Spec Workflow is temporary');
   expect(await computer.state()).toEqual({ on: true, port });
   expect((await computer.session()).pid).toBe(pid);
+});
+
+test('a login that is turned on later stays on, and a refusal is not repeated', async ({ computer }) => {
+  const { home, port, user } = computer;
+  const url = `http://localhost:${port}`;
+  const status = () => fetch(`${url}/api/auth/session`).then((reply) => reply.status, () => 0);
+  expect(computer.run(['--start-at-login', 'on', '--port', String(port)]).code).toBe(0);
+  const turnedOn = await fetch(`${url}/api/auth/mode`, { method: 'POST', headers: { origin: url, 'content-type': 'application/json' }, body: '{"mode":"password"}' });
+  expect(turnedOn.status).toBe(200);
+  expect(await status()).toBe(401);
+
+  const entry = (await computer.entries()).find((name) => name.includes('.state-'))!;
+  const { pid } = await computer.session();
+  await logIn(entry, pid, user);
+  await expect.poll(async () => (await computer.session().catch(() => null))?.pid, { timeout: 60_000 }).not.toBe(pid);
+  await expect.poll(status, { timeout: 60_000 }).toBe(401);
+
+  // Given with the command, it is saved as the choice and not as a setting of the entry, which would undo a later one
+  const on = computer.run(['--start-at-login', 'on'], { SPEC_WORKFLOW_AUTH: 'password' });
+  expect(on.text).toContain(`${url}/setup#`);
+  const folder = (await computer.folder())!;
+  expect(await readFile(join(folder, 'settings.json'), 'utf8')).not.toContain('SPEC_WORKFLOW_AUTH');
+
+  // Half of the login is gone: it does not start, says why, and does not try again and again
+  const last = await computer.session();
+  await logIn(entry, last.pid, user);
+  await expect.poll(async () => (await computer.session().catch(() => null))?.pid, { timeout: 60_000 }).not.toBe(last.pid);
+  await expect.poll(status, { timeout: 60_000 }).toBe(401);
+  process.kill((await computer.session()).pid, WINDOWS ? undefined : 'SIGTERM');
+  await expect.poll(status).toBe(0);
+  await expect.poll(() => rm(join(home, 'auth.db'), { maxRetries: 10 }).then(() => true, () => false)).toBe(true);
+  await logIn(entry, -1, user);
+  const log = () => readFile(join(folder, 'dashboard.log'), 'utf8');
+  const refusals = async () => (await log()).split('auth.db does not know about the login').length - 1;
+  await expect.poll(refusals, { timeout: 60_000 }).toBe(1);
+  // It would have tried again after 30 seconds
+  await new Promise((resolve) => setTimeout(resolve, 45_000));
+  expect(await refusals()).toBe(1);
+  expect(computer.run(['--start-at-login', 'status']).text).toContain('The dashboard is not running now. The log says why.');
+  computer.transcript.push(`Log:\n${(await log()).replace(/setup#\S+/g, 'setup#...')}`);
 });
 
 test('started with npx, it works without the cache of npx', async ({ computer }) => {

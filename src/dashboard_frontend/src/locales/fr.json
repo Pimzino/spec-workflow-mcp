@@ -113,6 +113,11 @@
       "off": "Désactivé. Vos outils d’IA perdent Spec Workflow quand vous fermez le terminal ou redémarrez l’ordinateur. Pour démarrer le tableau de bord à chaque ouverture de session, copiez cette commande. Appuyez ensuite sur Ctrl+C dans le terminal où tourne le tableau de bord et exécutez-y la commande.",
       "turnOff": "Pour arrêter le tableau de bord et désactiver cela, exécutez ceci :",
       "unavailable": "Ce système ne le propose pas. Un conteneur Docker redémarre tout seul."
+    },
+    "token": {
+      "needed": "{{name}} a besoin d’un jeton, car ce tableau de bord demande une connexion. Créez-en un ici et la configuration ci-dessous le contiendra. Si vous en avez déjà un, mettez-le à la place de YOUR_TOKEN.",
+      "added": "La configuration ci-dessous contient le jeton « {{name}} ».",
+      "another": "Nouveau jeton"
     }
   },
   "ui": {
@@ -367,6 +372,8 @@
       "general": "Général",
       "notifications": "Notifications",
       "appearance": "Apparence",
+      "login": "Connexion",
+      "tokens": "Jetons d’accès",
       "about": "À propos"
     },
     "soundHint": "Retentit quand une relecture arrive ou qu’une tâche change.",
@@ -691,5 +698,91 @@
     "report": "Signaler un problème",
     "changelog": "Journal des modifications",
     "noNotes": "Aucune note pour cette version."
+  },
+  "login": {
+    "signIn": "Se connecter",
+    "signOut": "Se déconnecter",
+    "password": "Mot de passe",
+    "show": "Afficher le mot de passe",
+    "hide": "Masquer le mot de passe",
+    "wrong": "Mot de passe incorrect.",
+    "tooMany": "Trop d’essais. Réessayez dans {{time}}.",
+    "failed": "Cela n’a pas fonctionné. Vérifiez que le tableau de bord est en marche, puis réessayez.",
+    "forgot": "Mot de passe oublié ?",
+    "forgotHint": "Exécutez ceci sur l’ordinateur où se trouve le tableau de bord. La commande affiche un lien pour en choisir un nouveau.",
+    "withNpx": "Installé avec npx",
+    "inDocker": "Dans Docker",
+    "oneStep": "Encore une étape",
+    "oneStepHint": "La connexion est activée. Laissez le tableau de bord en marche. Sur cet ordinateur, exécutez ceci dans un nouveau terminal. Ouvrez ensuite le lien affiché pour choisir votre mot de passe.",
+    "whoGetsLink": "Seule une personne qui peut exécuter des commandes sur cet ordinateur obtient le lien. Cela comprend les agents lancés avec votre compte.",
+    "setTitle": "Choisissez votre mot de passe",
+    "set": "Enregistrer le mot de passe",
+    "passwordHint": "Au moins {{min}} caractères. Quelques mots pris au hasard conviennent bien.",
+    "tooShort": "Utilisez au moins {{min}} caractères.",
+    "linkOnce": "Ce lien fonctionne une seule fois, pendant 30 minutes.",
+    "linkGone": "Ce lien ne fonctionne plus",
+    "linkGoneHint": "Il a déjà servi ou il est trop ancien. Exécutez ceci sur l’ordinateur où se trouve le tableau de bord pour en obtenir un nouveau.",
+    "notEncrypted": "Cette connexion n’est pas chiffrée",
+    "notEncryptedHint": "D’autres personnes du réseau pourraient lire votre mot de passe. Ouvrez le tableau de bord avec https:// pour vous connecter.",
+    "agents": "Connectez vos agents",
+    "agentsHint": "Les agents qui utilisent <code>/mcp</code> ont désormais besoin d’un jeton. Créez-en un pour chaque agent.",
+    "skip": "Passer pour l’instant",
+    "later": "Vous le retrouverez dans Paramètres, Jetons d’accès.",
+    "public": "Ce tableau de bord est ouvert à d’autres personnes.",
+    "publicHint": "Vous l’avez ouvert à une adresse publique, et il n’a pas de connexion. Fermez le tunnel ou le proxy, ou démarrez le tableau de bord avec <code>--auth password</code>.",
+    "empty": "Saisissez votre mot de passe.",
+    "kept": "Votre session est terminée. Reconnectez-vous. Votre texte non enregistré est toujours là."
+  },
+  "loginSettings": {
+    "intro": "Choisissez qui doit se connecter. Pour désactiver la connexion plus tard, il vous faut la ligne de commande de cet ordinateur.",
+    "inUse": "Utilisé",
+    "modes": {
+      "off": {
+        "name": "Désactivée",
+        "for": "Vous seul, sur cet ordinateur",
+        "what": "Personne ne se connecte. Les requêtes venues de l’extérieur sont refusées quand on peut les reconnaître. Ce n’est pas toujours possible : activez donc une connexion avant de partager ce tableau de bord."
+      },
+      "password": {
+        "name": "Mot de passe",
+        "for": "Vous seul, depuis n’importe quel appareil",
+        "what": "Un seul mot de passe. Convient bien avec un tunnel, comme cloudflared."
+      },
+      "external": {
+        "name": "Connexion en amont",
+        "for": "Cloudflare Access ou votre propre proxy",
+        "what": "Un autre programme demande la connexion. Ce tableau de bord n’en a pas."
+      }
+    },
+    "external": "Avez-vous déjà une connexion en amont, comme Cloudflare Access ? Démarrez alors le tableau de bord avec <code>--auth external</code>. Ce programme n’a alors pas sa propre connexion.",
+    "agentsHint": "Les agents qui se connectent à <code>/mcp</code> auront ensuite besoin d’un jeton d’accès. Vous pouvez le créer juste après vous être connecté. Rien ne change pour les agents qui démarrent eux-mêmes le serveur.",
+    "turnOn": "Activer le mot de passe",
+    "fixed": "Ce choix a été fait avec <code>--auth</code> ou <code>SPEC_WORKFLOW_AUTH</code> au démarrage du tableau de bord. Il ne peut donc pas être modifié ici.",
+    "turnOff": "Pour la désactiver, exécutez ceci sur l’ordinateur où se trouve le tableau de bord. Si vous l’avez démarré dans un terminal, appuyez-y d’abord sur Ctrl+C.",
+    "help": "Aide sur la connexion",
+    "lock": "Le tableau de bord se verrouille aussitôt. Pour choisir le mot de passe, vous exécutez une commande sur l’ordinateur où il se trouve. D’ici là, personne ne peut l’utiliser.",
+    "introOn": "Vous vous connectez avec un mot de passe. Pour désactiver la connexion, il vous faut la ligne de commande de l’ordinateur où se trouve le tableau de bord.",
+    "change": "Pour changer le mot de passe, exécutez ceci sur l’ordinateur où se trouve le tableau de bord, puis ouvrez le lien affiché. Vous serez aussi déconnecté partout ailleurs."
+  },
+  "tokens": {
+    "intro": "Un agent utilise un jeton pour se connecter à <code>/mcp</code>. Il peut ainsi demander une relecture et consigner son travail, mais jamais décider. Créez-en un pour chaque agent.",
+    "new": "Nouveau jeton",
+    "none": "Aucun jeton pour l’instant",
+    "agentName": "Nom de l’agent",
+    "agentNameHint": "Par exemple Claude Code sur mon portable",
+    "create": "Créer le jeton",
+    "created": "Jeton pour « {{name}} »",
+    "copyNow": "Copiez-le maintenant. Vous ne le reverrez pas.",
+    "one": "Jeton",
+    "claudeCode": "Uniquement pour Claude Code : exécutez ceci une fois dans un terminal.",
+    "otherTools": "Pour un autre outil, la page <a>Connecter</a> montre la configuration avec ce jeton.",
+    "name": "Nom",
+    "createdAt": "Créé",
+    "lastUsed": "Dernière utilisation",
+    "never": "Jamais",
+    "revoke": "Révoquer",
+    "revokeOf": "Révoquer {{name}}",
+    "revokeTitle": "Révoquer {{name}} ?",
+    "revokeBody": "L’agent qui utilise ce jeton ne pourra plus se connecter. Cette action est irréversible.",
+    "revokeFailed": "Non révoqué : {{name}}"
   }
 }
