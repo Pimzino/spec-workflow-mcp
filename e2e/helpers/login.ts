@@ -88,24 +88,30 @@ export function inDatabase<T>(dashboard: Dashboard, task: (db: DatabaseSync) => 
 export interface Member {
   context: BrowserContext;
   page: Page;
+  password: string;
   /** For requests without the browser. */
   headers: () => Promise<Record<string, string>>;
 }
 
 export const ADMIN = { name: 'Priya Shah', username: 'priya' };
 
-async function openBrowser(browser: Browser, dashboard: Dashboard): Promise<Member> {
-  const context = await browser.newContext({ baseURL: dashboard.url, viewport: { width: 1440, height: 900 }, locale: 'en-US' });
+/** The public address of a dashboard, and the proxy that leads there. */
+export type Outside = { url: string; proxy: string };
+
+export async function openBrowser(browser: Browser, dashboard: Dashboard, password: string, outside?: Outside): Promise<Member> {
+  const url = outside?.url ?? dashboard.url;
+  const context = await browser.newContext({ baseURL: url, ...(outside && { proxy: { server: outside.proxy }, ignoreHTTPSErrors: true }), viewport: { width: 1440, height: 900 }, locale: 'en-US' });
   return {
     context,
     page: await context.newPage(),
-    headers: async () => ({ origin: dashboard.url, cookie: (await context.cookies()).map(({ name, value }) => `${name}=${value}`).join('; ') }),
+    password,
+    headers: async () => ({ origin: url, cookie: (await context.cookies(url)).map(({ name, value }) => `${name}=${value}`).join('; ') }),
   };
 }
 
 /** Opens the link from the start and creates the first account, as the first admin does. */
-export async function createFirstAdmin(browser: Browser, dashboard: Dashboard, text = dashboard.log): Promise<Member> {
-  const admin = await openBrowser(browser, dashboard);
+export async function createFirstAdmin(browser: Browser, dashboard: Dashboard, text = dashboard.log, outside?: Outside): Promise<Member> {
+  const admin = await openBrowser(browser, dashboard, PASSWORD, outside);
   const { page } = admin;
   await page.goto(`/setup#${codeIn(text)}`);
   await expect(page.getByRole('heading', { name: 'Create the first account' })).toBeVisible();
@@ -134,7 +140,7 @@ export async function invite({ page }: Member, name: string, username: string, r
 
 /** Opens an invitation in a new browser and chooses a password. */
 export async function accept(browser: Browser, dashboard: Dashboard, link: string, password: string): Promise<Member> {
-  const member = await openBrowser(browser, dashboard);
+  const member = await openBrowser(browser, dashboard, password);
   await member.page.goto(link);
   await member.page.getByLabel('Password', { exact: true }).fill(password);
   await member.page.getByRole('button', { name: 'Set password' }).click();

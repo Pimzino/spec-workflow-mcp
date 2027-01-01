@@ -127,7 +127,7 @@ try {
   const signedIn = await fetch(`${url}/api/auth/link`, { method: 'POST', headers, body: JSON.stringify({ code, password: 'a password for docker' }) });
   assert.equal(signedIn.status, 200);
   const cookie = signedIn.headers.getSetCookie().map(line => line.split(';')[0]).join('; ');
-  const { token } = await (await fetch(`${url}/api/auth/tokens`, { method: 'POST', headers: { ...headers, cookie }, body: '{"name":"docker"}' })).json();
+  const { token } = await (await fetch(`${url}/api/auth/tokens`, { method: 'POST', headers: { ...headers, cookie }, body: '{"name":"docker","password":"a password for docker"}' })).json();
   const withToken = new Client({ name: 'docker-test-token', version: '1.0.0' });
   await withToken.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }));
   assert.equal((await withToken.listTools()).tools.length, 5);
@@ -135,6 +135,7 @@ try {
 
   // From one password to accounts. The agent goes on, and the command makes a link for one person.
   composeEnv.SPEC_WORKFLOW_AUTH = 'accounts';
+  composeEnv.SPEC_WORKFLOW_ALLOWED_HOSTS = 'specs.example.com';
   compose('up', '--detach');
   const first = await waitFor('the log has the link for the first account', () => /create the first account[\s\S]*?setup#([\w-]+)/.exec(compose('logs'))?.[1]);
   const account = { code: first, name: 'Priya Shah', username: 'priya', password: 'a password for docker' };
@@ -143,6 +144,12 @@ try {
   assert.equal((await withToken.listTools()).tools.length, 5);
   const again = compose('exec', '-T', 'spec-workflow-mcp', 'sh', '-c', 'node /app/dist/index.js --auth-link priya 2>&1');
   assert.equal(await post('link/person', { code: /setup#([\w-]+)/.exec(again)[1] }), 200);
+  // The company login, as far as it goes without a provider: its library is in the image, and the address comes from .env
+  const session = (await fetch(`${url}/api/auth/sign-in`, { method: 'POST', headers, body: JSON.stringify({ method: 'local', username: 'priya', password: account.password }) })).headers.getSetCookie().map(line => line.split(';')[0]).join('; ');
+  const provider = { kind: 'keycloak', issuer: 'https://login.acme.invalid/realms/acme', clientId: 'x', secret: 'x', name: 'Acme', claim: 'groups' };
+  const tested = await fetch(`${url}/api/auth/sso/settings/test`, { method: 'POST', headers: { ...headers, cookie: session }, body: JSON.stringify(provider) });
+  assert.deepEqual(await tested.json(), { problem: 'down' });
+  console.log('ok: the company login asks its provider from inside the container');
   await withToken.close();
   // A choice that was left over in .env does not remove the people
   composeEnv.SPEC_WORKFLOW_AUTH = 'password';

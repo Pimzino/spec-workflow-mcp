@@ -81,7 +81,23 @@ jobs:
       - run: npm run build
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Get Keycloak, for the company login
+        env:
+          VERSION: 26.8.4
+          SHA256: 2668ac3b86df262d3ee1356ab90610606d2648ef7f0cce7b718d62be52e9f9cd
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/keycloak.tar.gz" "https://github.com/keycloak/keycloak/releases/download/$VERSION/keycloak-$VERSION.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/keycloak.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/keycloak.tar.gz" -C "$RUNNER_TEMP"
+          echo "KEYCLOAK_HOME=$RUNNER_TEMP/keycloak-$VERSION" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
       - run: npm run test:e2e
+      - name: What the tests saw
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: company-login
+          path: test-results/company-login-*/*.json
 
   extension:
     name: Extension

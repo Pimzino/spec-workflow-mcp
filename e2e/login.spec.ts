@@ -1,41 +1,13 @@
 import { chmod, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import type { BrowserContext, Page } from '@playwright/test';
 import { freePort } from './helpers/dashboard';
 import { accept, call, codeIn, connect, cookieOf, createFirstAdmin, inDatabase, invite, PASSWORD, REFUSED, setPassword, signIn, test } from './helpers/login';
 import { RECORDED, TUNNEL_NAME } from './helpers/recorded-headers';
+import { askEverything, checkList, type Visitors } from './helpers/routes';
 import { expect } from './helpers/test';
-
-/** From the approved design. A route that is not here, or that the program knows and this list does not, fails the test. */
-const WHO: Record<string, 'public' | 'token' | 'viewer' | 'reviewer' | 'admin'> = {
-  'POST /register': 'public',
-  'GET /*': 'public', 'GET /favicon.ico': 'public', 'OPTIONS *': 'public', 'GET /api/test': 'public', 'POST /api/auth/sign-in': 'public', 'POST /api/auth/link': 'public', 'POST /api/auth/link/person': 'public',
-  'GET /mcp': 'token', 'POST /mcp': 'token', 'DELETE /mcp': 'token',
-  'GET /ws': 'viewer', 'GET /api/auth/session': 'viewer', 'POST /api/auth/sign-out': 'viewer', 'POST /api/auth/password': 'viewer', 'GET /api/start-at-login': 'viewer', 'GET /api/changelog/:version': 'viewer',
-  'GET /api/jobs': 'viewer', 'GET /api/jobs/:jobId': 'viewer', 'GET /api/jobs/:jobId/history': 'viewer', 'GET /api/jobs/:jobId/stats': 'viewer',
-  'GET /api/projects/list': 'viewer', 'GET /api/projects/summary': 'viewer',
-  'GET /api/projects/:projectId/activity': 'viewer', 'GET /api/projects/:projectId/approvals': 'viewer', 'GET /api/projects/:projectId/approvals/:id/content': 'viewer',
-  'GET /api/projects/:projectId/approvals/:id/diff': 'viewer', 'GET /api/projects/:projectId/approvals/:id/snapshots': 'viewer', 'GET /api/projects/:projectId/approvals/:id/snapshots/:version': 'viewer',
-  'GET /api/projects/:projectId/changelog/:version': 'viewer', 'GET /api/projects/:projectId/info': 'viewer', 'GET /api/projects/:projectId/specs': 'viewer', 'GET /api/projects/:projectId/specs/:name': 'viewer',
-  'GET /api/projects/:projectId/specs/:name/all': 'viewer', 'GET /api/projects/:projectId/specs/:name/all/archived': 'viewer', 'GET /api/projects/:projectId/specs/:name/assets/*': 'viewer',
-  'GET /api/projects/:projectId/specs/:name/implementation-log': 'viewer', 'GET /api/projects/:projectId/specs/:name/implementation-log/task/:taskId/stats': 'viewer',
-  'GET /api/projects/:projectId/specs/:name/tasks/progress': 'viewer', 'GET /api/projects/:projectId/specs/archived': 'viewer', 'GET /api/projects/:projectId/steering/:name': 'viewer', 'GET /api/projects/:projectId/tasks': 'viewer',
-  'GET /api/auth/tokens': 'reviewer', 'POST /api/auth/tokens': 'reviewer', 'DELETE /api/auth/tokens/:id': 'reviewer',
-  'POST /api/projects/:projectId/approvals/:id/:action': 'reviewer', 'POST /api/projects/:projectId/approvals/:id/snapshot': 'reviewer', 'POST /api/projects/:projectId/approvals/batch/:action': 'reviewer', 'POST /api/projects/:projectId/approvals/batch/undo': 'reviewer',
-  'POST /api/projects/:projectId/specs/:name/archive': 'reviewer', 'POST /api/projects/:projectId/specs/:name/unarchive': 'reviewer', 'POST /api/projects/:projectId/specs/:name/implementation-log': 'reviewer',
-  'PUT /api/projects/:projectId/specs/:name/:document': 'reviewer', 'PUT /api/projects/:projectId/specs/:name/implementation-log/:logId/discoveries/:id': 'reviewer', 'PUT /api/projects/:projectId/specs/:name/tasks/:taskId/status': 'reviewer', 'PUT /api/projects/:projectId/steering/:name': 'reviewer',
-  'POST /api/auth/mode': 'admin', 'GET /api/auth/people': 'admin', 'POST /api/auth/people': 'admin', 'PUT /api/auth/people/:id': 'admin', 'DELETE /api/auth/people/:id': 'admin', 'POST /api/auth/people/:id/link': 'admin', 'POST /api/jobs': 'admin', 'PUT /api/jobs/:jobId': 'admin', 'DELETE /api/jobs/:jobId': 'admin', 'POST /api/jobs/:jobId/run': 'admin', 'POST /api/projects/add': 'admin', 'DELETE /api/projects/:projectId': 'admin',
-};
-/** Signing out would end the session that the next requests need. Another test covers it. */
-const SKIPPED = ['POST /api/auth/sign-out'];
-
-/** Real requests, but about things that do not exist, so they change nothing. */
-function toPath(route: string, projectId: string): string {
-  return route.replace(/^\S+ /, '').replace(':projectId', route.startsWith('DELETE') ? 'none' : projectId).replace(':version', '1').replace(/:document|:name/g, 'product').replace(':action', 'approve').replace(/:\w+/g, 'none').replace('/*', '/none.png');
-}
 
 test.describe('every route, by role', () => {
   for (const [name, options] of Object.entries({
@@ -48,15 +20,12 @@ test.describe('every route, by role', () => {
       test.use(options as { args: string[]; env: Record<string, string> });
       test(`${name}`, async ({ dashboard, browser }, testInfo) => {
         test.slow();
-        const { ROUTES } = (await import(pathToFileURL(join(import.meta.dirname, '..', 'dist', 'dashboard', 'access.js')).href)) as { ROUTES: Record<string, string[]> };
-        expect(Object.keys(WHO).sort()).toEqual(Object.values(ROUTES).flat().sort());
-        expect(WHO).toEqual(Object.fromEntries(Object.entries(ROUTES).flatMap(([who, routes]) => routes.map((route) => [route, who]))));
-
+        await checkList();
         const { url } = dashboard;
         const origin = { origin: url };
-        const visitors: Record<string, { role?: string; headers: Record<string, string> }> = { nobody: { headers: origin } };
-        const addToken = async (role: string, headers: Record<string, string>) => {
-          const { token } = JSON.parse((await call(url, 'POST', '/api/auth/tokens', headers, { name: 'agent' })).body) as { token: string };
+        const visitors: Visitors = { nobody: { headers: origin } };
+        const addToken = async (role: string, headers: Record<string, string>, password = PASSWORD) => {
+          const { token } = JSON.parse((await call(url, 'POST', '/api/auth/tokens', headers, { name: 'agent', password })).body) as { token: string };
           visitors[`token of ${role}`] = { role, headers: { ...origin, authorization: `Bearer ${token}` } };
         };
         if (name === 'password') {
@@ -71,40 +40,18 @@ test.describe('every route, by role', () => {
           await addToken('admin', visitors.admin!.headers);
           const reviewer = await accept(browser, dashboard, await invite(admin, 'Tom Berg', 'tom', 'Reviewer'), 'the password of tom');
           visitors.reviewer = { role: 'reviewer', headers: await reviewer.headers() };
-          await addToken('reviewer', visitors.reviewer.headers);
+          await addToken('reviewer', visitors.reviewer.headers, reviewer.password);
           const viewer = await accept(browser, dashboard, await invite(admin, 'Lena Novak', 'lena', 'Reviewer'), 'the password of lena');
           visitors.viewer = { role: 'viewer', headers: await viewer.headers() };
           // Only somebody who was a reviewer before can have one
-          await addToken('viewer', visitors.viewer.headers);
+          await addToken('viewer', visitors.viewer.headers, viewer.password);
           await admin.page.goto('/settings/people');
           await admin.page.getByLabel('Role of Lena Novak').selectOption('Viewer');
           await expect.poll(async () => JSON.parse((await call(url, 'GET', '/api/auth/session', visitors.viewer!.headers)).body).role).toBe('viewer');
           for (const { context } of [admin, reviewer, viewer]) await context.close();
           expect(Object.keys(visitors)).toHaveLength(7);
         }
-        const allowed = (who: string, visitor: string, role?: string) => {
-          if (!['password', 'accounts'].includes(name) || who === 'public') return true;
-          const rank = ['viewer', 'reviewer', 'admin'].indexOf(role ?? '');
-          if (visitor.startsWith('token')) return who === 'token' && rank >= 1;
-          return who !== 'token' && rank >= ['viewer', 'reviewer', 'admin'].indexOf(who);
-        };
-
-        const matrix: Record<string, Record<string, number>> = {};
-        const wrong: string[] = [];
-        for (const [visitor, { role, headers }] of Object.entries(visitors)) {
-          for (const [route, who] of Object.entries(WHO)) {
-            if (SKIPPED.includes(route)) continue;
-            const method = route.split(' ')[0]!;
-            const extra: Record<string, string> = route === 'GET /ws' ? { connection: 'Upgrade', upgrade: 'websocket', 'sec-websocket-version': '13', 'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==' } : {};
-            const path = route === 'OPTIONS *' ? '/api/test' : toPath(route, projectId);
-            const reply = await call(url, method, path, { ...headers, ...extra }, ['POST', 'PUT'].includes(method) ? {} : undefined);
-            (matrix[route] ??= { })[visitor] = reply.status;
-            // 401 to a wrong password is not about the route
-            const refused = [401, 403].includes(reply.status) && !/^{"error":"Wrong /.test(reply.body);
-            if (refused === allowed(who, visitor, role)) wrong.push(`${visitor}: ${route} gave ${reply.status}`);
-            if (reply.body === '{"error":"Not found"}' && path !== '/none.png') wrong.push(`${route} is not a route`);
-          }
-        }
+        const { matrix, wrong } = await askEverything(url, visitors, projectId, ['password', 'accounts'].includes(name));
         await testInfo.attach('matrix.json', { body: JSON.stringify(matrix, null, 1), contentType: 'application/json' });
         await writeFile(testInfo.outputPath('matrix.json'), JSON.stringify(matrix, null, 1));
         expect(wrong).toEqual([]);
@@ -280,6 +227,7 @@ test.describe('the browser', () => {
 
     // The token goes straight into the setups
     await mine.getByLabel('Name of the agent').fill('Claude Code on my laptop');
+    await mine.getByLabel('Your own password').fill(passwords[winner]!);
     await mine.getByRole('button', { name: 'Create token' }).click();
     await expect(mine).toHaveURL(/\/connect$/);
     const command = await mine.locator('pre').first().innerText();
@@ -346,6 +294,12 @@ test.describe('the browser', () => {
     await visit('YOUR_TOKEN');
     await links.getByText('Cursor', { exact: true }).click();
     await expect(page.getByLabel('Name of the agent')).toHaveValue('Cursor');
+    // An open tab alone is not enough, because the token goes on after the session
+    await expect(page.getByRole('button', { name: 'Create token' })).toBeDisabled();
+    await page.getByLabel('Your own password').fill('not the password');
+    await page.getByRole('button', { name: 'Create token' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Wrong password.');
+    await page.getByLabel('Your own password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Create token' }).click();
     await expect(page.getByText('The setup below contains the token “Cursor”.')).toBeVisible();
     const { headers } = JSON.parse(await page.locator('pre').first().innerText()).mcpServers['spec-workflow'];
@@ -380,6 +334,7 @@ test.describe('the browser', () => {
     await expect(row).not.toContainText('Never');
     await page.getByRole('button', { name: 'New token' }).click();
     await page.getByLabel('Name of the agent').fill('Build server');
+    await page.getByLabel('Your own password').fill(PASSWORD);
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'Token for “Build server”' })).toBeFocused();
     await page.getByRole('button', { name: 'Copy: Token' }).click();
@@ -491,7 +446,7 @@ test.describe('from outside', () => {
     expect((await post('https://specs.example.com', 'localhost')).status).toBe(200);
 
     // Agents: on a name or on localhost, never on an address of the network
-    const token = JSON.parse((await call(url, 'POST', '/api/auth/tokens', { ...tunnel, origin: `https://${TUNNEL_NAME}`, cookie }, { name: 'agent' })).body).token as string;
+    const token = JSON.parse((await call(url, 'POST', '/api/auth/tokens', { ...tunnel, origin: `https://${TUNNEL_NAME}`, cookie }, { name: 'agent', password: PASSWORD })).body).token as string;
     const ask = (host: string) => call(url, 'POST', '/mcp', { host, authorization: `Bearer ${token}`, accept: 'application/json, text/event-stream' }, { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
     expect((await ask(TUNNEL_NAME)).status).toBe(200);
     expect((await ask('localhost')).status).toBe(200);
@@ -514,7 +469,7 @@ test('the token of a reviewer opens only listed projects, and does not tell whic
   const headers = { cookie, origin: dashboard.url };
   await dashboard.addProject('shop', headers);
   await mkdir(join(dashboard.root, 'unlisted'));
-  const { token } = JSON.parse((await call(dashboard.url, 'POST', '/api/auth/tokens', headers, { name: 'agent' })).body) as { token: string };
+  const { token } = JSON.parse((await call(dashboard.url, 'POST', '/api/auth/tokens', headers, { name: 'agent', password: PASSWORD })).body) as { token: string };
   inDatabase(dashboard, (db) => db.exec("UPDATE user SET role = 'reviewer'"));
   const client = await connect(dashboard.url, token);
   const open = async (name: string) => {

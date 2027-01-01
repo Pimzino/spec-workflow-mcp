@@ -21,7 +21,7 @@ const people = async (admin: Member, dashboard: Dashboard) =>
 const idOf = async (admin: Member, dashboard: Dashboard, username: string) => (await people(admin, dashboard)).find((person) => person.username === username)!.id;
 
 async function createToken(member: Member, dashboard: Dashboard, name: string): Promise<string> {
-  const reply = await as(member, dashboard, 'POST', '/api/auth/tokens', { name });
+  const reply = await as(member, dashboard, 'POST', '/api/auth/tokens', { name, password: member.password });
   expect(reply.status, reply.body).toBe(200);
   return (JSON.parse(reply.body) as { token: string }).token;
 }
@@ -290,7 +290,7 @@ test('a removed person and a changed role count at once, in open tabs and for ag
   expect(await dashboard.read('shop', 'specs/gift-cards/requirements.md')).not.toContain('My own words');
   await expect(lena.page.getByText('Connected', { exact: true })).toBeVisible();
   await expect(ofLena.callTool(guide)).rejects.toThrow(/403|viewer/);
-  expect((await as(lena, dashboard, 'POST', '/api/auth/tokens', { name: 'again' })).status).toBe(403);
+  expect((await as(lena, dashboard, 'POST', '/api/auth/tokens', { name: 'again', password: LENA })).status).toBe(403);
 
   // Tom has begun to send something, and is removed before the rest of it arrives
   const { id: review } = await dashboard.approval('shop', 'order-tracking');
@@ -454,7 +454,7 @@ test('between a password and accounts, nobody gets in who should not', async ({ 
   await restart('password');
   const before = { cookie: await setPassword(dashboard), origin: dashboard.url };
   await dashboard.addProject('shop', before);
-  const { token } = JSON.parse((await call(dashboard.url, 'POST', '/api/auth/tokens', before, { name: 'agent' })).body) as { token: string };
+  const { token } = JSON.parse((await call(dashboard.url, 'POST', '/api/auth/tokens', before, { name: 'agent', password: PASSWORD })).body) as { token: string };
   await restart('accounts');
   expect(await status(before)).toBe(401);
   expect((await signIn(dashboard, PASSWORD, {}, 'admin')).status).toBe(401);
@@ -536,7 +536,7 @@ test.describe('a login from before there were accounts', () => {
     await dashboard.addProject('shop', headers);
     await dashboard.stop();
     // The database as the first version of the login made it
-    const makeOld = () => inDatabase(dashboard, (db) => db.exec("DROP TABLE review; DELETE FROM state WHERE key = 'people'; UPDATE user SET name = 'admin'; ALTER TABLE user DROP COLUMN lastSignInAt; PRAGMA user_version = 1"));
+    const makeOld = () => inDatabase(dashboard, (db) => db.exec("DROP TABLE sign_in_method; DROP TABLE person_groups; DROP TABLE review; DELETE FROM state WHERE key = 'people'; UPDATE user SET name = 'admin'; ALTER TABLE user DROP COLUMN lastSignInAt; PRAGMA user_version = 1"));
     makeOld();
     dashboard.env.SPEC_WORKFLOW_AUTH = 'password';
     await dashboard.start([]);

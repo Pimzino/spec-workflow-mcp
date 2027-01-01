@@ -2,6 +2,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import type { Dashboard } from './helpers/dashboard';
+import { inDatabase } from './helpers/login';
 import { expect, test } from './helpers/test';
 
 const languages = readdirSync(join(import.meta.dirname, '../src/dashboard_frontend/src/locales')).map((file) => file.replace('.json', ''));
@@ -21,7 +22,7 @@ async function checkPage(page: Page, name: string, width: number, language: stri
   expect.soft(state.sideways, `${name} at ${width}px scrolls sideways`).toBeLessThanOrEqual(0);
   expect.soft(state.tables, `${name} at ${width}px cuts a table`).toBe(0);
   // A missing text shows its key, such as `nav.reviews`
-  expect.soft(state.text, `${name} shows a text key`).not.toMatch(/\b(?:nav|connect|ui|status|phase|overview|reviews?|specs?|tasks|logs|table|automation|prefs|about|steering|projects|activity|editor|version|login|loginSettings|tokens|people)\.[a-z][A-Za-z.]+\b(?<!\.md)(?<!\.ts)/);
+  expect.soft(state.text, `${name} shows a text key`).not.toMatch(/\b(?:nav|connect|ui|status|phase|overview|reviews?|specs?|tasks|logs|table|automation|prefs|about|steering|projects|activity|editor|version|login|loginSettings|tokens|people|groups|company)\.[a-z][A-Za-z.]+\b(?<!\.md)(?<!\.ts)/);
 }
 
 for (const language of languages) {
@@ -72,7 +73,7 @@ test.describe('the login', () => {
     const origin = { origin: dashboard.url, 'content-type': 'application/json' };
     const reply = await page.request.post('/api/auth/link', { headers: origin, data: { code, password: 'correct horse battery' } });
     expect(reply.status()).toBe(200);
-    await page.request.post('/api/auth/tokens', { headers: origin, data: { name: 'Claude Code on a laptop with a very long name' } });
+    await page.request.post('/api/auth/tokens', { headers: origin, data: { name: 'Claude Code on a laptop with a very long name', password: 'correct horse battery' } });
     await each('tokens', '/settings/tokens');
     await each('login-on', '/settings/login');
     await each('connect', '/connect/cursor');
@@ -117,10 +118,10 @@ test.describe('the login', () => {
   });
 
   test('the pages of a team fit and are translated in every language', async ({ page, dashboard }, testInfo) => {
-    const { each, post, createAdmin, invite } = await openTeam(page, dashboard, (file) => testInfo.outputPath(file));
+    const { each, post, password, createAdmin, invite } = await openTeam(page, dashboard, (file) => testInfo.outputPath(file));
     await createAdmin();
     await invite('Tom Berg', 'tom', 'reviewer');
-    await post('auth/tokens', { name: 'Claude Code on a laptop with a very long name' });
+    await post('auth/tokens', { name: 'Claude Code on a laptop with a very long name', password });
     const [project] = (await (await page.request.get('/api/projects/list')).json()) as { projectId: string }[];
     const review = await dashboard.approval('shop', 'order-tracking');
     await post(`projects/${project!.projectId}/approvals/${review.id}/approve`, {});
@@ -129,5 +130,41 @@ test.describe('the login', () => {
     await each('team-login-on', '/settings/login');
     await each('team-tokens', '/settings/tokens');
     await each('team-history', '/specs/order-tracking/history');
+  });
+
+  test('the pages of the company login fit and are translated in every language', async ({ page, dashboard }, testInfo) => {
+    dashboard.env.SPEC_WORKFLOW_ALLOWED_HOSTS = 'dashboard.example.com';
+    const { each, createAdmin } = await openTeam(page, dashboard, (file) => testInfo.outputPath(file));
+    test.setTimeout(480_000);
+    await each('company-closed-window', '/signed-in#problem=not-fresh');
+    await createAdmin();
+    const roles = [{ group: 'Spec Admins', role: 'admin' }, { group: '0bbe91cc-b69e-414d-85a6-a043d6752215', role: 'reviewer' }];
+    const turn = (isOn: number, settings: object) => inDatabase(dashboard, (db) => db.prepare("INSERT OR REPLACE INTO sign_in_method (method, isOn, settings, secret) VALUES ('sso', ?, ?, 'x')").run(isOn, JSON.stringify({ clientId: 'spec-workflow', name: 'Acme Holding International login', address: 'https://dashboard.example.com', roles, ...settings })));
+    await each('company-elsewhere', '/settings/login/company');
+    // It answers only on its public address, which does not exist here
+    await page.route('**/api/auth/sso/settings?*', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), redirectUri: `${dashboard.url}/api/auth/callback/sso` } });
+    });
+    const okta = { kind: 'okta', issuer: 'https://acme.okta.com', claim: 'groups' };
+    turn(0, okta);
+    await each('company-connection', '/settings/login/company');
+    turn(0, { kind: 'google', issuer: 'https://accounts.google.com', domain: 'example.com', roles: [] });
+    await each('company-google', '/settings/login/company');
+    turn(1, okta);
+    await each('company-roles', '/settings/login/company');
+    await each('company-methods', '/settings/login');
+    // One in each state
+    inDatabase(dashboard, (db) => {
+      for (const [id, role, provider] of [['a', 'reviewer', 'acme.okta.com'], ['b', 'none', 'acme.okta.com'], ['c', 'blocked', 'acme.okta.com'], ['d', 'viewer', 'login.before.example']]) {
+        db.exec(`INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt, username, displayUsername, role, method, lastSignInAt) VALUES ('${id}', 'Tom Berg', '${id}@sso.invalid', 0, '2027-01-01', '2027-01-01', 'sso:${id}', 'sso:${id}', '${role}', 'sso', '2026-01-01T00:00:00.000Z');
+          INSERT INTO account (id, providerId, accountId, userId, createdAt, updatedAt) VALUES ('${id}', 'sso https://${provider}', '${id}', '${id}', '2027-01-01', '2027-01-01');
+          INSERT INTO token (id, hash, hint, userId, name, createdAt) VALUES ('${id}', '${id}', 'abcd', '${id}', 'Claude Code on a laptop', '2027-01-01T00:00:00.000Z')`);
+      }
+    });
+    await each('company-people', '/settings/people');
+    await each('company-tokens', '/settings/tokens');
+    await signOut(page, dashboard);
+    await each('company-sign-in', '/sign-in#too-many-groups');
   });
 });
