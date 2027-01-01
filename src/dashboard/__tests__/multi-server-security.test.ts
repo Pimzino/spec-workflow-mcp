@@ -127,7 +127,7 @@ describe('symlinks out of the project', () => {
     await fs.symlink(join(outside, 'requirements.md'), link);
 
     expect((await send('GET', `${base}/specs/demo/all`)).body.requirements).toBeNull();
-    expect((await send('PUT', `${base}/specs/demo/requirements`, { content: 'changed' })).status).toBe(500);
+    expect((await send('PUT', `${base}/specs/demo/requirements`, { content: 'changed' })).status).toBe(404);
     expect(await fs.readFile(join(outside, 'requirements.md'), 'utf-8')).toBe('SECRET');
     await fs.rm(link);
   });
@@ -139,7 +139,7 @@ describe('symlinks out of the project', () => {
     await fs.mkdir(join(project, '.spec-workflow', 'approvals', 'demo'), { recursive: true });
     await fs.symlink(target, join(project, '.spec-workflow', 'approvals', 'demo', 'linked.json'));
 
-    expect((await send('POST', `${base}/approvals/linked/reject`)).status).toBe(500);
+    expect((await send('POST', `${base}/approvals/linked/reject`)).status).toBe(404);
     expect(await fs.readFile(target, 'utf-8')).toBe(original);
   });
 });

@@ -3,7 +3,6 @@ import { PromptDefinition } from './types.js';
 import { ToolContext } from '../types.js';
 import { PathUtils } from '../core/path-utils.js';
 import { describeProject } from '../tools/project.js';
-import { existsSync } from 'fs';
 import { join } from 'path';
 
 const prompt: Prompt = {
@@ -30,9 +29,11 @@ async function handler(args: Record<string, string>, context: ToolContext): Prom
   let documents: string;
   try {
     const specDir = PathUtils.getSpecPath(context.projectPath, specName);
-    documents = ['requirements.md', 'design.md', 'tasks.md']
-      .map(name => `- ${name} exists: ${existsSync(join(specDir, name)) ? 'Yes' : 'No'}`)
-      .join('\n');
+    const bases = PathUtils.getProjectBases(context.projectPath);
+    documents = (await Promise.all(['requirements.md', 'design.md', 'tasks.md'].map(async name => {
+      const exists = await PathUtils.resolveRealPathWithinBases(join(specDir, name), bases).then(() => true, () => false);
+      return `- ${name} exists: ${exists ? 'Yes' : 'No'}`;
+    }))).join('\n');
   } catch {
     documents = 'Unable to check existing documents. Ensure the spec exists at the correct path.';
   }

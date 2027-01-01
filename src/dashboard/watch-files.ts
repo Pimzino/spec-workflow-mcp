@@ -8,10 +8,11 @@ export type { FSWatcher };
 
 /**
  * Watches a file, or all files with one extension below a folder. Files that are there already are not reported.
+ * With `bases`, it looks at each path when it finds it, and leaves out what leads to another place.
  */
-export async function watchFiles(path: string, extension: string, options: ChokidarOptions = {}): Promise<FSWatcher> {
+export async function watchFiles(path: string, extension: string, { bases, ...options }: ChokidarOptions & { bases?: string[] } = {}): Promise<FSWatcher> {
   const watcher = chokidar.watch(path, {
-    ignored: (found, stats) => stats?.isFile() === true && !found.endsWith(extension),
+    ignored: (found, stats) => (stats?.isFile() === true && !found.endsWith(extension)) || (bases !== undefined && PathUtils.leadsOutside(found, bases)),
     ignoreInitial: true,
     ignorePermissionErrors: true,
     // Report a file once it is complete
@@ -56,7 +57,7 @@ export class FolderWatch {
         this.watchers.delete(folder);
         await watcher.close();
       } else {
-        const started = await watchFiles(folder, this.extension);
+        const started = await watchFiles(folder, this.extension, { bases: this.bases });
         this.watchers.set(folder, started);
         for (const event of ['add', 'change', 'unlink'] as const) started.on(event, path => this.report(path, event !== 'unlink'));
       }

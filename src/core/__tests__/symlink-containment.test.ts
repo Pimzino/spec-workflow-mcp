@@ -66,7 +66,7 @@ describe('a project with symlinks that lead outside', () => {
     const spec = join(workflow, 'specs', 'demo');
     await fs.symlink(outside, join(spec, 'Implementation Logs'), 'junction');
     const manager = new ImplementationLogManager(spec);
-    await expect(manager.addLogEntry(logEntry)).rejects.toThrow('Path traversal');
+    await expect(manager.addLogEntry(logEntry)).rejects.toThrow('Not found in the project');
     await expect(manager.getAllLogs()).rejects.toThrow('Path traversal');
   });
 
