@@ -32,6 +32,8 @@ export class FakeProvider {
   readonly asked: URLSearchParams[] = [];
   /** How often somebody wanted to exchange a code. */
   exchanges = 0;
+  /** How often somebody asked what the provider says about itself. */
+  discoveries = 0;
   private readonly started = new Map<string, Started>();
   private readonly key = newKey();
 
@@ -62,6 +64,7 @@ export class FakeProvider {
   private answer({ pathname, searchParams: query }: URL, form: URLSearchParams): { status: number; json?: unknown; location?: string } {
     const { origin } = new URL(this.issuer);
     if (pathname.endsWith('/.well-known/openid-configuration')) {
+      this.discoveries++;
       return { status: 200, json: { issuer: this.issuer, authorization_endpoint: `${origin}/authorize`, token_endpoint: `${origin}/token`, jwks_uri: `${origin}/keys`, id_token_signing_alg_values_supported: ['RS256'], token_endpoint_auth_methods_supported: ['client_secret_post', 'client_secret_basic'], ...this.discovery } };
     }
     if (pathname === '/keys') return { status: 200, json: { keys: [{ ...this.key.publicKey.export({ format: 'jwk' }), kid: 'one', use: 'sig', alg: 'RS256' }] } };

@@ -1018,13 +1018,15 @@
       "no-access": "No tienes acceso a este panel. Habla con un administrador.",
       "waiting": "Un administrador tiene que elegir antes un rol para ti. Después, inicia sesión de nuevo.",
       "not-fresh": "El proveedor no ha demostrado que acabas de iniciar sesión. Cierra la sesión allí e inténtalo de nuevo. Algunos proveedores nunca lo demuestran. En ese caso, habla con un administrador.",
-      "other-person": "Era otra cuenta. Usa la misma con la que has iniciado sesión aquí."
+      "other-person": "Era otra cuenta. Usa la misma con la que has iniciado sesión aquí.",
+      "moved": "El panel tiene una dirección nueva, así que ahora nadie puede usar el inicio de sesión de la empresa. Un administrador puede iniciar sesión con una contraseña del panel. En Configuración > Inicio de sesión > Inicio de sesión de la empresa se indica qué hacer."
     },
     "backFailed": "No se confirmó el inicio de sesión",
     "backFailedHint": "Cierra esta ventana e inténtalo de nuevo desde el panel.",
     "clientIdEntra": "Allí se llama ID de aplicación (cliente).",
     "secretEntra": "Copia el Valor del secreto, no su ID. Se guarda sin cifrar en el ordenador que tiene el panel.",
     "moved": "El panel tiene una dirección nueva",
-    "movedHint": "El inicio de sesión de la empresa aún lleva a {{before}}, así que nadie puede entrar con él. Introduce la nueva URI de redirección en el proveedor. Después, prueba y guarda."
+    "movedHint": "El inicio de sesión de la empresa aún lleva a {{before}}, así que nadie puede usarlo. Sustituye en el proveedor la URI de redirección antigua por la nueva. Después, prueba y guarda.",
+    "otherKind": "Ya hay personas que iniciaron sesión en esta dirección con otro tipo de proveedor. Elige el mismo tipo que entonces."
   }
 }

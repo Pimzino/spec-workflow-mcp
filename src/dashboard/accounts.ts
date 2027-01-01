@@ -246,9 +246,9 @@ export class Accounts {
   }
 
   /** The sign-in page shows these, and asks for what they need. */
-  getMethods(): ({ method: 'local'; asksUsername: boolean } | { method: 'sso'; name: string; address: string })[] {
+  getMethods(): ({ method: 'local'; asksUsername: boolean } | { method: 'sso'; name: string; address?: string })[] {
     const company = this.company.current?.settings;
-    return [{ method: 'local', asksUsername: this.mode === 'accounts' }, ...(company ? [{ method: 'sso' as const, name: company.name, address: company.address }] : [])];
+    return [{ method: 'local', asksUsername: this.mode === 'accounts' }, ...(company ? [{ method: 'sso' as const, name: company.name, address: this.company.hasMoved(company) ? undefined : company.address }] : [])];
   }
 
   /** The code of a link that sets the password. It works once, and only the newest one of a person. Only its hash is stored. */
@@ -586,12 +586,10 @@ export class Accounts {
     });
   }
 
-  /** Asks another provider about itself. While the company login is on, a stolen session must not lead its admins there. */
+  /** Asks a provider about itself. An open tab is enough only for the one that is on. */
   async testCompany(adminId: string, connection: Connection, secret: string | undefined, address: string, proof: Proof, cookieHeader: string | undefined) {
-    const { current } = this.company;
-    const needed = current !== undefined && current.settings.issuer !== connection.issuer;
-    await this.confirmFor(needed, adminId, proof, cookieHeader);
-    return this.company.test(adminId, connection, secret, address, needed);
+    await this.confirmFor(this.company.current?.settings.issuer !== connection.issuer, adminId, proof, cookieHeader);
+    return this.company.test(adminId, connection, secret, address);
   }
 
   /** Ends the sessions and pauses the tokens. Nobody is removed, so everybody can go on when it is on again. */
@@ -681,6 +679,7 @@ export class Accounts {
       this.db.prepare('UPDATE user SET name = ?, username = ?, displayUsername = ?, lastSignInAt = ? WHERE id = ?').run(identity.name, username, username, now, id);
       this.db.prepare('INSERT INTO person_groups (userId, names) VALUES (?, ?) ON CONFLICT (userId) DO UPDATE SET names = excluded.names').run(id, JSON.stringify(identity.groups));
       this.setCompanyRole(id, role as Role | 'none');
+      this.company.rememberIds(current.settings);
     });
     // After the change, because somebody who left all groups loses the open sessions too
     if (problem) throw problem;

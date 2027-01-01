@@ -3,6 +3,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { parseCookies } from 'better-auth/cookies';
 import { UserError } from '../core/errors.js';
+import { getAllowedHostsFromEnv } from '../core/request-guard.js';
 import { findRole, type GroupRole } from './group-roles.js';
 import { checkKeys, CLOCK_SECONDS, discover, identify, type Identity, toSignIn } from './oidc.js';
 import { CALLBACK_PATH, type Connection, type Problem, PROVIDERS, type Purpose, rolesByHand, SignInProblem } from './providers.js';
@@ -35,15 +36,9 @@ interface Flow {
 
 type Login = Omit<CompanyLogin, 'isOn'>;
 
-interface Draft {
-  id: string;
-  login: Login;
-  /** The admin has shown who it is. Needed to lead anybody to another provider than the one that is on. */
-  isConfirmed: boolean;
-}
-
 /** An admin who signs in to see whether it works, and what came back. */
-interface Try extends Omit<Draft, 'id'> {
+interface Try {
+  login: Login;
   result?: { identity?: Identity; knowsTime?: boolean; problem?: Problem };
 }
 
@@ -74,7 +69,7 @@ const identifyConnection = ({ kind, issuer, clientId, address }: Settings) => ha
 /** The settings of the company login, and everything on the way to the provider and back. accounts.ts decides who gets in. */
 export class CompanyLogins {
   /** What each admin has tested and not saved yet. The page names it, so that one that was given up never gets saved. */
-  private readonly drafts = new Map<string, Draft>();
+  private readonly drafts = new Map<string, { id: string; login: Login }>();
   private readonly tries = new Map<string, Try>();
   /** So that nobody can use an answer twice. By the time when it is too old anyway. */
   private readonly used = new Map<string, number>();
@@ -102,12 +97,22 @@ export class CompanyLogins {
       ON CONFLICT (method) DO UPDATE SET isOn = 1, settings = excluded.settings, secret = excluded.secret`).run(JSON.stringify(settings), secret);
   }
 
+  /** Whether the provider sends people back to this dashboard. Its public name can have changed since the set-up. */
+  hasMoved({ address }: Settings): boolean {
+    return !getAllowedHostsFromEnv().includes(new URL(address).hostname);
+  }
+
+  /** From the first person on, the ID of everybody at this provider is of one kind. It outlives a change of the provider. */
+  rememberIds({ issuer, kind }: Connection): void {
+    this.db.prepare('INSERT INTO state (key, value) VALUES (?, ?) ON CONFLICT (key) DO NOTHING').run(`ids ${issuer}`, PROVIDERS[kind].subject);
+  }
+
   turnOff(): void {
     this.db.exec("UPDATE sign_in_method SET isOn = 0 WHERE method = 'sso'");
   }
 
   /** Asks the provider about itself. Says what is wrong, and remembers the settings for the next steps when nothing is. */
-  async test(adminId: string, connection: Connection, newSecret: string | undefined, address: string, isConfirmed: boolean): Promise<{ problem: Problem } | { tested: string }> {
+  async test(adminId: string, connection: Connection, newSecret: string | undefined, address: string): Promise<{ problem: Problem } | { tested: string }> {
     const saved = this.read();
     // Otherwise a stolen session could send the secret to an address of its own
     const isSame = saved?.settings.issuer === connection.issuer;
@@ -116,10 +121,11 @@ export class CompanyLogins {
     try {
       const found = await discover(connection.issuer, true);
       // Everybody would have another ID then, also those who were removed
-      if (saved?.settings.issuer === found.issuer && PROVIDERS[saved.settings.kind].subject !== PROVIDERS[connection.kind].subject) throw new UserError('This address belongs to another kind of provider.', 409);
+      const ids = this.db.prepare('SELECT value FROM state WHERE key = ?').get(`ids ${found.issuer}`)?.value;
+      if (ids !== undefined && ids !== PROVIDERS[connection.kind].subject) throw new UserError('This address belongs to another kind of provider.', 409);
       await checkKeys(found);
       const id = randomBytes(16).toString('base64url');
-      this.drafts.set(adminId, { id, isConfirmed, login: { settings: { ...connection, issuer: found.issuer, address, roles: [] }, secret } });
+      this.drafts.set(adminId, { id, login: { settings: { ...connection, issuer: found.issuer, address, roles: [] }, secret } });
       return { tested: id };
     } catch (error) {
       return { problem: this.explain(error) };
@@ -160,22 +166,14 @@ export class CompanyLogins {
   async start({ purpose, to = '/', tested }: Start, person?: { userId: string; session: string }): Promise<{ url: string; cookie: string }> {
     const login = purpose === 'test' ? this.choose(person!.userId, tested) : this.current;
     if (!login) throw new UserError('The company login is off.', 409);
-    if (purpose === 'test') {
-      const begun = { login, isConfirmed: tested !== undefined && this.drafts.get(person!.userId)!.isConfirmed };
-      if (!this.mayTry(begun)) throw new UserError('Test the connection again.', 409);
-      this.tries.set(person!.userId, begun);
-    }
     const { settings } = login;
+    if (this.hasMoved(settings)) throw new SignInProblem('moved');
+    if (purpose === 'test') this.tries.set(person!.userId, { login });
     const state = randomBytes(32).toString('base64url');
     const flow: Flow = { purpose, state, startedAt: Date.now(), connection: identifyConnection(settings), to, ...person };
     const url = await toSignIn(settings, this.toSecrets(state, settings), purpose !== 'sign-in');
     const text = Buffer.from(JSON.stringify(flow)).toString('base64url');
     return { url, cookie: this.toCookie(`${text}.${this.sign(`flow ${text}`)}`, FLOW_SECONDS) };
-  }
-
-  /** Another admin can turn the login on between the test and the sign-in. */
-  private mayTry({ login, isConfirmed }: Try): boolean {
-    return isConfirmed || !this.current || this.current.settings.issuer === login.settings.issuer;
   }
 
   /** What this browser has begun. Nothing if the answer is not for it, comes too late or a second time. */
@@ -198,8 +196,7 @@ export class CompanyLogins {
   async finish(flow: Flow, { code, iss, error }: { code?: string; iss?: string; error?: string }): Promise<Returned> {
     // Whoever is signed in does not have to wait because of strangers
     if (!flow.session) this.countReturn();
-    const begun = flow.purpose === 'test' ? this.tries.get(flow.userId!) : undefined;
-    const login = flow.purpose === 'test' ? begun && this.mayTry(begun) ? begun.login : undefined : this.current;
+    const login = flow.purpose === 'test' ? this.tries.get(flow.userId!)?.login : this.current;
     if (!login || identifyConnection(login.settings) !== flow.connection) throw new SignInProblem('expired', 'The company login was changed in the meantime');
     if (!code) throw new SignInProblem(error === 'access_denied' ? 'cancelled' : 'failed', `The provider sent no code: ${/^[\w.-]{1,60}$/.exec(error ?? '')?.[0]}`);
     const identity = await identify(login.settings, login.secret, { code, iss }, this.toSecrets(flow.state, login.settings));

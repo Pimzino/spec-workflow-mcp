@@ -88,6 +88,13 @@ async function signInAtKeycloak(page: Page, username: string, password = COMPANY
   await page.locator('#password').press('Enter');
 }
 
+const fillConnectionAs = async (page: Page, provider: string, issuer: string) => {
+  await page.getByLabel('Provider', { exact: true }).selectOption(provider);
+  await page.getByLabel('Address of the provider (issuer)').fill(issuer);
+  await page.getByLabel('Client ID').fill('spec-workflow');
+  await page.getByLabel('Client secret').fill(SECRET);
+};
+
 const fillConnection = async (page: Page, { provider = 'Keycloak', issuer, secret = SECRET, name = 'Acme login' }: { provider?: string; issuer?: string; secret?: string; name?: string }) => {
   await page.goto('/settings/login/company');
   await page.getByLabel('Provider', { exact: true }).selectOption(provider);
@@ -97,8 +104,17 @@ const fillConnection = async (page: Page, { provider = 'Keycloak', issuer, secre
   await page.getByLabel('Name of the login').fill(name);
 };
 
+/** The password is asked for when the provider is not the one that is on. */
+const pressTest = async (page: Page) => {
+  const button = page.getByRole('button', { name: /^Test( again)?$/ });
+  await expect(button).toBeVisible();
+  const password = page.getByLabel('Your dashboard password').filter({ visible: true });
+  if (await password.count()) await password.fill(PASSWORD);
+  await button.click();
+};
+
 const testConnection = async (page: Page) => {
-  await page.getByRole('button', { name: /^Test( again)?$/ }).click();
+  await pressTest(page);
   await page.getByRole('button', { name: 'Next: roles' }).click();
   await expect(page.getByRole('heading', { name: 'Who may sign in' })).toBeFocused();
 };
@@ -216,14 +232,14 @@ test('an admin sets it up, tries it, and each group gets its role', async ({ das
 
   // What goes wrong says what to do
   await fillConnection(page, { issuer: `https://${KEYCLOAK}/realms/nobody` });
-  await page.getByRole('button', { name: 'Test', exact: true }).click();
+  await pressTest(page);
   await expect(page.getByText('This is not the address of a provider')).toHaveCount(2); // In the list and at the field
   await expect(page.getByText('Check the name of the realm.')).toBeVisible();
   await expect(page.getByLabel('Address of the provider (issuer)')).toHaveAttribute('aria-invalid', 'true');
   await expect(page.getByRole('button', { name: 'Next: roles' })).toBeDisabled();
   await shoot(page, out, '03-wrong-address');
   await page.getByLabel('Address of the provider (issuer)').fill('https://nobody.example');
-  await page.getByRole('button', { name: 'Test', exact: true }).click();
+  await pressTest(page);
   await expect(page.getByText('The provider does not answer')).toBeVisible();
 
   // A wrong secret shows when somebody signs in
@@ -235,7 +251,7 @@ test('an admin sets it up, tries it, and each group gets its role', async ({ das
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.getByLabel('Address of the provider (issuer)')).toHaveValue(company.issuer);
   await page.getByLabel('Client secret').fill(SECRET);
-  await page.getByRole('button', { name: 'Test', exact: true }).click();
+  await pressTest(page);
   await expect(page.getByText('It offers a safe sign-in')).toBeVisible();
   await shoot(page, out, '04-tested');
   await page.getByRole('button', { name: 'Next: roles' }).click();
@@ -437,18 +453,7 @@ test('another provider unlinks everybody, and turning it off removes nobody', as
   const admin = await openAdmin(browser, dashboard, net);
   const other = await keycloak.addCompany(`other-${company.realm}`, REDIRECT, ['Product Team'], [{ username: 'tom', name: 'Tom Berg', email: 'tom@acme.example', groups: ['Product Team'] }], COMPANY_PASSWORD);
   const next = { kind: 'keycloak', issuer: other.issuer, clientId: 'spec-workflow', name: 'Acme login', claim: 'groups' };
-  // A second admin tests something else before the login is on
-  const link = await invite(admin, 'Ben Ode', 'ben', 'Admin');
-  const ben = await openBrowser(browser, dashboard, '', { url: URL_, proxy: net.proxy });
-  await ben.page.goto(link);
-  await ben.page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  await ben.page.getByRole('button', { name: 'Set password' }).click();
-  await expect(accountMenu(ben.page)).toBeVisible();
-  const { tested } = JSON.parse((await as(ben, dashboard, 'POST', '/api/auth/sso/settings/test', { ...next, secret: SECRET })).body) as { tested: string };
-  const tryIt = async () => (await as(ben, dashboard, 'GET', `/api/auth/sso/test?tested=${tested}`)).status;
-  expect(await tryIt()).toBe(303);
   await setUp(admin, company);
-  expect(await tryIt()).toBe(409);
   const tom = await enter(browser, dashboard, net, 'tom');
   await expect(accountMenu(tom.page)).toBeVisible();
   const token = await createToken(tom, 'tom', 'Agent of Tom');
@@ -495,7 +500,7 @@ test('another provider unlinks everybody, and turning it off removes nobody', as
   expect((await call(dashboard.url, 'GET', '/api/auth/sso', { host: NAME })).status).toBe(409);
   const { id } = all.find(({ isOld }) => !isOld)!;
   await page.goto('/settings/login/company');
-  await page.getByRole('button', { name: 'Test', exact: true }).click();
+  await pressTest(page);
   await page.getByRole('button', { name: 'Next: roles' }).click();
   await page.getByLabel('Your dashboard password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Turn on the company login' }).click();
@@ -882,6 +887,86 @@ test('a new public name says what to do, and the same people get in again', asyn
   await signInAtKeycloak(again.page, 'tom');
   await expect(accountMenu(again.page)).toBeVisible();
   expect(await sessionOf(again, dashboard)).toMatchObject({ id });
+});
+
+test('with another public name, nobody is sent to the old one, and the login can be turned off without its provider', async ({ dashboard, browser, net, company, keycloak }, testInfo) => {
+  const admin = await openAdmin(browser, dashboard, net);
+  await setUp(admin, company);
+  await dashboard.stop();
+  dashboard.env.SPEC_WORKFLOW_ALLOWED_HOSTS = NEW_NAME;
+  await dashboard.start();
+  net.route(NEW_NAME, Number(new URL(dashboard.url).port));
+  net.route(KEYCLOAK);
+  try {
+    const moved = 'The dashboard has a new address, so nobody can sign in with the company login now.';
+    const direct = await call(dashboard.url, 'GET', '/api/auth/sso', { host: NEW_NAME });
+    expect([direct.status, direct.headers.location, direct.headers['set-cookie']]).toEqual([303, '/sign-in#moved', undefined]);
+    const { page } = await openBrowser(browser, dashboard, PASSWORD, { url: `https://${NEW_NAME}`, proxy: net.proxy });
+    await page.goto('/');
+    await expect(page.getByText(moved)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Continue with Acme login' })).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('sign-in-moved.png') });
+    await page.getByLabel('Dashboard username').fill('priya');
+    await page.getByLabel('Dashboard password').fill(PASSWORD);
+    await page.keyboard.press('Enter');
+    await expect(accountMenu(page)).toBeVisible();
+    await page.goto('/settings/login/company');
+    await expect(page.getByText('Replace the old redirect URI at the provider with the new one.')).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('settings-moved.png') });
+    await page.getByRole('button', { name: 'Turn off' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Your dashboard password').fill(PASSWORD);
+    await dialog.getByRole('button', { name: 'Turn off' }).click();
+    await expect(page.getByText('The company login is off')).toBeVisible();
+  } finally {
+    net.route(KEYCLOAK, keycloak.port);
+  }
+});
+
+test('before the company login is on, a session alone cannot test a provider', async ({ dashboard, browser, net, fake }) => {
+  const admin = await openAdmin(browser, dashboard, net);
+  const connection = { kind: 'keycloak', issuer: fake.issuer, claim: 'groups', clientId: 'spec-workflow', name: 'Acme login', secret: SECRET };
+  const ask = async (proof: object) => (await as(admin, dashboard, 'POST', '/api/auth/sso/settings/test', { ...connection, ...proof })).status;
+  expect([await ask({}), await ask({ password: 'not the password' })]).toEqual([401, 401]);
+  expect(fake.discoveries).toBe(0);
+  const { page } = admin;
+  await fillConnection(page, { issuer: fake.issuer });
+  await expect(page.getByRole('button', { name: 'Test', exact: true })).toBeDisabled();
+  await testConnection(page);
+  expect(fake.discoveries).toBe(1);
+});
+
+test('a removed person stays out after a detour over another provider, also as another kind', async ({ dashboard, browser, net, fake, company }) => {
+  test.setTimeout(120_000);
+  const admin = await openAdmin(browser, dashboard, net);
+  const roles = [{ group: 'team', role: 'reviewer' }];
+  const first = { kind: 'okta', issuer: fake.issuer, claim: 'groups' };
+  await setUpWith(admin, dashboard, first, roles);
+  fake.claims = { sub: 'person-1', oid: 'object-1', name: 'Tom Berg', preferred_username: 'tom', groups: ['team'] };
+  const signInAgain = async () => {
+    const { page } = await open(browser, dashboard, net);
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Continue with Acme login' }).click();
+    return page;
+  };
+  await expect(accountMenu(await signInAgain())).toBeVisible();
+  const tom = await idOf(admin, dashboard, 'sso:tom');
+  expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${tom}`, {})).status).toBe(200);
+
+  const detour = () => setUpWith(admin, dashboard, { kind: 'keycloak', issuer: company.issuer, claim: 'groups' }, roles);
+  await detour();
+  await setUpWith(admin, dashboard, first, roles);
+  await expect((await signInAgain()).getByRole('alert')).toContainText('You have no access');
+  await detour();
+  const { page } = admin;
+  await page.goto('/settings/login/company');
+  await page.getByRole('button', { name: 'Connection' }).click();
+  await fillConnectionAs(page, 'Microsoft Entra ID', fake.issuer);
+  await pressTest(page);
+  await expect(page.getByRole('alert').filter({ visible: true })).toContainText('People have signed in here with another kind of provider at this address.');
+  await expect(page.getByRole('button', { name: 'Next: roles' })).toBeDisabled();
+  await setUpWith(admin, dashboard, { ...first, kind: 'keycloak' }, roles);
+  await expect((await signInAgain()).getByRole('alert')).toContainText('You have no access');
 });
 
 test.describe('the mode of the login', () => {
