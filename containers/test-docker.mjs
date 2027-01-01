@@ -13,6 +13,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 
 const PORT = '5055';
 const PREBUILT = 'spec-workflow-mcp-prebuilt-test';
+const OWN = 'spec-workflow-test-own';
 const repo = fileURLToPath(new URL('..', import.meta.url));
 // Docker Desktop shares the home folder with containers, but not always the temporary folder
 const root = mkdtempSync(join(homedir(), '.spec-workflow-docker-test-'));
@@ -111,6 +112,18 @@ try {
   const refused = spawnSync('docker', ['run', '--rm', PREBUILT], { encoding: 'utf8', timeout: 60_000 });
   assert.equal(refused.status, 78);
   assert.match(refused.stderr, /It listens on 0\.0\.0\.0/);
+  // What it says for a container that only this computer uses
+  assert.match(refused.stderr, /-p 127\.0\.0\.1:5000:5000, and set SPEC_WORKFLOW_PUBLISHED_ADDRESS=127\.0\.0\.1/);
+  assert.match(refused.stderr, /With --network host, set SPEC_WORKFLOW_BIND_ADDRESS=127\.0\.0\.1/);
+  for (const [what, ...args] of [
+    ['its port is open only here', '-p', '127.0.0.1:5056:5000', '-e', 'SPEC_WORKFLOW_PUBLISHED_ADDRESS=127.0.0.1'],
+    ['it listens only here, in the network of this computer', '--network', 'host', '-e', 'DASHBOARD_PORT=5056', '-e', 'SPEC_WORKFLOW_BIND_ADDRESS=127.0.0.1']
+  ]) {
+    execFileSync('docker', ['run', '--rm', '--detach', '--name', OWN, ...args, PREBUILT]);
+    await waitFor(`a container of your own starts without a login when ${what}`, async () => (await fetch('http://127.0.0.1:5056/api/projects/list')).status === 200);
+    execFileSync('docker', ['stop', OWN]);
+    await waitFor('it is gone', () => spawnSync('docker', ['inspect', OWN]).status !== 0);
+  }
   const packages = Number(execFileSync('docker', ['run', '--rm', '--entrypoint', 'sh', PREBUILT, '-c', 'ls -d /app/node_modules/vite /app/node_modules/react /app/node_modules/vitest 2>/dev/null | wc -l'], { encoding: 'utf8' }));
   assert.equal(packages, 0, 'development tools are in the image');
   console.log('ok: the prebuilt image starts, refuses to run without a login, and has no development tools');
@@ -180,7 +193,7 @@ try {
 } finally {
   await client?.close();
   await overHttp?.close();
-  spawnSync('docker', ['rm', '--force', '--volumes', 'spec-workflow-dc']);
+  spawnSync('docker', ['rm', '--force', '--volumes', 'spec-workflow-dc', OWN]);
   // Files of the container belong to another user, so the container removes them
   try { compose('run', '--rm', '--no-deps', '-T', '--entrypoint', 'sh', 'spec-workflow-mcp', '-c', 'rm -rf /projects/* /home/node/.spec-workflow-mcp/*'); } catch { /* not built */ }
   try { compose('down'); } catch { /* not started */ }

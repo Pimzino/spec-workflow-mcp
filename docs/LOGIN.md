@@ -462,7 +462,7 @@ Always change the login in `.env`, not only for one command. Otherwise the next 
 
 - **Change `DASHBOARD_HOST`, never the line `ports:`.** The dashboard cannot see who reaches the container. It trusts `DASHBOARD_HOST`.
 - **Use Docker 28 or newer.** In [older versions](https://docs.docker.com/engine/network/port-publishing/), others in your network can reach ports that are only open on your computer.
-- A plain `docker run` does not start until you choose, such as with `-e SPEC_WORKFLOW_AUTH=password`.
+- **A plain `docker run`, or a Compose file of your own,** does not start until you choose, such as with `SPEC_WORKFLOW_AUTH=password`. If only your computer can reach the port, as with `-p 127.0.0.1:5000:5000`, you can set `SPEC_WORKFLOW_PUBLISHED_ADDRESS=127.0.0.1` instead. The dashboard trusts this and cannot check it. With `--network host`, `-p` does nothing, so set `SPEC_WORKFLOW_BIND_ADDRESS=127.0.0.1` there.
 - To turn the login off, set `SPEC_WORKFLOW_AUTH=off`.
 
 ## A forgotten password
