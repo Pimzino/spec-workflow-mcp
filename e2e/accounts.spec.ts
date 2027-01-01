@@ -344,6 +344,7 @@ test('a new password, by oneself and with the command, ends the other sessions',
   await dialog.getByLabel('New password').fill('a better password of tom');
   await tom.page.keyboard.press('Enter');
   await expect(dialog.getByText('Wrong password.')).toBeVisible();
+  await expect(dialog.getByLabel('Current password')).toBeFocused();
   await tom.page.screenshot({ path: testInfo.outputPath('change-password.png') });
   await dialog.getByLabel('Current password').fill(TOM);
   await tom.page.keyboard.press('Enter');

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../api/AuthProvider';
 import { useNotifications } from '../../notifications/NotificationProvider';
@@ -14,26 +14,28 @@ export function ChangePassword({ open, onClose }: { open: boolean; onClose: () =
   const problem = useProblem();
   const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string>();
-  const [tooShort, setTooShort] = useState(false);
+  const [errors, setErrors] = useState<{ current?: string; password?: string; other?: string }>({});
+  const field = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (open) return;
     setCurrent('');
     setPassword('');
-    setError(undefined);
-    setTooShort(false);
+    setErrors({});
   }, [open]);
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    setError(undefined);
-    setTooShort(password.length < MIN_PASSWORD_LENGTH);
-    if (password.length < MIN_PASSWORD_LENGTH) return;
+    if (password.length < MIN_PASSWORD_LENGTH) return setErrors({ password: t('login.tooShort', { min: MIN_PASSWORD_LENGTH }) });
+    setErrors({});
     setBusy(true);
     const res = await sendOnce('password', { current, password });
     setBusy(false);
-    if (!res?.ok) return setError(res?.status === 401 ? t('login.wrong') : problem(res));
+    if (res?.status === 401) {
+      setErrors({ current: t('login.wrong') });
+      return field.current?.focus();
+    }
+    if (!res?.ok) return setErrors({ other: problem(res) });
     toast({ tone: 'success', message: t('login.changed') });
     onClose();
   };
@@ -41,10 +43,10 @@ export function ChangePassword({ open, onClose }: { open: boolean; onClose: () =
     <Dialog open={open} onClose={onClose} title={t('login.change')} description={t('login.changeHint')}>
       {open && (
         <form noValidate onSubmit={(e) => void save(e)} className="space-y-4">
-          <Problem text={error} />
+          <Problem text={errors.other} />
           <HiddenUsername value={session!.username} />
-          <PasswordField label={t('login.current')} value={current} onChange={setCurrent} />
-          <PasswordField isNew label={t('login.new')} hint={t('login.passwordHint', { min: MIN_PASSWORD_LENGTH })} error={tooShort ? t('login.tooShort', { min: MIN_PASSWORD_LENGTH }) : undefined} value={password} onChange={setPassword} />
+          <PasswordField label={t('login.current')} value={current} onChange={setCurrent} error={errors.current} input={field} />
+          <PasswordField isNew label={t('login.new')} hint={t('login.passwordHint', { min: MIN_PASSWORD_LENGTH })} error={errors.password} value={password} onChange={setPassword} />
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" onClick={onClose}>
               {t('ui.cancel')}
