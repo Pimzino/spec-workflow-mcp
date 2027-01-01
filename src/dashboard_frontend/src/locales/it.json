@@ -1027,6 +1027,6 @@
     "secretEntra": "Copia il Valore del segreto, non il suo ID. Viene salvato senza cifratura sul computer con la dashboard.",
     "moved": "La dashboard ha un nuovo indirizzo",
     "movedHint": "L’accesso aziendale porta ancora a {{before}}, quindi nessuno può usarlo. Presso il provider sostituisci il vecchio URI di reindirizzamento con quello nuovo. Poi prova e salva.",
-    "otherKind": "A questo indirizzo alcune persone hanno già effettuato l’accesso con un altro tipo di provider. Scegli lo stesso tipo di allora."
+    "otherKind": "Questo indirizzo è di un altro tipo di provider. Scegli quello giusto, e lo stesso di prima se qualcuno ha già effettuato l’accesso qui."
   }
 }

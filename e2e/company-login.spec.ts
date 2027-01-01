@@ -739,10 +739,15 @@ test.describe('imitation of', () => {
       const asAnother = await as(admin, dashboard, 'POST', '/api/auth/sso/settings/test', { kind: 'keycloak', issuer: TENANT, claim: 'roles', clientId: 'spec-workflow', name: 'Acme login', secret: SECRET });
       expect(asAnother.status).toBe(409);
       expect((await as(admin, dashboard, 'POST', '/api/auth/sso/settings/test', { kind: 'keycloak', issuer: `${TENANT}/`, claim: 'roles', clientId: 'spec-workflow', name: 'Acme login', secret: SECRET, password: PASSWORD })).status).toBe(409);
+      // Also before anybody has signed in: the address says which kind it is
+      inDatabase(dashboard, (db) => db.exec("DELETE FROM user WHERE method = 'sso'"));
+      expect((await as(admin, dashboard, 'POST', '/api/auth/sso/settings/test', { kind: 'okta', issuer: TENANT, claim: 'roles', clientId: 'spec-workflow', name: 'Acme login', secret: SECRET })).status).toBe(409);
+      fake.claims = { ...person, roles: ['Spec.Reviewer'] };
+      const tomAgain = await visit(browser, dashboard, net);
       const group = '0bbe91cc-b69e-414d-85a6-a043d6752215';
       await setUpWith(admin, dashboard, { kind: 'entra', issuer: TENANT, claim: 'groups' }, [{ group, role: 'viewer' }]);
       // What another claim said does not count for the new groups, also not with the next change
-      expect(await sessionOf(tom, dashboard)).toBe(401);
+      expect(await sessionOf(tomAgain, dashboard)).toBe(401);
       expect((await as(admin, dashboard, 'PUT', '/api/auth/sso/settings', { roles: [{ group, role: 'viewer' }, { group: 'Spec.Reviewer', role: 'admin' }], password: PASSWORD })).status).toBe(200);
       expect((await people(admin, dashboard)).filter(({ method }) => method === 'sso').map(({ role }) => role)).toEqual(['none']);
       fake.claims = { ...person, groups: [group, '48931dac-3736-45e7-83e8-015e6dfd6f7c'] };
@@ -942,7 +947,7 @@ test('a removed person stays out after a detour over another provider, also as a
   const roles = [{ group: 'team', role: 'reviewer' }];
   const first = { kind: 'okta', issuer: fake.issuer, claim: 'groups' };
   await setUpWith(admin, dashboard, first, roles);
-  fake.claims = { sub: 'person-1', oid: 'object-1', name: 'Tom Berg', preferred_username: 'tom', groups: ['team'] };
+  fake.claims = { sub: 'person-1 ', oid: 'object-1', name: 'Tom Berg', preferred_username: 'tom', groups: ['team'] };
   const signInAgain = async () => {
     const { page } = await open(browser, dashboard, net);
     await page.goto('/');
@@ -971,7 +976,7 @@ test('a removed person stays out after a detour over another provider, also as a
   await page.getByRole('button', { name: 'Connection' }).click();
   await fillConnectionAs(page, 'Okta', fake.issuer);
   await pressTest(page);
-  await expect(page.getByRole('alert').filter({ visible: true })).toContainText('People have signed in here with another kind of provider at this address.');
+  await expect(page.getByRole('alert').filter({ visible: true })).toContainText('This address belongs to another kind of provider.');
   await expect(page.getByRole('button', { name: 'Next: roles' })).toBeDisabled();
 
   // Google has a domain on top
@@ -980,8 +985,21 @@ test('a removed person stays out after a detour over another provider, also as a
   fake.claims = { sub: 'person-3', hd: 'acme.example', name: 'Ben Ode', email: 'ben@acme.example' };
   await expect((await signInAgain()).getByRole('alert')).toContainText('An admin has to choose a role');
   expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${await idOf(admin, dashboard, 'sso:ben@acme.example')}`, {})).status).toBe(200);
-  await setUpWith(admin, dashboard, { kind: 'keycloak', issuer: fake.issuer, claim: 'hd' }, [{ group: 'acme.example', role: 'reviewer' }]);
+  const asKeycloak = () => setUpWith(admin, dashboard, { kind: 'keycloak', issuer: fake.issuer, claim: 'hd' }, [{ group: 'acme.example', role: 'reviewer' }]);
+  await asKeycloak();
   await isOut();
+
+  // Somebody who is there twice, once as each kind, loses the tokens of both
+  await setUpWith(admin, dashboard, { kind: 'google', issuer: fake.issuer, domain: 'acme.example' }, []);
+  fake.claims = { sub: 'person-4', hd: 'acme.example', name: 'Ida Holm', email: 'ida@acme.example' };
+  await signInAgain();
+  await expect.poll(async () => (await people(admin, dashboard)).some(({ name }) => name === 'Ida Holm')).toBe(true);
+  inDatabase(dashboard, (db) => db.exec("INSERT INTO token (id, hash, hint, userId, name, createdAt) SELECT 'ida', 'ida', 'abcd', id, 'agent', '2027-01-01' FROM user WHERE name = 'Ida Holm'"));
+  await asKeycloak();
+  await expect(accountMenu(await signInAgain())).toBeVisible();
+  const ida = (await people(admin, dashboard)).find(({ name, isOld }) => name === 'Ida Holm' && !isOld)!;
+  expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${ida.id}`, {})).status).toBe(200);
+  expect(inDatabase(dashboard, (db) => db.prepare("SELECT id FROM token WHERE id = 'ida'").all())).toEqual([]);
 });
 
 test.describe('the mode of the login', () => {

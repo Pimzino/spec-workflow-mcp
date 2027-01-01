@@ -28,6 +28,8 @@ export const PROVIDERS = {
   keycloak: { subject: 'sub' },
   google: { subject: 'sub', rolesByHand: true }
 } satisfies Record<string, Provider>;
+/** Also those of the national clouds. */
+export const ENTRA_HOSTS = ['login.microsoftonline.com', 'login.microsoftonline.us', 'login.partner.microsoftonline.cn'];
 export type ProviderKind = keyof typeof PROVIDERS;
 export const rolesByHand = ({ kind }: Pick<Connection, 'kind'>): boolean => 'rolesByHand' in PROVIDERS[kind];
 

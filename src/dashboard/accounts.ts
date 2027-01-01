@@ -548,7 +548,11 @@ export class Accounts {
       const person = this.getPerson(id);
       if (person.role === 'blocked') throw new UserError('This person was removed already.', 410);
       if (person.method === 'sso') {
-        for (const table of ['session', 'token', 'person_groups']) this.db.prepare(`DELETE FROM ${table} WHERE userId = ?`).run(id);
+        const { providerId, accountId } = this.db.prepare('SELECT providerId, accountId FROM account WHERE userId = ?').get(id)!;
+        // The same person can be there twice, such as from when the provider was set up as another kind
+        for (const { id: same } of this.findEverywhere(String(providerId).split(' ')[1]!, [String(accountId)])) {
+          for (const table of ['session', 'token', 'person_groups']) this.db.prepare(`DELETE FROM ${table} WHERE userId = ?`).run(same);
+        }
         this.db.prepare("UPDATE user SET role = 'blocked' WHERE id = ?").run(id);
       } else this.db.prepare('DELETE FROM user WHERE id = ?').run(id);
       return person;
@@ -650,10 +654,10 @@ export class Accounts {
     }
   }
 
-  /** Also when the provider was set up in another way then, such as as another kind or for another domain. */
-  private wasRemoved(issuer: string, ids: string[]): boolean {
-    return this.db.prepare(`SELECT 1 FROM user JOIN account ON account.userId = user.id
-      WHERE role = 'blocked' AND instr(providerId || ' ', ? || ' ') = 1 AND accountId IN (SELECT value FROM json_each(?))`).get(`sso ${issuer}`, JSON.stringify(ids)) !== undefined;
+  /** Everybody with one of these IDs at this provider, also from when it was set up as another kind or for another domain. */
+  private findEverywhere(issuer: string, ids: string[]): { id: string; role: Standing }[] {
+    return this.db.prepare(`SELECT user.id, role FROM user JOIN account ON account.userId = user.id
+      WHERE instr(providerId || ' ', ? || ' ') = 1 AND accountId IN (SELECT value FROM json_each(?))`).all(`sso ${issuer}`, JSON.stringify(ids)) as unknown as { id: string; role: Standing }[];
   }
 
   /** Reads the role from the groups, and finds or adds the person, by the ID at the provider and never by a name or an email address. */
@@ -667,7 +671,7 @@ export class Accounts {
       if (known?.id !== flow.userId) throw new SignInProblem('other-person');
       if (!this.company.isFresh(flow, identity)) throw new SignInProblem('not-fresh');
     }
-    if (this.wasRemoved(current.settings.issuer, identity.ids)) throw new SignInProblem('no-access', 'This person was removed');
+    if (this.findEverywhere(current.settings.issuer, identity.ids).some(({ role }) => role === 'blocked')) throw new SignInProblem('no-access', 'This person was removed');
     const role = byHand ? known?.role ?? 'none' : findRole(current.settings.roles, identity.groups)?.role ?? 'none';
     const problem = role !== 'none' ? undefined : new SignInProblem(byHand ? 'waiting' : 'no-access');
     // Nobody can do anything about a stranger without a group, so that one is not in the list

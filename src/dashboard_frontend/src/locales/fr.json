@@ -1027,6 +1027,6 @@
     "secretEntra": "Copiez la Valeur du secret, pas son ID. Elle est conservée sans chiffrement sur l’ordinateur du tableau de bord.",
     "moved": "Le tableau de bord a une nouvelle adresse",
     "movedHint": "La connexion d’entreprise mène encore à {{before}}, donc personne ne peut l’utiliser. Chez le fournisseur, remplacez l’ancienne URI de redirection par la nouvelle. Puis testez et enregistrez.",
-    "otherKind": "Des personnes se sont déjà connectées à cette adresse avec un autre type de fournisseur. Choisissez le même type qu’alors."
+    "otherKind": "Cette adresse appartient à un autre type de fournisseur. Choisissez le bon, et le même qu’avant si des personnes se sont déjà connectées ici."
   }
 }

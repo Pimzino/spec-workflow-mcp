@@ -1019,6 +1019,6 @@
     "secretEntra": "Kopiere den Wert des Geheimnisses, nicht seine ID. Er liegt unverschlüsselt auf dem Computer mit dem Dashboard.",
     "moved": "Das Dashboard hat eine neue Adresse",
     "movedHint": "Die Firmenanmeldung führt noch zu {{before}}, deshalb kann sich niemand damit anmelden. Ersetze beim Anbieter die alte Redirect URI durch die neue. Dann teste und speichere.",
-    "otherKind": "An dieser Adresse haben sich schon Leute mit einer anderen Art von Anbieter angemeldet. Wähle dieselbe Art wie damals."
+    "otherKind": "Diese Adresse gehört zu einer anderen Art von Anbieter. Wähle die richtige, und dieselbe wie vorher, wenn sich hier schon Leute angemeldet haben."
   }
 }

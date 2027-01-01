@@ -1019,6 +1019,6 @@
     "secretEntra": "Copy the Value of the secret, not its Secret ID. It is stored unencrypted on the computer with the dashboard.",
     "moved": "The dashboard has a new address",
     "movedHint": "The company login still leads to {{before}}, so nobody can sign in with it. Replace the old redirect URI at the provider with the new one. Then test, and save.",
-    "otherKind": "People have signed in here with another kind of provider at this address. Choose the same kind as then."
+    "otherKind": "This address belongs to another kind of provider. Choose the right one, and the same as before if people have signed in here already."
   }
 }

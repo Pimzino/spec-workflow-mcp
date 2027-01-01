@@ -1027,6 +1027,6 @@
     "secretEntra": "Copia el Valor del secreto, no su ID. Se guarda sin cifrar en el ordenador que tiene el panel.",
     "moved": "El panel tiene una dirección nueva",
     "movedHint": "El inicio de sesión de la empresa aún lleva a {{before}}, así que nadie puede usarlo. Sustituye en el proveedor la URI de redirección antigua por la nueva. Después, prueba y guarda.",
-    "otherKind": "Ya hay personas que iniciaron sesión en esta dirección con otro tipo de proveedor. Elige el mismo tipo que entonces."
+    "otherKind": "Esta dirección es de otro tipo de proveedor. Elige el correcto, y el mismo de antes si ya hay personas que han iniciado sesión aquí."
   }
 }

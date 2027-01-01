@@ -1027,6 +1027,6 @@
     "secretEntra": "Copie o Valor do segredo, não o ID dele. Fica sem criptografia no computador que tem o painel.",
     "moved": "O painel tem um endereço novo",
     "movedHint": "O login da empresa ainda leva a {{before}}, então ninguém consegue usá-lo. No provedor, troque o URI de redirecionamento antigo pelo novo. Depois, teste e salve.",
-    "otherKind": "Pessoas já entraram neste endereço com outro tipo de provedor. Escolha o mesmo tipo de antes."
+    "otherKind": "Este endereço é de outro tipo de provedor. Escolha o certo, e o mesmo de antes se alguém já entrou aqui."
   }
 }

@@ -6,7 +6,7 @@ import { UserError } from '../core/errors.js';
 import { getAllowedHostsFromEnv } from '../core/request-guard.js';
 import { findRole, type GroupRole } from './group-roles.js';
 import { checkKeys, CLOCK_SECONDS, discover, identify, type Identity, toSignIn } from './oidc.js';
-import { CALLBACK_PATH, type Connection, type Problem, PROVIDERS, type Purpose, rolesByHand, SignInProblem } from './providers.js';
+import { CALLBACK_PATH, type Connection, ENTRA_HOSTS, type Problem, PROVIDERS, type Purpose, rolesByHand, SignInProblem } from './providers.js';
 
 export interface Settings extends Connection {
   /** The public address of the dashboard. The provider sends people back there and nowhere else. */
@@ -125,7 +125,8 @@ export class CompanyLogins {
       const found = await discover(connection.issuer, true);
       // Everybody who has signed in would have another ID then
       const isOtherKind = saved?.settings.issuer === found.issuer && PROVIDERS[saved.settings.kind].subject !== PROVIDERS[connection.kind].subject;
-      if (isOtherKind && this.db.prepare('SELECT 1 FROM account WHERE providerId = ?').get(providerId(saved.settings))) throw new UserError('This address belongs to another kind of provider.', 409);
+      const isEntra = ENTRA_HOSTS.includes(new URL(found.issuer).hostname);
+      if (isEntra && connection.kind !== 'entra' || isOtherKind && this.db.prepare('SELECT 1 FROM account WHERE providerId = ?').get(providerId(saved.settings))) throw new UserError('This address belongs to another kind of provider.', 409);
       await checkKeys(found);
       const id = randomBytes(16).toString('base64url');
       this.drafts.set(adminId, { id, login: { settings: { ...connection, issuer: found.issuer, address, roles: [] }, secret } });
