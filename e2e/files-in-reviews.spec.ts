@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { expect, test } from './helpers/test';
@@ -45,9 +45,14 @@ test('a review shows source code, but no dotfile, nothing in .git and no setting
     expect.soft(seen[path]).toContain(REFUSED);
   }
   // Also a version from before
-  await dashboard.write('shop', 'approvals/files/.snapshots/.env/metadata.json', JSON.stringify({ filePath: '.env', currentVersion: 1, snapshots: [{ version: 1, filename: 'snapshot-001.json', timestamp: new Date().toISOString(), trigger: 'initial', approvalId: id, approvalTitle: '.env' }] }));
-  await dashboard.write('shop', 'approvals/files/.snapshots/.env/snapshot-001.json', JSON.stringify({ id: 's', approvalId: id, approvalTitle: '.env', version: 1, timestamp: new Date().toISOString(), trigger: 'initial', status: 'pending', content: SECRET, fileStats: { size: 1, lines: 1, lastModified: new Date().toISOString() } }));
-  seen.snapshots = await (await fetch(`${base}/approvals/${id}/snapshots`)).text();
+  const timestamp = new Date().toISOString();
+  for (const [from, approvalId] of [['.env', id], ['.cursor/mcp.json', await ask('docs/mcp.json')]] as const) {
+    const folder = `approvals/files/.snapshots/${basename(from)}`;
+    const version = { version: 1, timestamp, trigger: 'initial', approvalId, approvalTitle: from };
+    await dashboard.write('shop', `${folder}/metadata.json`, JSON.stringify({ filePath: from, currentVersion: 1, snapshots: [{ ...version, filename: 'snapshot-001.json' }] }));
+    await dashboard.write('shop', `${folder}/snapshot-001.json`, JSON.stringify({ ...version, id: 's', status: 'pending', content: SECRET, fileStats: { size: 1, lines: 1, lastModified: timestamp } }));
+    seen[`versions of ${from}`] = await (await fetch(`${base}/approvals/${approvalId}/snapshots`)).text();
+  }
   await writeFile(testInfo.outputPath('seen.json'), JSON.stringify(seen, null, 1));
   expect(JSON.stringify(seen)).not.toContain(SECRET);
 
@@ -57,6 +62,21 @@ test('a review shows source code, but no dotfile, nothing in .git and no setting
   await page.getByRole('textbox', { name: 'Reason' }).fill('Not a document');
   await page.getByRole('dialog').getByRole('button', { name: 'Reject' }).click();
   await expect.poll(async () => JSON.parse(await dashboard.read('shop', `approvals/files/${id}.json`)).status).toBe('rejected');
+});
+
+test('a .spec-workflow folder that is a link to the settings of a tool does not open them either', async ({ dashboard }) => {
+  const linked = join(dashboard.root, 'linked');
+  await mkdir(join(linked, '.cursor'), { recursive: true });
+  await writeFile(join(linked, '.cursor', 'mcp.json'), SECRET);
+  await writeFile(join(linked, '.cursor', 'notes.md'), 'shown = true');
+  await symlink('.cursor', join(linked, '.spec-workflow'), 'junction');
+  const id = await dashboard.addProject('linked');
+  const ask = async (filePath: string) => {
+    await dashboard.write('linked', 'approvals/files/one.json', JSON.stringify({ id: 'one', title: 'One', filePath, type: 'document', status: 'pending', createdAt: new Date().toISOString(), category: 'spec', categoryName: 'files' }));
+    return (await fetch(`${dashboard.url}/api/projects/${id}/approvals/one/content`)).text();
+  };
+  expect(await ask('notes.md')).toContain('shown = true');
+  expect(await ask('mcp.json')).toContain(REFUSED);
 });
 
 test('an image of a spec opens only if the file behind it is an image', async ({ dashboard }) => {

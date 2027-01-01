@@ -230,6 +230,7 @@ test('on Windows, it ends only a process that is its own dashboard', async ({ co
       expect(code).toBe(1);
       expect(await computer.entries()).toEqual(before);
     }
+    expect(computer.run(['--start-at-login', 'status'])).toMatchObject({ code: 1, text: expect.stringContaining('The dashboard is not running now.') });
     // What the message says
     await rm(sessionFile);
     expect(computer.run(['--start-at-login', 'off'])).toMatchObject({ code: 0, text: 'Start at login is off.\n' });

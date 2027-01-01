@@ -559,6 +559,8 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     try {
       const snapshotsDir = this.getSnapshotsDir(approval);
       const metadata = await readSnapshotMetadata(join(snapshotsDir, 'metadata.json'), this.bases);
+      // Another file with the same name has its versions in the same place
+      if (isKeptOut(metadata.filePath)) return [];
       const snapshots: DocumentSnapshot[] = [];
 
       for (const snapMeta of metadata.snapshots) {
@@ -605,7 +607,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     const realBases = await Promise.all(this.bases.map(base => fs.realpath(base).catch(() => base)));
     // Only the part inside the project counts: a worktree can itself be in the .git folder of its repository
     const inside = realBases.map(base => relative(base, realPath)).filter(part => !part.startsWith('..') && !isAbsolute(part));
-    if (isSecretName(path) || inside.every(isKeptOut)) {
+    if ([path, realPath].some(isSecretName) || inside.every(isKeptOut)) {
       throw new UserError('This file cannot be reviewed, because its name starts with a dot, it is in a .git folder, or it is a settings file of an AI tool that can hold API keys.', 415);
     }
     return realPath;

@@ -204,7 +204,7 @@ export function startsAtLogin(): boolean | null {
 /** The dashboard that start at login has started, if it answers. */
 async function getLoginSession() {
   const session = await new DashboardSessionManager().getDashboardSession();
-  return session?.startedAtLogin && await isDashboardAt(session.url) ? session : null;
+  return session?.startedAtLogin && await isDashboardAt(session.url, session.pid) ? session : null;
 }
 
 function readSettings(): LoginSettings | null {
