@@ -8,7 +8,7 @@ import { type DocumentFile, readDocumentFile, readProjectText } from '../core/do
 import { hasCode, UserError } from '../core/errors.js';
 import { isRecord } from '../core/json-file.js';
 import { PathUtils } from '../core/path-utils.js';
-import { type FSWatcher, watchFiles } from './watch-files.js';
+import { FolderWatch } from './watch-files.js';
 
 export interface ApprovalComment {
   id?: string;
@@ -113,7 +113,8 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   public fileResolutionPath: string; // Base path for resolving approval filePath artifacts
   private approvalsDir: string;
   private bases: string[]; // Every read and write must stay inside these, workspace first
-  private watcher?: FSWatcher;
+  private readonly watch: FolderWatch;
+  private refused = false;
   private readonly listedVersions = new Map<string, { state: string; version: Promise<string> }>();
   private pendingEmit: NodeJS.Timeout | null = null;
   private readonly DEBOUNCE_MS = 200;
@@ -148,22 +149,23 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     this.fileResolutionPath = resolve(options.fileResolutionPath ?? translatedPath);
     this.approvalsDir = PathUtils.getApprovalsPath(resolvedPath);
     this.bases = [this.fileResolutionPath, ...PathUtils.getProjectBases(resolvedPath)];
+    this.watch = new FolderWatch([this.approvalsDir], '.json', () => this.scheduleApprovalChangeEmit());
   }
 
-  async start(): Promise<void> {
+  /** Also call it later, for a folder that appeared or went away. Says whether it did. */
+  async start(): Promise<boolean> {
     try {
       await PathUtils.resolveRealPathWithinBases(this.approvalsDir, this.bases);
     } catch (error) {
       if (!hasCode(error, 'ENOENT')) {
         // The rest of the project still works without approvals
-        console.error(PathUtils.describeRefusedFolder(this.approvalsDir, error));
-        return;
+        if (!this.refused) console.error(PathUtils.describeRefusedFolder(this.approvalsDir, error));
+        this.refused = true;
+        return false;
       }
     }
-    this.watcher = await watchFiles(this.approvalsDir, '.json');
-    for (const event of ['add', 'change', 'unlink'] as const) {
-      this.watcher.on(event, () => this.scheduleApprovalChangeEmit());
-    }
+    this.refused = false;
+    return this.watch.update();
   }
 
   /**
@@ -187,8 +189,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
       this.pendingEmit = null;
     }
 
-    await this.watcher?.close();
-    this.watcher = undefined;
+    await this.watch.close();
 
     // Clean up EventEmitter listeners
     this.removeAllListeners();

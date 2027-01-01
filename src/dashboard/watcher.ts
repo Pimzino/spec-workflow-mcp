@@ -3,7 +3,7 @@ import { relative } from 'path';
 import { PathUtils } from '../core/path-utils.js';
 import { SpecParser } from '../core/parser.js';
 import { SteeringStatus } from '../types.js';
-import { type FSWatcher, watchFiles } from './watch-files.js';
+import { FolderWatch } from './watch-files.js';
 
 interface SpecWatcherEvents {
   change: [{ name: string }];
@@ -14,26 +14,24 @@ interface SpecWatcherEvents {
 
 /** Reports changes to the spec and steering documents of one project. */
 export class SpecWatcher extends EventEmitter<SpecWatcherEvents> {
-  private watcher?: FSWatcher;
+  private readonly watch: FolderWatch;
 
   constructor(private readonly projectPath: string, private readonly parser: SpecParser) {
     super();
+    this.watch = new FolderWatch(
+      [PathUtils.getSpecPath(projectPath, ''), PathUtils.getSteeringPath(projectPath)], '.md',
+      (path, exists) => void this.report(path, exists)
+    );
   }
 
-  async start(): Promise<void> {
-    this.watcher = await watchFiles([
-      PathUtils.getSpecPath(this.projectPath, ''),
-      PathUtils.getSteeringPath(this.projectPath)
-    ], '.md');
-    this.watcher.on('add', path => this.report(path, true));
-    this.watcher.on('change', path => this.report(path, true));
-    this.watcher.on('unlink', path => this.report(path, false));
+  /** Also call it later, for folders that appeared or went away. Says whether there were any. */
+  start(): Promise<boolean> {
+    return this.watch.update();
   }
 
   async stop(): Promise<void> {
     this.removeAllListeners();
-    await this.watcher?.close();
-    this.watcher = undefined;
+    await this.watch.close();
   }
 
   private async report(path: string, exists: boolean): Promise<void> {
