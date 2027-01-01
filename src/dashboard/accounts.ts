@@ -549,9 +549,10 @@ export class Accounts {
       if (person.role === 'blocked') throw new UserError('This person was removed already.', 410);
       if (person.method === 'sso') {
         const { providerId, accountId } = this.db.prepare('SELECT providerId, accountId FROM account WHERE userId = ?').get(id)!;
+        const old = this.listPeople().filter(({ isOld }) => isOld).map(known => known.id);
         // The same person can be there twice, such as from when the provider was set up as another kind
         for (const { id: same } of this.findEverywhere(String(providerId).split(' ')[1]!, [String(accountId)])) {
-          this.checkStillConfirmed(isConfirmed, same);
+          if (!old.includes(same)) this.checkStillConfirmed(isConfirmed, same);
           for (const table of ['session', 'token', 'person_groups']) this.db.prepare(`DELETE FROM ${table} WHERE userId = ?`).run(same);
         }
         this.db.prepare("UPDATE user SET role = 'blocked' WHERE id = ?").run(id);
