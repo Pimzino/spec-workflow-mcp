@@ -495,7 +495,7 @@ If you use another `SPEC_WORKFLOW_HOME`, set it here as well.
 ## Update from an earlier version
 
 - **Only on your own computer,** also with the Compose file as it is: nothing changes.
-- **With a tunnel, a proxy, an address of your network, a plain `docker run` or a Compose file of your own:** choose who has to sign in. Until then, the dashboard does not start, or it starts and refuses requests from elsewhere. Use `--auth external` if your proxy has a login, otherwise `--auth password`, or `--auth accounts` for a team. Your projects, reviews and jobs stay. [Docker](#docker) has its own steps.
+- **With a tunnel, a proxy, an address of your network, a plain `docker run` or a Compose file of your own:** choose who has to sign in. Until then, the dashboard does not start, or it starts and refuses requests from elsewhere. Use `--auth external` if your proxy has a login, otherwise `--auth password`, or `--auth accounts` for a team. To sign in from another device, you also need an `https://` address from a tunnel or a proxy, and its name in `SPEC_WORKFLOW_ALLOWED_HOSTS`. Your projects, reviews and jobs stay. [Docker](#docker) has its own steps.
 - **`SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` is gone.** `--auth password` replaces it.
 - **Agents over HTTP** need a token once you turn on a login. Setups where the AI tool starts the server work as before.
 - **If you go back to 3.3.0 or older,** the login is not there: those versions do not know it. Close the tunnel or the port first.

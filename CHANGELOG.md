@@ -13,10 +13,10 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
   - `--auth accounts` for a team
   - `--auth external` if your proxy has a login
 
-  Nothing changes if you open it only on your own computer, also with the Compose file of this project. See [Update from an earlier version](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/LOGIN.md#update-from-an-earlier-version).
+  To sign in from another device, you also need an `https://` address from a tunnel or a proxy, and its name in `SPEC_WORKFLOW_ALLOWED_HOSTS`. Plain `http://` with an address of your network is not enough any more. Nothing changes if you open it only on your own computer, also with the Compose file of this project. See [Update from an earlier version](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/LOGIN.md#update-from-an-earlier-version).
 - **`SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` has no effect any more.** Remove it, and choose a login as above.
 - **A range such as `^3.3.0` in your setup gets no more updates,** because [versions are now year, month and number](https://github.com/Pimzino/spec-workflow-mcp/blob/main/CONTRIBUTING.md#versions). Change it to `@latest`.
-- **Files whose name starts with a dot, such as `.env` or `.gitignore`, and files in a `.git` folder can no longer be reviewed.** Everybody who may open the dashboard could read them there. Reject reviews of such files that are still open. Source code and files in folders such as `.github` can be reviewed as before.
+- **Files whose name starts with a dot, such as `.env` or `.gitignore`, and files in a `.git` folder can no longer be reviewed.** Everybody who may open the dashboard could read them there. Reject reviews of such files that are still open. Agents over stdio can ask for reviews of source code and of files in folders such as `.github` as before. Over HTTP, only specs and steering documents can be reviewed.
 
 ### Added
 - **A login for the dashboard.** With `--auth password`, or under **Settings > Login**, one password protects it. So you can open it on a phone or through a tunnel such as cloudflared. See [Login, and access from other devices](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/LOGIN.md).
@@ -36,6 +36,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 ### Changed
 - Without a login, the dashboard refuses requests that came through a proxy or a tunnel when it can recognise them.
 - The folder for the shared state belongs to your user alone. Entries in the audit log are shorter, and the log has a size limit for each day.
+- The first start with `npx` on Windows is slower than before and can take one to two minutes. If your AI tool gives up, run its command once in a terminal and try again. With the setup over HTTP, your AI tool does not wait for this, because the dashboard is already running.
 - Checks whether the dashboard runs (`/api/test`) do not count for its rate limit.
 
 ### Fixed

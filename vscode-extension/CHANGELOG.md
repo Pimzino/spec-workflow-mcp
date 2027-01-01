@@ -14,6 +14,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ### Fixed
 - When `specs` or `archive` was a link to a place outside the project, the view listed the folders there without their documents. Such a folder now counts as missing. To keep specs elsewhere, link the whole `.spec-workflow` folder.
+- Restoring a spec could remove empty folders outside the project when `specs` was such a link.
 - A spec or steering document that is a link opens only if the file behind it ends in `.md`.
 
 ## [1.3.0] - 2026-12-31

@@ -63,7 +63,7 @@ npx -y @pimzino/spec-workflow-mcp@latest /path/to/your/project
 
 If you see `Project registered`, the server works. Stop it with Ctrl+C, restart your AI tool and compare its configuration with [Setup per AI tool](CLIENTS.md). Otherwise the text tells you what is wrong.
 
-If the command works but the AI tool still fails, the first download may have taken longer than the tool waits. Try again now that the package is there.
+If the command works but the AI tool still fails, the first download may have taken longer than the tool waits. On Windows, the first start can take one to two minutes. Try again now that the package is there. The [setup over HTTP](CLIENTS.md#http) avoids this, because the dashboard is already running.
 
 ### "Spec Workflow needs Node.js 26 or newer"
 
@@ -156,7 +156,7 @@ A project returns to the list when an agent opens it again. To keep it out, remo
 
 ### "The dashboard did not start. People on other devices may be able to open it"
 
-You set an address or a name that is not your own computer, and the dashboard has no login. Choose one with `--auth`, or remove the setting that the message names. See [login](LOGIN.md#choose-who-has-to-sign-in). In a container, do not remove the setting: [login in Docker](LOGIN.md#docker) says what to do there.
+You set an address or a name that is not your own computer, and the dashboard has no login. Choose one with `--auth`, or remove the setting that the message names. See [login](LOGIN.md#choose-who-has-to-sign-in). In a container, do not remove `SPEC_WORKFLOW_BIND_ADDRESS`: [login in Docker](LOGIN.md#docker) says what to do there.
 
 ### "It is not clear whether it has a login"
 
