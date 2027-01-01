@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cp, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { appendFile, cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { Dashboard } from './helpers/dashboard';
@@ -19,6 +19,9 @@ class Package {
     await symlink(join(repo, 'node_modules'), join(root, 'node_modules'));
     const made = new Package(root);
     made.git('init', '-q');
+    // Answers with the GitHub Releases
+    await mkdir(join(root, 'bin'));
+    await writeFile(join(root, 'bin/gh'), '#!/bin/sh\ncat releases.txt\n', { mode: 0o755 });
     return made;
   }
 
@@ -35,14 +38,18 @@ class Package {
     this.git('update-ref', 'refs/remotes/origin/main', 'HEAD');
   }
 
-  /** What the release check says about the tag of this version. A refused tag is deleted again. */
-  async release(version: string, date: string): Promise<string> {
+  /** What the release check says about a tag. A refused one stays, as on GitHub. */
+  async release(version: string, date: string, tag = `v${version}`): Promise<string> {
     await this.commit(version, date);
-    this.git('tag', `v${version}`);
-    const { status, stdout, stderr } = spawnSync(process.execPath, [join(repo, 'scripts/release/verify-tag.mjs'), `v${version}`, '.', 'notes.md'], { cwd: this.root, encoding: 'utf8' });
-    if (status === 0) return stdout.trim();
-    this.git('tag', '-d', `v${version}`);
-    return stderr.match(/^Error: (.*)/m)![1];
+    this.git('tag', tag);
+    const { status, stdout, stderr } = spawnSync(process.execPath, [join(repo, 'scripts/release/verify-tag.mjs'), tag, '.', 'notes.md'], {
+      cwd: this.root,
+      encoding: 'utf8',
+      env: { ...process.env, PATH: `${join(this.root, 'bin')}${delimiter}${process.env.PATH}` },
+    });
+    if (status !== 0) return stderr.match(/^Error: (.*)/m)![1];
+    await appendFile(join(this.root, 'releases.txt'), `${tag}\n`);
+    return stdout.trim();
   }
 }
 
@@ -51,6 +58,7 @@ test.beforeEach(async () => {
   app = await Package.create();
   await app.commit('3.3.0', '2026-12-31');
   app.git('tag', 'v3.3.0');
+  await writeFile(join(app.root, 'releases.txt'), 'v3.3.0\n');
 });
 test.afterEach(() => rm(app.root, { recursive: true, force: true }));
 
@@ -87,10 +95,11 @@ test('the release check refuses a version that does not fit or is not higher', a
     expect.soft(await app.release(version, '2027-01-04'), version).toMatch(wrong);
   }
   expect(await app.release('2072.1.0', '2027-01-04')).toBe('CHANGELOG.md has no entry that starts with "## [2072.1.0] - 2072-01-"');
-  // A beta of the next month does not stop a release in this one
+  expect(await app.release('2027.1.0', '2027-01-04', 'v2027.11.0')).toMatch(/does not match/);
+  // Neither the refused tags nor a beta of the next month stop a release
   expect(await app.release('2027.10.0-beta.0', '2027-09-28')).toMatch(/ready/);
   expect(await app.release('2027.9.10', '2027-09-29')).toMatch(/ready/);
-  expect(await app.release('2027.9.9', '2027-09-30')).toBe('The newest tag is v2027.9.10, not v2027.9.9');
+  expect(await app.release('2027.9.9', '2027-09-30')).toBe('v2027.9.9 is not higher than the release v2027.9.10');
   expect(await app.release('2027.10.0', '2027-10-01')).toMatch(/ready/);
-  expect(await app.release('2027.10.0-beta.1', '2027-10-01')).toBe('The newest tag is v2027.10.0, not v2027.10.0-beta.1');
+  expect(await app.release('2027.10.0-beta.1', '2027-10-01')).toBe('v2027.10.0-beta.1 is not higher than the release v2027.10.0');
 });

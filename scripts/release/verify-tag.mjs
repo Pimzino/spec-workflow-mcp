@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Usage: node verify-tag.mjs <tag> <package-dir> <notes-file>
-// Checks the version (CONTRIBUTING.md#versions), and that the tag matches package.json and is the newest one,
-// the commit is on main and the changelog has an entry.
+// Checks the version (CONTRIBUTING.md#versions), and that the tag matches package.json and is higher than the last
+// GitHub Release, the commit is on main and the changelog has an entry.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, normalize } from 'node:path';
@@ -36,12 +36,16 @@ export function changelogSection(changelog, version) {
   return section;
 }
 
-/** A release may be lower than a beta of a later one. */
-export function assertNewest(tag, version, cwd) {
+/** A release may be lower than a beta of a later one. Refused tags do not count, because nobody can delete them. */
+export function assertHigher(tag, version, cwd) {
+  const list = ['release', 'list', '--exclude-drafts', '--limit', '1000', '--json', 'tagName', '--jq', '.[].tagName'];
+  const released = execFileSync('gh', list, { cwd, encoding: 'utf8' })
+    .split('\n')
+    .filter((name) => version.includes('-') || !name.includes('-beta'));
   const args = ['-c', 'versionsort.suffix=-beta', 'tag', '--sort=-version:refname', '--list', `${tag.slice(0, -version.length)}*`];
   const tags = execFileSync('git', args, { cwd, encoding: 'utf8' }).split('\n');
-  const newest = tags.find((name) => version.includes('-') || !name.includes('-beta'));
-  if (newest !== tag) throw new Error(`The newest tag is ${newest}, not ${tag}`);
+  const highest = tags.find((name) => name === tag || released.includes(name));
+  if (highest !== tag) throw new Error(`${tag} is not higher than the release ${highest}`);
 }
 
 export function assertOnMain(cwd) {
@@ -56,7 +60,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [tag, dir, notesFile] = process.argv.slice(2);
   const { version } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
   const result = checkTag(tag, dir, version);
-  assertNewest(tag, version, process.cwd());
+  assertHigher(tag, version, process.cwd());
   assertOnMain(process.cwd());
   writeFileSync(notesFile, changelogSection(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8'), version) + '\n');
   if (process.env.GITHUB_OUTPUT) {
