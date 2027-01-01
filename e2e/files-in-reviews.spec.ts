@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
@@ -16,6 +17,8 @@ test('a review shows source code, but no file whose name starts with a dot and n
   for (const path of ['.env', '.env.local', 'packages/api/.npmrc', '.git/config']) await write(path, SECRET);
   for (const path of ['src/a.ts', '.github/workflows/ci.yml', '.vscode/settings.json']) await write(path, 'shown = true');
   await symlink('../.env', join(shop, 'src', 'settings.ts'));
+  await write('conf/values', SECRET);
+  await symlink('values', join(shop, 'conf', '.env'));
   const list = (await (await fetch(`${dashboard.url}/api/projects/list`)).json()) as { projectId: string }[];
   const base = `${dashboard.url}/api/projects/${list[0]!.projectId}`;
   const seen: Record<string, string> = {};
@@ -31,10 +34,14 @@ test('a review shows source code, but no file whose name starts with a dot and n
     expect.soft(seen[path]).toContain('shown = true');
   }
   let id = '';
-  for (const path of ['.env.local', 'packages/api/.npmrc', '.git/config', 'src/settings.ts', '.env']) {
+  for (const path of ['.env.local', 'packages/api/.npmrc', '.git/config', 'src/settings.ts', 'conf/.env', '.env']) {
     id = await ask(path);
     expect.soft(seen[path]).toContain('its name starts with a dot or it is in a .git folder');
   }
+  // Also a version from before
+  await dashboard.write('shop', 'approvals/files/.snapshots/.env/metadata.json', JSON.stringify({ filePath: '.env', currentVersion: 1, snapshots: [{ version: 1, filename: 'snapshot-001.json', timestamp: new Date().toISOString(), trigger: 'initial', approvalId: id, approvalTitle: '.env' }] }));
+  await dashboard.write('shop', 'approvals/files/.snapshots/.env/snapshot-001.json', JSON.stringify({ id: 's', approvalId: id, approvalTitle: '.env', version: 1, timestamp: new Date().toISOString(), trigger: 'initial', status: 'pending', content: SECRET, fileStats: { size: 1, lines: 1, lastModified: new Date().toISOString() } }));
+  seen.snapshots = await (await fetch(`${base}/approvals/${id}/snapshots`)).text();
   await writeFile(testInfo.outputPath('seen.json'), JSON.stringify(seen, null, 1));
   expect(JSON.stringify(seen)).not.toContain(SECRET);
 
@@ -44,6 +51,40 @@ test('a review shows source code, but no file whose name starts with a dot and n
   await page.getByRole('textbox', { name: 'Reason' }).fill('Not a document');
   await page.getByRole('dialog').getByRole('button', { name: 'Reject' }).click();
   await expect.poll(async () => JSON.parse(await dashboard.read('shop', `approvals/files/${id}.json`)).status).toBe('rejected');
+});
+
+test('an image of a spec opens only if the file behind it is an image', async ({ dashboard }) => {
+  const shop = join(dashboard.root, 'shop');
+  await writeFile(join(shop, '.env'), SECRET);
+  await writeFile(join(shop, 'real.png'), 'image');
+  await symlink('.env', join(shop, 'logo.png'));
+  await symlink('real.png', join(shop, 'photo.png'));
+  await symlink('../..', dashboard.path('shop', 'specs', 'img'), 'junction');
+  const list = (await (await fetch(`${dashboard.url}/api/projects/list`)).json()) as { projectId: string }[];
+  const get = async (name: string) => {
+    const reply = await fetch(`${dashboard.url}/api/projects/${list[0]!.projectId}/specs/img/assets/${name}`);
+    return [reply.status, await reply.text()];
+  };
+  expect(await get('photo.png')).toEqual([200, 'image']);
+  expect(await get('logo.png')).toEqual([404, '{"error":"Asset not found"}']);
+});
+
+test('a worktree inside the .git folder of its repository has reviews like any other', async ({ dashboard }) => {
+  const main = join(dashboard.root, 'main');
+  const tree = join(main, '.git', 'trees', 'inner');
+  await mkdir(main);
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=e2e', '-c', 'user.email=e2e@example.com', ...args], { cwd: main });
+  git('init', '-q');
+  git('commit', '-q', '--allow-empty', '-m', 'Start');
+  git('worktree', 'add', '-q', tree);
+  await writeFile(join(tree, 'b.ts'), 'shown = true');
+  const id = await dashboard.addProject(join('main', '.git', 'trees', 'inner'));
+  const contentOf = async (filePath: string) => {
+    await dashboard.write('main', 'approvals/files/one.json', JSON.stringify({ id: 'one', title: 'One', filePath, type: 'document', status: 'pending', createdAt: new Date().toISOString(), category: 'spec', categoryName: 'files' }));
+    return (await fetch(`${dashboard.url}/api/projects/${id}/approvals/one/content`)).status;
+  };
+  expect(await contentOf('b.ts')).toBe(200);
+  expect(await contentOf('.git/config')).toBe(415);
 });
 
 test('a spec or steering document opens only if the file behind it is Markdown', async ({ dashboard }) => {
