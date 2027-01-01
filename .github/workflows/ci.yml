@@ -94,6 +94,16 @@ jobs:
           tar -xzf "$RUNNER_TEMP/keycloak.tar.gz" -C "$RUNNER_TEMP"
           echo "KEYCLOAK_HOME=$RUNNER_TEMP/keycloak-$VERSION" >> "$GITHUB_ENV"
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - name: Get Claude Code, for its plugin
+        env:
+          # The oldest version that docs/CLIENTS.md names
+          VERSION: 2.1.207
+          SHA256: 85e7e988a392d859f90802ca21fb26e89d3c9ab527f5ed0b08df3955e34d5c83
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/claude" "https://downloads.claude.ai/claude-code-releases/$VERSION/linux-x64/claude"
+          echo "$SHA256  $RUNNER_TEMP/claude" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/claude"
+          echo "CLAUDE_PATH=$RUNNER_TEMP/claude" >> "$GITHUB_ENV"
       - run: npm run test:e2e
       - name: What the tests saw
         if: always()

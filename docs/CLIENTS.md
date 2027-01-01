@@ -57,7 +57,7 @@ claude mcp add --scope user --transport http spec-workflow http://localhost:5000
 
 If you started the dashboard after Claude Code, run `/mcp` and choose **Reconnect**.
 
-Or install the plugin, which adds the same address. It needs a current Claude Code, so run `claude update` first:
+Or install the plugin, which adds the same address. It needs Claude Code 2.1.207 or newer. `claude update` installs the newest version, which also says why a connection failed:
 
 ```bash
 claude plugin marketplace add Pimzino/spec-workflow-mcp
@@ -72,7 +72,11 @@ If your dashboard has a login, create an access token there under **Settings > A
 /plugin configure spec-workflow@spec-workflow-mcp-marketplace
 ```
 
-Claude Code keeps the token in the macOS Keychain. On other systems it is in `~/.claude/.credentials.json`, which is a plain text file.
+Claude Code [keeps the token](https://code.claude.com/docs/en/settings-reference#pluginconfigs) in the macOS Keychain. On other systems, and when the Keychain refuses, for example because it is locked over SSH, it is in `~/.claude/.credentials.json`. That is plain text, and only your user can read it.
+
+If Claude Code says later that the token was rejected or needs "re-authorization", somebody revoked it. Create a new one and run the same command again.
+
+If you use a proxy, such as with `HTTPS_PROXY`, add `localhost,127.0.0.1` to [`NO_PROXY`](https://code.claude.com/docs/en/network-config#environment-variables). Otherwise Claude Code sends its calls to the proxy, with the token, and they do not reach the dashboard.
 
 The older plugins `spec-workflow-mcp` and `spec-workflow-mcp-with-dashboard` [use stdio](#claude-code-1) and work as before. To change to the new one, first run `claude plugin uninstall` with the name of each one that you have. Otherwise the agent sees every tool twice. The tools get new names with it, so allow them again if you saved permissions for them.
 
@@ -335,7 +339,7 @@ If the dashboard has a [login](LOGIN.md), agents over HTTP need an access token.
 
 The token is a header. To add it yourself, write it in the format of your tool:
 
-- **Claude Code:** add this to the end of the command:
+- **Claude Code:** the plugin [has a setting for it](#claude-code). Without the plugin, add this to the end of the command:
 
   ```bash
   --header "Authorization: Bearer YOUR_TOKEN"
