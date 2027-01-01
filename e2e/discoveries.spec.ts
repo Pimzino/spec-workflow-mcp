@@ -37,15 +37,29 @@ const seed = (dashboard: Dashboard) => dashboard.write('shop', file, LOG);
 
 test('the keyboard goes on after a decision, also when the live update comes before the answer', async ({ page, dashboard }) => {
   await seed(dashboard);
+  let release = () => {};
   await page.route('**/discoveries/*', async (route) => {
     const response = await route.fetch();
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await new Promise<void>((resolve) => (release = resolve));
     await route.fulfill({ response });
   });
   await page.goto('/logs?log=22222222-0000-4000-8000-000000000000');
-  const first = page.getByRole('complementary', { name: 'Log of task 2' }).getByRole('listitem').filter({ hasText: 'Cards need' });
+  const items = page.getByRole('complementary', { name: 'Log of task 2' }).getByRole('listitem');
+  const [first, second] = [items.filter({ hasText: 'Cards need' }), items.filter({ hasText: 'The form exists' })];
   await first.getByRole('button', { name: 'Plan should change' }).press('Enter');
-  await expect(first.getByRole('button', { name: 'Change choice' })).toBeFocused();
+  const change = first.getByRole('button', { name: 'Change choice' });
+  await expect(change).toBeVisible();
+  release();
+  await expect(change).toBeFocused();
+
+  // Somebody who does something else meanwhile is not disturbed
+  await second.getByRole('button', { name: 'Not right' }).press('Enter');
+  await expect(second.getByRole('button', { name: 'Change choice' })).toBeVisible();
+  const search = page.getByRole('searchbox');
+  await search.focus();
+  release();
+  await expect(second.getByRole('button', { name: 'Change choice' })).toBeEnabled();
+  await expect(search).toBeFocused();
 });
 
 test('shows discoveries and saves what a person decides', async ({ page, dashboard }) => {

@@ -32,7 +32,8 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: Decide }) {
   useEffect(() => {
     if (asking || !answered.current) return;
     answered.current = false;
-    change.current?.focus();
+    // Somebody who is somewhere else by now stays there
+    if (document.activeElement === document.body) change.current?.focus();
   }, [asking, saving]);
 
   // A button that is off loses the focus. When nothing was saved, the keyboard goes on where it was.
