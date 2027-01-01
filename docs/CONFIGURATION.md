@@ -35,6 +35,7 @@ The command does one of two jobs:
 
 To update, read the [release notes](https://github.com/Pimzino/spec-workflow-mcp/releases) and change the number. From 2027.1.0, the package contains all packages it uses, so the number fixes those too.
 
+- **Commands that the dashboard, your agent or the terminal show** contain `@latest`. Write your number there too.
 - **You then get no updates by themselves, also no security fixes.** Only the [newest version](../SECURITY.md#supported-versions) gets those.
 - **Start at login** always [stays on one version](#start-at-login).
 - **Claude Code plugins:** the two over stdio always start `@latest`. To stay on one version, [add the server yourself](CLIENTS.md#claude-code-1) instead. The one over HTTP uses the dashboard that you started, in the version you chose for that.

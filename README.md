@@ -56,13 +56,13 @@ npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 
 It opens http://localhost:5000 in your browser. One dashboard shows all your projects. The dashboard is also the MCP server for all of them.
 
-To start it whenever you log in, without a terminal, run this instead. [Start at login](docs/CONFIGURATION.md#start-at-login) says how to turn it off:
+`@latest` gets every new version by itself. You can also [stay on one version](docs/CONFIGURATION.md#stay-on-one-version).
+
+To start it whenever you log in, without a terminal, run this instead. It keeps its version until you run the command again. [Start at login](docs/CONFIGURATION.md#start-at-login) says how to turn it off:
 
 ```bash
 npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
 ```
-
-`@latest` gets every new version by itself. You can also [stay on one version](docs/CONFIGURATION.md#stay-on-one-version).
 
 If you use VS Code, you can review in the [Spec Workflow extension](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) instead.
 
