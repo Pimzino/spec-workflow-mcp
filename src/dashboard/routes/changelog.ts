@@ -1,8 +1,9 @@
 import { readFile } from 'fs/promises';
 import { FastifyInstance } from 'fastify';
 import { hasCode, UserError } from '../../core/errors.js';
+import { packageFile } from '../../package-files.js';
 
-const CHANGELOG = new URL('../../../CHANGELOG.md', import.meta.url);
+const CHANGELOG = packageFile('CHANGELOG.md');
 
 /** Release notes of one version. The path with a project is the same thing under an older address. */
 export async function changelogRoutes(app: FastifyInstance) {

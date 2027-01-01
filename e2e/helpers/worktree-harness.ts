@@ -2,6 +2,7 @@ import { ChildProcess, spawn } from 'child_process';
 import { mkdtemp, mkdir, realpath, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { DIST } from './program';
 
 export interface RegisteredProject {
   projectId: string;
@@ -194,7 +195,7 @@ export class WorktreeHarness {
   }
 
   private async startMcpForPath(projectPath: string): Promise<void> {
-    const child = spawn(process.execPath, [join(this.options.serverRoot, 'dist', 'index.js'), projectPath, '--no-shared-worktree-specs'], {
+    const child = spawn(process.execPath, [join(DIST, 'index.js'), projectPath, '--no-shared-worktree-specs'], {
       cwd: this.options.serverRoot,
       env: { ...process.env, SPEC_WORKFLOW_HOME: this.options.specWorkflowHome },
       stdio: ['pipe', 'pipe', 'pipe']

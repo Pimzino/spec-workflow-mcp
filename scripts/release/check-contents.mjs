@@ -1,24 +1,23 @@
 #!/usr/bin/env node
-// Usage: node check-contents.mjs <file.tgz|file.vsix>   (run from the repository root)
+// Usage: node check-contents.mjs <file.tgz|file.vsix>
 // Fails if a package holds a file that is not on the allow list, or something that looks like a secret.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-
-const COMPILED = /^package\/dist\/((?:(?:core|dashboard|prompts|tools)\/(?:(?!(?:__tests__|public)\/)[\w-]+\/)*)?[\w.-]+?)(?:\.d\.ts|\.js)(?:\.map)?$/;
 
 const RULES = {
   tgz: {
     allowed: [
       /^package\/(package\.json|LICENSE|CHANGELOG\.md|README(\.[a-z]{2})?\.md)$/,
+      /^package\/dist\/([\w-]+\.js|licenses\.md|xdg-open)$/,
       /^package\/dist\/markdown\/(?:[\w-]+\/)*[\w-]+\.md$/,
       /^package\/dist\/locales\/[\w-]+\.json$/,
       /^package\/dist\/dashboard\/public\/(index\.html|theme\.js|[\w-]+\.(svg|png|ico|webmanifest))$/,
       /^package\/dist\/dashboard\/public\/assets\/[\w.-]+\.(js|css|woff2?|ttf|svg|png|webp|wav|mp3)$/,
     ],
-    required: ['package/package.json', 'package/LICENSE', 'package/dist/index.js', 'package/dist/dashboard/public/index.html'],
+    required: ['package/package.json', 'package/LICENSE', ...['cli.js', 'index.js', 'login.js', 'licenses.md', 'xdg-open', 'dashboard/public/index.html'].map((name) => `package/dist/${name}`)],
     manifest: 'package/package.json',
   },
   vsix: {
@@ -47,21 +46,20 @@ const SECRETS = [
 ];
 
 /** @param {Map<string, Buffer>} files */
-export function findProblems(kind, files, sourceExists) {
+export function findProblems(kind, files) {
   const rules = RULES[kind];
   const problems = rules.required.filter((name) => !files.has(name)).map((name) => `missing: ${name}`);
   for (const [name, content] of files) {
-    const compiled = kind === 'tgz' ? name.match(COMPILED) : null;
-    if (compiled ? !sourceExists(`src/${compiled[1]}.ts`) : !rules.allowed.some((rule) => rule.test(name))) {
-      problems.push(`not allowed: ${name}`);
-    }
+    if (!rules.allowed.some((rule) => rule.test(name))) problems.push(`not allowed: ${name}`);
     if (SECRETS.some((secret) => secret.test(content.toString('latin1')))) problems.push(`possible secret: ${name}`);
   }
   if (kind === 'tgz' && files.has(rules.manifest)) {
-    const { scripts = {} } = JSON.parse(files.get(rules.manifest).toString());
+    const { scripts = {}, dependencies = {} } = JSON.parse(files.get(rules.manifest).toString());
     for (const hook of ['preinstall', 'install', 'postinstall']) {
       if (scripts[hook]) problems.push(`install script: ${hook}`);
     }
+    // The build packs them into our files. npm takes long to unpack them on Windows
+    for (const name of Object.keys(dependencies)) problems.push(`belongs in devDependencies: ${name}`);
   }
   return problems;
 }
@@ -88,7 +86,7 @@ export function readArchive(archive) {
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const archive = resolve(process.argv[2]);
   const files = readArchive(archive);
-  const problems = findProblems(archive.endsWith('.tgz') ? 'tgz' : 'vsix', files, existsSync);
+  const problems = findProblems(archive.endsWith('.tgz') ? 'tgz' : 'vsix', files);
   if (problems.length > 0) {
     console.error(`${archive} failed the content check:\n  ${problems.join('\n  ')}`);
     process.exit(1);

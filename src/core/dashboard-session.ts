@@ -32,12 +32,12 @@ function parseAddress(url: unknown): string | null {
   return protocol === 'http:' && isLocalOrIp && href === `${origin}/` ? origin : null;
 }
 
-/** Whether a dashboard answers at an address. */
-export async function isDashboardAt(url: string): Promise<boolean> {
+/** Whether a dashboard answers at an address, and is this process if you give one. */
+export async function isDashboardAt(url: string, pid?: number): Promise<boolean> {
   try {
     const response = await fetch(`${url}/api/test`, { redirect: 'error', signal: AbortSignal.timeout(1000) });
-    const { message } = await response.json() as { message?: unknown };
-    return response.ok && message === DASHBOARD_TEST_MESSAGE;
+    const answer = await response.json() as { message?: unknown; pid?: unknown };
+    return response.ok && answer.message === DASHBOARD_TEST_MESSAGE && (pid === undefined || answer.pid === pid);
   } catch {
     return false;
   }

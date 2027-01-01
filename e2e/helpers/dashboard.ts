@@ -4,8 +4,9 @@ import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { DIST } from './program';
 
-const ENTRY = join(import.meta.dirname, '..', '..', 'dist', 'index.js');
+const ENTRY = join(DIST, 'index.js');
 
 /**
  * From a range of its own for each worker, below the ports that systems give away themselves. From those, two tests

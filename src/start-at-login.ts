@@ -14,6 +14,7 @@ import { SPEC_WORKFLOW_SHARED_ROOT_ENV } from './core/git-utils.js';
 import { isHere, isRunning } from './core/process-identity.js';
 import { DEFAULT_DASHBOARD_PORT } from './core/security-utils.js';
 import { toDashboardUrl, validateAndCheckPort } from './dashboard/utils.js';
+import { ownFile } from './package-files.js';
 
 const COMMAND = 'npx -y @pimzino/spec-workflow-mcp@latest --start-at-login';
 const START_TIMEOUT_MS = 60_000;
@@ -160,8 +161,9 @@ function runKey(): LoginEntry {
     async remove() {
       const session = await new DashboardSessionManager().getDashboardSession();
       if (session?.startedAtLogin && isHere(session)) {
-        if (!await waitUntil(() => isDashboardAt(session.url), 10_000)) {
-          throw new Error(`The dashboard does not answer, so it is not clear whether process ${session.pid} is the dashboard. If it is Node.js, end it in Task Manager. If not, delete activeSession.json in ${getGlobalDir()}. Then run this again.`);
+        // Another program can have its process ID by now, and another dashboard its port
+        if (!await waitUntil(() => isDashboardAt(session.url, session.pid), 10_000)) {
+          throw new Error(`No dashboard at ${session.url} says that it is process ${session.pid}, so nothing was ended. Look at the command line of this process in Task Manager, under Details. If it contains ${starterFile()}, end it. If not, delete activeSession.json in ${getGlobalDir()}. Then run this again.`);
         }
         process.kill(session.pid);
         if (!await waitUntil(() => !isRunning(session.pid), 20_000)) throw new Error(`The dashboard does not stop (process ${session.pid})`);
@@ -203,7 +205,7 @@ export function startsAtLogin(): boolean | null {
 /** The dashboard that start at login has started, if it answers. */
 async function getLoginSession() {
   const session = await new DashboardSessionManager().getDashboardSession();
-  return session?.startedAtLogin && await isDashboardAt(session.url) ? session : null;
+  return session?.startedAtLogin && await isDashboardAt(session.url, session.pid) ? session : null;
 }
 
 function readSettings(): LoginSettings | null {
@@ -238,7 +240,7 @@ function findNode(): string {
 
 /** The script that starts the dashboard. */
 function findScript(): string {
-  const script = fileURLToPath(new URL('login.js', import.meta.url));
+  const script = fileURLToPath(ownFile('login.js'));
   if (/[\\/](dlx|dlx-[^\\/]+|bunx-[^\\/]+)[\\/]/.test(script)) {
     throw new Error(`This copy of Spec Workflow is temporary, so it cannot start at login: ${script}\nRun it with npx, or install it first.`);
   }

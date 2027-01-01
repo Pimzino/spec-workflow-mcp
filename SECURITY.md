@@ -10,7 +10,7 @@ Once a fix is released, the report is published and you are credited, unless you
 
 ## Supported versions
 
-Only the newest release on npm and in the extension marketplaces gets security fixes.
+Only the newest release on npm and in the extension marketplaces gets security fixes. That includes fixes in the packages that the npm package contains. `npm audit` and scanners of Docker images do not see those packages. `dist/licenses.md` lists them, most with their versions.
 
 ## What the dashboard protects against
 

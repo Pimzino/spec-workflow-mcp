@@ -67,6 +67,9 @@ if (!fs.existsSync(publicDest)) {
   fs.mkdirSync(publicDest, { recursive: true });
 }
 
+// The package "open" looks for this script next to the code, and uses it on Linux to open the browser
+fs.copyFileSync(path.join(__dirname, '..', 'node_modules', 'open', 'xdg-open'), path.join(__dirname, '..', 'dist', 'xdg-open'));
+
 // Copy the favicon
 copyDir(path.join(__dirname, '..', 'src', 'dashboard', 'public'), publicDest);
 

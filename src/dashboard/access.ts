@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { type AuthMode, hasLogin, hasRole, type Person, type Role } from '../core/auth-mode.js';
 import { UserError } from '../core/errors.js';
 import { isLocalHost } from '../core/request-guard.js';
-import type { Accounts } from './accounts.js';
+import { Accounts } from './accounts.js';
 import { type AuthChoice, hasAccounts, saveMode } from './auth-choice.js';
 import { checkFolder } from './auth-folder.js';
 import type { ReviewHistory } from './review-history.js';
@@ -142,9 +142,7 @@ export class Auth {
   }
 }
 
-/** Loaded here, because most people have no login and the library is large. */
 async function openAccounts(port: number, mode: AuthMode): Promise<Accounts> {
-  const { Accounts } = await import('./accounts.js');
   const accounts = await Accounts.open(port, mode);
   accounts.arrangePeople();
   accounts.watchDirectory();

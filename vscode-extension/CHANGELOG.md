@@ -7,7 +7,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 ## [2027.1.0] - 2027-01-01
 
 ### Breaking changes
-- **Files whose name starts with a dot, such as `.env` or `.gitignore`, and files in a `.git` folder can no longer be reviewed.** Reject reviews of such files that are still open.
+- **Files that can hold secrets can no longer be reviewed:** files whose name starts with a dot, such as `.env` or `.gitignore`, files in a `.git` folder, and the settings `.cursor/mcp.json`, `.vscode/mcp.json` and `.claude/settings.local.json`. Reject reviews of such files that are still open.
 
 ### Added
 - **Connect an AI Tool** in the Command Palette, and on the view of a folder without specs. It opens the setup guide for each AI tool.

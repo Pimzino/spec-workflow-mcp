@@ -7,6 +7,7 @@ import { DASHBOARD_TEST_MESSAGE } from '../core/dashboard-session.js';
 import { UserError } from '../core/errors.js';
 import { createRequestGuard, validatePathParams } from '../core/request-guard.js';
 import { AuditLogger, createSecurityHeadersMiddleware, getCorsConfig, RateLimiter } from '../core/security-utils.js';
+import { ownFile } from '../package-files.js';
 import { SecurityConfig } from '../types.js';
 import { type Auth, authorize, checkAgain, identify, requireRoles } from './access.js';
 import { handleError, registerNotFoundHandler } from './errors.js';
@@ -103,7 +104,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.addHook('onRequest', authorize(auth));
   app.addHook('preHandler', checkAgain(auth));
 
-  await app.register(fastifyStatic, { root: options.publicDir ?? fileURLToPath(new URL('public', import.meta.url)) });
+  await app.register(fastifyStatic, { root: options.publicDir ?? fileURLToPath(ownFile('dashboard/public')) });
   registerNotFoundHandler(app);
   app.get('/favicon.ico', (_request, reply) => { reply.sendFile('favicon.svg'); });
 
@@ -117,7 +118,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     return person?.id === request.person!.id && person.role === request.person!.role;
   }));
 
-  app.get('/api/test', async () => ({ message: DASHBOARD_TEST_MESSAGE }));
+  app.get('/api/test', async () => ({ message: DASHBOARD_TEST_MESSAGE, pid: process.pid }));
   await app.register(authRoutes, { prefix: '/api/auth', auth, hub, url, allowedHosts });
   await app.register(mcpRoutes, { projects, url, auth });
   await app.register(startAtLoginRoutes, { port });

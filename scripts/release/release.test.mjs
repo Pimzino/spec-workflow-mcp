@@ -73,7 +73,7 @@ test('the real package passes', () => {
 });
 
 test('stray files fail', () => {
-  const stray = ['.env', 'dist/notes.txt', 'dist/core/leftover.js', 'dist/core/__tests__/old.test.js'];
+  const stray = ['.env', 'dist/notes.txt', 'dist/index.js.map', 'dist/core/leftover.js'];
   const result = checkModified('stray', (dir) => {
     for (const name of stray) {
       mkdirSync(join(dir, name, '..'), { recursive: true });
@@ -84,16 +84,18 @@ test('stray files fail', () => {
   for (const name of stray) assert.ok(result.stderr.includes(`not allowed: package/${name}`), name);
 });
 
-test('secrets and install scripts fail', () => {
+test('secrets, install scripts and dependencies fail', () => {
   const result = checkModified('secret', (dir) => {
     appendFileSync(join(dir, 'dist/index.js'), `\n// npm_${'a'.repeat(36)}\n`);
     const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
     manifest.scripts.postinstall = 'node evil.js';
+    manifest.dependencies = { fastify: '^5.0.0' };
     writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest));
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /possible secret: package\/dist\/index\.js/);
   assert.match(result.stderr, /install script: postinstall/);
+  assert.match(result.stderr, /belongs in devDependencies: fastify/);
 });
 
 test('missing files fail', () => {

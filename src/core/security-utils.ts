@@ -4,12 +4,12 @@
  */
 
 import type { FastifyCorsOptions } from '@fastify/cors';
-import { FastifyRequest, FastifyReply } from 'fastify';
+import type { FastifyRequest, FastifyReply } from 'fastify';
 import { existsSync } from 'fs';
 import { appendFile, mkdir, readdir, rename, rm, stat } from 'fs/promises';
 import { isIP } from 'net';
 import { basename, dirname, extname, join } from 'path';
-import { SecurityConfig } from '../types.js';
+import type { SecurityConfig } from '../types.js';
 import type { Person } from './auth-mode.js';
 import { hasCode } from './errors.js';
 import { getGlobalDir } from './global-dir.js';
@@ -336,7 +336,7 @@ export function createSecurityHeadersMiddleware(port?: number) {
     connectSrc += ` ws://localhost:${VITE_DEV_PORT} ws://127.0.0.1:${VITE_DEV_PORT}`;
   }
 
-  return async (request: FastifyRequest, reply: FastifyReply) => {
+  return async (_request: FastifyRequest, reply: FastifyReply) => {
     // Add security headers
     reply.header('X-Content-Type-Options', 'nosniff'); // Prevent MIME type sniffing
     reply.header('X-Frame-Options', 'DENY'); // Prevent clickjacking
