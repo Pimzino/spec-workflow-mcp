@@ -30,7 +30,8 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - Calls of agents over HTTP, and checks whether the dashboard runs (`/api/test`), do not count for the rate limit of the dashboard.
 - Over HTTP, an agent counts as connected for ten minutes after its last call.
 - A `specs`, `archive` or `steering` folder that is a link to a place outside the project counts as missing, as `approvals` already did. To keep them elsewhere, [link the whole `.spec-workflow` folder](docs/CONFIGURATION.md#in-your-project).
-- The address of a live connection (`/ws?projectId=`) decides its project. The dashboard does not read messages that a client sends there.
+- The address of a live connection (`/ws?projectId=`) decides its project. The dashboard does not read messages that a client sends there, and closes the connection after one of more than 1 KB.
+- The dashboard reads a project once for all its open pages when it sends them the newest state.
 - **Versions are now year, month and number**, such as `2027.1.0`. They no longer show whether an update breaks something. That is at the top of its changelog entry, under **Breaking changes**. If your setup has a range such as `^3.3.0`, change it to `@latest` to get updates.
 
 ### Fixed

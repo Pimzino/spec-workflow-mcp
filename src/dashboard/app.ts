@@ -107,7 +107,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   registerNotFoundHandler(app);
   app.get('/favicon.ico', (_request, reply) => { reply.sendFile('favicon.svg'); });
 
-  await app.register(fastifyWebsocket);
+  // Pages send nothing here
+  await app.register(fastifyWebsocket, { options: { maxPayload: 1024 } });
   app.get<{ Querystring: { projectId?: string } }>('/ws', {
     websocket: true,
     schema: { querystring: { type: 'object', properties: { projectId: { type: 'string' } } } }
