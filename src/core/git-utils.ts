@@ -1,5 +1,8 @@
 import { execFileSync } from 'child_process';
+import { existsSync, readFileSync, statSync } from 'fs';
 import { basename, dirname, join, resolve, win32 } from 'path';
+import { UserError } from './errors.js';
+import { PathUtils } from './path-utils.js';
 
 export const SPEC_WORKFLOW_SHARED_ROOT_ENV = 'SPEC_WORKFLOW_SHARED_ROOT';
 
@@ -13,6 +16,37 @@ function git(cwd: string, ...args: string[]): string {
 }
 
 /**
+ * For a path of the host in a container. git cannot help there: a worktree names its repository by the path
+ * on the host. So this reads what git wrote, and answers with paths of the host.
+ */
+function readGitFolders(hostPath: string): { workspace: string; root: string } {
+  const path = PathUtils.translatePath(hostPath);
+  let workspace = path;
+  while (!existsSync(join(workspace, '.git'))) {
+    if (dirname(workspace) === workspace) return { workspace: hostPath, root: hostPath };
+    workspace = dirname(workspace);
+  }
+
+  const onHost = (root: string) => ({ workspace: PathUtils.reverseTranslatePath(workspace), root: PathUtils.reverseTranslatePath(root) });
+  const dotGit = join(workspace, '.git');
+  if (!statSync(dotGit).isFile()) return onHost(workspace);
+
+  const pointer = readFileSync(dotGit, 'utf-8').replace(/^gitdir:/, '').trim();
+  const gitDir = resolve(workspace, PathUtils.translatePath(pointer));
+  if (!existsSync(gitDir)) throw new UserError(`The container cannot reach the repository of this folder: ${pointer}. It must be inside HOST_PROJECT_ROOT.`);
+  // Only a worktree has this file. A submodule keeps its own specs
+  if (!existsSync(join(gitDir, 'commondir'))) return onHost(workspace);
+
+  const commonDir = resolve(gitDir, readFileSync(join(gitDir, 'commondir'), 'utf-8').trim());
+  if (basename(commonDir) === '.git') return onHost(dirname(commonDir));
+  // The same rule as in resolveGitRoot for a submodule and a bare repository
+  const submodule = readFileSync(join(commonDir, 'config'), 'utf-8').match(/^\s*worktree = (.+)$/m)?.[1];
+  return onHost(submodule ? resolve(commonDir, submodule) : workspace);
+}
+
+const isHostPathInContainer = (path: string) => PathUtils.translatePath(path) !== path;
+
+/**
  * Resolves the git workspace root directory.
  * For repositories and worktrees, this returns the top-level checked-out directory.
  *
@@ -20,6 +54,7 @@ function git(cwd: string, ...args: string[]): string {
  * @returns Workspace root path, or original path when git is unavailable
  */
 export function resolveGitWorkspaceRoot(projectPath: string): string {
+  if (isHostPathInContainer(projectPath)) return readGitFolders(projectPath).workspace;
   try {
     return git(projectPath, 'rev-parse', '--show-toplevel') || projectPath;
   } catch {
@@ -40,6 +75,7 @@ export function resolveGitRoot(projectPath: string): string {
   if (explicitRoot) {
     return explicitRoot;
   }
+  if (isHostPathInContainer(projectPath)) return readGitFolders(projectPath).root;
 
   try {
     // The .git folder of the main repository, absolute or relative to projectPath

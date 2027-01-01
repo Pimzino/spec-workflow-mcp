@@ -31,13 +31,13 @@ export class Dashboard {
   private child?: ChildProcess;
   private port = 0;
 
-  private constructor(readonly root: string, private readonly env: Record<string, string>) {}
+  private constructor(readonly root: string, readonly env: Record<string, string>, private readonly args: string[]) {}
 
-  static async create(env: Record<string, string> = {}): Promise<Dashboard> {
+  static async create(env: Record<string, string> = {}, args: string[] = []): Promise<Dashboard> {
     if (!existsSync(ENTRY)) throw new Error('Run `npm run build` first. The tests use the built dashboard.');
     const root = await realpath(await mkdtemp(join(tmpdir(), 'specwf-e2e-')));
     await mkdir(join(root, 'home'));
-    return new Dashboard(root, env);
+    return new Dashboard(root, env, args);
   }
 
   get home(): string {
@@ -47,7 +47,7 @@ export class Dashboard {
   async start(): Promise<void> {
     this.port ||= await freePort();
     this.url = `http://localhost:${this.port}`;
-    const child = spawn(process.execPath, [ENTRY, '--dashboard', '--no-open', '--port', String(this.port)], {
+    const child = spawn(process.execPath, [ENTRY, '--dashboard', '--no-open', '--port', String(this.port), ...this.args], {
       cwd: this.root,
       env: { ...process.env, SPEC_WORKFLOW_HOME: this.home, SPEC_WORKFLOW_RATE_LIMIT_ENABLED: 'false', ...this.env },
       stdio: ['ignore', 'ignore', 'pipe'],
@@ -62,6 +62,10 @@ export class Dashboard {
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
     throw new Error(`The dashboard did not start:\n${log}`);
+  }
+
+  signal(name: NodeJS.Signals): void {
+    this.child!.kill(name);
   }
 
   async stop(): Promise<void> {

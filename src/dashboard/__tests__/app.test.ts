@@ -102,7 +102,7 @@ describe('pages of the UI', () => {
     const projects = new ProjectManager();
     const hub = new WebSocketHub(projects);
     const app = await buildApp({
-      projects, hub, publicDir, jobs: new JobScheduler(projects), port: 5000,
+      projects, hub, publicDir, jobs: new JobScheduler(projects), port: 5000, url: 'http://localhost:5000',
       security: getSecurityConfig({ rateLimitEnabled: false, auditLogEnabled: false })
     });
     const html = { host: 'localhost', accept: 'text/html,application/xhtml+xml' };

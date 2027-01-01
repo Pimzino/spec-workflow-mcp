@@ -46,24 +46,7 @@ Ctrl+K 검색으로 모든 스펙, 문서, 작업, 검토를 찾을 수 있습�
 
 [Node.js](https://nodejs.org) 26 이상과 MCP를 지원하는 AI 도구(예: Claude Code, Codex, Cursor)가 필요합니다.
 
-### 1. AI 도구에 서버 추가
-
-대부분의 도구에서 다음 구성을 사용할 수 있습니다. 경로를 프로젝트의 전체 경로로 바꾸세요.
-
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-
-구성을 넣는 위치와 다른 형식이 필요한 도구는 [AI 도구별 설정](docs/CLIENTS.md)에 나와 있습니다. 그런 다음 AI 도구를 다시 시작하세요.
-
-### 2. 대시보드 시작
+### 1. 대시보드 시작
 
 터미널에서 다음 명령을 실행하고 터미널을 열어 두세요.
 
@@ -71,9 +54,26 @@ Ctrl+K 검색으로 모든 스펙, 문서, 작업, 검토를 찾을 수 있습�
 npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 ```
 
-브라우저에서 http://localhost:5000 이 열립니다. 대시보드 하나로 모든 프로젝트를 볼 수 있습니다.
+브라우저에서 http://localhost:5000 이 열립니다. 대시보드 하나로 모든 프로젝트를 볼 수 있습니다. 대시보드는 모든 프로젝트의 MCP 서버 역할도 합니다.
 
 VS Code를 사용한다면 [Spec Workflow 확장](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)에서 검토할 수도 있습니다.
+
+### 2. AI 도구에 서버 추가
+
+대부분의 도구에서 다음 구성을 사용할 수 있습니다. 한 번만 추가하면 모든 프로젝트에 적용됩니다.
+
+```json
+{
+  "mcpServers": {
+    "spec-workflow": {
+      "type": "http",
+      "url": "http://localhost:5000/mcp"
+    }
+  }
+}
+```
+
+구성을 넣는 위치와 다른 형식이 필요한 도구는 [AI 도구별 설정](docs/CLIENTS.md)에 나와 있습니다. 그런 다음 AI 도구를 다시 시작하세요. AI 도구가 프로젝트마다 stdio로 서버를 시작하는 다른 방법도 나와 있습니다.
 
 ### 3. 첫 스펙 요청
 

@@ -1,5 +1,6 @@
 import { ProtocolError, ProtocolErrorCode, type GetPromptResult, type Prompt } from '@modelcontextprotocol/server';
-import { ToolContext } from '../types.js';
+import { PROJECT_PATH_DESCRIPTION } from '../tools/project.js';
+import { GetContext } from '../types.js';
 import { PromptDefinition } from './types.js';
 
 // Import individual prompt definitions
@@ -22,16 +23,27 @@ const promptDefinitions: PromptDefinition[] = [
   refreshTasksPrompt
 ];
 
-export function listPrompts(): Prompt[] {
-  return promptDefinitions.map(def => def.prompt);
+/** The same prompts for a server that works for all projects. */
+const sharedPromptDefinitions = promptDefinitions.map(({ prompt, handler }): PromptDefinition => ({
+  handler,
+  prompt: {
+    ...prompt,
+    // First, because clients fill in arguments by position and the last ones can be optional
+    arguments: [{ name: 'projectPath', description: PROJECT_PATH_DESCRIPTION, required: true }, ...(prompt.arguments ?? [])]
+  }
+}));
+
+export function listPrompts(shared = false): Prompt[] {
+  return (shared ? sharedPromptDefinitions : promptDefinitions).map(def => def.prompt);
 }
 
 export async function handlePromptGet(
   name: string,
   args: Record<string, string>,
-  getContext: () => Promise<ToolContext>
+  getContext: GetContext,
+  shared = false
 ): Promise<GetPromptResult> {
-  const definition = promptDefinitions.find(def => def.prompt.name === name);
+  const definition = (shared ? sharedPromptDefinitions : promptDefinitions).find(def => def.prompt.name === name);
   if (!definition) {
     throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Unknown prompt: ${name}`);
   }
@@ -41,5 +53,5 @@ export async function handlePromptGet(
     throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Missing required arguments for prompt ${name}: ${missing.join(', ')}`);
   }
 
-  return { messages: await definition.handler(args, await getContext()) };
+  return { messages: await definition.handler(args, await getContext(args.projectPath)) };
 }

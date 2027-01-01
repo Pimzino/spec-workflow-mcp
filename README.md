@@ -46,24 +46,7 @@ Search finds every spec, document, task and review with Ctrl+K:
 
 You need [Node.js](https://nodejs.org) 26 or newer and an AI tool that supports MCP, such as Claude Code, Codex or Cursor.
 
-### 1. Add the server to your AI tool
-
-Most tools accept this configuration. Replace the path with the full path of your project.
-
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-
-[Setup per AI tool](docs/CLIENTS.md) says where it goes and which tools need another format. Restart the AI tool afterwards.
-
-### 2. Start the dashboard
+### 1. Start the dashboard
 
 Run this in a terminal and leave it open:
 
@@ -71,9 +54,26 @@ Run this in a terminal and leave it open:
 npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 ```
 
-It opens http://localhost:5000 in your browser. One dashboard shows all your projects.
+It opens http://localhost:5000 in your browser. One dashboard shows all your projects. The dashboard is also the MCP server for all of them.
 
 If you use VS Code, you can review in the [Spec Workflow extension](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) instead.
+
+### 2. Add the server to your AI tool
+
+Most tools accept this configuration. You add it once, for all your projects.
+
+```json
+{
+  "mcpServers": {
+    "spec-workflow": {
+      "type": "http",
+      "url": "http://localhost:5000/mcp"
+    }
+  }
+}
+```
+
+[Setup per AI tool](docs/CLIENTS.md) says where it goes and which tools need another format. Restart the AI tool afterwards. The guide also shows the alternative, where your AI tool starts a server for each project over stdio.
 
 ### 3. Ask for your first spec
 

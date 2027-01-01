@@ -46,24 +46,7 @@ Ctrl+K の検索で、すべての仕様書、文書、タスク、レビュー�
 
 [Node.js](https://nodejs.org) 26 以降と、MCP に対応した AI ツール（Claude Code、Codex、Cursor など）が必要です。
 
-### 1. AI ツールにサーバーを追加する
-
-ほとんどのツールで次の設定が使えます。パスは、プロジェクトの完全なパスに置き換えてください。
-
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-
-設定の場所と、別の形式が必要なツールは、[AI ツール別の設定](docs/CLIENTS.md)で説明しています。設定したら、AI ツールを再起動してください。
-
-### 2. ダッシュボードを起動する
+### 1. ダッシュボードを起動する
 
 ターミナルで次のコマンドを実行し、開いたままにします。
 
@@ -71,9 +54,26 @@ Ctrl+K の検索で、すべての仕様書、文書、タスク、レビュー�
 npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 ```
 
-ブラウザーで http://localhost:5000 が開きます。1 つのダッシュボードに、すべてのプロジェクトが表示されます。
+ブラウザーで http://localhost:5000 が開きます。1 つのダッシュボードに、すべてのプロジェクトが表示されます。ダッシュボードは、すべてのプロジェクトの MCP サーバーも兼ねています。
 
 VS Code を使っている場合は、代わりに [Spec Workflow 拡張機能](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)でレビューできます。
+
+### 2. AI ツールにサーバーを追加する
+
+ほとんどのツールで次の設定が使えます。追加するのは一度だけで、すべてのプロジェクトに使えます。
+
+```json
+{
+  "mcpServers": {
+    "spec-workflow": {
+      "type": "http",
+      "url": "http://localhost:5000/mcp"
+    }
+  }
+}
+```
+
+設定の場所と、別の形式が必要なツールは、[AI ツール別の設定](docs/CLIENTS.md)で説明しています。設定したら、AI ツールを再起動してください。AI ツールがプロジェクトごとに stdio でサーバーを起動する、別の方法も載せています。
 
 ### 3. 最初の仕様書を頼む
 

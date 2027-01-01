@@ -46,24 +46,7 @@ Spec Workflow 是免费的，由一个人维护。
 
 您需要 [Node.js](https://nodejs.org) 26 或更高版本，以及支持 MCP 的 AI 工具，例如 Claude Code、Codex 或 Cursor。
 
-### 1. 将服务器添加到 AI 工具
-
-大多数工具都接受此配置。请将路径替换为您项目的完整路径。
-
-```json
-{
-  "mcpServers": {
-    "spec-workflow": {
-      "command": "npx",
-      "args": ["-y", "@pimzino/spec-workflow-mcp@latest", "/path/to/your/project"]
-    }
-  }
-}
-```
-
-[各 AI 工具的设置](docs/CLIENTS.md)说明了配置的位置，以及哪些工具需要其他格式。完成后请重新启动 AI 工具。
-
-### 2. 启动仪表板
+### 1. 启动仪表板
 
 在终端中运行以下命令，并保持终端打开：
 
@@ -71,9 +54,26 @@ Spec Workflow 是免费的，由一个人维护。
 npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 ```
 
-它会在浏览器中打开 http://localhost:5000 。一个仪表板即可显示您的所有项目。
+它会在浏览器中打开 http://localhost:5000 。一个仪表板即可显示您的所有项目。仪表板同时也是所有项目的 MCP 服务器。
 
 如果您使用 VS Code，也可以在 [Spec Workflow 扩展](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)中审阅。
+
+### 2. 将服务器添加到 AI 工具
+
+大多数工具都接受此配置。只需添加一次，即可用于所有项目。
+
+```json
+{
+  "mcpServers": {
+    "spec-workflow": {
+      "type": "http",
+      "url": "http://localhost:5000/mcp"
+    }
+  }
+}
+```
+
+[各 AI 工具的设置](docs/CLIENTS.md)说明了配置的位置，以及哪些工具需要其他格式。完成后请重新启动 AI 工具。该指南还介绍了另一种方式：由 AI 工具通过 stdio 为每个项目启动服务器。
 
 ### 3. 创建第一份规范
 

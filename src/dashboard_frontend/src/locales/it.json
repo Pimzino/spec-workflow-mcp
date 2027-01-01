@@ -74,7 +74,7 @@
   },
   "noProjects": {
     "title": "Nessun progetto ancora connesso",
-    "body": "Aggiungi il server MCP al tuo agente di programmazione. Il progetto appare qui appena l’agente lo avvia.",
+    "body": "Aggiungi questo indirizzo al tuo agente di programmazione come server MCP di tipo HTTP. Poi apri il tuo progetto nell’agente e chiedigli di usare Spec Workflow. Il progetto apparirà qui.",
     "hint": "Questa pagina si aggiorna da sola."
   },
   "ui": {

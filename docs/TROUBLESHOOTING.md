@@ -48,7 +48,9 @@ Find what you see, then do what it says. In the examples, replace `/path/to/your
 
 ### "Connection closed" or "Failed to connect"
 
-The server stopped, and your AI tool hides the reason. Start it yourself with the same path:
+**Over HTTP** (the configuration has a `url`), the dashboard does not run, or it runs on another port. [Start it](../README.md#1-start-the-dashboard), compare its address with the one in your configuration, and connect again. In Claude Code, run `/mcp` and choose **Reconnect**.
+
+**Over stdio** (the configuration has a `command`), the server stopped, and your AI tool hides the reason. Start it yourself with the same path:
 
 ```bash
 npx -y @pimzino/spec-workflow-mcp@latest /path/to/your/project
@@ -66,7 +68,9 @@ If the version is right in the terminal but the message stays, your AI tool uses
 
 ### "Project path does not exist"
 
-The path in your configuration must exist on the computer where the server runs.
+Over HTTP, the agent gave a path that does not exist where the dashboard runs. Tell it the full path of your project. In Docker, the project must be inside [`HOST_PROJECT_ROOT`](../containers/README.md#settings).
+
+Over stdio, the path in your configuration must exist on the computer where the server runs.
 
 - Check it for typing errors. On Windows, write `C:\\Users\\you\\project` in JSON.
 - If your AI tool runs in a container, use the path inside that container.
@@ -102,7 +106,7 @@ Add `.spec-workflow-mcp` to your `.gitignore`.
 
 - **In the root of the repository instead of a subfolder.** This is intended: a repository has one `.spec-workflow` folder. To use another place, set [`SPEC_WORKFLOW_SHARED_ROOT`](CONFIGURATION.md#environment-variables).
 - **In the main checkout instead of the worktree.** Also intended. See [Git worktrees](USER-GUIDE.md#git-worktrees).
-- **In the folder where you started the AI tool.** The path is missing in your configuration. In Claude Code, check that `--` stands before `npx`.
+- **In the folder where you started the AI tool** (stdio). The path is missing in your configuration. In Claude Code, check that `--` stands before `npx`.
 
 ## The dashboard
 
@@ -114,7 +118,7 @@ Another program uses port 5000. On a Mac this is often AirPlay Receiver, which a
 npx -y @pimzino/spec-workflow-mcp@latest --dashboard --port 8080
 ```
 
-The agent finds the new address by itself.
+Change the port in the address of your AI tool too. Agents over stdio find the new address by themselves.
 
 ### "Dashboard is already running"
 
@@ -122,11 +126,12 @@ One dashboard is enough for all projects. Open the address in the message. To st
 
 ### My project is missing
 
-A project appears when your AI tool starts the server for it.
+A project appears when an agent makes its first call, or over stdio when your AI tool starts the server for it.
 
 1. Open the project in your AI tool and check that `spec-workflow` is connected. In Claude Code, `/mcp` shows it.
-2. If you set `SPEC_WORKFLOW_HOME`, the dashboard and the AI tool need the same value.
-3. If the dashboard runs in Docker, the project must be inside [`HOST_PROJECT_ROOT`](../containers/README.md#settings).
+2. Over HTTP, ask the agent for a spec. Opening the project is not enough.
+3. If you use stdio and set `SPEC_WORKFLOW_HOME`, the dashboard and the AI tool need the same value.
+4. If the dashboard runs in Docker, the project must be inside [`HOST_PROJECT_ROOT`](../containers/README.md#settings).
 
 ### A project I removed is back
 
@@ -148,7 +153,7 @@ You set `SPEC_WORKFLOW_BIND_ADDRESS`, but the dashboard has no login. Read [netw
 
 ### "Too many requests"
 
-The dashboard answers 120 requests per minute for each client. Wait a moment, the page tries again by itself. If this happens often, for example behind a reverse proxy, set [`SPEC_WORKFLOW_RATE_LIMIT_ENABLED=false`](CONFIGURATION.md#environment-variables).
+The dashboard answers 120 requests per minute for each client. Calls of agents over HTTP do not count. Wait a moment, the page tries again by itself. If this happens often, for example behind a reverse proxy, set [`SPEC_WORKFLOW_RATE_LIMIT_ENABLED=false`](CONFIGURATION.md#environment-variables).
 
 ### The page does not update
 

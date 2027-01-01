@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Usage: node containers/test-docker.mjs   (needs Docker, and `npm ci && npm run build` first)
-// Builds both images, then lets a real MCP server on this computer work with the dashboard in the container.
+// Builds both images, then lets real agents on this computer work with the container, over stdio and HTTP.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { Client } from '@modelcontextprotocol/client';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 
 const PORT = '5055';
@@ -17,6 +17,7 @@ const repo = fileURLToPath(new URL('..', import.meta.url));
 // Docker Desktop shares the home folder with containers, but not always the temporary folder
 const root = mkdtempSync(join(homedir(), '.spec-workflow-docker-test-'));
 const project = join(root, 'projects', 'shop');
+const worktree = join(root, 'projects', 'shop-worktree');
 const state = join(root, '.spec-workflow-mcp');
 const document = '.spec-workflow/specs/checkout/requirements.md';
 const url = `http://localhost:${PORT}`;
@@ -45,11 +46,15 @@ const get = async (path) => {
   return response;
 };
 
-let client;
+let client, overHttp;
 try {
   mkdirSync(join(project, '.spec-workflow', 'specs', 'checkout'), { recursive: true });
   mkdirSync(state);
   writeFileSync(join(project, document), '# Requirements\n\nPay by card.\n');
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], { cwd: project });
+  git('init', '-q');
+  git('commit', '-q', '--allow-empty', '-m', 'first');
+  git('worktree', 'add', '-q', worktree);
 
   // The user in the container has the id 1000, which may not be the id of the user here
   spawnSync('chmod', ['-R', 'a+rwX', root]);
@@ -91,6 +96,17 @@ try {
   assert.match(await approvals({ action: 'status', approvalId: approval.id }), /"status":"approved"/);
   console.log('ok: the agent receives the decision');
 
+  overHttp = new Client({ name: 'docker-test-http', version: '1.0.0' });
+  await overHttp.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`)));
+  const status = async projectPath => JSON.parse((await overHttp.callTool({ name: 'spec-status', arguments: { projectPath, specName: 'checkout' } })).content[0].text);
+  for (const path of [project, worktree]) assert.equal((await status(path)).projectContext?.workflowRoot, `${project}/.spec-workflow`);
+  assert.deepEqual(readdirSync(worktree), ['.git']);
+  const outside = await status(repo);
+  assert.equal(outside.success, false);
+  assert.match(outside.message, /does not exist/);
+  await waitFor('the dashboard shows the worktree', async () => (await (await get('/api/projects/list')).json()).some(({ projectPath }) => projectPath === worktree));
+  console.log('ok: an agent over HTTP uses the paths of this computer, also in a worktree');
+
   execFileSync('docker', ['build', '-q', '-f', 'containers/Dockerfile.prebuilt', '-t', PREBUILT, '.'], { cwd: repo, stdio: 'inherit' });
   const refused = spawnSync('docker', ['run', '--rm', '-e', 'SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS=false', PREBUILT], { encoding: 'utf8', timeout: 60_000 });
   assert.equal(refused.status, 1);
@@ -101,6 +117,7 @@ try {
   throw error;
 } finally {
   await client?.close();
+  await overHttp?.close();
   // Files of the container belong to another user, so the container removes them
   try { compose('run', '--rm', '--no-deps', '-T', '--entrypoint', 'sh', 'spec-workflow-mcp', '-c', 'rm -rf /projects/* /home/node/.spec-workflow-mcp/*'); } catch { /* not built */ }
   try { compose('down'); } catch { /* not started */ }

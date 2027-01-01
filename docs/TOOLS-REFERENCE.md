@@ -18,7 +18,11 @@ Every tool answers with JSON as text:
 | `nextSteps` | What the agent should do next |
 | `projectContext` | Project path, workflow folder and dashboard address |
 
-Fields without a value are left out. `projectPath` is optional in every tool that has it. The default is the project the server was started for.
+Fields without a value are left out.
+
+**Over HTTP, every tool and every prompt needs `projectPath`**, also those without arguments below: the full path of the project the agent works in. One server works for all projects, and it never guesses. A missing or relative path, or one that is not a folder, gives an error, and nothing is created. In a [git worktree](USER-GUIDE.md#git-worktrees), it is the path of the worktree. A subfolder counts as its repository.
+
+Over stdio, `projectPath` is optional in the tools that list it. The default is the project the server was started for. The tables and examples below are for stdio.
 
 ## Tools
 
@@ -73,6 +77,8 @@ This guides the agent, but it is not a technical barrier. An agent that may run 
 | `categoryName` | for `request` | Name of the spec, or `steering` |
 | `approvalId` | for `status` and `delete` | The ID that `request` returned |
 | `projectPath` | no | Full path of the project |
+
+Over HTTP, the document must be inside `.spec-workflow`.
 
 Ask for a review:
 
@@ -161,6 +167,12 @@ Prompts are ready-made instructions. You do not need them: asking in your own wo
 
 ```text
 /mcp__spec-workflow__implement-task user-auth 1.2
+```
+
+Over HTTP, `projectPath` comes first:
+
+```text
+/mcp__spec-workflow__implement-task /path/to/your/project user-auth 1.2
 ```
 
 | Prompt | Arguments | What it asks the agent to do |

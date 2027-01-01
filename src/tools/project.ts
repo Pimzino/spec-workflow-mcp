@@ -3,6 +3,10 @@ import { dirname, isAbsolute, relative, resolve } from 'path';
 import { PathUtils } from '../core/path-utils.js';
 import { ToolContext } from '../types.js';
 
+/** For a server that works for all projects. */
+export const PROJECT_PATH_DESCRIPTION =
+  'Absolute path of the project you work in, on every call. In a git worktree, use the path of the worktree.';
+
 export const START_DASHBOARD = 'npx -y @pimzino/spec-workflow-mcp@latest --dashboard';
 
 const PROJECT_FOLDER_ERROR = 'filePath must name a file, not the project folder';

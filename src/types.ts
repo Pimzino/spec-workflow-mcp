@@ -60,7 +60,11 @@ export interface ToolContext {
   projectPath: string; // Folder that holds .spec-workflow. The main repository when the server runs in a git worktree
   workspacePath?: string; // Folder the server was started for. Differs from projectPath in a git worktree
   dashboardUrl?: string;
+  onlyWorkflowFiles?: boolean; // Reviews can only be about files in .spec-workflow
 }
+
+/** Finds the project of a call. A server that works for all projects needs the path that the agent gave. */
+export type GetContext = (projectPath?: string) => Promise<ToolContext>;
 
 export interface SpecData {
   name: string;

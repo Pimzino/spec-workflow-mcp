@@ -1,12 +1,12 @@
 # Docker
 
-This runs the dashboard in a container. The MCP server still runs on your computer, started by your AI tool.
+This runs the dashboard in a container, with the MCP server for all your projects.
 
-You only need this if you do not want to run the dashboard with `npx`. There is no published image: you build it from this repository.
+You only need this if you do not want to run it with `npx`. There is no published image: you build it from this repository.
 
 ## Start
 
-You need Docker with Compose, and [Node.js](../README.md#install) for the MCP server.
+You need Docker with Compose.
 
 ```bash
 git clone https://github.com/Pimzino/spec-workflow-mcp.git
@@ -17,9 +17,9 @@ docker compose up --build -d
 
 Create the folder `~/.spec-workflow-mcp` yourself, as above. If Docker creates it, it belongs to `root` and the dashboard cannot write to it.
 
-Open http://localhost:5000. Then add the MCP server to your AI tool as described in the [installation](../README.md#1-add-the-server-to-your-ai-tool). Your projects appear when the AI tool starts.
+Open http://localhost:5000. Then add `http://localhost:5000/mcp` to your AI tool as described in the [installation](../README.md#2-add-the-server-to-your-ai-tool). Your projects appear when an agent makes its first call. Agents use the normal paths of your computer. The container translates them.
 
-Agents find the dashboard in the container by themselves and send you links to it. There are two exceptions: the port on your computer differs from the port in the container, or `DASHBOARD_HOST` is a single address of your network. The agent then says that no dashboard is running, but its reviews still arrive.
+If your AI tool starts the server itself [over stdio](../docs/CLIENTS.md#stdio-the-alternative), you also need [Node.js](../README.md#install). These agents find the dashboard in the container by themselves and send you links to it. There are two exceptions: the port on your computer differs from the port in the container, or `DASHBOARD_HOST` is a single address of your network. The agent then says that no dashboard is running, but its reviews still arrive.
 
 | To | Run in `containers` |
 | --- | --- |
@@ -47,7 +47,7 @@ The container runs without root rights. It can write to `~/.spec-workflow-mcp` a
 
 ## Problems
 
-**A project is missing.** It must be inside `HOST_PROJECT_ROOT`.
+**A project is missing, or its path "does not exist".** It must be inside `HOST_PROJECT_ROOT`. For a git worktree, the main checkout must be inside it too.
 
 **"port is already allocated".** Choose another port: `DASHBOARD_PORT=8080 docker compose up -d`.
 
@@ -63,7 +63,7 @@ cd containers && docker compose up -d
 
 ## Test the image
 
-This builds both images and lets a real MCP server on your computer work with the dashboard in the container. Run it in the root of the repository:
+This builds both images and lets real agents on your computer work with the container, over HTTP and stdio. Run it in the root of the repository:
 
 ```bash
 npm ci && npm run build
