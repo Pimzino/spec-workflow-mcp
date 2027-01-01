@@ -6,6 +6,7 @@
   "command.openSpec": "Open Spec",
   "command.changeLanguage": "Change Language",
   "command.openSettings": "Open Settings",
+  "command.connect": "Connect an AI Tool",
   "command.support": "Support This Project",
   "command.approve": "Approve",
   "command.reject": "Reject",

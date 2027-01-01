@@ -9,6 +9,7 @@ import { Session } from './host/session';
 import { Sidebar } from './host/sidebar';
 import type { FromWebview, SpecRef } from './shared/protocol';
 
+const SETUP_URL = 'https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/CLIENTS.md';
 const SUPPORT_URL = 'https://buymeacoffee.com/pimzino';
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
@@ -88,8 +89,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       }
       case 'reset-folder':
         return setFolder(undefined);
+      case 'open-setup':
+        return openSetup();
     }
   };
+  const openSetup = async () => void (await vscode.env.openExternal(vscode.Uri.parse(SETUP_URL)));
   const setFolder = async (path: string | undefined) =>
     vscode.workspace.getConfiguration('specWorkflow').update('workflowRoot', path, vscode.ConfigurationTarget.Workspace);
 
@@ -137,6 +141,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand('spec-workflow.openSpec', openSpec),
     vscode.commands.registerCommand('spec-workflow.changeLanguage', changeLanguage),
     vscode.commands.registerCommand('spec-workflow.openSettings', () => vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${context.extension.id}`)),
+    vscode.commands.registerCommand('spec-workflow.connect', openSetup),
     vscode.commands.registerCommand('spec-workflow.support', () => vscode.env.openExternal(vscode.Uri.parse(SUPPORT_URL))),
     session.onDidChange(({ before, now }) => {
       if (!before) return;
