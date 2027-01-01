@@ -41,6 +41,8 @@ function useSpecLogs(specName: string | null, revision: number) {
   useWsEvent<{ specName: string; entries: ImplementationLogEntry[] }>('implementation-log-update', (update) => change(update.specName, () => update.entries));
   /** Without an answer the page keeps what it has. */
   const reload = (name: string) => getImplementationLogs(name).then(({ entries }) => change(name, () => entries), () => {});
+  // Comes after a connection, and when live updates may have been lost
+  useWsEvent('initial', () => specName && void reload(specName));
   return { full: data && data.specName === specName ? data : null, change, reload };
 }
 

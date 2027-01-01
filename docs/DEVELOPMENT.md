@@ -67,7 +67,7 @@ To try your version in an AI tool over stdio, run `npm run build` and use `node`
 | `npm run check:links` | Checks the links in all Markdown files |
 | `npm run test:release` | Checks the contents of the npm package. Needs `npm run build` first |
 
-`e2e/start-at-login.spec.ts` makes a real login entry on your computer, under a name of its own, and removes it again. CI runs it on Linux, Windows and macOS.
+`e2e/start-at-login.spec.ts` makes a real login entry on your computer, under a name of its own, and removes it again. CI runs it on Linux, Windows and macOS, and `e2e/first-agent.spec.ts` too, because each system reports changed files in its own way.
 
 `e2e/company-login.spec.ts` needs a real [Keycloak](https://www.keycloak.org/downloads), and is skipped without one. Unpack it somewhere outside the repository, install Java 17 or newer and openssl, and set `KEYCLOAK_HOME` to its folder. CI downloads it, see `.github/workflows/ci.yml`. The same file imitates the answers of Entra ID, Okta and Google from their documentation. That does not prove that the real ones work.
 

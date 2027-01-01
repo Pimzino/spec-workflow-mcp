@@ -16,7 +16,7 @@ import { WorkspaceInitializer } from '../core/workspace-initializer.js';
 import { resolveGitRoot, resolveGitWorkspaceRoot } from '../core/git-utils.js';
 import { SteeringStatus } from '../types.js';
 import { getRunningVersion } from './version.js';
-import { type FSWatcher, watchFiles } from './watch-files.js';
+import { type FSWatcher, isFolder, watchFiles } from './watch-files.js';
 
 export interface ProjectContext {
   projectId: string;
@@ -50,7 +50,7 @@ const HTTP_AGENT_MS = 10 * 60 * 1000;
 
 interface ProjectManagerEvents {
   'projects-update': [ProjectSummary[]];
-  'project-changed': [projectId: string]; // Added, or its folder went away or came back
+  'project-changed': [projectId: string]; // Added, its folder went away or came back, or open pages may have missed something
   'spec-change': [projectId: string];
   'task-update': [projectId: string, specName: string];
   'log-update': [projectId: string, specName: string];
@@ -64,6 +64,8 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
   private registryWatcher?: FSWatcher;
   private checkTimer?: NodeJS.Timeout;
   private lastList = '';
+  /** On macOS, all watches share one listener. It restarts when one starts or stops, and changes in between are lost, in every project. */
+  private mayHaveMissedChanges = false;
   /** Folders whose .spec-workflow was brought up to date since the start. */
   private readonly prepared = new Map<string, Promise<void>>();
 
@@ -102,21 +104,38 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
           console.error(`Could not check ${project.projectName}:`, error);
         }
       }
+      if (this.mayHaveMissedChanges) {
+        for (const { projectId, available, parser } of this.projects.values()) {
+          if (!available) continue;
+          this.emit('project-changed', projectId);
+          this.emit('steering-change', projectId, await parser.getProjectSteeringStatus());
+        }
+        this.mayHaveMissedChanges = false;
+      }
       this.reportList(false);
     }).catch(error => console.error('Error checking the projects:', error));
   }
 
   private async checkFolder(project: ProjectContext): Promise<void> {
     const available = await isAvailable(project);
-    if (available === project.available) return;
+    if (available === project.available) {
+      if (available) await this.updateWatches(project);
+      return;
+    }
     if (available) {
       await this.startWatching(project);
     } else {
       await stopWatching(project);
+      this.mayHaveMissedChanges = true;
       console.error(`The folder of ${project.projectName} was not found: ${project.originalProjectPath}`);
     }
     project.available = available;
     this.emit('project-changed', project.projectId);
+  }
+
+  private async updateWatches({ approvalStorage, watcher }: ProjectContext): Promise<void> {
+    if (await approvalStorage.start()) this.mayHaveMissedChanges = true;
+    if (await watcher.start()) this.mayHaveMissedChanges = true;
   }
 
   private reportList(always = true): void {
@@ -179,8 +198,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
   private async startWatching(context: ProjectContext): Promise<void> {
     const { projectId, watcher, approvalStorage } = context;
     try {
-      await approvalStorage.start();
-      await watcher.start();
+      await this.updateWatches(context);
     } catch (error) {
       await stopWatching(context);
       throw error;
@@ -224,6 +242,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     if (!context) return;
     this.projects.delete(projectId);
     await stopWatching(context);
+    this.mayHaveMissedChanges = true;
     console.error(`Project removed: ${context.projectName} (${projectId})`);
   }
 
@@ -356,7 +375,6 @@ async function stopWatching({ watcher, approvalStorage }: ProjectContext): Promi
 
 /** A worktree needs its own folder and the one with the specs. */
 async function isAvailable({ workspacePath, projectPath }: ProjectContext): Promise<boolean> {
-  const found = await Promise.all([workspacePath, projectPath].map(path =>
-    stat(path).then(stats => stats.isDirectory(), () => false)));
+  const found = await Promise.all([workspacePath, projectPath].map(isFolder));
   return found.every(Boolean);
 }
