@@ -11,7 +11,7 @@ The dashboard starts without a login and only answers on your own computer. Turn
 - [Docker](#docker)
 - [A forgotten password](#a-forgotten-password)
 - [What a login protects, and what it does not](#what-a-login-protects-and-what-it-does-not)
-- [Update from version 3](#update-from-version-3)
+- [Update from an earlier version](#update-from-an-earlier-version)
 
 ## Choose who has to sign in
 
@@ -188,7 +188,7 @@ If you use another `SPEC_WORKFLOW_HOME`, set it here as well.
 - **People and sessions** are in `auth.db` in the [shared state](CONFIGURATION.md#shared-state). Only your user can read it. The dashboard does not start if that folder is in a Git repository or in a project of the list. A container cannot see all of that, so check it yourself there. Never commit or share this file.
 - **If a file is damaged or missing,** the dashboard does not start instead of running without the login. Bring the file back, or set up the login again with `--dashboard --auth password`. Nobody gets data in between. You then need new tokens.
 
-## Update from version 3
+## Update from an earlier version
 
 - **Only on your own computer,** also with the Compose file as it is: nothing changes.
 - **With a tunnel, a proxy, an address of your network or a plain `docker run`:** the dashboard does not start until you choose. Use `--auth external` if your proxy has a login, otherwise `--auth password`.

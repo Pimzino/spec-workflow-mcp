@@ -7,7 +7,9 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 
 ## [Unreleased]
 
-**Before you update:** if you open the dashboard through a tunnel, a proxy, an address of your network or a plain `docker run`, it does not start until you choose who has to sign in. See [Update from version 3](docs/LOGIN.md#update-from-version-3). Nothing changes if you use it only on your own computer, also with the Compose file.
+### Breaking changes
+- **If you open the dashboard through a tunnel, a proxy, an address of your network or a plain `docker run`, it does not start until you choose who has to sign in.** Start it once with `--auth password`, or with `--auth external` if your proxy has a login. Nothing changes if you use it only on your own computer, also with the Compose file. See [Update from an earlier version](docs/LOGIN.md#update-from-an-earlier-version).
+- `SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` is gone. Use `--auth password` instead.
 
 ### Added
 - **A login for the dashboard.** `--auth password`, or **Settings > Login**, protects it with one password, so that you can open it on a phone or through a tunnel such as cloudflared. A link that works once sets the password, and `--auth-link` makes a new one when you forget it. See [Login, and access from other devices](docs/LOGIN.md).
@@ -21,7 +23,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - `--no-shared-worktree-specs` works together with `--dashboard`, for agents that connect over HTTP.
 
 ### Changed
-- **Without a login, the dashboard only answers on your own computer.** It does not start with a public address or name, and refuses requests that came through a proxy or a tunnel when it can recognise them. `SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` is gone.
+- **Without a login, the dashboard only answers on your own computer.** It refuses requests that came through a proxy or a tunnel when it can recognise them.
 - The folder for the shared state belongs to your user alone. Entries in the audit log are shorter, and the log has a size limit for each day.
 - Calls of agents over HTTP, and checks whether the dashboard runs (`/api/test`), do not count for the rate limit of the dashboard.
 - Over HTTP, an agent counts as connected for ten minutes after its last call.
