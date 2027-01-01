@@ -9,8 +9,8 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 ### Added
 - **Connect an AI Tool** in the Command Palette, and on the view of a folder without specs. It opens the setup guide for each AI tool.
 
-### Changed
-- A `specs` or `archive` folder that is a link to a place outside the project counts as missing. To keep them elsewhere, link the whole `.spec-workflow` folder.
+### Fixed
+- When `specs` or `archive` was a link to a place outside the project, the view listed the folders there without their documents. Such a folder now counts as missing. To keep specs elsewhere, link the whole `.spec-workflow` folder.
 
 ## [1.3.0] - 2026-12-31
 

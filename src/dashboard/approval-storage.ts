@@ -253,6 +253,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   }
 
   private async findApprovalPath(id: string): Promise<string | null> {
+    PathUtils.validateSimplePathSegment(id, 'approval id');
     for (const dir of await this.getCategoryDirs()) {
       const approvalPath = join(dir, `${id}.json`);
       try {

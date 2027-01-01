@@ -76,8 +76,8 @@ export class SpecArchiveService {
   private async findFreeArchiveName(specName: string): Promise<string> {
     for (let number = 1; ; number++) {
       const name = number === 1 ? specName : `${specName}-${number}`;
-      const taken = await exists(PathUtils.getArchiveSpecPath(this.projectPath, name)) ||
-        await exists(PathUtils.getArchiveApprovalPath(this.projectPath, name));
+      const taken = await this.isThere(PathUtils.getArchiveSpecPath(this.projectPath, name)) ||
+        await this.isThere(PathUtils.getArchiveApprovalPath(this.projectPath, name));
       if (!taken) return name;
     }
   }

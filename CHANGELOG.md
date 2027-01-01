@@ -30,9 +30,6 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - The folder for the shared state belongs to your user alone. Entries in the audit log are shorter, and the log has a size limit for each day.
 - Calls of agents over HTTP, and checks whether the dashboard runs (`/api/test`), do not count for the rate limit of the dashboard.
 - Over HTTP, an agent counts as connected for ten minutes after its last call.
-- A `specs`, `archive` or `steering` folder that is a link to a place outside the project counts as missing, as `approvals` already did. To keep them elsewhere, [link the whole `.spec-workflow` folder](docs/CONFIGURATION.md#in-your-project).
-- The address of a live connection (`/ws?projectId=`) decides its project. The dashboard does not read messages that a client sends there, and closes the connection after one of more than 1 KB.
-- The dashboard reads a project once for all its open pages when it sends them the newest state.
 - **Versions are now year, month and number**, such as `2027.1.0`. They no longer show whether an update breaks something. That is at the top of its changelog entry, under **Breaking changes**. If your setup has a range such as `^3.3.0`, change it to `@latest` to get updates.
 
 ### Fixed
@@ -41,6 +38,11 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - Projects of a Windows computer are available to a dashboard in Docker.
 - A subfolder or a git worktree that you add to a dashboard in Docker is recognised as part of its repository.
 - Git and the program that opens your browser are only looked up in the absolute folders of `PATH`, without `node_modules` folders.
+- When `specs`, `archive` or `steering` was a link to a place outside the project, the dashboard showed the names and dates of the folders there, and watched them. The contents were not shown. Such a folder now counts as missing, as the [documentation](docs/CONFIGURATION.md#in-your-project) says. Linking the whole `.spec-workflow` folder works as before.
+- A link in a spec to a very large folder outside the project could slow down or stop the dashboard.
+- Restoring a spec could remove empty folders outside the project when `specs` was such a link.
+- One live connection could keep the dashboard busy or fill its memory with messages. The dashboard does not read them any more, and closes the connection after one of more than 1 KB. Its own pages never sent any.
+- Agents could read and delete archived reviews by using a path as the approval ID.
 
 ## [3.3.0] - 2026-12-31
 

@@ -184,6 +184,19 @@ test('a review can only be about a document in specs or steering', async ({ dash
   expect((await agent.call('approvals', review(shared))).success).toBe(true);
 });
 
+test('an approval id names a review that is open, not a path to another file', async ({ dashboard, agent }) => {
+  await writeLogin(dashboard, 'shop');
+  const projectPath = join(dashboard.root, 'shop');
+  const { data } = await agent.call('approvals', review(projectPath));
+  const approval = { ...(await dashboard.approval('shop', 'login')), id: 'old', status: 'approved' };
+  await dashboard.write('shop', 'archive/approvals/login/old.json', JSON.stringify(approval));
+  for (const action of ['status', 'delete']) {
+    expect((await agent.call('approvals', { projectPath, action, approvalId: '../../archive/approvals/login/old' })).message).toContain('not found');
+  }
+  expect(await dashboard.exists('shop', 'archive/approvals/login/old.json')).toBe(true);
+  expect((await agent.call('approvals', { projectPath, action: 'status', approvalId: data.approvalId })).data.status).toBe('pending');
+});
+
 test('a worktree and a subfolder use the specs of the main checkout', async ({ dashboard, agent }) => {
   const { main, worktree, subfolder } = await createRepository(dashboard.root);
   await writeLogin(dashboard, 'main repo');

@@ -172,6 +172,15 @@ test('answers the same for every name when the folders are links to another plac
   for (const name of ['logInner', 'request']) expect(answers[name]![0]).toContain('Not found in the project');
 });
 
+test('archives a spec under its own name when the archive of reviews is a link to another place', async ({ dashboard }) => {
+  await mkdir(join(dashboard.root, 'elsewhere', 'login'), { recursive: true });
+  await link(join(dashboard.root, 'elsewhere'), dashboard.path('linked', 'archive', 'approvals'));
+  await dashboard.write('linked', 'specs/login/design.md', '# Design');
+  const id = await dashboard.addProject('linked');
+  const reply = await fetch(`${dashboard.url}/api/projects/${id}/specs/login/archive`, { method: 'POST' });
+  expect(await reply.json()).toMatchObject({ success: true, archivedName: 'login' });
+});
+
 test('says why a spec cannot be restored when the folder for it is a link to another place', async ({ dashboard }) => {
   const elsewhere = join(dashboard.root, 'elsewhere');
   await mkdir(join(elsewhere, 'login', 'empty'), { recursive: true });
