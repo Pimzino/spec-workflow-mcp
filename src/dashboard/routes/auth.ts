@@ -1,19 +1,17 @@
 import assert from 'assert';
 import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { AUTH_MODES, hasLogin, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type Person, type Role, ROLES, USERNAME } from '../../core/auth-mode.js';
+import { AUTH_MODES, hasLogin, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type Person, type Role, USERNAME } from '../../core/auth-mode.js';
 import { UserError } from '../../core/errors.js';
 import { isLocalHost } from '../../core/request-guard.js';
 import type { Auth } from '../access.js';
-import type { Accounts, Identity, SignInMethod } from '../accounts.js';
+import type { Accounts, Identity, Proof, SignInMethod } from '../accounts.js';
 import type { WebSocketHub } from '../websocket-hub.js';
 import { describeLink } from '../utils.js';
+import { companyRoutes } from './company-login.js';
+import { body, password, proof, role, text } from './schemas.js';
 
-const text = (maxLength: number, minLength = 1) => ({ type: 'string', minLength, maxLength });
-const body = (properties: Record<string, object>, optional: Record<string, object> = {}) => ({ body: { type: 'object', required: Object.keys(properties), properties: { ...properties, ...optional } } });
-const password = text(MAX_PASSWORD_LENGTH);
 const newPassword = text(MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH);
 const identity = { name: { ...text(100), pattern: '\\S' }, username: { type: 'string', pattern: USERNAME.source } };
-const role = { enum: ROLES };
 
 /** Signing in and out, links that set a password, and the tokens of agents. The roles are in access.ts. */
 export async function authRoutes(app: FastifyInstance, { auth, hub, url, allowedHosts }: { auth: Auth; hub: WebSocketHub; url: string; allowedHosts: readonly string[] }) {
@@ -45,7 +43,9 @@ export async function authRoutes(app: FastifyInstance, { auth, hub, url, allowed
     return reply.header('set-cookie', cookies).send({ success: true });
   };
 
-  app.get('/session', async ({ person }) => ({ mode: auth.mode, fixed: auth.fixed, ...person! }));
+  app.get('/session', async ({ person }) => ({
+    mode: auth.mode, fixed: auth.fixed, ...person!, method: auth.accounts?.getPerson(person!.id).method, company: auth.accounts?.company.current?.settings.name
+  }));
 
   app.post<{ Body: { method: SignInMethod; username?: string; password: string } }>('/sign-in', {
     schema: body({ method: { enum: ['local'] satisfies SignInMethod[] }, password }, { username: text(100) })
@@ -82,44 +82,62 @@ export async function authRoutes(app: FastifyInstance, { auth, hub, url, allowed
 
   app.get('/people', async () => team().listPeople());
 
-  app.post<{ Body: Identity & { role: Role; password?: string } }>('/people', { schema: body({ ...identity, role }, { password }) }, async request => {
-    const { body: { name, username, role, password }, headers, person } = request;
+  app.post<{ Body: Identity & { role: Role } & Proof }>('/people', { schema: body({ ...identity, role }, proof) }, async request => {
+    const { body: { name, username, role, ...proof }, headers, person } = request;
     request.about = `${username}: ${role}`;
-    const { code, ...invited } = await team().invite(person!.id, { name: name.trim(), username }, role, password, headers.cookie);
+    const { code, ...invited } = await team().invite(person!.id, { name: name.trim(), username }, role, proof, headers.cookie);
     return { ...invited, url: toUrl(headers.origin!, code) };
   });
 
-  app.post<{ Params: { id: string }; Body: { password?: string } }>('/people/:id/link', { schema: body({}, { password }) }, async request => {
-    const { params, body: { password }, headers, person } = request;
-    const { code, ...invited } = await team().inviteAgain(person!.id, params.id, password, headers.cookie);
+  app.post<{ Params: { id: string }; Body: Proof }>('/people/:id/link', { schema: body({}, proof) }, async request => {
+    const { params, body: proof, headers, person } = request;
+    const { code, ...invited } = await team().inviteAgain(person!.id, params.id, proof, headers.cookie);
     request.about = invited.username;
     return { ...invited, url: toUrl(headers.origin!, code) };
   });
 
-  app.put<{ Params: { id: string }; Body: { role: Role; password?: string } }>('/people/:id', { schema: body({ role }, { password }) }, async request => {
-    const { params, body: { role, password }, headers, person } = request;
-    const { username } = await team().setRole(person!.id, params.id, role, password, headers.cookie);
+  app.put<{ Params: { id: string }; Body: { role: Role } & Proof }>('/people/:id', { schema: body({ role }, proof) }, async request => {
+    const { params, body: { role, ...proof }, headers, person } = request;
+    const { username } = await team().setRole(person!.id, params.id, role, proof, headers.cookie);
     request.about = `${username}: ${role}`;
     void hub.checkAccess();
     return { success: true };
   });
 
-  app.delete<{ Params: { id: string }; Body: { password?: string } }>('/people/:id', { schema: body({}, { password }) }, async request => {
-    const { params, body: { password }, headers, person } = request;
-    request.about = (await team().remove(person!.id, params.id, password, headers.cookie)).username;
+  app.delete<{ Params: { id: string }; Body: Proof }>('/people/:id', { schema: body({}, proof) }, async request => {
+    const { params, body: proof, headers, person } = request;
+    request.about = (await team().remove(person!.id, params.id, proof, headers.cookie)).username;
     void hub.checkAccess();
+    return { success: true };
+  });
+
+  app.post<{ Params: { id: string }; Body: Proof }>('/people/:id/allow', { schema: body({}, proof) }, async request => {
+    const { params, body: proof, headers, person } = request;
+    request.about = (await team().allowAgain(person!.id, params.id, proof, headers.cookie)).username;
     return { success: true };
   });
 
   app.get('/tokens', async ({ person }) => accounts().listTokens(person!));
 
-  app.post<{ Body: { name: string } }>('/tokens', { schema: body({ name: text(100) }) }, async request => {
-    request.about = request.body.name;
-    return accounts().createToken(request.person!, request.body.name);
+  app.post<{ Body: { name: string } & Proof }>('/tokens', { schema: body({ name: text(100) }, proof) }, async request => {
+    const { body: { name, ...proof }, headers, person } = request;
+    request.about = name;
+    return accounts().createToken(person!, name, proof, headers.cookie);
   });
 
   app.delete<{ Params: { id: string } }>('/tokens/:id', async request => {
     request.about = accounts().deleteToken(request.person!, request.params.id);
     return { success: true };
+  });
+
+  await app.register(companyRoutes, { prefix: '/sso', team, hub, allowedHosts });
+  app.get<{ Querystring: Record<'state' | 'code' | 'iss' | 'error', string | undefined> }>('/callback/sso', {
+    schema: { querystring: { type: 'object', properties: { state: text(200), code: text(8000), iss: text(1000), error: text(200) } } }
+  }, async (request, reply) => {
+    const { to, cookies, person, about } = await team().finishCompanyLogin(request.query, request.headers.cookie);
+    if (person) request.person = person; // For the log
+    request.about = about;
+    void hub.checkAccess();
+    return reply.header('set-cookie', cookies).redirect(to, 303);
   });
 }

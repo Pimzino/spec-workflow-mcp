@@ -162,7 +162,7 @@ These files are in `~/.spec-workflow-mcp`, or in `SPEC_WORKFLOW_HOME` if you set
 | `activeProjects.json` | The list of projects |
 | `activeSession.json` | Address of the running dashboard |
 | `settings.json` | Automation jobs, and who has to sign in |
-| `auth.db` | With a [login](LOGIN.md): people, passwords, sessions, access tokens and who decided. Only your user can read it. Never commit or share it |
+| `auth.db` | With a [login](LOGIN.md): people, passwords, sessions, access tokens, who decided, and the settings of the company login with its secret. Only your user can read it. Never commit or share it |
 | `job-execution-history.json` | Results of these jobs |
 | `audit.log`, `audit-<date>.log` | Requests to the dashboard, one file per day, kept for 30 days. With a login, they name the person and the token, and who was invited, changed or removed. Requests that were rejected for their host name, their origin or the rate limit are not in it |
 | `migration.log` | Conversion of implementation logs from older versions |

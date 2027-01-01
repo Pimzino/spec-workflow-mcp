@@ -103,7 +103,7 @@ export default function SettingsPage() {
   const tab = useRef<HTMLUListElement>(null);
   // On a phone, the sections are one row that scrolls
   useEffect(() => {
-    void tab.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    void tab.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [active]);
   if (!active) return <Navigate to="/settings" replace />;
   const Content = active in PAGES ? PAGES[active as keyof typeof PAGES] : null;

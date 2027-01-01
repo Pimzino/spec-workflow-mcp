@@ -53,10 +53,10 @@ export function NameField({ value, onChange, error, hint }: TextProps) {
   );
 }
 
-export function UsernameField({ value, onChange, error, hint, invalid, autoComplete = 'username' }: TextProps & { invalid?: boolean; autoComplete?: string }) {
+export function UsernameField({ label, value, onChange, error, hint, invalid, autoComplete = 'username' }: TextProps & { label?: string; invalid?: boolean; autoComplete?: string }) {
   const { t } = useTranslation();
   return (
-    <Field label={t('login.username')} hint={hint} error={error}>
+    <Field label={label ?? t('login.username')} hint={hint} error={error}>
       {(props) => (
         <Input {...props} aria-invalid={props['aria-invalid'] ?? invalid} name="username" autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false} dir="ltr" maxLength={30} value={value} onChange={(e) => onChange(e.target.value)} />
       )}

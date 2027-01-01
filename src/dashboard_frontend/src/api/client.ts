@@ -23,11 +23,8 @@ export const RATE_LIMIT_EVENT = 'swm:rate-limit';
 /** Fired on window when the server does not know who is asking, such as after the session ended. */
 export const SIGNED_OUT_EVENT = 'swm:signed-out';
 
-/** A way to sign in, and what it asks for. */
-export interface SignInMethod {
-  method: 'local';
-  asksUsername: boolean;
-}
+/** A way to sign in, and what it asks for. The company login has one fixed address, which may not be the one of this page. */
+export type SignInMethod = { method: 'local'; asksUsername: boolean } | { method: 'sso'; name: string; address: string };
 
 interface ErrorBody {
   error?: string;

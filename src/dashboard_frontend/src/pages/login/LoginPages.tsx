@@ -6,11 +6,12 @@ import { isLocal } from '../../lib/address';
 import { AUTH_LINK, AUTH_LINK_DOCKER } from '../../lib/links';
 import { useTime } from '../../lib/time';
 import { useUnsaved } from '../../lib/unsaved';
-import { Button } from '../../ui/Button';
+import { Button, buttonClass } from '../../ui/Button';
 import { Mark } from '../../ui/Mark';
 import { ErrorState, WrappedCommand } from '../../ui/states';
 import { HiddenUsername, isUsername, MIN_PASSWORD_LENGTH, NameField, PasswordField, Problem, secondsToWait, sendOnce, UsernameField, useProblem } from './fields';
 import { NewTokenForm } from './NewTokenForm';
+import { tellPage, toProblem } from './Confirm';
 
 /** One narrow column, for pages before the dashboard itself. */
 function Frame({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
@@ -51,7 +52,7 @@ function Commands({ username }: { username?: string }) {
 }
 
 /** The first empty field gets the focus, at the start and after a mistake. Otherwise the one with the mistake, or the password. */
-function CardForm({ error, submit, waiting, children, onSubmit }: { error?: string; submit: string; waiting?: boolean; children: ReactNode; onSubmit: () => Promise<void> | void }) {
+function CardForm({ error, submit, waiting, first, children, onSubmit }: { error?: string; submit: string; waiting?: boolean; /** Another way, which most people take. */ first?: ReactNode; children: ReactNode; onSubmit: () => Promise<void> | void }) {
   const [busy, setBusy] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const focus = () => {
@@ -59,7 +60,7 @@ function CardForm({ error, submit, waiting, children, onSubmit }: { error?: stri
     const wrong = fields.filter((field) => field.ariaInvalid === 'true');
     (fields.find(({ value }) => !value) ?? (wrong.length === 1 ? wrong[0] : fields.at(-1)))?.focus();
   };
-  useEffect(focus, []);
+  useEffect(() => (first ? form.current?.querySelector('a')?.focus() : focus()), []);
   const send = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -71,8 +72,9 @@ function CardForm({ error, submit, waiting, children, onSubmit }: { error?: stri
   return (
     <form ref={form} noValidate onSubmit={(e) => void send(e)} className={`${card} space-y-4`}>
       <Problem text={error} />
+      {first}
       {children}
-      <Button type="submit" variant="primary" loading={busy} disabled={waiting} className="w-full">
+      <Button type="submit" variant={first ? 'secondary' : 'primary'} loading={busy} disabled={waiting} className="w-full">
         {submit}
       </Button>
     </form>
@@ -86,12 +88,16 @@ function SignIn() {
   const problem = useProblem();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string>();
+  const { pathname, search, hash } = useLocation();
+  // The company login brings people back with what went wrong
+  const returned = pathname === '/sign-in' && hash ? t(toProblem(hash.slice(1))) : undefined;
+  const [error, setError] = useState(returned);
   const [waiting, setWaiting] = useState(false);
-  const { method, asksUsername } = methods[0]!;
+  const asksUsername = methods.some((way) => way.method === 'local' && way.asksUsername);
+  const company = methods.find((way) => way.method === 'sso');
   const signIn = async () => {
     if (!password || (asksUsername && !username)) return setError(t(asksUsername ? 'login.emptyBoth' : 'login.empty'));
-    const res = await sendOnce('sign-in', { method, password, ...(asksUsername && { username: username.trim() }) });
+    const res = await sendOnce('sign-in', { method: 'local', password, ...(asksUsername && { username: username.trim() }) });
     if (res?.ok) return reload();
     setError(res?.status === 401 ? t(asksUsername ? 'login.wrongBoth' : 'login.wrong') : problem(res));
     if (res?.status !== 429) return;
@@ -101,22 +107,62 @@ function SignIn() {
       setError(undefined);
     }, secondsToWait(res) * 1000);
   };
-  const invalid = error ? true : undefined;
+  const invalid = error && error !== returned ? true : undefined;
   return (
     <Frame title={t('login.signIn')} intro={unsaved && t('login.kept')}>
-      <CardForm submit={t('login.signIn')} error={error} waiting={waiting} onSubmit={signIn}>
+      <CardForm
+        submit={t('login.signIn')}
+        error={error}
+        waiting={waiting}
+        onSubmit={signIn}
+        first={
+          company && (
+            <>
+              {/* In a new tab when there is unsaved text on this page, which a visit to another site would end */}
+              <a href={`${company.address}/api/auth/sso?to=${encodeURIComponent(pathname === '/sign-in' ? '/' : pathname + search)}`} target={unsaved ? '_blank' : undefined} className={buttonClass('primary', 'md', 'w-full')}>
+                <bdi className="truncate">{t('company.continue', { name: company.name })}</bdi>
+              </a>
+              <p className="flex items-center gap-3 text-sm text-ink-3 before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{t('company.or')}</p>
+            </>
+          )
+        }
+      >
         {/* The server knows the only person */}
-        {asksUsername ? <UsernameField value={username} onChange={setUsername} invalid={invalid} /> : <HiddenUsername />}
-        <PasswordField label={t('login.password')} value={password} onChange={setPassword} invalid={invalid} />
+        {asksUsername ? <UsernameField label={company && t('login.dashboardUsername')} value={username} onChange={setUsername} invalid={invalid} /> : <HiddenUsername />}
+        {/* With two ways in, people would type the password of their company here */}
+        <PasswordField label={t(company ? 'login.dashboardPassword' : 'login.password')} value={password} onChange={setPassword} invalid={invalid} />
       </CardForm>
       <details>
-        <summary className="touch flex w-fit items-center gap-1.5 text-ink-3 before:content-['▸'] hover:text-ink in-open:before:content-['▾'] rtl:before:content-['◂'] rtl:in-open:before:content-['▾']">{t('login.forgot')}</summary>
+        <summary className="touch flex w-fit items-center gap-1.5 text-ink-3 before:content-['▸'] hover:text-ink in-open:before:content-['▾'] rtl:before:content-['◂'] rtl:in-open:before:content-['▾']">{t(company ? 'login.forgotDashboard' : 'login.forgot')}</summary>
         <div className="mt-2 space-y-3">
           <p className="text-ink-2">{t(asksUsername ? 'login.askAdmin' : 'login.forgotHint')}</p>
           {/* Without brackets, which a terminal would take for something else */}
           <Commands username={asksUsername ? (isUsername(username) ? username : 'USERNAME') : undefined} />
         </div>
       </details>
+    </Frame>
+  );
+}
+
+/** The window of the company login ends here. The page that opened it goes on. */
+function BackFromCompany({ hash }: { hash: string }) {
+  const { t } = useTranslation();
+  const answer = new URLSearchParams(hash.slice(1));
+  const [confirmation, problem] = [answer.get('confirmation'), answer.get('problem')];
+  useEffect(() => {
+    tellPage(confirmation ? { confirmation } : problem ? { problem } : { tried: true });
+    window.close();
+    // Once, because a code works once
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <Frame title={t(problem ? 'company.backFailed' : 'company.back')} intro={problem ? undefined : t('company.backHint')}>
+      {problem && (
+        <>
+          <Problem text={t(toProblem(problem))} />
+          <p className="text-ink-2">{t('company.backFailedHint')}</p>
+        </>
+      )}
     </Frame>
   );
 }
@@ -279,6 +325,7 @@ function useLoginScreen(): ReactNode {
       </Frame>
     );
   }
+  if (pathname === '/signed-in') return <BackFromCompany hash={hash} />;
   const hasLogin = !session || isSignedInWithLogin;
   if (hasLogin && location.protocol !== 'https:' && !isLocal(location.hostname)) {
     return (
@@ -302,6 +349,6 @@ function useLoginScreen(): ReactNode {
     );
   }
   if (!session) return setup ? <GetTheLink /> : <SignIn />;
-  if (pathname === '/setup') return <Navigate to="/" replace />;
+  if (['/setup', '/sign-in'].includes(pathname)) return <Navigate to="/" replace />;
   return welcome ? <ConnectAgents onDone={() => setWelcome(false)} /> : null;
 }

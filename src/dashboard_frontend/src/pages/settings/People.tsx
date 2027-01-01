@@ -11,40 +11,38 @@ import { useNotifications } from '../../notifications/NotificationProvider';
 import { DataTable, FILL } from '../../table/DataTable';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
-import { Field, Select } from '../../ui/Field';
+import { Field } from '../../ui/Field';
 import { IconButton } from '../../ui/IconButton';
 import { Menu } from '../../ui/Menu';
 import { Facts, frame } from '../../ui/Panel';
 import { ErrorState, SkeletonRows, WrappedCommand } from '../../ui/states';
 import { Time } from '../../ui/Time';
 import { ChangePassword } from '../login/ChangePassword';
-import { HiddenUsername, isUsername, NameField, PasswordField, Problem, sendOnce, UsernameField, useProblem } from '../login/fields';
+import { Confirm, isGiven, type Proof, useWrongProof } from '../login/Confirm';
+import { isUsername, NameField, Problem, sendOnce, UsernameField, useProblem } from '../login/fields';
+import { Ask, type Question } from './Ask';
+import { RoleSelect } from './RoleSelect';
 
 interface Person {
   id: string;
   name: string;
   username: string;
-  role: Role;
+  method: 'local' | 'sso';
+  /** Without a role, somebody cannot get in. */
+  role: Role | 'none' | 'blocked';
+  roleByHand: boolean;
+  isOld: boolean;
   lastSignInAt: string | null;
   hasPassword: boolean;
   linkExpiresAt: string | null;
 }
 
+const isRole = (role: Person['role']): role is Role => role !== 'none' && role !== 'blocked';
+
 interface Invitation {
   name: string;
   url: string;
   expiresAt: string;
-}
-
-/** A change that needs a second look, or the password of the admin. */
-interface Question {
-  title: string;
-  body: string;
-  action: string;
-  danger?: boolean;
-  asksPassword?: boolean;
-  onDone?: () => void;
-  send: (password?: string) => Promise<Response | null>;
 }
 
 function LinkToSend({ link, heading }: { link: Invitation; heading: RefObject<HTMLHeadingElement | null> }) {
@@ -71,71 +69,25 @@ function LinkToSend({ link, heading }: { link: Invitation; heading: RefObject<HT
   );
 }
 
-function OwnPassword({ error, value, onChange }: { error?: string; value: string; onChange: (value: string) => void }) {
-  const { t } = useTranslation();
-  const { session } = useAuth();
-  return (
-    <>
-        <HiddenUsername value={session!.username} />
-        <PasswordField label={t('people.ownPassword')} hint={t('people.ownPasswordHint')} error={error} value={value} onChange={onChange} />
-      </>
-    );
-  }
-
-  /** Asks before a change. Keeps what it asked while the dialog closes. */
-  function Ask({ question, onClose, onDone }: { question: Question | null; onClose: () => void; onDone: (res: Response, question?: Question) => Promise<void> }) {
-    const { t } = useTranslation();
-    const problem = useProblem();
-    const [password, setPassword] = useState('');
-    const [error, setError] = useState<string>();
-    const [busy, setBusy] = useState(false);
-    useEffect(() => {
-      setPassword('');
-      setError(undefined);
-    }, [question]);
-    const send = async (e: FormEvent) => {
-      e.preventDefault();
-      setBusy(true);
-      const res = await question!.send(password || undefined);
-      setBusy(false);
-      if (res?.ok) return onDone(res, question!);
-      setError(res?.status === 401 ? t('login.wrong') : res?.status === 409 ? t('people.lastAdmin') : problem(res));
-    };
-    return (
-      <Dialog open={question !== null} onClose={onClose} title={question?.title ?? ''} description={question?.body}>
-        <form noValidate onSubmit={(e) => void send(e)} className="space-y-4">
-          {question?.asksPassword ? <OwnPassword error={error} value={password} onChange={setPassword} /> : <Problem text={error} />}
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="ghost" onClick={onClose}>
-              {t('ui.cancel')}
-            </Button>
-            <Button type="submit" variant={question?.danger ? 'danger' : 'primary'} loading={busy} disabled={question?.asksPassword && !password}>
-              {question?.action}
-            </Button>
-          </div>
-        </form>
-      </Dialog>
-    );
-  }
-
   function AddPerson({ onDone, onClose }: { onDone: (res: Response) => Promise<void>; onClose: () => void }) {
     const { t } = useTranslation();
     const problem = useProblem();
     const [name, setName] = useState('');
     const [username, setUsername] = useState('');
     const [role, setRole] = useState<Role>('reviewer');
-    const [password, setPassword] = useState('');
-    const [errors, setErrors] = useState<{ username?: string; password?: string; other?: string }>({});
+    const [proof, setProof] = useState<Proof>({});
+    const wrongProof = useWrongProof();
+    const [errors, setErrors] = useState<{ username?: string; proof?: string; other?: string }>({});
     const [busy, setBusy] = useState(false);
-    const asksPassword = role === 'admin';
     const add = async (e: FormEvent) => {
       e.preventDefault();
       if (!isUsername(username)) return setErrors({ username: t('people.usernameHint') });
       setBusy(true);
-      const res = await sendOnce('people', { name, username, role, ...(asksPassword && { password }) });
+      const res = await sendOnce('people', { name, username, role, ...proof });
       setBusy(false);
       if (res?.ok) return onDone(res);
-      setErrors(res?.status === 409 ? { username: t('people.usernameTaken') } : res?.status === 401 ? { password: t('login.wrong') } : { other: problem(res) });
+      setErrors(res?.status === 409 ? { username: t('people.usernameTaken') } : res?.status === 401 ? { proof: wrongProof } : { other: problem(res) });
+      if (proof.confirmation) setProof({});
     };
     return (
       <form noValidate onSubmit={(e) => void add(e)} className="space-y-4">
@@ -145,29 +97,16 @@ function OwnPassword({ error, value, onChange }: { error?: string; value: string
         <Field label={t('people.role')} hint={t(`people.roles.${role}.what`)}>
           {(props) => <RoleSelect {...props} role={role} onChange={setRole} />}
         </Field>
-        {asksPassword && <OwnPassword error={errors.password} value={password} onChange={setPassword} />}
+        <Confirm hint={t('people.ownPasswordHint')} error={errors.proof} proof={proof} onChange={setProof} />
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
             {t('ui.cancel')}
           </Button>
-          <Button type="submit" variant="primary" loading={busy} disabled={!name.trim() || !username || (asksPassword && !password)}>
+          <Button type="submit" variant="primary" loading={busy} disabled={!name.trim() || !username || !isGiven(proof)}>
             {t('people.createLink')}
           </Button>
         </div>
       </form>
-    );
-  }
-
-  function RoleSelect({ role, onChange, ...rest }: { role: Role; onChange: (role: Role) => void; id?: string; 'aria-label'?: string; disabled?: boolean }) {
-    const { t } = useTranslation();
-    return (
-      <Select {...rest} value={role} onChange={(e) => onChange(ROLES.find((id) => id === e.target.value)!)}>
-        {ROLES.toReversed().map((id) => (
-          <option key={id} value={id}>
-            {t(`people.roles.${id}.name`)}
-          </option>
-        ))}
-      </Select>
     );
   }
 
@@ -210,8 +149,8 @@ function OwnPassword({ error, value, onChange }: { error?: string; value: string
       await load();
     };
     const ask = async (next: Question) => {
-      if (next.asksPassword || next.danger) return setQuestion(next);
-      const res = await next.send();
+      if (next.asksProof || next.danger) return setQuestion(next);
+      const res = await next.send({});
       if (res?.ok) return done(res, next);
       toast({ tone: 'error', message: res?.status === 409 ? t('people.lastAdmin') : problem(res) });
       await load();
@@ -222,28 +161,50 @@ function OwnPassword({ error, value, onChange }: { error?: string; value: string
         ...(role === 'admin'
           ? { title: t('people.makeAdmin', { name: person.name }), body: t('people.roles.admin.what'), action: t('people.makeAdminAction') }
           : { title: t('people.demote', { name: person.name }), body: t(`people.roles.${role}.what`), action: t('people.demoteAction') }),
-        asksPassword: role === 'admin' || person.role === 'admin',
-        send: (password) => sendOnce(path(person), { role, password }, 'PUT'),
+        asksProof: role !== 'viewer' || !isRole(person.role) || person.role === 'admin',
+        send: (proof) => sendOnce(path(person), { role, ...proof }, 'PUT'),
         onDone: () =>
           toast({
             tone: 'success',
             message: t('people.roleChanged', { name: person.name, role: t(`people.roles.${role}.name`) }),
-            action: { label: t('ui.undo'), run: () => void changeRole({ ...person, role }, person.role) },
+            ...(isRole(person.role) && { action: { label: t('ui.undo'), run: () => void changeRole({ ...person, role }, person.role as Role) } }),
           }),
       });
     const newLink = (person: Person) =>
       ask({
         title: t('people.linkFor', { name: person.name }),
-        body: t('people.linkForAdmin'),
+        body: t(person.role === 'admin' ? 'people.linkForAdmin' : 'people.linkForOther'),
         action: t('people.createLink'),
-        asksPassword: person.role === 'admin',
-        send: (password) => sendOnce(`${path(person)}/link`, { password }),
+        asksProof: true,
+        send: (proof) => sendOnce(`${path(person)}/link`, proof),
       });
     const remove = (person: Person) =>
-      ask({ title: t('people.removeTitle', { name: person.name }), body: t('people.removeBody'), action: t('people.remove'), danger: true, asksPassword: person.role === 'admin', send: (password) => sendOnce(path(person), { password }, 'DELETE') });
+      ask({ title: t('people.removeTitle', { name: person.name }), body: t(person.method === 'sso' ? 'people.removeBodyCompany' : 'people.removeBody'), action: t('people.remove'), danger: true, asksProof: person.role === 'admin', send: (proof) => sendOnce(path(person), proof, 'DELETE') });
+    /** Takes the blocked identity off the list, so the company login decides about this person again. */
+    const allowAgain = (person: Person) =>
+      ask({ title: t('people.allowTitle', { name: person.name }), body: t('people.allowBody'), action: t('people.allow'), asksProof: true, send: (proof) => sendOnce(`${path(person)}/allow`, proof) });
     const isMe = ({ id }: Person) => id === session!.id;
-    const lastSignIn = ({ hasPassword, lastSignInAt, linkExpiresAt }: Person) =>
-      hasPassword ? lastSignInAt ? <Time at={lastSignInAt} /> : '—' : t(linkExpiresAt ? 'people.linkOpen' : 'people.linkOld');
+    const signsInWith = ({ method, isOld }: Person) => (method === 'local' ? t('login.password') : isOld || !session!.company ? t(isOld ? 'people.oldCompany' : 'company.title') : session!.company);
+    const lastSignIn = ({ method, hasPassword, lastSignInAt, linkExpiresAt }: Person) =>
+      hasPassword || method === 'sso' ? lastSignInAt ? <Time at={lastSignInAt} /> : '—' : t(linkExpiresAt ? 'people.linkOpen' : 'people.linkOld');
+    const roleOf = (person: Person) => {
+      const { name, role, roleByHand } = person;
+      if (role === 'blocked' || (role === 'none' && !roleByHand)) {
+        return (
+          <>
+            {t('people.noAccess')}
+            <span className="block w-24 text-xs whitespace-normal text-ink-3 md:w-36">{t(role === 'blocked' ? 'people.blocked' : 'people.noGroup')}</span>
+          </>
+        );
+      }
+      if (isMe(person) || !roleByHand) return t(`people.roles.${role}.name`);
+      return (
+        <>
+          <RoleSelect aria-label={t('people.roleOf', { name })} role={role} onChange={(next) => void changeRole(person, next)} />
+          {role === 'none' && <span className="block w-24 text-xs whitespace-normal text-ink-3 md:w-36">{t('people.waiting')}</span>}
+        </>
+      );
+    };
 
     return (
       <>
@@ -277,7 +238,7 @@ function OwnPassword({ error, value, onChange }: { error?: string; value: string
                       <bdi className="font-medium">{person.name}</bdi> {isMe(person) && <span className="text-ink-3">{t('people.you')}</span>}
                     </span>
                     <bdi dir="ltr" className="text-xs text-ink-3">{person.username}</bdi>
-                    <span className="block text-xs text-ink-3 max-md:whitespace-normal md:hidden">{person.hasPassword && `${t('people.lastSignIn')}: `}{lastSignIn(person)}</span>
+                    <span className="block text-xs text-ink-3 max-md:whitespace-normal md:hidden">{signsInWith(person)} · {lastSignIn(person)}</span>
                   </span>
                 ),
               },
@@ -285,16 +246,16 @@ function OwnPassword({ error, value, onChange }: { error?: string; value: string
                 id: 'role',
                 header: t('people.role'),
                 phone: true,
-                cell: (person) =>
-                  isMe(person) ? t(`people.roles.${person.role}.name`) : <RoleSelect aria-label={t('people.roleOf', { name: person.name })} role={person.role} onChange={(role) => void changeRole(person, role)} />,
+                cell: roleOf,
               },
+              { id: 'method', header: t('people.signsInWith'), className: 'max-w-48 truncate text-ink-2', cell: (person) => <bdi>{signsInWith(person)}</bdi> },
               { id: 'last', header: t('people.lastSignIn'), className: 'whitespace-nowrap text-ink-2', cell: lastSignIn },
               {
                 id: 'menu',
                 header: t('table.actions'),
                 align: 'end',
                 phone: true,
-                cell: (person) => (
+                cell: (person) => !(isMe(person) && person.method === 'sso') && (
                   <Menu
                     label={person.name}
                     placement="bottom-end"
@@ -304,7 +265,11 @@ function OwnPassword({ error, value, onChange }: { error?: string; value: string
                       </IconButton>
                     )}
                     items={
-                      isMe(person)
+                      person.role === 'blocked'
+                        ? [{ id: 'allow', label: t('people.allow'), onSelect: () => void allowAgain(person) }]
+                        : person.method === 'sso'
+                        ? [{ id: 'remove', label: t('people.remove'), danger: true, onSelect: () => void remove(person) }]
+                        : isMe(person)
                         ? [{ id: 'password', label: t('login.change'), onSelect: () => setChanging(true) }]
                         : [
                             { id: 'link', label: t(person.hasPassword ? 'people.newPasswordLink' : 'people.newLink'), onSelect: () => void newLink(person) },

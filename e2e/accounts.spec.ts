@@ -21,7 +21,7 @@ const people = async (admin: Member, dashboard: Dashboard) =>
 const idOf = async (admin: Member, dashboard: Dashboard, username: string) => (await people(admin, dashboard)).find((person) => person.username === username)!.id;
 
 async function createToken(member: Member, dashboard: Dashboard, name: string): Promise<string> {
-  const reply = await as(member, dashboard, 'POST', '/api/auth/tokens', { name });
+  const reply = await as(member, dashboard, 'POST', '/api/auth/tokens', { name, password: member.password });
   expect(reply.status, reply.body).toBe(200);
   return (JSON.parse(reply.body) as { token: string }).token;
 }
@@ -89,6 +89,7 @@ test.describe('a team', () => {
     const dialog = admin.page.getByRole('dialog');
     await dialog.getByLabel('Name', { exact: true }).fill('Another Tom');
     await dialog.getByLabel('Username').fill('TOM');
+    await dialog.getByLabel('Your dashboard password').fill(PASSWORD);
     await dialog.getByRole('button', { name: 'Create link' }).click();
     await expect(dialog.getByText('Somebody has this username already.')).toBeVisible();
     await shot(admin.page, '04-add-person');
@@ -236,18 +237,20 @@ test('wrong names and passwords look the same, and the password for a new admin 
   await admin.page.goto('/settings/people');
   await admin.page.getByLabel('Role of Tom Berg').selectOption('Admin');
   const dialog = admin.page.getByRole('dialog');
-  await dialog.getByLabel('Your own password').fill('wrong');
+  await dialog.getByLabel('Your dashboard password').fill('wrong');
   await admin.page.keyboard.press('Enter');
   await expect(dialog.getByText('Wrong password.')).toBeVisible();
   await admin.page.screenshot({ path: testInfo.outputPath('make-admin.png') });
-  await dialog.getByLabel('Your own password').fill(PASSWORD);
+  await dialog.getByLabel('Your dashboard password').fill(PASSWORD);
   await admin.page.keyboard.press('Enter');
   await expect(dialog).toHaveCount(0);
   await expect(admin.page.getByLabel('Role of Tom Berg')).toHaveValue('admin');
   // The link from before did not need a password, so it must not get somebody in as an admin
   const before = await call(dashboard.url, 'POST', '/api/auth/link/person', { origin: dashboard.url }, { code: toTom.split('#')[1] });
   expect(before.status).toBe(410);
-  // Nor can a session alone remove an admin or change one
+  // Nor can a session alone let somebody in, who would then have a password for everything else
+  expect((await as(admin, dashboard, 'POST', '/api/auth/people', { name: 'Eve', username: 'eve', role: 'viewer' })).status).toBe(401);
+  // Or remove an admin or change one
   expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${tom}`, {})).status).toBe(401);
   expect((await as(admin, dashboard, 'PUT', `/api/auth/people/${tom}`, { role: 'viewer' })).status).toBe(401);
   expect((await as(admin, dashboard, 'POST', `/api/auth/people/${tom}/link`, {})).status).toBe(401);
@@ -290,7 +293,7 @@ test('a removed person and a changed role count at once, in open tabs and for ag
   expect(await dashboard.read('shop', 'specs/gift-cards/requirements.md')).not.toContain('My own words');
   await expect(lena.page.getByText('Connected', { exact: true })).toBeVisible();
   await expect(ofLena.callTool(guide)).rejects.toThrow(/403|viewer/);
-  expect((await as(lena, dashboard, 'POST', '/api/auth/tokens', { name: 'again' })).status).toBe(403);
+  expect((await as(lena, dashboard, 'POST', '/api/auth/tokens', { name: 'again', password: LENA })).status).toBe(403);
 
   // Tom has begun to send something, and is removed before the rest of it arrives
   const { id: review } = await dashboard.approval('shop', 'order-tracking');
@@ -396,6 +399,8 @@ test('a new password, by oneself and with the command, ends the other sessions',
   // A newer invitation replaces the one that got lost
   await admin.page.getByRole('button', { name: 'Actions for Tom Berg' }).click();
   await admin.page.getByRole('menuitem', { name: 'New invitation link' }).click();
+  await admin.page.getByLabel('Your dashboard password').fill(PASSWORD);
+  await admin.page.getByRole('dialog').getByRole('button', { name: 'Create link' }).click();
   await expect(admin.page.getByText('/setup#')).not.toHaveText(link);
   const newer = await admin.page.getByText('/setup#').innerText();
   const origin = { origin: dashboard.url };
@@ -454,7 +459,7 @@ test('between a password and accounts, nobody gets in who should not', async ({ 
   await restart('password');
   const before = { cookie: await setPassword(dashboard), origin: dashboard.url };
   await dashboard.addProject('shop', before);
-  const { token } = JSON.parse((await call(dashboard.url, 'POST', '/api/auth/tokens', before, { name: 'agent' })).body) as { token: string };
+  const { token } = JSON.parse((await call(dashboard.url, 'POST', '/api/auth/tokens', before, { name: 'agent', password: PASSWORD })).body) as { token: string };
   await restart('accounts');
   expect(await status(before)).toBe(401);
   expect((await signIn(dashboard, PASSWORD, {}, 'admin')).status).toBe(401);
@@ -464,6 +469,7 @@ test('between a password and accounts, nobody gets in who should not', async ({ 
   const ofTom = await createToken(tom, dashboard, 'Agent of Tom');
   const open = await invite(admin, 'Lena Novak', 'lena', 'Viewer');
   await admin.page.goto('/settings/login');
+  await admin.page.getByText('Go back to one password, or turn the login off').click();
   await expect(admin.page.getByText('--dashboard --auth password')).toBeVisible();
   await expect(admin.page.getByText('It removes all people except one admin')).toBeVisible();
   await admin.page.screenshot({ path: testInfo.outputPath('login-settings.png') });
@@ -536,7 +542,7 @@ test.describe('a login from before there were accounts', () => {
     await dashboard.addProject('shop', headers);
     await dashboard.stop();
     // The database as the first version of the login made it
-    const makeOld = () => inDatabase(dashboard, (db) => db.exec("DROP TABLE review; DELETE FROM state WHERE key = 'people'; UPDATE user SET name = 'admin'; ALTER TABLE user DROP COLUMN lastSignInAt; PRAGMA user_version = 1"));
+    const makeOld = () => inDatabase(dashboard, (db) => db.exec("DROP TABLE sign_in_method; DROP TABLE person_groups; DROP TABLE review; DELETE FROM state WHERE key = 'people'; UPDATE user SET name = 'admin'; ALTER TABLE user DROP COLUMN lastSignInAt; PRAGMA user_version = 1"));
     makeOld();
     dashboard.env.SPEC_WORKFLOW_AUTH = 'password';
     await dashboard.start([]);
@@ -683,7 +689,7 @@ test.describe('with a public name', () => {
     const host = 'made-for-this-test.trycloudflare.com';
     const headers = { origin: `https://${host}`, host };
     const session = (await call(dashboard.url, 'POST', '/api/auth/sign-in', headers, { method: 'local', username: 'priya', password: PASSWORD })).headers['set-cookie'] as string[];
-    const made = await call(dashboard.url, 'POST', '/api/auth/people', { ...headers, cookie: session.map((part) => part.split(';')[0]).join('; ') }, { name: 'Lena', username: 'lena', role: 'viewer' });
+    const made = await call(dashboard.url, 'POST', '/api/auth/people', { ...headers, cookie: session.map((part) => part.split(';')[0]).join('; ') }, { name: 'Lena', username: 'lena', role: 'viewer', password: PASSWORD });
     expect((JSON.parse(made.body) as { url: string }).url).toContain(`https://${host}/setup#`);
   });
 });

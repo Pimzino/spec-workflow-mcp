@@ -14,6 +14,10 @@ export interface Session {
   name: string;
   username: string;
   role: Role;
+  /** How this person signed in. Missing without a login. */
+  method?: SignInMethod['method'];
+  /** What the company login is called, if there is one. */
+  company?: string;
 }
 
 export interface NewToken {
@@ -94,7 +98,7 @@ export const useHasLogin = () => ['password', 'accounts'].includes(useAuth().ses
 /** Whether several people use this dashboard, each with a name. Also known before somebody signs in. */
 export function useIsTeam(): boolean {
   const { session, methods } = useAuth();
-  return session ? session.mode === 'accounts' : methods.some(({ asksUsername }) => asksUsername);
+  return session ? session.mode === 'accounts' : methods.some((way) => way.method === 'local' && way.asksUsername);
 }
 
 /** Whether this person has the role, or one that may do more. The server checks it again. */

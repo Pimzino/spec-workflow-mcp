@@ -62,6 +62,10 @@ export class MultiProjectDashboardServer {
     await this.projects.initialize();
     await this.jobs.initialize();
     this.auth = await Auth.open({ mode: this.options.auth ?? 'off', fixed: this.options.authFixed ?? false }, port);
+    const company = this.auth.accounts?.company.current?.settings.address;
+    if (company && !this.allowedHosts.includes(new URL(company).hostname)) {
+      console.error(`Nobody can sign in with the company login, because ${new URL(company).hostname} is not in SPEC_WORKFLOW_ALLOWED_HOSTS. Add it, or change the company login under Settings > Login.`);
+    }
     this.app = await buildApp({
       projects: this.projects, jobs: this.jobs, hub: this.hub, security: this.security, auth: this.auth, allowedHosts: this.allowedHosts,
       inContainer: !isLocalhostAddress(this.bindAddress), port, url: this.getUrl()

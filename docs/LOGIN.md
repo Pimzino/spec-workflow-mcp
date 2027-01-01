@@ -5,6 +5,7 @@ The dashboard starts without a login and only answers on your own computer. Turn
 - [Choose who has to sign in](#choose-who-has-to-sign-in)
 - [Turn on a password](#turn-on-a-password)
 - [Accounts for a team](#accounts-for-a-team)
+- [Company login](#company-login) with Entra ID, Okta, Keycloak or Google
 - [Connect your agents](#connect-your-agents)
 - [Cloudflare Tunnel](#cloudflare-tunnel)
 - [Your own proxy](#your-own-proxy)
@@ -20,7 +21,7 @@ The dashboard starts without a login and only answers on your own computer. Turn
 | --- | --- | --- |
 | `off` (default) | You, on this computer | Nobody signs in. Requests from outside are refused when they can be recognised |
 | `password` | You, from any device | One password for the dashboard. Agents that connect over HTTP need an access token |
-| `accounts` | A team | Each person signs in with their own password and has a role. Reviews show who decided. Agents need an access token here too |
+| `accounts` | A team | Each person signs in, with a password or with the [login of your company](#company-login), and has a role. Reviews show who decided. Agents need an access token here too |
 | `external` | You have a login in front, such as Cloudflare Access | This program has no login of its own. It trusts everybody who gets through |
 
 The choice is remembered, so you give it once. `SPEC_WORKFLOW_AUTH` does the same as `--auth`, for Docker and scripts.
@@ -87,7 +88,7 @@ Documents tell your agents what to do, and a reviewer can approve their own edit
 - **A new role** counts at once, in open tabs and for agents. The tokens of somebody who becomes a viewer stop working. They work again when the person gets another role.
 - **Remove** signs the person out everywhere at once and deletes their tokens. What they decided stays in the history.
 - **A lost link or a forgotten password:** open the menu of the person in the list and make a new link. The old link then no longer works.
-- **For every change that concerns an admin,** you need your own password again: making one, a link for one, another role or removing. An open tab alone is not enough. When somebody becomes an admin, an open link for them ends.
+- **For everything that lets somebody in or concerns an admin,** you need to [confirm that it is you](#confirm-that-it-is-you): adding a person, a new link, a role above viewer, and removing or changing an admin. An open tab alone is not enough. When somebody becomes an admin, an open link for them ends.
 - **One admin with a password always stays.** The dashboard refuses to remove the last one or to give them another role.
 
 Everybody can change their own password in the menu with their name, at the bottom of the side bar.
@@ -103,20 +104,114 @@ Everybody can change their own password in the menu with their name, at the bott
 | From | To | What happens |
 | --- | --- | --- |
 | `password` | `accounts` | The dashboard prints a link. Choose a name, a username and a new password. Your access tokens stay |
-| `accounts` | `password` | **All people except one admin are removed,** and all access tokens. The oldest admin with a password stays. The names in the history stay too |
+| `accounts` | `password` | **All people except one admin are removed,** and all access tokens. The oldest admin with a password stays. The [company login](#company-login) is turned off and its settings are deleted. The names in the history stay too |
 | `accounts` | `off`, then `accounts` again | People and tokens stay. Everybody has to sign in again |
 
 These changes need the command line, such as `--dashboard --auth accounts`. The page can only turn a login on, and it does not replace accounts by a password. Neither does `SPEC_WORKFLOW_AUTH`: with `password` and accounts, the dashboard does not start. Only `--auth password` removes people. [Docker](#docker) has its own steps.
+
+## Company login
+
+People sign in where they sign in for everything else at work (single sign-on, SSO). Your company decides who they are and can ask for a second factor. Groups there decide the role here. It works next to passwords, for one provider at a time.
+
+**You need:**
+
+- [Accounts](#accounts-for-a-team), and to be an admin.
+- **A fixed address with `https://`**, from [a tunnel with a name of your own](#with-a-name-of-your-own) or [your own proxy](#your-own-proxy). Set `SPEC_WORKFLOW_ALLOWED_HOSTS` to its full name. A quick tunnel does not work, because its name changes.
+- Somebody who can register a program at your provider.
+
+**Steps:**
+
+1. Open the dashboard on its `https://` address, then **Settings > Login > Company login > Set up**.
+2. Copy the **redirect URI** from there. It is `https://<your address>/api/auth/callback/sso`.
+3. Register the dashboard at your provider: [Entra ID](#microsoft-entra-id), [Okta](#okta), [Keycloak](#keycloak) or [Google](#google-workspace).
+4. Enter the address of the provider, the client ID and the client secret, and click **Test**.
+5. Choose which group gets which role. **Sign in to try** shows which groups the provider sends about you, and what you would be. It signs nobody in.
+6. Enter your password and turn it on. The sign-in page now has a button for it.
+
+### Microsoft Entra ID
+
+In the [Microsoft Entra admin center](https://entra.microsoft.com), under **Entra ID > App registrations**:
+
+1. **New registration.** Choose accounts in this organizational directory only. As redirect URI, choose **Web** and enter the one from the dashboard.
+2. From **Overview**, copy the **Application (client) ID** and the **Directory (tenant) ID**. The address of the provider is `https://login.microsoftonline.com/<Directory (tenant) ID>/v2.0`.
+3. **Certificates & secrets > New client secret.** Copy the **Value**, not the ID. It ends on a date that you choose, and then nobody gets in until you enter a new one.
+4. **App roles > Create app role**, for example `Spec.Admin`, `Spec.Reviewer` and `Spec.Viewer`, for users and groups. In the dashboard, write the **Value** of each.
+5. **Token configuration > Add optional claim > ID > `auth_time`.** Without it, people cannot [confirm that it is them](#confirm-that-it-is-you).
+6. Under **Enterprise applications**, open the same app. In **Properties**, set [Assignment required](https://learn.microsoft.com/en-us/entra/identity-platform/howto-restrict-your-app-to-a-set-of-users) to **Yes**. In **Users and groups**, give people or groups one of the roles. People in a group inside a group do not get it.
+
+**Why not groups?** You can write `groups` instead of `roles` as the claim, and the object IDs of the groups. But Microsoft [leaves them out](https://learn.microsoft.com/en-us/entra/identity-platform/id-token-claims-reference#groups-overage-claim) for people with more than 200. The dashboard does not guess then: these people cannot sign in.
+
+### Okta
+
+In the Okta Admin Console, under **Applications > Applications**:
+
+1. **Create App Integration > OIDC > Web Application.** Keep **Authorization Code** and enter the redirect URI under **Sign-in redirect URIs**.
+2. Under **Assignments**, choose who may use it.
+3. Copy the **Client ID** and the **Client secret**. The address of the provider is that of your organization, such as `https://acme.okta.com`.
+4. Open **Sign On**, and edit **OpenID Connect ID Token**. Set the [group claim](https://developer.okta.com/docs/guides/customize-tokens-groups-claim/main/) to **Filter**, with the name `groups` and a filter that fits only the groups you need, such as **Starts with** `Spec`. Okta refuses the sign-in of people with more than 100 fitting groups.
+
+In the dashboard, write the names of the groups.
+
+### Keycloak
+
+In the admin console, in the realm of your company:
+
+1. **Clients > Create client**, with **OpenID Connect**. Turn on **Client authentication** and keep **Standard flow**. Enter the redirect URI under **Valid redirect URIs**.
+2. Copy the secret from **Credentials**. The client ID is the name that you chose. The address of the provider is `https://<Keycloak>/realms/<realm>`.
+3. **Client scopes >** the one that ends with `-dedicated` **> Configure a new mapper > Group Membership.** Use `groups` as the token claim name, turn **Full group path** off and keep **Add to ID token** on.
+
+In the dashboard, write the names of the groups. With the full path on, write the path, such as `/engineering/developers`.
+
+Keycloak is also the way for an OpenLDAP directory.
+
+### Google Workspace
+
+In the [Google Cloud console](https://console.cloud.google.com/auth/clients), in a project of your organization:
+
+1. Under **Audience**, choose **Internal**.
+2. **Clients > Create client > Web application.** Enter the redirect URI under **Authorized redirect URIs**. Copy the client ID and the secret at once, because Google shows the secret only then.
+3. In the dashboard, enter the domain of your company, such as `example.com`. Accounts of other domains, and private ones, do not get in.
+
+**Google sends no groups.** After the first sign-in, a person waits in **Settings > People** until an admin chooses a role, and then signs in again.
+
+**Google does not ask people to sign in again,** and [says when they last did](https://developers.google.com/identity/siwg/security-bundle) only to published and verified apps with **Session age claims** turned on. Its guide does not say whether internal apps can have that. Without that, people with this login cannot create access tokens, and admins with it cannot change other admins or the login. Use somebody with a password for that.
+
+### Confirm that it is you
+
+Some things need more than an open tab: an access token, everything that lets somebody in or concerns an admin, and every change of the company login. People with a password enter it. People with the company login click **Confirm with ...** and sign in there again. The dashboard checks that the provider really asked just now and that it is the same person. This counts for one change, for 5 minutes.
+
+### When somebody leaves or changes groups
+
+- **The provider does not tell the dashboard.** Groups are read at each sign-in. Somebody who left has no group any more, or cannot sign in, and is out after 12 hours at the latest. Nothing makes that longer.
+- **Access tokens pause** 7 days after the last sign-in of their owner. They work again after the next one.
+- **For at once,** remove the person under **Settings > People**. The company login does not let them in again until an admin chooses **Allow again**.
+- **Another role for a group** counts at once, also for people who are signed in.
+
+### Good to know
+
+- **People are matched by the ID at the provider,** never by name or email address. Somebody with a password and a company login is two people here. Names from the company login start with `sso:` in the log.
+- **One admin with a password always stays.** Admins with the company login do not count, so you get in when the provider is down.
+- **Another provider** makes everybody a new person, because nobody can tell who is who. The old ones stay in the list and cannot sign in. Another client ID at the same provider changes nothing. If you go back to an earlier provider, choose the same kind as before, or people who were removed can come back.
+- **Another public name:** the page then asks you to enter the new redirect URI at the provider, test and save. The people stay the same.
+- **Strangers can hold up this login:** after 100 tries in a minute, others have to wait. Passwords still work, and so do people who are signed in.
+- **Turning it off** signs people out and pauses their tokens. Nobody is removed.
+- **The client secret** is stored without encryption in `auth.db`, which only your user can read. The page never shows it again.
+- **A certificate of your own company** at the provider: set `NODE_EXTRA_CA_CERTS` to its file when you start the dashboard. In Docker, mount the file and add the variable to the Compose file.
+- **If it does not work,** the page says what to do, and the output of the dashboard says what exactly was wrong.
+
+SAML is not supported.
 
 ## Connect your agents
 
 With a login, every agent that uses `/mcp` needs an access token, also on the same computer. Traffic from a tunnel comes from your computer too, so the dashboard cannot make an exception.
 
 1. Open **Connect** in the dashboard and choose your AI tool.
-2. Give the token a name and click **Create token**. The setup on the page now contains it.
+2. Give the token a name, confirm that it is you, and click **Create token**. The setup on the page now contains it.
 3. Copy the setup into your AI tool and restart the tool.
 
 [Setup per AI tool](CLIENTS.md#with-a-login) shows where each format has the token. **Settings > Access tokens** lists them and says when each was last used. Revoke one there if you lose it.
+
+To confirm, enter your password. If you came in with the [company login](#company-login), you sign in there once more in a small window. So nobody can make a token with an open tab or a stolen session alone.
 
 With a token, an agent can read specs, ask for a review and log its work. It cannot approve anything: a token opens only `/mcp`, and decisions need your sign-in.
 
@@ -262,8 +357,8 @@ If you use another `SPEC_WORKFLOW_HOME`, set it here as well.
 - **Without a login,** requests with the traces of a proxy or a tunnel are refused. Some forwarders leave no trace, such as `ssh -R` and nginx with only `proxy_pass`. The page then shows a warning, but that does not stop anybody. Turn on a login before you forward the port.
 - **Wrong passwords:** after 5 for one person, each try has to wait, up to 5 minutes. The answer is the same for a username that does not exist. Somebody who guesses can hold up a new device in this way, but not one that you signed in with since you last changed the password. A link from `--auth-link` always works.
 - **An agent with a terminal can still approve.** It runs as you, so it can edit the files, use your browser or ask for a link. A login stops only the easy way. To prevent it, run the agent as another user or in a container, without access to `.spec-workflow/approvals` and `~/.spec-workflow-mcp`. Browsers send the cookies of `localhost` to every port there, also to a page that an agent serves. So open the dashboard on its public `https://` name, or on `http://127.0.0.1:5000`, and pages of agents on `localhost`.
-- **If somebody got hold of your session,** change your password, and look at **Access tokens** and **People** too. A token that was made with it goes on working until you revoke it.
-- **People and sessions** are in `auth.db` in the [shared state](CONFIGURATION.md#shared-state). Only your user can read it. The dashboard does not start if that folder is in a Git repository or in a project of the list. While a login is on, such a folder cannot become a project, also not for an agent over stdio. A container cannot see all of that, so check it yourself there. Never commit or share this file.
+- **If somebody got hold of your session,** change your password, which ends it. With the company login, ask an admin to remove you and then allow you again. Nobody can make an access token, change an admin or change the company login with a session alone.
+- **People and sessions,** and the client secret of the company login, are in `auth.db` in the [shared state](CONFIGURATION.md#shared-state). Only your user can read it. The dashboard does not start if that folder is in a Git repository or in a project of the list. While a login is on, such a folder cannot become a project, also not for an agent over stdio. A container cannot see all of that, so check it yourself there. Never commit or share this file.
 - **If a file is damaged or missing,** the dashboard does not start instead of running without the login. Bring the file back, or set up the login again with the `--auth` that the message names. Nobody gets data in between. If `auth.db` is lost, all people and tokens are gone too.
 
 ## Update from an earlier version

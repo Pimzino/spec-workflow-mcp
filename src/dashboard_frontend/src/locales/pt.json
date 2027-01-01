@@ -758,7 +758,10 @@
     "current": "Senha atual",
     "new": "Nova senha",
     "changed": "Senha alterada",
-    "account": "{{name}}, {{role}}. Menu da conta"
+    "account": "{{name}}, {{role}}. Menu da conta",
+    "dashboardUsername": "Usuário do painel",
+    "dashboardPassword": "Senha do painel",
+    "forgotDashboard": "Esqueceu a senha do painel?"
   },
   "loginSettings": {
     "intro": "Escolha quem precisa entrar com login. Para desativar o login depois, você precisa da linha de comando deste computador.",
@@ -782,7 +785,7 @@
       "accounts": {
         "name": "Contas",
         "for": "Para uma equipe",
-        "what": "Cada pessoa entra com a própria senha e tem uma função. As revisões mostram quem decidiu."
+        "what": "Cada pessoa entra, com uma senha ou com o login da sua empresa, e tem uma função. As revisões mostram quem decidiu."
       }
     },
     "external": "Você já tem um login na frente, como o Cloudflare Access? Então inicie o painel com <code>--auth external</code>. Nesse caso, este programa não tem login próprio.",
@@ -793,11 +796,27 @@
     "help": "Ajuda com o login",
     "lock": "O painel é bloqueado na hora. Para definir a senha, você executa um comando no computador que tem o painel. Até lá, ninguém pode usá-lo.",
     "introOn": "Você entra com uma senha. Para desativar o login, você precisa da linha de comando do computador que tem o painel.",
-    "introTeam": "Cada pessoa entra e tem uma função. Para desativar o login, você precisa da linha de comando do computador que tem o painel.",
+    "introTeam": "As contas estão ativadas. Escolha como as pessoas entram. Para desativar o login, você precisa da linha de comando do computador que tem o painel.",
     "lockTeam": "O painel é bloqueado na hora. Para criar a primeira conta, você executa um comando no computador que tem o painel. Até lá, ninguém pode usá-lo.",
     "turnOnTeam": "Ativar as contas",
     "toAccounts": "Para uma equipe, com uma conta para cada pessoa, execute isto no computador que tem o painel. Sua senha deixa de valer, e você escolhe um nome e uma nova. Seus tokens de acesso continuam.",
-    "toPassword": "Para voltar a uma única senha, execute isto no computador que tem o painel. Isso remove todas as pessoas, exceto um administrador, e todos os tokens de acesso."
+    "toPassword": "Para voltar a uma única senha, execute isto no computador que tem o painel. Isso remove todas as pessoas, exceto um administrador, e todos os tokens de acesso.",
+    "on": "Ativado",
+    "off": "Desativado",
+    "setUp": "Configurar",
+    "changeWay": "Alterar",
+    "ways": {
+      "password": {
+        "name": "Senha do painel",
+        "what": "Sempre ativada. Um administrador precisa manter uma, para você conseguir entrar quando o login da empresa estiver fora do ar."
+      },
+      "company": {
+        "name": "Login da empresa",
+        "what": "Login único com Microsoft Entra ID, Okta, Keycloak ou Google Workspace. Ele pode pedir um segundo fator."
+      }
+    },
+    "fixedTeam": "As contas foram ativadas com <code>--auth</code> ou <code>SPEC_WORKFLOW_AUTH</code> quando o painel iniciou. Só a linha de comando pode desativá-las.",
+    "commands": "Voltar a uma única senha ou desativar o login"
   },
   "tokens": {
     "intro": "Um agente usa um token para se conectar a <code>/mcp</code>. Com ele, o agente pode pedir uma revisão e registrar seu trabalho, mas nunca decidir. Crie um para cada agente.",
@@ -822,7 +841,9 @@
     "revokeFailed": "Não revogado: {{name}}",
     "owner": "Pessoa",
     "everybody": "Como administrador, você vê os de todos.",
-    "listed": "Seus tokens funcionam só para projetos que já estão na lista. Um administrador pode adicionar outros."
+    "listed": "Seus tokens funcionam só para projetos que já estão na lista. Um administrador pode adicionar outros.",
+    "confirmHint": "Um agente pode usar o token mesmo depois que você sair. Por isso, só uma aba aberta não basta.",
+    "paused": "Em pausa até {{name}} entrar de novo"
   },
   "people": {
     "intro": "Todas as pessoas que podem entrar. Uma função vale para todos os projetos.",
@@ -849,8 +870,8 @@
     "linkForAdmin": "Quem tiver este link pode entrar como administrador.",
     "makeAdmin": "Tornar {{name}} administrador?",
     "makeAdminAction": "Tornar administrador",
-    "ownPassword": "Sua própria senha",
-    "ownPasswordHint": "Necessária para qualquer mudança que envolva um administrador.",
+    "ownPassword": "Sua senha do painel",
+    "ownPasswordHint": "Necessária para tudo o que dá acesso a alguém ou envolve um administrador.",
     "remove": "Remover",
     "removeTitle": "Remover {{name}}?",
     "removeBody": "Essa pessoa é desconectada de todos os lugares na hora, e os agentes dela não podem mais se conectar. As decisões dela ficam no histórico.",
@@ -873,6 +894,137 @@
     "linkLocalTitle": "O link para {{name}} funciona só neste computador",
     "roleChanged": "Nova função de {{name}}: {{role}}",
     "demote": "Alterar a função de {{name}}?",
-    "demoteAction": "Alterar função"
+    "demoteAction": "Alterar função",
+    "signsInWith": "Entra com",
+    "chooseRole": "Escolha uma função",
+    "waiting": "Aguarda uma função",
+    "noGroup": "Em nenhum grupo com função",
+    "blocked": "Removida. Não pode voltar",
+    "oldCompany": "Login de empresa anterior",
+    "removeBodyCompany": "Essa pessoa é desconectada de todos os lugares na hora, e os agentes dela não podem mais se conectar. O login da empresa não a deixa entrar de novo até um administrador permitir. As decisões dela ficam no histórico.",
+    "allow": "Permitir de novo",
+    "allowTitle": "Permitir que {{name}} entre de novo?",
+    "allowBody": "A pessoa sai da lista. Na próxima vez, o login da empresa decide sobre ela como sobre qualquer outra. Os tokens de acesso antigos dela não voltam.",
+    "noAccess": "Sem acesso",
+    "linkForOther": "Quem tiver este link pode entrar como essa pessoa."
+  },
+  "groups": {
+    "intro": "Só entram as pessoas destes grupos. Com vários grupos, vale a função mais alta.",
+    "add": "Adicionar grupo",
+    "none": "Nenhum grupo ainda. Adicione um, ou faça um teste abaixo para ver os seus.",
+    "column": "Grupo no provedor",
+    "name": "Grupo {{number}}",
+    "placeholder": "Nome do grupo",
+    "roleOf": "Função para {{name}}",
+    "removeOf": "Remover {{name}}",
+    "hint": {
+      "okta": "Escreva cada nome exatamente como o Okta mostra. Maiúsculas e minúsculas contam.",
+      "keycloak": "Escreva cada nome exatamente como no Keycloak. Se o mapper enviar o caminho completo, escreva-o, como /Product Team.",
+      "entra": "Escreva o valor da função de aplicativo.",
+      "entraIds": "Escreva o ID de objeto de cada grupo, não o nome."
+    }
+  },
+  "company": {
+    "title": "Login da empresa",
+    "titleConnect": "Conectar o login da empresa",
+    "titleRoles": "Quem pode entrar",
+    "intro": "As pessoas passam a entrar pela sua empresa, e não com uma senha deste painel. Quem gerencia as contas lá tem estes dados.",
+    "provider": "Provedor",
+    "redirect": "URI de redirecionamento",
+    "redirectHint": "Informe no provedor exatamente assim.",
+    "issuer": "Endereço do provedor (issuer)",
+    "issuerHint": "Copie do provedor. Começa com https://.",
+    "issuerEntra": "Troque TENANT-ID pelo ID do diretório (locatário) do seu registro de aplicativo.",
+    "clientId": "ID do cliente",
+    "secret": "Segredo do cliente",
+    "secretHint": "Fica sem criptografia no computador que tem o painel. Ninguém consegue ler de novo aqui.",
+    "secretSaved": "Salvo. Digite para trocar.",
+    "name": "Nome do login",
+    "nameHint": "Aparece no botão de entrar.",
+    "domain": "Domínio da sua empresa",
+    "domainHint": "Só entram contas do Google deste domínio.",
+    "claim": "Claim dos grupos",
+    "claimHint": "Adicione primeiro no provedor. A ajuda mostra como.",
+    "claimEntra": "“roles” para funções de aplicativo, que é o melhor. “groups” para grupos.",
+    "google": "O Google não envia grupos",
+    "googleHint": "Depois de entrar pela primeira vez, as pessoas aguardam um administrador escolher uma função em Pessoas. O Google também não pede para entrar de novo, então a maioria não consegue criar tokens de acesso. Os agentes precisam então do token de alguém com senha do painel.",
+    "test": "Teste",
+    "testNow": "Testar",
+    "testAgain": "Testar de novo",
+    "notTested": "ainda não testado",
+    "next": "Próximo: funções",
+    "goBack": "Voltar",
+    "toConnection": "Conexão",
+    "checks": {
+      "down": {
+        "ok": "O provedor responde",
+        "bad": "O provedor não responde",
+        "help": "Confira o endereço. O computador que tem o painel precisa alcançá-lo e confiar no certificado dele."
+      },
+      "issuer": {
+        "ok": "O endereço é do provedor",
+        "bad": "Este não é o endereço de um provedor",
+        "help": {
+          "entra": "Confira o ID do locatário. O endereço é como https://login.microsoftonline.com/TENANT-ID/v2.0, com o ID do seu próprio locatário.",
+          "okta": "Use o endereço da sua organização no Okta, como https://acme.okta.com.",
+          "keycloak": "Confira o nome do realm. O endereço é como https://login.example.com/realms/acme."
+        }
+      },
+      "unsuitable": {
+        "ok": "Ele oferece um login seguro",
+        "bad": "Ele não oferece um login seguro",
+        "help": "O painel precisa de OpenID Connect com segredo do cliente, PKCE e respostas assinadas. O log do painel diz o que falta."
+      },
+      "secret": "ID e segredo do cliente: o próximo passo confere"
+    },
+    "try": "Experimentar",
+    "tryHint": "Entre uma vez no provedor com a sua própria conta. Isso não conecta ninguém aqui.",
+    "tryNow": "Entrar para testar",
+    "triedIn": "<b>{{name}}</b> entra como <b>{{role}}</b>, por causa de <b>{{group}}</b>.",
+    "triedOut": "<b>{{name}}</b> não pode entrar, porque não está em nenhum destes grupos.",
+    "triedByHand": "<b>{{name}}</b> pode entrar e depois aguarda uma função.",
+    "noGroups": "O provedor não enviou grupos em “{{claim}}”. Confira as configurações dele. A ajuda mostra como adicioná-los.",
+    "yourGroups": "Grupos que o provedor enviou:",
+    "noTime": "O provedor não comprova um novo login",
+    "noTimeHint": "Quem entra assim não consegue criar tokens de acesso, e os administradores dele não conseguem confirmar mudanças. A ajuda mostra o que configurar.",
+    "confirmHint": "Necessário para qualquer mudança aqui, para que uma sessão roubada não baste.",
+    "confirm": "Confirmar com {{name}}",
+    "confirmed": "Confirmado. Você tem 5 minutos para continuar.",
+    "turnOn": "Ativar o login da empresa",
+    "isOn": "O login da empresa está ativado",
+    "saved": "Salvo. As novas funções valem na hora.",
+    "turnOff": "Desativar",
+    "turnOffTitle": "Desativar o login da empresa?",
+    "turnOffBody": "Pessoas que não podem mais entrar assim: {{people}}. Tokens de acesso que param: {{tokens}}. Ninguém é removido. Se você ativar de novo, tudo continua como antes.",
+    "isOff": "O login da empresa está desativado",
+    "noAddress": "É preciso um endereço fixo com https://",
+    "noAddressHint": "O provedor devolve as pessoas a um endereço que nunca muda. Inicie o painel com <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> e o nome público dele, como specs.example.com. Um túnel rápido não serve, porque o nome dele muda.",
+    "elsewhere": "Abra o painel no endereço público",
+    "elsewhereHint": "O provedor devolve as pessoas a este endereço, então só lá você pode configurar e testar o login da empresa.",
+    "help": "Passo a passo para {{name}}",
+    "continue": "Continuar com {{name}}",
+    "or": "ou",
+    "back": "Você pode fechar esta janela",
+    "backHint": "O painel continua na janela de onde você veio.",
+    "problem": {
+      "down": "O login da sua empresa não responde. Tente mais tarde.",
+      "issuer": "O login da sua empresa mudou. Peça a um administrador para conferir as configurações.",
+      "unsuitable": "O login da sua empresa mudou. Peça a um administrador para conferir as configurações.",
+      "secret": "O ID do cliente ou o segredo está errado. Um administrador precisa corrigir.",
+      "failed": "Não foi possível verificar o login, então ninguém entrou. Tente de novo. Se acontecer outra vez, peça a um administrador para olhar o log do painel.",
+      "cancelled": "O login foi cancelado.",
+      "expired": "Demorou demais ou já foi usado. Tente de novo.",
+      "too-many-groups": "Você está em tantos grupos que a Microsoft não os envia. Peça a um administrador para usar funções de aplicativo.",
+      "no-access": "Você não tem acesso a este painel. Fale com um administrador.",
+      "waiting": "Um administrador precisa escolher uma função para você primeiro. Depois, entre de novo.",
+      "not-fresh": "O provedor não comprovou que você acabou de entrar. Saia da conta lá e tente de novo. Alguns provedores nunca comprovam. Nesse caso, fale com um administrador.",
+      "other-person": "Essa era outra conta. Use a mesma com que você entrou aqui."
+    },
+    "backFailed": "O login não foi confirmado",
+    "backFailedHint": "Feche esta janela e tente de novo no painel.",
+    "clientIdEntra": "Lá se chama ID do aplicativo (cliente).",
+    "secretEntra": "Copie o Valor do segredo, não o ID dele. Fica sem criptografia no computador que tem o painel.",
+    "moved": "O painel tem um endereço novo",
+    "movedHint": "O login da empresa ainda leva a {{before}}, então ninguém entra com ele. Informe o novo URI de redirecionamento no provedor. Depois, teste e salve."
   }
 }

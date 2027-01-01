@@ -172,10 +172,13 @@ It needs an access token. Open **Connect** in the dashboard, create one and copy
 
 With [accounts](LOGIN.md#roles), the token of a reviewer works only for projects in the list, and the token of a viewer does not work at all.
 
+"This token is paused" means that its owner has the [company login](LOGIN.md#company-login) and has not signed in for 7 days, or has no role any more. After the next sign-in, it works again.
+
 ### I cannot sign in
 
 - **"Too many tries":** wait, or use a device that you signed in with before. A link from [`--auth-link`](LOGIN.md#a-forgotten-password) always works.
 - **"This link no longer works":** it was used, a newer one replaced it, or it is too old. Ask an admin for another, or use `--auth-link`.
+- **The company login lets nobody in:** the page says what to do. The output of the dashboard has a line that starts with "Company login:" and says what was wrong. Most often, the client secret at the provider has run out, or its groups do not reach the dashboard. **Sign in to try** under **Settings > Login > Company login** shows the groups.
 - **"This connection is not encrypted":** open the dashboard with `https://`. See [in your network](LOGIN.md#in-your-network).
 - **"Origin not allowed":** see below.
 
