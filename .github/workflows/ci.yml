@@ -57,12 +57,15 @@ jobs:
         run: node scripts/release/check-contents.mjs packed/*.tgz
       - name: Smoke test the packed tarball
         run: node scripts/release/smoke-test.mjs packed/*.tgz
+      - name: Changes reach open pages, with the file events of this system
+        run: npx playwright test e2e/first-agent.spec.ts
       - name: Start at login for real, also from the packed tarball with npx
+        id: login
         run: |
           export PACKED=$(node -p "path.resolve('packed', fs.readdirSync('packed')[0])")
           npx playwright test e2e/start-at-login.spec.ts
       - name: What the computer did at login
-        if: always()
+        if: always() && steps.login.outcome != 'skipped'
         run: cat test-results/*/transcript.txt
 
   dashboard:
