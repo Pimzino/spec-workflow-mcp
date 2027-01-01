@@ -59,7 +59,9 @@ With a password, every agent that uses `/mcp` needs an access token, also on the
 
 With a token, an agent can read specs, ask for a review and log its work. It cannot approve anything: a token opens only `/mcp`, and decisions need your sign-in.
 
-The Claude Code plugins start the server over stdio, so they need no token.
+**What a token opens:** every folder that the dashboard can reach, not only the projects in the list. The first call in a folder creates `.spec-workflow` there and adds it as a project. That is how projects appear by themselves. If the dashboard is reachable through a tunnel, a stolen token can do this from anywhere. So give each agent its own token, keep it secret, and revoke it when you no longer need it.
+
+A Claude Code plugin that starts its own server over stdio needs no token. One that connects to the dashboard over HTTP does.
 
 ## Cloudflare Tunnel
 
