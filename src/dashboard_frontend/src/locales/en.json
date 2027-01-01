@@ -774,7 +774,7 @@
       "accounts": {
         "name": "Accounts",
         "for": "For a team",
-        "what": "Each person signs in with their own password and has a role. Reviews show who decided."
+        "what": "Each person signs in, with a password or the login of your company, and has a role. Reviews show who decided."
       }
     },
     "external": "Do you already have a login in front, such as Cloudflare Access? Then start the dashboard with <code>--auth external</code>. This program then has no login of its own.",
@@ -785,11 +785,25 @@
     "help": "Help with the login",
     "lock": "The dashboard locks right away. To set the password, you run one command on the computer with the dashboard. Until then, nobody can use it.",
     "introOn": "You sign in with a password. To turn the login off, you need the command line on the computer with the dashboard.",
-    "introTeam": "Each person signs in and has a role. To turn the login off, you need the command line on the computer with the dashboard.",
+    "introTeam": "Accounts are on. Choose how people sign in. To turn the login off, you need the command line on the computer with the dashboard.",
     "lockTeam": "The dashboard locks right away. To create the first account, you run one command on the computer with the dashboard. Until then, nobody can use it.",
     "turnOnTeam": "Turn on accounts",
     "toAccounts": "For a team, with an account for each person, run this on the computer with the dashboard. Your password ends, and you choose a name and a new one. Your access tokens stay.",
-    "toPassword": "For one password again, run this on the computer with the dashboard. It removes all people except one admin, and all access tokens."
+    "toPassword": "For one password again, run this on the computer with the dashboard. It removes all people except one admin, and all access tokens.",
+    "on": "On",
+    "off": "Off",
+    "setUp": "Set up",
+    "changeWay": "Change",
+    "ways": {
+      "password": {
+        "name": "Dashboard password",
+        "what": "Always on. One admin must keep one, so that you get in when the login of your company is down."
+      },
+      "company": {
+        "name": "Company login",
+        "what": "Single sign-on with Microsoft Entra ID, Okta, Keycloak or Google Workspace. It can ask for a second factor."
+      }
+    }
   },
   "tokens": {
     "intro": "An agent uses a token to connect to <code>/mcp</code>. With it, an agent can ask for a review and log its work, but never decide. Make one for each agent.",
@@ -814,7 +828,9 @@
     "revokeFailed": "Not revoked: {{name}}",
     "owner": "Person",
     "everybody": "As an admin, you see those of everybody.",
-    "listed": "Your tokens work only for projects that are already in the list. An admin can add more."
+    "listed": "Your tokens work only for projects that are already in the list. An admin can add more.",
+    "confirmHint": "An agent can use the token after you sign out, so an open tab alone is not enough.",
+    "paused": "Paused until {{name}} signs in again"
   },
   "people": {
     "intro": "Everybody who can sign in. A role counts for all projects.",
@@ -865,6 +881,121 @@
     "linkLocalTitle": "The link for {{name}} works only on this computer",
     "roleChanged": "New role of {{name}}: {{role}}",
     "demote": "Change the role of {{name}}?",
-    "demoteAction": "Change role"
+    "demoteAction": "Change role",
+    "signsInWith": "Signs in with",
+    "chooseRole": "Choose a role",
+    "waiting": "Waits for a role",
+    "noGroup": "In no group with a role",
+    "blocked": "Removed. Cannot come back",
+    "oldCompany": "Earlier company login",
+    "removeBodyCompany": "This person is signed out everywhere at once, and their agents can no longer connect. The company login does not let them in again until an admin allows it. What they decided stays in the history.",
+    "allow": "Allow again",
+    "allowTitle": "Allow {{name}} to sign in again?",
+    "allowBody": "This takes the person off the list. At the next sign-in, the company login decides about them like about anybody else. Their old access tokens do not come back."
+  },
+  "groups": {
+    "title": "Groups and roles",
+    "intro": "Only people in these groups get in. In several groups, the highest role counts.",
+    "add": "Add group",
+    "none": "No groups yet. Add one, or try it below to see yours.",
+    "name": "Group {{number}}",
+    "placeholder": "Name of the group",
+    "roleOf": "Role for {{name}}",
+    "removeOf": "Remove {{name}}",
+    "exact": "Write each name exactly as the provider sends it. Small and large letters are different.",
+    "entra": "Write the value of the app role. If you use groups instead, write their object ID."
+  },
+  "company": {
+    "title": "Company login",
+    "titleConnect": "Connect the company login",
+    "titleRoles": "Who may sign in",
+    "intro": "People then sign in at your company, and not with a password of this dashboard. Whoever manages the accounts there has these details.",
+    "provider": "Provider",
+    "redirect": "Redirect address",
+    "redirectHint": "Enter this at the provider, exactly like this.",
+    "issuer": "Address of the provider (issuer)",
+    "issuerHint": "Copy it from the provider. It starts with https://.",
+    "issuerEntra": "Replace TENANT-ID with the Directory (tenant) ID of your app registration.",
+    "clientId": "Client ID",
+    "secret": "Client secret",
+    "secretHint": "Stored unencrypted on the computer with the dashboard. Nobody can read it here again.",
+    "secretSaved": "Saved. Type to replace.",
+    "name": "Name of the login",
+    "nameHint": "The sign-in button shows it.",
+    "domain": "Domain of your company",
+    "domainHint": "Only Google accounts of this domain get in.",
+    "claim": "Claim with the groups",
+    "claimHint": "Add it at the provider first. The help shows how.",
+    "claimEntra": "“roles” for app roles, which is best. “groups” for groups.",
+    "google": "Google sends no groups",
+    "googleHint": "After their first sign-in, people wait until an admin chooses a role under People. Google also does not ask people to sign in again, so most of them cannot create access tokens. Agents then need a token of somebody with a dashboard password.",
+    "test": "Test",
+    "testNow": "Test",
+    "testAgain": "Test again",
+    "notTested": "not tested yet",
+    "testSecret": "The next step tries the client ID and the secret with a real sign-in.",
+    "next": "Next: roles",
+    "goBack": "Back",
+    "toConnection": "Connection",
+    "checks": {
+      "down": {
+        "ok": "The provider answers",
+        "bad": "The provider does not answer",
+        "help": "Check the address. The computer with the dashboard must be able to reach it and trust its certificate."
+      },
+      "issuer": {
+        "ok": "The address belongs to the provider",
+        "bad": "This is not the address of a provider",
+        "help": "Copy the issuer from the provider again. For Microsoft, it must contain the ID of your tenant."
+      },
+      "unsuitable": {
+        "ok": "It offers a safe sign-in",
+        "bad": "It does not offer a safe sign-in",
+        "help": "The dashboard needs OpenID Connect with a client secret, PKCE and signed answers. The log of the dashboard says what is missing."
+      }
+    },
+    "try": "Try it",
+    "tryHint": "Sign in at the provider once with your own account. This signs nobody in here.",
+    "tryNow": "Sign in to try",
+    "triedIn": "<b>{{name}}</b> gets in as <b>{{role}}</b>, through <b>{{group}}</b>.",
+    "triedOut": "<b>{{name}}</b> cannot sign in, because this person is in none of these groups.",
+    "triedByHand": "<b>{{name}}</b> can sign in, and then waits for a role.",
+    "noGroups": "The provider sent no groups in “{{claim}}”. Check its settings. The help shows how to add them.",
+    "yourGroups": "Groups that the provider sent:",
+    "noTime": "The provider does not prove a new sign-in",
+    "noTimeHint": "People with this login then cannot create access tokens, and its admins cannot confirm changes. The help shows what to set.",
+    "confirmHint": "Needed for every change here, so that a stolen session is not enough.",
+    "confirm": "Confirm with {{name}}",
+    "confirmed": "Confirmed. You can go on within 5 minutes.",
+    "turnOn": "Turn on the company login",
+    "isOn": "The company login is on",
+    "saved": "Saved. New roles count at once.",
+    "turnOff": "Turn off",
+    "turnOffTitle": "Turn off the company login?",
+    "turnOffBody": "People who can no longer sign in with it: {{people}}. Access tokens that stop: {{tokens}}. Nobody is removed. If you turn it on again, they can go on as before.",
+    "isOff": "The company login is off",
+    "noAddress": "This needs a fixed address with https://",
+    "noAddressHint": "The provider sends people back to one address that never changes. Start the dashboard with <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> set to its public name, such as specs.example.com. A quick tunnel does not work, because its name changes.",
+    "elsewhere": "Open the dashboard on its public address",
+    "elsewhereHint": "The provider sends people back to this address, so you can set up and try the company login only there.",
+    "help": "Step by step for each provider",
+    "continue": "Continue with {{name}}",
+    "or": "or",
+    "back": "You can close this window",
+    "backHint": "The dashboard goes on in the window that you came from.",
+    "problem": {
+      "down": "The login of your company does not answer. Try again later.",
+      "issuer": "The login of your company has changed. Ask an admin to check its settings.",
+      "unsuitable": "The login of your company has changed. Ask an admin to check its settings.",
+      "secret": "The client ID or the client secret is wrong. An admin has to correct it.",
+      "failed": "The sign-in could not be checked, so nobody was signed in. Try again. If it happens again, ask an admin to look at the log of the dashboard.",
+      "cancelled": "The sign-in was cancelled.",
+      "expired": "That took too long, or it was used already. Try again.",
+      "too-many-groups": "You are in so many groups that Microsoft leaves them out. Ask an admin to use app roles instead.",
+      "no-access": "You have no access to this dashboard. Ask an admin.",
+      "waiting": "An admin has to choose a role for you first. Then sign in again.",
+      "not-fresh": "The provider did not prove that you signed in just now. Sign out there, and try again. Some providers never prove it. Then ask an admin.",
+      "other-person": "That was another account. Use the one that you are signed in with here."
+    }
   }
 }

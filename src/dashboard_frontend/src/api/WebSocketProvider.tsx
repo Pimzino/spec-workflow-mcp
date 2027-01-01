@@ -30,7 +30,9 @@ export function WebSocketProvider({ children, projectId }: { children: ReactNode
     const connect = () => {
       const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
       socket = new WebSocket(`${scheme}//${location.host}/ws?projectId=${encodeURIComponent(projectId)}`);
+      let opened = false;
       socket.onopen = () => {
+        opened = true;
         delay = FIRST_RETRY;
         setConnected(true);
       };
@@ -38,7 +40,10 @@ export function WebSocketProvider({ children, projectId }: { children: ReactNode
       socket.onclose = ({ code }) => {
         if (stopped) return;
         setConnected(false);
-        if (code === SIGNED_OUT_CODE) dispatchEvent(new Event(SIGNED_OUT_EVENT));
+        const signedOut = () => dispatchEvent(new Event(SIGNED_OUT_EVENT));
+        if (code === SIGNED_OUT_CODE) signedOut();
+        // The browser does not say why it was refused, and the session may have ended while there was no connection
+        else if (!opened) void fetch('/api/auth/session').then(({ status }) => status === 401 && signedOut(), () => undefined);
         timer = window.setTimeout(connect, delay);
         delay = Math.min(delay * 1.5, MAX_RETRY);
       };

@@ -782,7 +782,7 @@
       "accounts": {
         "name": "Cuentas",
         "for": "Para un equipo",
-        "what": "Cada persona inicia sesión con su propia contraseña y tiene un rol. Las revisiones muestran quién decidió."
+        "what": "Cada persona inicia sesión, con una contraseña o con el inicio de sesión de tu empresa, y tiene un rol. Las revisiones muestran quién decidió."
       }
     },
     "external": "¿Ya tienes un inicio de sesión delante, como Cloudflare Access? Entonces inicia el panel con <code>--auth external</code>. En ese caso, este programa no tiene inicio de sesión propio.",
@@ -793,11 +793,25 @@
     "help": "Ayuda sobre el inicio de sesión",
     "lock": "El panel se bloquea enseguida. Para crear la contraseña, ejecutas un comando en el ordenador que tiene el panel. Hasta entonces, nadie puede usarlo.",
     "introOn": "Inicias sesión con una contraseña. Para desactivar el inicio de sesión, necesitas la línea de comandos del ordenador que tiene el panel.",
-    "introTeam": "Cada persona inicia sesión y tiene un rol. Para desactivar el inicio de sesión, necesitas la línea de comandos del ordenador que tiene el panel.",
+    "introTeam": "Las cuentas están activadas. Elige cómo se inicia sesión. Para desactivarlo, necesitas la línea de comandos del ordenador que tiene el panel.",
     "lockTeam": "El panel se bloquea enseguida. Para crear la primera cuenta, ejecutas un comando en el ordenador que tiene el panel. Hasta entonces, nadie puede usarlo.",
     "turnOnTeam": "Activar las cuentas",
     "toAccounts": "Para un equipo, con una cuenta para cada persona, ejecuta esto en el ordenador que tiene el panel. Tu contraseña deja de valer, y eliges un nombre y una nueva. Tus tokens de acceso se conservan.",
-    "toPassword": "Para volver a una sola contraseña, ejecuta esto en el ordenador que tiene el panel. Quita a todas las personas salvo un administrador, y todos los tokens de acceso."
+    "toPassword": "Para volver a una sola contraseña, ejecuta esto en el ordenador que tiene el panel. Quita a todas las personas salvo un administrador, y todos los tokens de acceso.",
+    "on": "Activado",
+    "off": "Desactivado",
+    "setUp": "Configurar",
+    "changeWay": "Cambiar",
+    "ways": {
+      "password": {
+        "name": "Contraseña del panel",
+        "what": "Siempre activada. Un administrador debe conservar una, para que puedas entrar cuando falle el inicio de sesión de tu empresa."
+      },
+      "company": {
+        "name": "Inicio de sesión de la empresa",
+        "what": "Inicio de sesión único con Microsoft Entra ID, Okta, Keycloak o Google Workspace. Puede pedir un segundo factor."
+      }
+    }
   },
   "tokens": {
     "intro": "Un agente usa un token para conectarse a <code>/mcp</code>. Con él puede pedir una revisión y registrar su trabajo, pero nunca decidir. Crea uno para cada agente.",
@@ -822,7 +836,9 @@
     "revokeFailed": "No revocado: {{name}}",
     "owner": "Persona",
     "everybody": "Como administrador, ves los de todos.",
-    "listed": "Tus tokens solo funcionan con proyectos que ya están en la lista. Un administrador puede añadir más."
+    "listed": "Tus tokens solo funcionan con proyectos que ya están en la lista. Un administrador puede añadir más.",
+    "confirmHint": "Un agente puede usar el token aunque hayas cerrado la sesión. Por eso no basta con una pestaña abierta.",
+    "paused": "En pausa hasta que {{name}} vuelva a iniciar sesión"
   },
   "people": {
     "intro": "Todas las personas que pueden iniciar sesión. Un rol vale para todos los proyectos.",
@@ -873,6 +889,121 @@
     "linkLocalTitle": "El enlace para {{name}} solo funciona en este ordenador",
     "roleChanged": "Nuevo rol de {{name}}: {{role}}",
     "demote": "¿Cambiar el rol de {{name}}?",
-    "demoteAction": "Cambiar rol"
+    "demoteAction": "Cambiar rol",
+    "signsInWith": "Inicia sesión con",
+    "chooseRole": "Elige un rol",
+    "waiting": "Espera un rol",
+    "noGroup": "En ningún grupo con un rol",
+    "blocked": "Quitada. No puede volver",
+    "oldCompany": "Inicio de sesión de empresa anterior",
+    "removeBodyCompany": "Se cierra enseguida la sesión de esta persona en todas partes, y sus agentes ya no pueden conectarse. El inicio de sesión de la empresa no la deja entrar de nuevo hasta que un administrador lo permita. Sus decisiones quedan en el historial.",
+    "allow": "Permitir de nuevo",
+    "allowTitle": "¿Permitir que {{name}} vuelva a iniciar sesión?",
+    "allowBody": "La persona desaparece de la lista. La próxima vez, el inicio de sesión de la empresa decide sobre ella como sobre cualquier otra. Sus tokens de acceso anteriores no vuelven."
+  },
+  "groups": {
+    "title": "Grupos y roles",
+    "intro": "Solo entran las personas de estos grupos. Con varios grupos, cuenta el rol más alto.",
+    "add": "Añadir grupo",
+    "none": "Aún no hay grupos. Añade uno o haz una prueba abajo para ver los tuyos.",
+    "name": "Grupo {{number}}",
+    "placeholder": "Nombre del grupo",
+    "roleOf": "Rol para {{name}}",
+    "removeOf": "Quitar {{name}}",
+    "exact": "Escribe cada nombre exactamente como lo envía el proveedor. Las mayúsculas cuentan.",
+    "entra": "Escribe el valor del rol de aplicación. Si usas grupos, escribe su ID de objeto."
+  },
+  "company": {
+    "title": "Inicio de sesión de la empresa",
+    "titleConnect": "Conectar el inicio de sesión de la empresa",
+    "titleRoles": "Quién puede iniciar sesión",
+    "intro": "Las personas inician sesión entonces en tu empresa, y no con una contraseña de este panel. Quien gestiona allí las cuentas tiene estos datos.",
+    "provider": "Proveedor",
+    "redirect": "Dirección de redirección",
+    "redirectHint": "Introdúcela en el proveedor exactamente así.",
+    "issuer": "Dirección del proveedor (issuer)",
+    "issuerHint": "Cópiala del proveedor. Empieza por https://.",
+    "issuerEntra": "Sustituye TENANT-ID por el ID de directorio (inquilino) de tu registro de aplicación.",
+    "clientId": "ID de cliente",
+    "secret": "Secreto de cliente",
+    "secretHint": "Se guarda sin cifrar en el ordenador que tiene el panel. Nadie puede volver a leerlo aquí.",
+    "secretSaved": "Guardado. Escribe para sustituirlo.",
+    "name": "Nombre del inicio de sesión",
+    "nameHint": "Aparece en el botón para iniciar sesión.",
+    "domain": "Dominio de tu empresa",
+    "domainHint": "Solo entran las cuentas de Google de este dominio.",
+    "claim": "Claim con los grupos",
+    "claimHint": "Añádelo antes en el proveedor. La ayuda muestra cómo.",
+    "claimEntra": "«roles» para roles de aplicación, que es lo mejor. «groups» para grupos.",
+    "google": "Google no envía grupos",
+    "googleHint": "Tras iniciar sesión por primera vez, las personas esperan a que un administrador elija un rol en Personas. Google tampoco pide iniciar sesión de nuevo, así que la mayoría no puede crear tokens de acceso. Los agentes necesitan entonces un token de alguien con contraseña del panel.",
+    "test": "Prueba",
+    "testNow": "Probar",
+    "testAgain": "Probar de nuevo",
+    "notTested": "aún sin probar",
+    "testSecret": "El siguiente paso comprueba el ID de cliente y el secreto con un inicio de sesión real.",
+    "next": "Siguiente: roles",
+    "goBack": "Atrás",
+    "toConnection": "Conexión",
+    "checks": {
+      "down": {
+        "ok": "El proveedor responde",
+        "bad": "El proveedor no responde",
+        "help": "Comprueba la dirección. El ordenador que tiene el panel debe poder llegar a ella y confiar en su certificado."
+      },
+      "issuer": {
+        "ok": "La dirección es del proveedor",
+        "bad": "Esta no es la dirección de un proveedor",
+        "help": "Copia de nuevo el issuer del proveedor. En Microsoft debe contener el ID de tu inquilino."
+      },
+      "unsuitable": {
+        "ok": "Ofrece un inicio de sesión seguro",
+        "bad": "No ofrece un inicio de sesión seguro",
+        "help": "El panel necesita OpenID Connect con secreto de cliente, PKCE y respuestas firmadas. El registro del panel dice qué falta."
+      }
+    },
+    "try": "Probarlo",
+    "tryHint": "Inicia sesión una vez en el proveedor con tu propia cuenta. Aquí no se inicia la sesión de nadie.",
+    "tryNow": "Iniciar sesión para probar",
+    "triedIn": "<b>{{name}}</b> entra como <b>{{role}}</b>, gracias a <b>{{group}}</b>.",
+    "triedOut": "<b>{{name}}</b> no puede iniciar sesión, porque no está en ninguno de estos grupos.",
+    "triedByHand": "<b>{{name}}</b> puede iniciar sesión y después espera un rol.",
+    "noGroups": "El proveedor no ha enviado grupos en «{{claim}}». Revisa su configuración. La ayuda muestra cómo añadirlos.",
+    "yourGroups": "Grupos que ha enviado el proveedor:",
+    "noTime": "El proveedor no demuestra un nuevo inicio de sesión",
+    "noTimeHint": "Quienes inician sesión así no pueden crear tokens de acceso, y sus administradores no pueden confirmar cambios. La ayuda muestra qué hay que configurar.",
+    "confirmHint": "Hace falta para cualquier cambio aquí, para que no baste con una sesión robada.",
+    "confirm": "Confirmar con {{name}}",
+    "confirmed": "Confirmado. Tienes 5 minutos para continuar.",
+    "turnOn": "Activar el inicio de sesión de la empresa",
+    "isOn": "El inicio de sesión de la empresa está activado",
+    "saved": "Guardado. Los nuevos roles cuentan enseguida.",
+    "turnOff": "Desactivar",
+    "turnOffTitle": "¿Desactivar el inicio de sesión de la empresa?",
+    "turnOffBody": "Personas que ya no pueden iniciar sesión así: {{people}}. Tokens de acceso que dejan de funcionar: {{tokens}}. No se quita a nadie. Si lo activas de nuevo, todo sigue como antes.",
+    "isOff": "El inicio de sesión de la empresa está desactivado",
+    "noAddress": "Hace falta una dirección fija con https://",
+    "noAddressHint": "El proveedor devuelve a las personas a una dirección que nunca cambia. Inicia el panel con <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> y su nombre público, por ejemplo specs.example.com. Un túnel rápido no sirve, porque su nombre cambia.",
+    "elsewhere": "Abre el panel en su dirección pública",
+    "elsewhereHint": "El proveedor devuelve a las personas a esta dirección, así que solo allí puedes configurar y probar el inicio de sesión de la empresa.",
+    "help": "Paso a paso para cada proveedor",
+    "continue": "Continuar con {{name}}",
+    "or": "o",
+    "back": "Puedes cerrar esta ventana",
+    "backHint": "El panel sigue en la ventana de la que vienes.",
+    "problem": {
+      "down": "El inicio de sesión de tu empresa no responde. Inténtalo más tarde.",
+      "issuer": "El inicio de sesión de tu empresa ha cambiado. Pide a un administrador que revise su configuración.",
+      "unsuitable": "El inicio de sesión de tu empresa ha cambiado. Pide a un administrador que revise su configuración.",
+      "secret": "El ID de cliente o el secreto no es correcto. Un administrador tiene que corregirlo.",
+      "failed": "No se pudo comprobar el inicio de sesión, así que no ha entrado nadie. Inténtalo de nuevo. Si vuelve a pasar, pide a un administrador que mire el registro del panel.",
+      "cancelled": "Se canceló el inicio de sesión.",
+      "expired": "Ha tardado demasiado o ya se había usado. Inténtalo de nuevo.",
+      "too-many-groups": "Estás en tantos grupos que Microsoft no los envía. Pide a un administrador que use roles de aplicación.",
+      "no-access": "No tienes acceso a este panel. Habla con un administrador.",
+      "waiting": "Un administrador tiene que elegir antes un rol para ti. Después, inicia sesión de nuevo.",
+      "not-fresh": "El proveedor no ha demostrado que acabas de iniciar sesión. Cierra la sesión allí e inténtalo de nuevo. Algunos proveedores nunca lo demuestran. En ese caso, habla con un administrador.",
+      "other-person": "Era otra cuenta. Usa la misma con la que has iniciado sesión aquí."
+    }
   }
 }

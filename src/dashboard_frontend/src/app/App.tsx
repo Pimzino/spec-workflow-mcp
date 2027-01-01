@@ -58,7 +58,7 @@ function Pages() {
         <Route path="/steering/:doc?" element={<SteeringPage />} />
         <Route path="/automation" element={<AutomationPage />} />
         <Route path="/connect/:tool?" element={<ConnectPage />} />
-        <Route path="/settings/:section?" element={<SettingsPage />} />
+        <Route path="/settings/:section?/:item?" element={<SettingsPage />} />
         {ComponentsPage && <Route path="/dev/components" element={<ComponentsPage />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

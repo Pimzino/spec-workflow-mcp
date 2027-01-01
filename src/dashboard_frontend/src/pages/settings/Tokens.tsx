@@ -21,6 +21,7 @@ interface Token {
   createdAt: string;
   lastUsedAt: string | null;
   owner: string;
+  paused: boolean;
 }
 
 const code = { code: <code className="font-mono text-sm" /> };
@@ -118,6 +119,7 @@ export function Tokens() {
                   <span className="block py-1.5">
                     <span className="block truncate max-md:whitespace-normal">{token.name}</span>
                     <code className="text-xs text-ink-3">swm_…{token.hint}</code>
+                    {token.paused && <span className="block text-xs text-warn max-md:whitespace-normal">{t('tokens.paused', { name: token.owner })}</span>}
                     {isAdmin && isTeam && <bdi className="block text-xs text-ink-2 max-md:whitespace-normal md:hidden">{token.owner}</bdi>}
                   </span>
                 ),

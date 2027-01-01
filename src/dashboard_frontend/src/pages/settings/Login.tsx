@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowTopRightOnSquareIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
-import { useAuth, useHasLogin, type Session } from '../../api/AuthProvider';
+import { useAuth, useHasLogin, useIsTeam, type Session } from '../../api/AuthProvider';
 import { send } from '../../api/client';
 import { cn } from '../../lib/cn';
 import { authCommands, LOGIN_HELP_URL } from '../../lib/links';
-import { Button } from '../../ui/Button';
+import { Button, ButtonLink } from '../../ui/Button';
 import { frame } from '../../ui/Panel';
 import { WrappedCommand } from '../../ui/states';
 import { useStartAtLogin } from '../connect/useStartAtLogin';
 import { ChangePassword } from '../login/ChangePassword';
+import { CompanyLogin } from './CompanyLogin';
 
 type Mode = Session['mode'];
 const code = { code: <code className="font-mono text-sm" /> };
@@ -87,9 +88,34 @@ function Choose() {
   );
 }
 
-export function Login() {
+function Method({ id, isOn, action, to }: { id: 'password' | 'company'; isOn: boolean; action: string; to: string }) {
   const { t } = useTranslation();
-  const { mode, fixed } = useAuth().session!;
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line px-4 py-3 last:border-b-0">
+      <div className="min-w-0 flex-1 basis-64">
+        <p className="font-medium">{t(`loginSettings.ways.${id}.name`)}</p>
+        <p className="text-ink-2">{t(`loginSettings.ways.${id}.what`)}</p>
+      </div>
+      <div className="flex items-center gap-3">
+        <span className="flex items-center gap-1.5 text-ink-2">
+          <span aria-hidden className={cn('size-2 rounded-full border', isOn ? 'border-ok bg-ok' : 'border-ink-3')} />
+          {t(isOn ? 'loginSettings.on' : 'loginSettings.off')}
+        </span>
+        <ButtonLink to={to} aria-label={`${action}: ${t(`loginSettings.ways.${id}.name`)}`}>{action}</ButtonLink>
+      </div>
+    </li>
+  );
+}
+
+export function Login() {
+  const { item } = useParams();
+  const isTeam = useIsTeam();
+  return item === 'company' && isTeam ? <CompanyLogin /> : <Overview />;
+}
+
+function Overview() {
+  const { t } = useTranslation();
+  const { mode, fixed, company, method } = useAuth().session!;
   const hasLogin = useHasLogin();
   const startAtLogin = useStartAtLogin();
   const [changing, setChanging] = useState(false);
@@ -107,10 +133,17 @@ export function Login() {
           <Choose />
         ) : (
           <>
-            <div className={cn(frame, 'px-4 py-3')}>
-              <About mode={mode} inUse />
-            </div>
-            {hasLogin && <Button onClick={() => setChanging(true)}>{t('login.change')}</Button>}
+            {mode === 'accounts' ? (
+              <ul aria-label={t('prefs.section.login')} className={frame}>
+                <Method id="password" isOn action={t('prefs.section.people')} to="/settings/people" />
+                <Method id="company" isOn={company !== undefined} action={t(company ? 'loginSettings.changeWay' : 'loginSettings.setUp')} to="/settings/login/company" />
+              </ul>
+            ) : (
+              <div className={cn(frame, 'px-4 py-3')}>
+                <About mode={mode} inUse />
+              </div>
+            )}
+            {hasLogin && method === 'local' && <Button onClick={() => setChanging(true)}>{t('login.change')}</Button>}
             {fixed && (
               <p>
                 <Trans i18nKey="loginSettings.fixed" components={code} />
