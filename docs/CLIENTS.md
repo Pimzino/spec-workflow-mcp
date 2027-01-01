@@ -346,4 +346,4 @@ The token is a header. To add it yourself, write it in the format of your tool:
 
 Do not commit a file with a token. For a setup that you share with a team, let each person add their own.
 
-The documentation of Augment Code and Trae does not describe headers. If yours does not accept them, use [stdio](#stdio-the-alternative).
+The documentation of Augment Code does not describe headers, and we could not check that of Trae. If yours does not accept them, use [stdio](#stdio-the-alternative).
