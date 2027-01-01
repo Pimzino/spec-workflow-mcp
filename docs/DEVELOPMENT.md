@@ -111,7 +111,10 @@ Over HTTP, `dashboard/routes/mcp.ts` answers with the same tools and prompts. On
 | --- | --- |
 | `multi-server.ts` | Starts and stops everything |
 | `app.ts` | Puts the HTTP server together: security checks first, then the routes |
-| `routes/` | One file per topic: projects, specs, steering, approvals, jobs, changelog, start at login, and MCP over HTTP |
+| `access.ts` | The role that each route needs, and who asks |
+| `auth-choice.ts` | Reads and saves whether there is a login |
+| `accounts.ts`, `sign-in-tries.ts` | Passwords, sessions, links and tokens in `auth.db`, with better-auth. Loaded only with a login |
+| `routes/` | One file per topic: projects, specs, steering, approvals, jobs, changelog, signing in, start at login, and MCP over HTTP |
 | `project-manager.ts` | Follows the project list and holds the parser, watcher and approvals of each project |
 | `websocket-hub.ts` | Tells open browser tabs what changed |
 | `watcher.ts`, `watch-files.ts` | Notice changed files |
@@ -203,8 +206,9 @@ Use `project.path` to open files. Use `project.agentPath` in answers, because th
    This one answers at `/api/projects/<projectId>/specs/<name>/example`.
 2. Describe the body and the query with a `schema`. Wrong input then gets an answer with the reason.
 3. Throw a `UserError` for everything the user can fix. Other errors are logged and answered with "Internal server error".
-4. Add a test in `src/dashboard/__tests__/routes.test.ts`.
-5. Call it from the UI in `src/dashboard_frontend/src/api`.
+4. Add the route to `src/dashboard/access.ts` with the role it needs, and to the list in `e2e/login.spec.ts`. The dashboard does not start with a route that has no role.
+5. Add a test in `e2e`.
+6. Call it from the UI in `src/dashboard_frontend/src/api`.
 
 ## Add or change a translation
 

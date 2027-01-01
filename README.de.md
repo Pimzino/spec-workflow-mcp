@@ -112,7 +112,7 @@ Eröffne ein Issue und stimme die Änderung ab, bevor du Code schreibst. Pull Re
 
 ## Sicherheit
 
-Das Dashboard hat keine Anmeldung und ist nur auf deinem eigenen Computer erreichbar. Lies [Netzwerkzugriff](docs/CONFIGURATION.md#network-access), bevor du das änderst. Um ein Sicherheitsproblem zu melden, folge [SECURITY.md](SECURITY.md).
+Das Dashboard ist nur auf deinem eigenen Computer erreichbar und hat anfangs keine Anmeldung. Bevor du es auf anderen Geräten öffnest, [schalte eine ein](docs/LOGIN.md). Um ein Sicherheitsproblem zu melden, folge [SECURITY.md](SECURITY.md).
 
 ## Lizenz
 

@@ -112,7 +112,7 @@ VS Code를 사용한다면 [Spec Workflow 확장](https://marketplace.visualstud
 
 ## 보안
 
-대시보드에는 로그인 기능이 없으며 내 컴퓨터에서만 접근할 수 있습니다. 이를 변경하기 전에 [네트워크 접근](docs/CONFIGURATION.md#network-access)을 읽어 주세요. 보안 문제를 신고하려면 [SECURITY.md](SECURITY.md)를 따라 주세요.
+대시보드는 내 컴퓨터에서만 접근할 수 있으며 처음에는 로그인이 없습니다. 다른 기기에서 열기 전에 [로그인을 켜 주세요](docs/LOGIN.md). 보안 문제를 신고하려면 [SECURITY.md](SECURITY.md)를 따라 주세요.
 
 ## 라이선스
 

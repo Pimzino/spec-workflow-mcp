@@ -112,7 +112,7 @@ Abre un issue y acuerda el cambio antes de escribir código. Los pull requests s
 
 ## Seguridad
 
-El panel no tiene inicio de sesión y solo escucha en tu propio ordenador. Lee [acceso por red](docs/CONFIGURATION.md#network-access) antes de cambiarlo. Para informar de un problema de seguridad, sigue [SECURITY.md](SECURITY.md).
+El panel solo escucha en tu propio ordenador y al principio no tiene inicio de sesión. Antes de abrirlo en otros dispositivos, [activa uno](docs/LOGIN.md). Para informar de un problema de seguridad, sigue [SECURITY.md](SECURITY.md).
 
 ## Licencia
 

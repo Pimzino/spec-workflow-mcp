@@ -18,8 +18,12 @@ Find what you see, then do what it says. In the examples, replace `/path/to/your
 - [It does not start at login](#it-does-not-start-at-login)
 - [My project is missing](#my-project-is-missing)
 - [A project I removed is back](#a-project-i-removed-is-back)
+- ["The dashboard did not start. People on other devices may be able to open it"](#the-dashboard-did-not-start-people-on-other-devices-may-be-able-to-open-it)
+- ["It is not clear whether it has a login"](#it-is-not-clear-whether-it-has-a-login)
+- ["This dashboard has no login, so it only answers on the computer it runs on"](#this-dashboard-has-no-login-so-it-only-answers-on-the-computer-it-runs-on)
+- [My agent stopped working after I turned on the login](#my-agent-stopped-working-after-i-turned-on-the-login)
+- [I cannot sign in](#i-cannot-sign-in)
 - ["Host not allowed" or "Origin not allowed"](#host-not-allowed-or-origin-not-allowed)
-- ["Binding to '0.0.0.0' requires explicit allowExternalAccess"](#binding-to-0000-requires-explicit-allowexternalaccess)
 - ["Too many requests"](#too-many-requests)
 - [The page does not update](#the-page-does-not-update)
 - [The page stays empty](#the-page-stays-empty)
@@ -150,19 +154,37 @@ A project appears when an agent makes its first call, or over stdio when your AI
 
 A project returns to the list when an agent opens it again. To keep it out, remove the server from the configuration of that project first.
 
+### "The dashboard did not start. People on other devices may be able to open it"
+
+You set an address or a name that is not your own computer, and the dashboard has no login. Choose one with `--auth`, or remove the setting that the message names. See [login](LOGIN.md#choose-who-has-to-sign-in).
+
+### "It is not clear whether it has a login"
+
+`settings.json` or `auth.db` is missing or damaged. The dashboard does not guess. See [what to do](LOGIN.md#what-a-login-protects-and-what-it-does-not).
+
+### "This dashboard has no login, so it only answers on the computer it runs on"
+
+Your request came from another computer, or through a proxy or a tunnel. Turn on a [login](LOGIN.md). If you are on the same computer, a proxy program or a browser extension may add headers such as `Via`. Switch it off for `localhost`.
+
+### My agent stopped working after I turned on the login
+
+It needs an access token. Open **Connect** in the dashboard, create one and copy the setup again. An agent may say "401", "needs authentication" or "failed to connect".
+
+### I cannot sign in
+
+- **"Too many tries":** wait, or use a device that you signed in with before. A link from [`--auth-link`](LOGIN.md#a-forgotten-password) always works.
+- **"This connection is not encrypted":** open the dashboard with `https://`. See [in your network](LOGIN.md#in-your-network).
+- **"Origin not allowed":** see below.
+
 ### "Host not allowed" or "Origin not allowed"
 
 You open the dashboard on a name it does not know. Start it with this name:
 
 ```bash
-SPEC_WORKFLOW_ALLOWED_HOSTS=dashboard.example.com npx -y @pimzino/spec-workflow-mcp@latest --dashboard
+SPEC_WORKFLOW_ALLOWED_HOSTS=dashboard.example.com npx -y @pimzino/spec-workflow-mcp@latest --dashboard --auth password
 ```
 
-See [reverse proxy](CONFIGURATION.md#reverse-proxy).
-
-### "Binding to '0.0.0.0' requires explicit allowExternalAccess"
-
-You set `SPEC_WORKFLOW_BIND_ADDRESS`, but the dashboard has no login. Read [network access](CONFIGURATION.md#network-access) first. If only a proxy with a login can reach the port, set `SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS=true` as well.
+See [your own proxy](LOGIN.md#your-own-proxy).
 
 ### "Too many requests"
 
@@ -170,7 +192,7 @@ The dashboard answers 120 requests per minute for each client. Calls of agents o
 
 ### The page does not update
 
-The page says "Not connected" when it lost the dashboard. Check that the dashboard still runs in its terminal. The page connects again by itself. Behind a reverse proxy, check that it [passes on WebSocket connections](CONFIGURATION.md#reverse-proxy).
+The page says "Not connected" when it lost the dashboard. Check that the dashboard still runs in its terminal. The page connects again by itself. Behind a reverse proxy, check that it [passes on WebSocket connections](LOGIN.md#your-own-proxy).
 
 ### The page stays empty
 

@@ -112,7 +112,7 @@ npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
 
 ## 安全
 
-仪表板没有登录功能，只能在您自己的电脑上访问。更改此设置之前，请阅读[网络访问](docs/CONFIGURATION.md#network-access)。如需报告安全问题，请按照 [SECURITY.md](SECURITY.md) 操作。
+仪表板只能在您自己的电脑上访问，最初没有登录。在其他设备上打开之前，请先[开启登录](docs/LOGIN.md)。如需报告安全问题，请按照 [SECURITY.md](SECURITY.md) 操作。
 
 ## 许可证
 
