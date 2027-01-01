@@ -4,7 +4,7 @@ import { createHash } from 'crypto';
 import { existsSync, openSync, readFileSync, realpathSync } from 'fs';
 import { cp, mkdir, rm, writeFile } from 'fs/promises';
 import { homedir } from 'os';
-import { basename, delimiter, dirname, isAbsolute, join } from 'path';
+import { basename, dirname, isAbsolute, join } from 'path';
 import { setTimeout as sleep } from 'timers/promises';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { DashboardSessionManager, howToStop, isDashboardAt } from './core/dashboard-session.js';
@@ -204,9 +204,9 @@ function getEnvironment(): Record<string, string> {
   if (env[SPEC_WORKFLOW_SHARED_ROOT_ENV] && !isAbsolute(env[SPEC_WORKFLOW_SHARED_ROOT_ENV])) {
     throw new Error(`${SPEC_WORKFLOW_SHARED_ROOT_ENV} must be a full path for start at login: ${env[SPEC_WORKFLOW_SHARED_ROOT_ENV]}`);
   }
-  // git can be in any of these folders. npx adds the ones of the current project, which do not belong here.
+  // For git. index.ts has already removed the folders of the current project.
   const { PATH = '' } = process.env;
-  env.PATH = PATH.split(delimiter).filter(dir => isAbsolute(dir) && !dir.includes('node_modules')).join(delimiter);
+  env.PATH = PATH;
   return env;
 }
 
