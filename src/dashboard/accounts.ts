@@ -523,7 +523,7 @@ export class Accounts {
   }
 
   async setRole(adminId: string, id: string, role: Role, proof: Proof, cookieHeader: string | undefined): Promise<Identity> {
-    const isConfirmed = role !== 'viewer' || this.isAdmin(id);
+    const isConfirmed = role !== 'viewer' || ['admin', 'none'].includes(this.getPerson(id).role);
     await this.confirmFor(isConfirmed, adminId, proof, cookieHeader);
     return this.changePeople(adminId, () => {
       this.checkStillConfirmed(isConfirmed, id);
@@ -546,7 +546,7 @@ export class Accounts {
     return this.changePeople(adminId, () => {
       this.checkStillConfirmed(isConfirmed, id);
       const person = this.getPerson(id);
-      if (person.role === 'blocked') throw new UserError('This person was removed already.', 409);
+      if (person.role === 'blocked') throw new UserError('This person was removed already.', 410);
       if (person.method === 'sso') {
         for (const table of ['session', 'token', 'person_groups']) this.db.prepare(`DELETE FROM ${table} WHERE userId = ?`).run(id);
         this.db.prepare("UPDATE user SET role = 'blocked' WHERE id = ?").run(id);
@@ -574,22 +574,24 @@ export class Accounts {
       const byHand = rolesByHand(settings);
       if (byHand === roles.length > 0) throw new UserError(byHand ? 'This provider sends no groups.' : 'Add at least one group.');
       const provider = providerId(settings);
-      const isOtherClaim = this.company.read()?.settings.claim !== settings.claim;
+      const before = this.company.read()?.settings;
+      // The names from another provider or another claim mean something else
+      if (!before || providerId(before) !== provider || before.claim !== settings.claim) this.db.exec("UPDATE person_groups SET names = '[]'");
       this.company.save({ settings: { ...settings, roles }, secret });
       // Nobody is the same person at another provider
       this.db.prepare("DELETE FROM session WHERE userId IN (SELECT userId FROM account WHERE providerId LIKE 'sso %' AND providerId <> ?)").run(provider);
       if (byHand) return;
       const people = this.db.prepare("SELECT user.id, names FROM user JOIN account ON account.userId = user.id JOIN person_groups ON person_groups.userId = user.id WHERE providerId = ? AND role <> 'blocked'").all(provider);
-      // The names from another claim mean something else
-      for (const { id, names } of people) this.setCompanyRole(String(id), isOtherClaim ? 'none' : findRole(roles, JSON.parse(String(names)) as string[])?.role ?? 'none');
+      for (const { id, names } of people) this.setCompanyRole(String(id), findRole(roles, JSON.parse(String(names)) as string[])?.role ?? 'none');
     });
   }
 
   /** Asks another provider about itself. While the company login is on, a stolen session must not lead its admins there. */
   async testCompany(adminId: string, connection: Connection, secret: string | undefined, address: string, proof: Proof, cookieHeader: string | undefined) {
     const { current } = this.company;
-    await this.confirmFor(current !== undefined && current.settings.issuer !== connection.issuer, adminId, proof, cookieHeader);
-    return this.company.test(adminId, connection, secret, address);
+    const needed = current !== undefined && current.settings.issuer !== connection.issuer;
+    await this.confirmFor(needed, adminId, proof, cookieHeader);
+    return this.company.test(adminId, connection, secret, address, needed);
   }
 
   /** Ends the sessions and pauses the tokens. Nobody is removed, so everybody can go on when it is on again. */

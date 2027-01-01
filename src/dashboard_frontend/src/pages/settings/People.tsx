@@ -161,7 +161,7 @@ function LinkToSend({ link, heading }: { link: Invitation; heading: RefObject<HT
         ...(role === 'admin'
           ? { title: t('people.makeAdmin', { name: person.name }), body: t('people.roles.admin.what'), action: t('people.makeAdminAction') }
           : { title: t('people.demote', { name: person.name }), body: t(`people.roles.${role}.what`), action: t('people.demoteAction') }),
-        asksProof: role !== 'viewer' || person.role === 'admin',
+        asksProof: role !== 'viewer' || !isRole(person.role) || person.role === 'admin',
         send: (proof) => sendOnce(path(person), { role, ...proof }, 'PUT'),
         onDone: () =>
           toast({

@@ -35,9 +35,15 @@ interface Flow {
 
 type Login = Omit<CompanyLogin, 'isOn'>;
 
-/** An admin who signs in to see whether it works, and what came back. */
-interface Try {
+interface Draft {
+  id: string;
   login: Login;
+  /** The admin has shown who it is. Needed to lead anybody to another provider than the one that is on. */
+  isConfirmed: boolean;
+}
+
+/** An admin who signs in to see whether it works, and what came back. */
+interface Try extends Omit<Draft, 'id'> {
   result?: { identity?: Identity; knowsTime?: boolean; problem?: Problem };
 }
 
@@ -68,10 +74,11 @@ const identifyConnection = ({ kind, issuer, clientId, address }: Settings) => ha
 /** The settings of the company login, and everything on the way to the provider and back. accounts.ts decides who gets in. */
 export class CompanyLogins {
   /** What each admin has tested and not saved yet. The page names it, so that one that was given up never gets saved. */
-  private readonly drafts = new Map<string, { id: string; login: Login }>();
+  private readonly drafts = new Map<string, Draft>();
   private readonly tries = new Map<string, Try>();
   /** So that nobody can use an answer twice. By the time when it is too old anyway. */
   private readonly used = new Map<string, number>();
+  private cleaned = 0;
   private returns = { since: 0, count: 0 };
   private readonly confirmations = new Map<string, { userId: string; until: number }>();
 
@@ -100,19 +107,19 @@ export class CompanyLogins {
   }
 
   /** Asks the provider about itself. Says what is wrong, and remembers the settings for the next steps when nothing is. */
-  async test(adminId: string, connection: Connection, newSecret: string | undefined, address: string): Promise<{ problem: Problem } | { tested: string }> {
+  async test(adminId: string, connection: Connection, newSecret: string | undefined, address: string, isConfirmed: boolean): Promise<{ problem: Problem } | { tested: string }> {
     const saved = this.read();
     // Otherwise a stolen session could send the secret to an address of its own
     const isSame = saved?.settings.issuer === connection.issuer;
     const secret = newSecret ?? (isSame && saved.settings.clientId === connection.clientId ? saved.secret : undefined);
     if (!secret) throw new UserError('Enter the client secret.');
-    // Everybody would have another ID then, also those who were removed
-    if (isSame && PROVIDERS[saved.settings.kind].subject !== PROVIDERS[connection.kind].subject) throw new UserError('This address belongs to another kind of provider.', 409);
     try {
       const found = await discover(connection.issuer, true);
+      // Everybody would have another ID then, also those who were removed
+      if (saved?.settings.issuer === found.issuer && PROVIDERS[saved.settings.kind].subject !== PROVIDERS[connection.kind].subject) throw new UserError('This address belongs to another kind of provider.', 409);
       await checkKeys(found);
       const id = randomBytes(16).toString('base64url');
-      this.drafts.set(adminId, { id, login: { settings: { ...connection, issuer: found.issuer, address, roles: [] }, secret } });
+      this.drafts.set(adminId, { id, isConfirmed, login: { settings: { ...connection, issuer: found.issuer, address, roles: [] }, secret } });
       return { tested: id };
     } catch (error) {
       return { problem: this.explain(error) };
@@ -153,13 +160,22 @@ export class CompanyLogins {
   async start({ purpose, to = '/', tested }: Start, person?: { userId: string; session: string }): Promise<{ url: string; cookie: string }> {
     const login = purpose === 'test' ? this.choose(person!.userId, tested) : this.current;
     if (!login) throw new UserError('The company login is off.', 409);
-    if (purpose === 'test') this.tries.set(person!.userId, { login });
+    if (purpose === 'test') {
+      const begun = { login, isConfirmed: tested !== undefined && this.drafts.get(person!.userId)!.isConfirmed };
+      if (!this.mayTry(begun)) throw new UserError('Test the connection again.', 409);
+      this.tries.set(person!.userId, begun);
+    }
     const { settings } = login;
     const state = randomBytes(32).toString('base64url');
     const flow: Flow = { purpose, state, startedAt: Date.now(), connection: identifyConnection(settings), to, ...person };
     const url = await toSignIn(settings, this.toSecrets(state, settings), purpose !== 'sign-in');
     const text = Buffer.from(JSON.stringify(flow)).toString('base64url');
     return { url, cookie: this.toCookie(`${text}.${this.sign(`flow ${text}`)}`, FLOW_SECONDS) };
+  }
+
+  /** Another admin can turn the login on between the test and the sign-in. */
+  private mayTry({ login, isConfirmed }: Try): boolean {
+    return isConfirmed || !this.current || this.current.settings.issuer === login.settings.issuer;
   }
 
   /** What this browser has begun. Nothing if the answer is not for it, comes too late or a second time. */
@@ -170,26 +186,29 @@ export class CompanyLogins {
     const flow = JSON.parse(Buffer.from(text, 'base64url').toString()) as Flow;
     const until = flow.startedAt + FLOW_SECONDS * 1000;
     if (flow.state !== state || until < Date.now() || this.used.has(flow.state)) return undefined;
+    if (Date.now() - this.cleaned > 60_000) {
+      this.cleaned = Date.now();
+      for (const [state, end] of this.used) if (end < this.cleaned) this.used.delete(state);
+    }
     this.used.set(flow.state, until);
     return flow;
   }
 
   /** Who came back. */
   async finish(flow: Flow, { code, iss, error }: { code?: string; iss?: string; error?: string }): Promise<Returned> {
-    const login = flow.purpose === 'test' ? this.tries.get(flow.userId!)?.login : this.current;
+    // Whoever is signed in does not have to wait because of strangers
+    if (!flow.session) this.countReturn();
+    const begun = flow.purpose === 'test' ? this.tries.get(flow.userId!) : undefined;
+    const login = flow.purpose === 'test' ? begun && this.mayTry(begun) ? begun.login : undefined : this.current;
     if (!login || identifyConnection(login.settings) !== flow.connection) throw new SignInProblem('expired', 'The company login was changed in the meantime');
     if (!code) throw new SignInProblem(error === 'access_denied' ? 'cancelled' : 'failed', `The provider sent no code: ${/^[\w.-]{1,60}$/.exec(error ?? '')?.[0]}`);
-    this.countReturn();
     const identity = await identify(login.settings, login.secret, { code, iss }, this.toSecrets(flow.state, login.settings));
     return { flow, login, identity };
   }
 
   private countReturn(): void {
     const now = Date.now();
-    if (now - this.returns.since > 60_000) {
-      this.returns = { since: now, count: 0 };
-      for (const [state, until] of this.used) if (until < now) this.used.delete(state);
-    }
+    if (now - this.returns.since > 60_000) this.returns = { since: now, count: 0 };
     this.returns.count++;
     // One line is enough for the log
     if (this.returns.count > MAX_RETURNS_PER_MINUTE) throw new SignInProblem('down', this.returns.count === MAX_RETURNS_PER_MINUTE + 1 ? `More than ${MAX_RETURNS_PER_MINUTE} sign-ins in a minute, so the others have to wait` : undefined);

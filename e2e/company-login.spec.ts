@@ -377,7 +377,7 @@ test('a new group, a removed person and a changed mapping count in open tabs and
   // Not with a session alone either, and not when two admins remove the same person
   const tomId = await idOf(admin, dashboard, 'sso:tom');
   expect((await as(admin, dashboard, 'POST', `/api/auth/people/${tomId}/allow`, {})).status).toBe(401);
-  expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${tomId}`, { password: PASSWORD })).status).toBe(409);
+  expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${tomId}`, { password: PASSWORD })).status).toBe(410);
   expect((await people(admin, dashboard)).find(({ id }) => id === tomId)).toMatchObject({ role: 'blocked' });
   await admin.page.getByRole('button', { name: 'Actions for Tom Berg' }).click();
   await admin.page.getByRole('menuitem', { name: 'Allow again' }).click();
@@ -434,14 +434,26 @@ test('sessions end after 12 hours, and tokens pause after 7 days', async ({ dash
 test('another provider unlinks everybody, and turning it off removes nobody', async ({ dashboard, browser, net, company, keycloak }) => {
   test.setTimeout(180_000);
   const admin = await openAdmin(browser, dashboard, net);
+  const other = await keycloak.addCompany(`other-${company.realm}`, REDIRECT, ['Product Team'], [{ username: 'tom', name: 'Tom Berg', email: 'tom@acme.example', groups: ['Product Team'] }], COMPANY_PASSWORD);
+  const next = { kind: 'keycloak', issuer: other.issuer, clientId: 'spec-workflow', name: 'Acme login', claim: 'groups' };
+  // A second admin tests something else before the login is on
+  const link = await invite(admin, 'Ben Ode', 'ben', 'Admin');
+  const ben = await openBrowser(browser, dashboard, '', { url: URL_, proxy: net.proxy });
+  await ben.page.goto(link);
+  await ben.page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await ben.page.getByRole('button', { name: 'Set password' }).click();
+  await expect(accountMenu(ben.page)).toBeVisible();
+  const { tested } = JSON.parse((await as(ben, dashboard, 'POST', '/api/auth/sso/settings/test', { ...next, secret: SECRET })).body) as { tested: string };
+  const tryIt = async () => (await as(ben, dashboard, 'GET', `/api/auth/sso/test?tested=${tested}`)).status;
+  expect(await tryIt()).toBe(303);
   await setUp(admin, company);
+  expect(await tryIt()).toBe(409);
   const tom = await enter(browser, dashboard, net, 'tom');
   await expect(accountMenu(tom.page)).toBeVisible();
   const token = await createToken(tom, 'tom', 'Agent of Tom');
   const mcp = async () => (await call(dashboard.url, 'POST', '/mcp', { authorization: `Bearer ${token}`, accept: 'application/json, text/event-stream' }, { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })).status;
   expect(await mcp()).toBe(200);
 
-  const other = await keycloak.addCompany(`other-${company.realm}`, REDIRECT, ['Product Team'], [{ username: 'tom', name: 'Tom Berg', email: 'tom@acme.example', groups: ['Product Team'] }], COMPANY_PASSWORD);
   // The secret of the old one does not go to a new address by itself
   const { page } = admin;
   await page.goto('/settings/login/company');
@@ -449,7 +461,6 @@ test('another provider unlinks everybody, and turning it off removes nobody', as
   await expect(page.getByLabel('Client secret')).toHaveAttribute('placeholder', 'Saved. Type to replace.');
   await page.getByLabel('Address of the provider (issuer)').fill(other.issuer);
   await expect(page.getByRole('button', { name: 'Test', exact: true })).toBeDisabled();
-  const next = { kind: 'keycloak', issuer: other.issuer, clientId: 'spec-workflow', name: 'Acme login', claim: 'groups' };
   const stolen = await as(admin, dashboard, 'POST', '/api/auth/sso/settings/test', { ...next, password: PASSWORD });
   expect([stolen.status, stolen.body]).toEqual([400, '{"error":"Enter the client secret."}']);
   // And a session alone cannot lead the people of this login somewhere else
@@ -715,10 +726,13 @@ test.describe('imitation of', () => {
       // The same address as another kind would give everybody a new ID, also those who were removed
       const asAnother = await as(admin, dashboard, 'POST', '/api/auth/sso/settings/test', { kind: 'keycloak', issuer: TENANT, claim: 'roles', clientId: 'spec-workflow', name: 'Acme login', secret: SECRET });
       expect(asAnother.status).toBe(409);
+      expect((await as(admin, dashboard, 'POST', '/api/auth/sso/settings/test', { kind: 'keycloak', issuer: `${TENANT}/`, claim: 'roles', clientId: 'spec-workflow', name: 'Acme login', secret: SECRET, password: PASSWORD })).status).toBe(409);
       const group = '0bbe91cc-b69e-414d-85a6-a043d6752215';
       await setUpWith(admin, dashboard, { kind: 'entra', issuer: TENANT, claim: 'groups' }, [{ group, role: 'viewer' }]);
-      // What another claim said does not count for the new groups
+      // What another claim said does not count for the new groups, also not with the next change
       expect(await sessionOf(tom, dashboard)).toBe(401);
+      expect((await as(admin, dashboard, 'PUT', '/api/auth/sso/settings', { roles: [{ group, role: 'viewer' }, { group: 'Spec.Reviewer', role: 'admin' }], password: PASSWORD })).status).toBe(200);
+      expect((await people(admin, dashboard)).filter(({ method }) => method === 'sso').map(({ role }) => role)).toEqual(['none']);
       fake.claims = { ...person, groups: [group, '48931dac-3736-45e7-83e8-015e6dfd6f7c'] };
       expect(await sessionOf(await visit(browser, dashboard, net), dashboard)).toMatchObject({ role: 'viewer' });
       for (const overage of [{ _claim_names: { groups: 'src1' }, _claim_sources: { src1: { endpoint: 'https://graph.microsoft.com/v1.0/users/x/getMemberObjects' } } }, { hasgroups: true }]) {
@@ -800,6 +814,8 @@ test.describe('imitation of', () => {
       await expect(page.getByRole('row', { name: /Tom Berg/ })).toContainText('Waits for a role');
       await expect(page.getByRole('row')).toHaveCount(3);
       await page.screenshot({ path: testInfo.outputPath('waiting.png') });
+      // A session alone lets nobody in, not even as a viewer
+      expect((await as(admin, dashboard, 'PUT', `/api/auth/people/${await idOf(admin, dashboard, 'sso:tom@acme.example')}`, { role: 'viewer' })).status).toBe(401);
       await page.getByLabel('Role of Tom Berg').selectOption('Reviewer');
       await page.getByRole('dialog').getByLabel('Your dashboard password').fill(PASSWORD);
       await page.getByRole('dialog').getByRole('button', { name: 'Change role' }).click();
