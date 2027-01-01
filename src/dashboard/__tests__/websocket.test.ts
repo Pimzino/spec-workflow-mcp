@@ -22,10 +22,9 @@ afterEach(async () => {
 
 describe('WebSocket', () => {
   it('sends the projects and the state of the requested project', async () => {
-    const { messages } = await dashboard.connect();
-    await vi.waitFor(() => expect(messages).toHaveLength(2));
-    expect(messages.find(message => message.type === 'projects-update')?.data.projects).toMatchObject([{ projectId: dashboard.projectId }]);
-    expect(messages.find(message => message.type === 'initial')).toMatchObject({
+    const { next } = await dashboard.connect();
+    expect((await next('projects-update')).data.projects).toMatchObject([{ projectId: dashboard.projectId }]);
+    expect(await next('initial')).toMatchObject({
       projectId: dashboard.projectId, data: { specs: [{ name: 'demo' }], approvals: [{ id: 'one' }] }
     });
   });
