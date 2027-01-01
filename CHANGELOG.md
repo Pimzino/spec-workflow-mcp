@@ -8,6 +8,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 ## [2027.1.0] - 2027-01-01
 
 ### Breaking changes
+- **Restart the dashboard after the update.** If your AI tool gets the new version while 3.3.0 still runs, the page of the dashboard only says "This page could not load" and "Not found". Stop the dashboard and start it again. Nothing is lost.
 - **If others can reach your dashboard, choose who has to sign in.** This concerns a tunnel, a proxy, an address of your network, a plain `docker run` and a Compose file of your own. Until you choose, the dashboard does not start, or it starts and refuses requests from elsewhere. Start it once with one of these, it remembers the choice:
   - `--auth password` for one password
   - `--auth accounts` for a team
