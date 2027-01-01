@@ -132,6 +132,8 @@
     "retry": "重试",
     "loading": "加载中",
     "loadFailed": "无法加载此页面",
+    "updated": "控制面板已更新",
+    "updatedHint": "旧版本仍在运行。请停止它（例如在其终端中按 Ctrl+C），然后重新启动控制面板。不会丢失任何内容。",
     "crashed": "出错了",
     "showAll": "显示全部（{{count}}）"
   },

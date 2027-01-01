@@ -133,6 +133,8 @@
     "retry": "Try again",
     "loading": "Loading",
     "loadFailed": "This page could not load",
+    "updated": "The dashboard was updated",
+    "updatedHint": "The old version still runs. Stop it, for example with Ctrl+C in its terminal, and start the dashboard again. Nothing is lost.",
     "crashed": "Something went wrong",
     "showAll": "Show all {{count}}"
   },

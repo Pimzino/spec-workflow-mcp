@@ -46,12 +46,14 @@ interface AuthValue {
   newToken: NewToken | null;
   setNewToken: (token: NewToken | null) => void;
   error?: string;
+  /** The server is older than this page: npx has replaced its files while it runs. */
+  outdated?: boolean;
 }
 
 const AuthContext = createContext<AuthValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<Pick<AuthValue, 'session' | 'setup' | 'methods' | 'left' | 'person' | 'turn' | 'error'>>();
+  const [state, setState] = useState<Pick<AuthValue, 'session' | 'setup' | 'methods' | 'left' | 'person' | 'turn' | 'error' | 'outdated'>>();
   const [newToken, setNewToken] = useState<NewToken | null>(null);
 
   const reload = useCallback(async (left = false) => {
@@ -64,7 +66,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
     } catch (error) {
       const signedOut = error instanceof ApiError && error.status === 401;
-      setState((before) => ({ person: before?.person, turn: before?.turn ?? 0, session: null, left: left || before?.left === true, setup: signedOut && error.body?.setup === true, methods: (signedOut && error.body?.methods) || [], error: signedOut ? undefined : String(error) }));
+      // The words of our own server about an address that it does not have. A proxy has others.
+      const outdated = error instanceof ApiError && error.status === 404 && error.body?.error === 'Not found';
+      setState((before) => ({ person: before?.person, turn: before?.turn ?? 0, session: null, left: left || before?.left === true, setup: signedOut && error.body?.setup === true, methods: (signedOut && error.body?.methods) || [], error: signedOut ? undefined : String(error), outdated }));
       if (signedOut) setNewToken(null);
     }
   }, []);
