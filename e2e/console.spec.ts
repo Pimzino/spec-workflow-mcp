@@ -222,7 +222,7 @@ test('settings: theme, language and the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'About' }).click();
   await expect(page.getByRole('link', { name: 'npm' })).toHaveAttribute('href', /npmjs\.com/);
   await expect(page.getByRole('heading', { name: 'Changelog' })).toBeVisible();
-  await expect(page.locator('.doc h2').first()).toContainText('3.');
+  await expect(page.locator('.doc h2').first()).toContainText(/\d+\.\d+\.\d+/);
   await page.getByRole('link', { name: 'General' }).click();
   await page.getByRole('combobox', { name: 'Language' }).selectOption('ar');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
