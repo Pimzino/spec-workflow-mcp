@@ -188,6 +188,9 @@ test.describe('the login', () => {
       await page.goto('/settings/login/directory');
       for (const [name, next] of Object.entries(answers)) {
         answer = next;
+        // Takes the last result away, so that nothing below is about that one
+        await page.locator('textarea').press('Enter');
+        await expect(page.locator('li .text-ok, li .text-bad')).toHaveCount(0);
         await page.locator('input[name=password]').fill('x');
         await page.locator('button[type=submit]').click();
         await expect(page.locator('li', { has: page.locator(`.${name === 'ok' ? 'text-ok' : 'text-bad'}`) }).first()).toBeVisible();

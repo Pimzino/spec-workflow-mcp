@@ -1133,6 +1133,6 @@
     "useLocal": "Usa invece una password della dashboard",
     "useDirectory": "Usa invece un account Windows",
     "guide": "Passo per passo per un dominio Windows",
-    "brokenAccount": "La dashboard non invia più questa password, così Windows non blocca l’account. Apri la connessione, inserisci la password giusta se è cambiata e ripeti il test."
+    "brokenAccount": "La dashboard non invia più questa password, così Windows non blocca l’account. Apri la connessione, inserisci la password dell’account di servizio e ripeti il test."
   }
 }

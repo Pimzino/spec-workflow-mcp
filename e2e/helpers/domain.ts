@@ -83,6 +83,11 @@ export class Domain {
     await this.change((await this.find(group)).dn, 'delete', { member: (await this.find(member)).dn });
   }
 
+  async isIn(group: string, member: string): Promise<boolean> {
+    const { searchEntries } = await this.client.search((await this.find(group)).dn, { scope: 'base', filter: escapeFilter`(member=${(await this.find(member)).dn})`, attributes: ['cn'] });
+    return searchEntries.length > 0;
+  }
+
   private async change(dn: string, operation: 'add' | 'delete' | 'replace', attributes: Record<string, string | Buffer>): Promise<void> {
     await this.client.modify(dn, Object.entries(attributes).map(([type, value]) => new Change({ operation, modification: new Attribute({ type, values: [value] as string[] | Buffer[] }) })));
   }
@@ -126,6 +131,23 @@ export class Domain {
     return { count: Number(badPwdCount), isLocked: Number(lockoutTime) > 0 };
   }
 
+  /** From now on, `reader` may not read whether the account is disabled or expired. */
+  async hide(login: string, reader: string): Promise<void> {
+    const { dn } = await this.find(login);
+    const { searchEntries: [entry] } = await this.client.search(dn, { scope: 'base', attributes: ['nTSecurityDescriptor'], explicitBufferAttributes: ['nTSecurityDescriptor'] });
+    const before = entry!.nTSecurityDescriptor as Buffer;
+    const sid = (await this.find(reader)).objectSid as Buffer;
+    // An entry that denies (6) reading (0x10) one set of properties, "account restrictions"
+    const denied = Buffer.concat([Buffer.from([6, 0, 0, 0, 0x10, 0, 0, 0, 1, 0, 0, 0]), Buffer.from('0042164cc020d011a76800aa006e0529', 'hex'), sid]);
+    denied.writeUInt16LE(denied.length, 2);
+    const list = before.readUInt32LE(16);
+    const after = Buffer.concat([before.subarray(0, list + 8), denied, before.subarray(list + 8)]);
+    after.writeUInt16LE(before.readUInt16LE(list + 2) + denied.length, list + 2);
+    after.writeUInt16LE(before.readUInt16LE(list + 4) + 1, list + 4);
+    for (const at of [4, 8, 12]) if (before.readUInt32LE(at) > list) after.writeUInt32LE(before.readUInt32LE(at) + denied.length, at);
+    await this.set(login, { nTSecurityDescriptor: after });
+  }
+
   /** As somebody who sits at a Windows computer. */
   async typeWrongPassword(login: string, times: number): Promise<void> {
     const { dn } = await this.find(login);
@@ -160,8 +182,8 @@ export class Routes {
   /** How many connections the next ones may open before the line is cut. */
   cutAfter = Number.POSITIVE_INFINITY;
   connections = 0;
-  /** The line to this server goes dead when the dashboard sends something for this many times. */
-  cutAt?: { name: string; message: number };
+  /** When the dashboard has sent something for this many times, the line to this server is cut, or no answer comes back. */
+  cutAt?: { name: string; message: number; isSilent?: true };
   /** What a server received that is no domain controller. */
   received = '';
 
@@ -205,7 +227,7 @@ export class Routes {
       socket.pipe(other).pipe(socket);
       const { cutAt } = this;
       let sent = 0;
-      if (cutAt?.name === name) socket.on('data', () => ++sent === cutAt.message && socket.destroy());
+      if (cutAt?.name === name) socket.on('data', () => ++sent === cutAt.message && (cutAt.isSilent ? other.unpipe(socket) : socket.destroy()));
     })));
   }
 

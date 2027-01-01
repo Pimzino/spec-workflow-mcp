@@ -1117,6 +1117,6 @@
     "useLocal": "改用控制面板密码",
     "useDirectory": "改用 Windows 账户",
     "guide": "Windows 域分步说明",
-    "brokenAccount": "为避免 Windows 锁定账户，控制面板不会再次发送此密码。请打开连接，如果密码已更改则输入正确的密码，然后重新测试。"
+    "brokenAccount": "为避免 Windows 锁定账户，控制面板不会再次发送此密码。请打开连接，输入服务账户的密码，然后重新测试。"
   }
 }

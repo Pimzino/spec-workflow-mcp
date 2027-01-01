@@ -1133,6 +1133,6 @@
     "useLocal": "Usar uma senha do painel",
     "useDirectory": "Usar uma conta do Windows",
     "guide": "Passo a passo para um domínio do Windows",
-    "brokenAccount": "O painel não envia esta senha de novo, para que o Windows não bloqueie a conta. Abra a conexão, digite a senha certa se ela mudou e teste de novo."
+    "brokenAccount": "O painel não envia esta senha de novo, para que o Windows não bloqueie a conta. Abra a conexão, digite a senha da conta de serviço e teste de novo."
   }
 }

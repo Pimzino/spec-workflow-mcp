@@ -1125,6 +1125,6 @@
     "useLocal": "Use a dashboard password instead",
     "useDirectory": "Use a Windows account instead",
     "guide": "Step by step for a Windows domain",
-    "brokenAccount": "The dashboard does not send this password again, so that Windows does not lock the account. Open the connection, enter the right password if it was changed, and test again."
+    "brokenAccount": "The dashboard does not send this password again, so that Windows does not lock the account. Open the connection, enter the password of the service account, and test again."
   }
 }

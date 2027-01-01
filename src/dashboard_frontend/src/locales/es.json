@@ -1133,6 +1133,6 @@
     "useLocal": "Usar una contraseña del panel",
     "useDirectory": "Usar una cuenta de Windows",
     "guide": "Paso a paso para un dominio de Windows",
-    "brokenAccount": "El panel no vuelve a enviar esta contraseña, para que Windows no bloquee la cuenta. Abre la conexión, escribe la contraseña correcta si se cambió y repite la prueba."
+    "brokenAccount": "El panel no vuelve a enviar esta contraseña, para que Windows no bloquee la cuenta. Abre la conexión, escribe la contraseña de la cuenta de servicio y repite la prueba."
   }
 }

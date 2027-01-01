@@ -1125,6 +1125,6 @@
     "useLocal": "Stattdessen ein Dashboard-Passwort verwenden",
     "useDirectory": "Stattdessen ein Windows-Konto verwenden",
     "guide": "Schritt für Schritt für eine Windows-Domäne",
-    "brokenAccount": "Das Dashboard schickt dieses Passwort nicht noch einmal, damit Windows das Konto nicht sperrt. Öffne die Verbindung, gib das richtige Passwort ein, falls es geändert wurde, und teste noch einmal."
+    "brokenAccount": "Das Dashboard schickt dieses Passwort nicht noch einmal, damit Windows das Konto nicht sperrt. Öffne die Verbindung, gib das Passwort des Dienstkontos ein und teste noch einmal."
   }
 }

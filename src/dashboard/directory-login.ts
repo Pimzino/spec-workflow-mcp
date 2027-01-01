@@ -12,7 +12,7 @@ export type DirectoryRole = GroupRole & DirectoryGroup;
 
 export interface Settings extends Connection {
   /** objectGUID and name of the domain that was tested. */
-  domain: { id: string; name: string };
+  domain: { id: string; name: string; lock: LockRule };
   roles: DirectoryRole[];
   /** When an admin wants fewer than the rule of the domain allows. */
   maxTries?: number;
@@ -27,7 +27,6 @@ interface Login {
 interface Draft {
   id: string;
   login: Login;
-  lock: LockRule;
 }
 
 /** People of another domain are other people. */
@@ -39,14 +38,18 @@ const TICK_MS = 10 * 1000;
 const MAX_TESTS_PER_MINUTE = 10;
 /** One password can be tried on many people. Wrong tries of browsers that nobody of the domain has used count together. */
 const STRANGERS = { tries: 30, seconds: 10 * 60 };
+/** A server that did not answer is asked last for a while. */
+const SILENT_MS = 30 * 1000;
 const YEARS = 10 * 365 * 24 * 60 * 60;
-/**
- * The limits for people come from the domain. For the service account, nobody knows the rule before it has signed in. So its
- * saved password is not sent again after a refusal, until an admin has tested it. In tests, 2 refusals count for all accounts
- * together, because one account has many names.
- */
+/** The saved password of the service account is not sent again after a refusal, until an admin has typed and tested it. */
 const SERVICE: TryRule = { free: 1, firstWaitSeconds: YEARS, maxWaitSeconds: YEARS, forgetSeconds: 0 };
-const TEST: TryRule = { free: 2, firstWaitSeconds: 31 * 60, maxWaitSeconds: 31 * 60, forgetSeconds: 31 * 60 };
+/**
+ * Refusals in tests count for all accounts together, because one account has many names. They add up with the tries of a
+ * person. Before the first set-up, nobody knows the rule of the domain.
+ */
+function toTestRule({ threshold, tries, quietSeconds }: LockRule = { threshold: 0, tries: 0, quietSeconds: 31 * 60 }): TryRule {
+  return toRule(threshold === 0 ? 2 : Math.max(1, Math.min(2, threshold - 1 - tries)), { quietSeconds });
+}
 const toServiceKey = ({ account }: Connection, secret: string) => `ad service ${createHash('sha256').update(`${account} ${secret}`).digest('hex')}`;
 
 export const toRule = (tries: number, { quietSeconds }: Pick<LockRule, 'quietSeconds'>): TryRule => ({ free: tries, firstWaitSeconds: quietSeconds, maxWaitSeconds: quietSeconds, forgetSeconds: quietSeconds, countsWithoutAnswer: true });
@@ -59,8 +62,9 @@ export class DirectoryLogins {
   private strangers: number[] = [];
   private timer?: NodeJS.Timeout;
   private nextCheck = 0;
-  /** Why the last check did not work, for the page. */
-  problem?: DirectoryProblem;
+  private readonly silent = new Map<string, number>();
+  /** Why the last check did not work, and where, for the page. */
+  trouble?: { problem: DirectoryProblem; server: string };
 
   constructor(private readonly db: DatabaseSync, private readonly tries: SignInTries) {}
 
@@ -109,14 +113,14 @@ export class DirectoryLogins {
   async report<T>(task: () => Promise<T>): Promise<T> {
     try {
       const result = await task();
-      if (this.problem) console.error('Active Directory: it works again');
-      this.problem = undefined;
+      if (this.trouble) console.error('Active Directory: it works again');
+      this.trouble = undefined;
       return result;
     } catch (error) {
       if (!(error instanceof DirectoryError)) throw error;
       // One line is enough, also when many people try
-      if (error.problem !== this.problem) console.error(`Active Directory: ${error.message}`);
-      this.problem = error.problem;
+      if (error.problem !== this.trouble?.problem) console.error(`Active Directory: ${error.message}`);
+      this.trouble = { problem: error.problem, server: error.server };
       throw new UserError('Active Directory does not answer. Try again later.', 503);
     }
   }
@@ -134,10 +138,11 @@ export class DirectoryLogins {
   /** Asks the first server that answers. A password of a person goes to this one and to no other. */
   async use<T>({ settings, secret }: Login, task: (controller: DomainController) => Promise<T>): Promise<T> {
     let problem: unknown;
-    for (const server of settings.servers) {
+    const wasSilent = (server: string) => Number((this.silent.get(server) ?? 0) > Date.now() - SILENT_MS);
+    for (const server of [...settings.servers].sort((a, b) => wasSilent(a) - wasSilent(b))) {
       let controller: DomainController;
       try {
-        controller = await this.open(server, settings, secret, toServiceKey(settings, secret), SERVICE);
+        controller = await this.open(server, settings, secret, { queue: `ad service ${server}`, key: toServiceKey(settings, secret), rule: SERVICE });
         if (controller.domain.id !== settings.domain.id) {
           await controller.close();
           throw new DirectoryError('other-domain', server);
@@ -159,15 +164,24 @@ export class DirectoryLogins {
   }
 
   /** One after another, or many people who sign in at once would send a wrong password many times. Only a clear refusal counts. */
-  private open(server: string, connection: Connection, secret: string, key: string, rule: TryRule): Promise<DomainController> {
-    return DomainController.open(server, connection, secret, send => runExclusive(`ad service ${server}`, async () => {
-      const isRight = await this.tries.run({ [key]: rule }, async () => {
-        const refusal = await send();
-        if (refusal && NOT_COUNTED.includes(refusal)) throw new DirectoryError('account', server, refusal);
-        return refusal ? null : true;
-      }, () => 'undo');
-      if (!isRight) throw new DirectoryError('account', server, 'wrong password');
-    }));
+  private async open(server: string, connection: Connection, secret: string, { queue, key, rule }: { queue: string; key: string; rule: TryRule }): Promise<DomainController> {
+    const began = Date.now();
+    try {
+      return await DomainController.open(server, connection, secret, send => runExclusive(queue, async () => {
+        this.tries.checkWait([key]);
+        if ((this.silent.get(server) ?? 0) >= began) throw new DirectoryError('down', server, 'silent for the one before');
+        const refusal = await send().catch(error => {
+          // Before the next one in the queue has its turn
+          this.silent.set(server, Date.now());
+          throw error;
+        });
+        if (refusal && !NOT_COUNTED.includes(refusal)) this.tries.count(key, rule);
+        if (refusal) throw new DirectoryError('account', server, refusal);
+      }));
+    } catch (error) {
+      if (error instanceof DirectoryError && error.problem === 'down') this.silent.set(server, Date.now());
+      throw error;
+    }
   }
 
   /** Goes through everything that has to work, and says what does not. Remembers the connection for the next steps when all does. */
@@ -178,12 +192,12 @@ export class DirectoryLogins {
     this.tests.push(now);
     const { secret: typed, ...connection } = given;
     const saved = this.read();
-    const secret = typed ?? (saved && isSameConnection(saved.settings, connection) ? saved.secret : undefined);
+    const secret = typed ?? (saved && isSameConnection(saved.settings, connection) && !this.tries.has(toServiceKey(saved.settings, saved.secret)) ? saved.secret : undefined);
     if (!secret) throw new UserError('Enter the password of the service account.');
     let first: DomainController['domain'] | undefined;
     try {
       for (const server of connection.servers) {
-        const controller = await this.open(server, connection, secret, 'ad test', TEST);
+        const controller = await this.open(server, connection, secret, { queue: 'ad test', key: 'ad test', rule: toTestRule(saved?.settings.domain.lock) });
         try {
           first ??= controller.domain;
           if (controller.domain.id !== first.id) throw new DirectoryError('other-domain', server);
@@ -201,7 +215,7 @@ export class DirectoryLogins {
     this.tries.forget(toServiceKey(connection, secret));
     const id = randomBytes(16).toString('base64url');
     const { name, lock } = first!;
-    this.drafts.set(adminId, { id, lock, login: { settings: { ...connection, domain: { id: first!.id, name }, roles: [] }, secret } });
+    this.drafts.set(adminId, { id, login: { settings: { ...connection, domain: first!, roles: [] }, secret } });
     return { tested: id, domain: name, lock };
   }
 

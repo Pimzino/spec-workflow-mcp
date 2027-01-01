@@ -28,6 +28,7 @@ interface Saved {
   certificate?: { name: string; until: string };
   /** Why it does not work right now. */
   problem?: Failure;
+  server?: string;
   people: { people: number; tokens: number };
 }
 
@@ -97,7 +98,7 @@ function ConnectionForm({ saved, isHidden, onDone }: { saved: Saved; isHidden: b
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const list = servers.split(/[\s,]+/).filter(Boolean);
-  const isSaved = saved.settings?.account === account && saved.settings.servers.join() === list.join() && !file;
+  const isSaved = saved.settings?.account === account && saved.settings.servers.join() === list.join() && !file && saved.problem !== 'account';
   // An open tab is enough only for the connection that is on
   const asksProof = !saved.isOn || !isSaved || secret !== '';
   const change = (set: (value: string) => void) => (value: string) => {
@@ -442,7 +443,7 @@ export function ActiveDirectory() {
           <Guide />
         </Notice>
       )}
-      {saved?.problem && <Notice title={t('directory.broken')}>{t(`directory.bad.${saved.problem}`, { server: saved.settings!.servers[0] })}{saved.problem === 'account' && `. ${t('directory.brokenAccount')}`}</Notice>}
+      {saved?.problem && <Notice title={t('directory.broken')}>{t(`directory.bad.${saved.problem}`, { server: saved.server })}{saved.problem === 'account' && `. ${t('directory.brokenAccount')}`}</Notice>}
       {saved && !saved.onQuickTunnel && (
         <>
           {/* Stays, so that going back loses nothing */}

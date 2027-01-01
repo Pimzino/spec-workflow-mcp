@@ -1133,6 +1133,6 @@
     "useLocal": "Utiliser plutôt un mot de passe du tableau de bord",
     "useDirectory": "Utiliser plutôt un compte Windows",
     "guide": "Pas à pas pour un domaine Windows",
-    "brokenAccount": "Le tableau de bord n’envoie plus ce mot de passe, pour que Windows ne verrouille pas le compte. Ouvrez la connexion, saisissez le bon mot de passe s’il a changé, puis refaites le test."
+    "brokenAccount": "Le tableau de bord n’envoie plus ce mot de passe, pour que Windows ne verrouille pas le compte. Ouvrez la connexion, saisissez le mot de passe du compte de service, puis refaites le test."
   }
 }

@@ -21,33 +21,45 @@ export class SignInTries {
    * A right password clears the count, unless `settle` says that only this try does not count.
    */
   async run<T>(rules: Record<string, TryRule>, check: () => Promise<T | null>, settle: (result: T) => 'forget' | 'undo' = () => 'forget'): Promise<T | null> {
-    const now = Date.now();
-    // Strangers can try names without an end
-    this.db.prepare('DELETE FROM try WHERE forgetAt < ?').run(now);
-    const limits = Object.entries(rules).map(([key, rule]) => ({ key, rule, before: this.db.prepare('SELECT count, until FROM try WHERE key = ?').get(key) as { count: number; until: number } | undefined }));
-    const wait = Math.ceil((Math.max(...limits.map(({ before }) => before?.until ?? 0)) - now) / 1000);
-    if (wait > 0) throw new TooManyTries(wait);
-    for (const { key, rule, before } of limits) {
-      const count = (before?.count ?? 0) + 1;
-      const until = now + (count < rule.free ? 0 : Math.min(rule.maxWaitSeconds, rule.firstWaitSeconds * 2 ** (count - rule.free))) * 1000;
-      this.db.prepare('INSERT INTO try (key, count, until, forgetAt) VALUES (?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET count = excluded.count, until = excluded.until, forgetAt = excluded.forgetAt')
-        .run(key, count, until, Math.max(until, now + rule.forgetSeconds * 1000));
-    }
+    const keys = Object.keys(rules);
+    this.checkWait(keys);
+    for (const [key, rule] of Object.entries(rules)) this.count(key, rule);
     try {
       const result = await check();
-      if (result !== null) for (const { key } of limits) this[settle(result)](key);
+      if (result !== null) for (const key of keys) this[settle(result)](key);
       return result;
     } catch (error) {
       // Nobody knows whether the password was right
-      for (const { key, rule } of limits) if (!rule.countsWithoutAnswer) this.undo(key);
+      for (const [key, rule] of Object.entries(rules)) if (!rule.countsWithoutAnswer) this.undo(key);
       throw error;
     }
+  }
+
+  /** Whoever has to wait does not get any further. */
+  checkWait(keys: string[]): void {
+    const until = Math.max(...keys.map(key => Number(this.db.prepare('SELECT until FROM try WHERE key = ?').get(key)?.until ?? 0)));
+    const wait = Math.ceil((until - Date.now()) / 1000);
+    if (wait > 0) throw new TooManyTries(wait);
+  }
+
+  count(key: string, rule: TryRule): void {
+    const now = Date.now();
+    // Strangers can try names without an end
+    this.db.prepare('DELETE FROM try WHERE forgetAt < ?').run(now);
+    const count = Number(this.db.prepare('SELECT count FROM try WHERE key = ?').get(key)?.count ?? 0) + 1;
+    const until = now + (count < rule.free ? 0 : Math.min(rule.maxWaitSeconds, rule.firstWaitSeconds * 2 ** (count - rule.free))) * 1000;
+    this.db.prepare('INSERT INTO try (key, count, until, forgetAt) VALUES (?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET count = excluded.count, until = excluded.until, forgetAt = excluded.forgetAt')
+      .run(key, count, until, Math.max(until, now + rule.forgetSeconds * 1000));
   }
 
   /** This try does not count. The ones before it still do. */
   private undo(key: string): void {
     this.db.prepare('UPDATE try SET count = count - 1, until = ? WHERE key = ?').run(Date.now(), key);
     this.db.prepare('DELETE FROM try WHERE key = ? AND count = 0').run(key);
+  }
+
+  has(key: string): boolean {
+    return this.db.prepare('SELECT 1 FROM try WHERE key = ?').get(key) !== undefined;
   }
 
   forget(key: string): void {

@@ -517,16 +517,24 @@ test('wrong passwords stop here before Windows locks the account', async ({ dash
   expect(await tryBoss()).toMatchObject({ problem: 'own-rule' });
   // Nobody knows how many tries are safe, so none reaches Windows
   expect((await signInWith(dashboard, 'boss', WINDOWS)).status).toBe(401);
-  expect(await guess(3, 'boss')).toEqual([401, 429, 429]);
+  expect(await guess(3, 'boss')).toEqual([401, 429, 429]); // One more is from the line above
   expect(await domain.wrongPasswords('boss')).toEqual({ count: 0, isLocked: false });
   await skip(dashboard, 3);
   await domain.join('Domain Admins', 'svc-specs');
   expect((await tryBoss()).problem).toBeUndefined();
-  expect(await guess(3, 'boss')).toEqual([401, 429, 429]);
+  // Only one reaches Windows, and it looks as for everybody else
+  expect(await guess(3, 'boss')).toEqual([401, 401, 429]);
   expect(await domain.wrongPasswords('boss')).toEqual({ count: 1, isLocked: false });
   await domain.leave('Domain Admins', 'svc-specs');
   await domain.addPerson('ben', 'Ben', WINDOWS, ['Product Team']);
   const device2 = { cookie: (await (await enter(browser, dashboard, 'ben')).headers()).cookie! };
+  // A strict domain leaves room for one refused test besides the tries of a person
+  await domain.setLockRule(3);
+  await setUp(admin, dashboard, domain);
+  const tests = [];
+  for (const secret of ['one', 'two']) tests.push((await testConnection(admin, dashboard, { certificate: await toFile(domain.caFile), secret })).status);
+  expect(tests).toEqual([200, 429]);
+  await skip(dashboard, 3);
   await domain.setLockRule(1);
   expect((await signInWith(dashboard, 'nora', WINDOWS, device2)).status).toBe(503);
   const certificate = await toFile(domain.caFile);
@@ -593,6 +601,18 @@ test('what changes in Windows counts within 15 minutes, in open tabs and for age
   await expect.poll(lastCheck, checked).toBeGreaterThan(before);
   expect(await ask(dashboard, token)).toBe('works');
   await domain.set('tlind', { lockoutTime: '0' });
+
+  // Somebody whom the service account may not read any more keeps the session, and the others are still checked
+  const hidden = await enter(browser, dashboard, 'lena');
+  const gone = await enter(browser, dashboard, 'nora');
+  await domain.hide('lena', 'svc-specs');
+  await domain.set('nora', { userAccountControl: '514' });
+  await skip(dashboard, 2);
+  await expect.poll(() => sessionOf(gone, dashboard), checked).toBe(401);
+  expect(await sessionOf(hidden, dashboard)).toMatchObject({ role: 'viewer' });
+  expect((await signInWith(dashboard, 'lena', WINDOWS)).status).toBe(401);
+  await domain.remove('lena');
+  await domain.addPerson('lena', 'Lena Novak', WINDOWS, ['Engineering']);
 
   // Everything else that ends the account ends the session and the token, and nobody is deleted
   const ends: [string, () => Promise<void>, () => Promise<void>][] = [
@@ -674,10 +694,30 @@ test('when the domain does not answer, people stay, others wait, and the admin g
 
   // The line to the first one goes dead at some moment, also while the service account signs in there. That is no refusal, and the second one answers.
   for (const message of [1, 2, 3, 4]) {
+    await skip(dashboard, 1); // A silent server is asked last for a while
     routes.cutAt = { name: DC1, message };
     expect((await signInWith(dashboard, 'lena', WINDOWS)).status, `cut at ${message}`).toBe(200);
   }
+  // No answer at all holds up nobody for long, and is no refusal either, also when the dashboard stops at that moment
+  await skip(dashboard, 1);
+  const many = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'];
+  for (const login of many) await domain.addPerson(login, login, WINDOWS, ['Product Team']);
+  // Cut for several people at once
+  routes.cutAt = { name: DC1, message: 3 };
+  expect((await Promise.all(many.map((login) => signInWith(dashboard, login, WINDOWS)))).map(({ status }) => status)).toEqual(many.map(() => 200));
+  await skip(dashboard, 1);
+  routes.cutAt = { name: DC1, message: 3, isSilent: true };
+  const began = Date.now();
+  expect((await Promise.all(many.map((login) => signInWith(dashboard, login, WINDOWS)))).map(({ status }) => status)).toEqual(many.map(() => 200));
+  expect(Date.now() - began).toBeLessThan(15_000);
+  await skip(dashboard, 1);
+  const unanswered = signInWith(dashboard, 'lena', WINDOWS).catch(() => undefined);
+  await new Promise((resolve) => setTimeout(resolve, 1_000));
+  await dashboard.stop();
+  await unanswered;
   routes.cutAt = undefined;
+  await dashboard.start();
+  expect((await signInWith(dashboard, 'lena', WINDOWS)).status).toBe(200);
   await routes.toNowhere(DC1);
   const lena = await enter(browser, dashboard, 'lena');
   await expect(accountMenu(lena.page)).toBeVisible();
@@ -694,13 +734,15 @@ test('when the domain does not answer, people stay, others wait, and the admin g
   await expect(visitor.page.getByRole('button', { name: 'Priya Shah, Admin. Account menu' })).toBeVisible();
   await admin.page.goto('/settings/login/directory');
   await expect(admin.page.getByText('Nobody can sign in with Active Directory right now')).toBeVisible();
+  await expect(admin.page.getByText(/^dc[12]\.corp\.example does not answer on port 636$/)).toBeVisible();
 
   // No answer is not the answer that somebody has left. After a day without one, agents stop.
   await skip(dashboard, 2);
   await new Promise((resolve) => setTimeout(resolve, 12_000));
   expect(await sessionOf(tom, dashboard)).toMatchObject({ role: 'reviewer' });
   expect(await ask(dashboard, token)).toBe('works');
-  inDatabase(dashboard, (db) => db.prepare('UPDATE directory_person SET checkedAt = checkedAt - ?').run(24 * HOUR));
+  // The clock of the dashboard went back with its restart, so this is a little more than a day
+  inDatabase(dashboard, (db) => db.prepare('UPDATE directory_person SET checkedAt = checkedAt - ?').run(26 * HOUR));
   expect(await ask(dashboard, token)).toContain('This token is paused.');
   await admin.page.goto('/settings/tokens');
   await expect(admin.page.getByText('Paused: Tom Berg has no access, or Active Directory does not answer')).toBeVisible();
@@ -719,6 +761,9 @@ test('when the domain does not answer, people stay, others wait, and the admin g
   expect(await domain.wrongPasswords('svc-specs')).toEqual({ count: count + 1, isLocked: false });
   await admin.page.goto('/settings/login/directory');
   await expect(admin.page.getByText(`${DC1} refuses the service account`)).toBeVisible();
+  // Not for an open tab either
+  const certificate = { servers: [DC1, DC2], secret: undefined, password: undefined };
+  expect((await testConnection(admin, dashboard, certificate)).status).toBe(400);
   // Also later, because nobody knows when Windows forgets
   await skip(dashboard, 4);
   await new Promise((resolve) => setTimeout(resolve, 12_000));
@@ -772,9 +817,16 @@ test('sessions last 12 hours, changes need the Windows password, and one local a
   await page.getByRole('button', { name: 'Create token' }).click();
   await expect(page.locator('pre').first()).toContainText('Bearer swm_');
   // Somebody who is no admin any more in the domain changes nothing, also before the next check
-  await domain.leave('Spec Admins', 'nora');
+  const signInAgain = async () => {
+    if (!(await domain.isIn('Spec Admins', 'nora'))) await domain.join('Spec Admins', 'nora');
+    await signInWith(dashboard, 'nora', WINDOWS);
+  };
   await domain.join('Developers', 'nora');
+  await domain.leave('Spec Admins', 'nora');
   expect((await as(nora, dashboard, 'POST', '/api/auth/people', { name: 'Eve', username: 'eve', role: 'admin', password: WINDOWS })).status).toBe(403);
+  await signInAgain();
+  await domain.leave('Spec Admins', 'nora');
+  expect((await testConnection(nora, dashboard, { secret: 'a guess', password: WINDOWS })).status).toBe(403);
   await domain.leave('Developers', 'nora');
   await domain.join('Spec Admins', 'nora');
   expect((await as(nora, dashboard, 'POST', '/api/auth/tokens', { name: 'agent', password: WINDOWS })).status).toBe(403);

@@ -9,7 +9,7 @@ import { username } from 'better-auth/plugins/username';
 import { runExclusive } from '../core/atomic-file.js';
 import { setTimeout as sleep } from 'timers/promises';
 import { type AuthMode, hasRole, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type Person, type Role, ROLES, USERNAME } from '../core/auth-mode.js';
-import { UserError } from '../core/errors.js';
+import { TooManyTries, UserError } from '../core/errors.js';
 import { DirectoryError, type DirectoryGroup, type DirectoryPerson, type DomainController, type LockRule } from './active-directory.js';
 import { openDatabase, readState } from './auth-choice.js';
 import { CompanyLogins, isPaused, providerId, type Returned, type Start } from './company-login.js';
@@ -752,19 +752,27 @@ export class Accounts {
       const known = device && this.db.prepare("SELECT accountId FROM account JOIN user ON user.id = account.userId WHERE userId = ? AND providerId = ? AND role NOT IN ('none', 'blocked')").get(device.userId, provider)?.accountId;
       return await this.directory.limitStrangers(!known, () => this.directory.report(() => this.directory.use(login, async controller => {
         const { person, lock } = await this.findInDirectory(controller, who);
-        const { tries, quietSeconds } = lock && lock.tries > 0 ? lock : controller.domain.lock;
-        const most = Math.min(tries, login.settings.maxTries ?? tries);
         const key = `ad ${person?.id ?? `? ${JSON.stringify(who).toLowerCase()}`}`;
-        // The same words, count and time for everybody who cannot get in, also for names that nobody has
-        const answer = await this.tries.run({
-          [key]: toRule(most, { quietSeconds }),
-          ...(known !== person?.id || !person ? { [`${key} new`]: toRule(Math.ceil(most / 2), { quietSeconds }) } : {})
-        }, async () => {
-          const mayTry = person && lock && lock.tries > 0 && !password.includes('\0') && this.toDirectoryRole(login.settings, person) !== 'none' && this.findFromDirectory(login.settings, person.id)?.role !== 'blocked';
-          const answer = mayTry ? await controller.checkPassword(person, password) : 'wrong';
-          return answer === 'wrong' ? null : answer;
+        const toRules = (key: string, lock: LockRule) => {
+          const tries = Math.min(lock.tries, login.settings.maxTries ?? lock.tries);
+          return { [key]: toRule(tries, lock), ...(known !== person?.id || !person ? { [`${key} new`]: toRule(Math.ceil(tries / 2), lock) } : {}) };
+        };
         // Windows forgets its own count only when somebody gets in
-        }, answer => answer === 'right' ? 'forget' : 'undo');
+        const settle = (answer: string) => answer === 'right' ? 'forget' as const : 'undo' as const;
+        const check = async () => {
+          if (!person || !lock?.tries || password.includes('\0') || this.toDirectoryRole(login.settings, person) === 'none' || this.findFromDirectory(login.settings, person.id)?.role === 'blocked') return null;
+          const send = async () => {
+            const answer = await controller.checkPassword(person, password);
+            return answer === 'wrong' ? null : answer;
+          };
+          // A rule of their own counts besides, and looks like a wrong password, or strangers would learn who has one
+          return !person.ownRule ? send() : this.tries.run(toRules(`${key} own`, lock), send, settle).catch(error => {
+            if (error instanceof TooManyTries) return null;
+            throw error;
+          });
+        };
+        // The same words, count and time for everybody who cannot get in, also for names that nobody has
+        const answer = await this.tries.run(toRules(key, controller.domain.lock), check, settle);
         if (!answer) throw new UserError('Wrong username or password, or no access.', 401);
         if (answer === 'must-change') throw new UserError('This Windows password has expired. Change it in Windows first.', 428);
         return { provider, person: person! };
@@ -843,11 +851,9 @@ export class Accounts {
   private async checkDirectory(): Promise<void> {
     const login = this.directory.current!;
     await this.directory.use(login, async controller => {
-      await controller.checkReading();
       const names = await controller.readGroups(login.settings.roles.map(({ group }) => group));
       const people = this.db.prepare(`SELECT user.id, accountId FROM user JOIN account ON account.userId = user.id WHERE providerId = ?
         AND (EXISTS (SELECT 1 FROM session WHERE userId = user.id) OR EXISTS (SELECT 1 FROM token WHERE userId = user.id))`).all(directoryId(login.settings)) as { id: string; accountId: string }[];
-      let unreadable: DirectoryError | undefined;
       for (const { id, accountId } of people) {
         try {
           const person = await controller.readPerson(accountId);
@@ -859,15 +865,15 @@ export class Accounts {
         } catch (error) {
           // Nothing is known about this one, and the others still count
           if (!(error instanceof DirectoryError && error.problem === 'unreadable')) throw error;
-          unreadable = error;
+          console.error(`Active Directory: nobody knows whether somebody is still there. ${error.message}`);
         }
       }
       // A group keeps its role under a new name, and the page shows that name
       await this.exclusive(async () => {
         const current = this.directory.current;
-        if (current) this.directory.save({ ...current, settings: { ...current.settings, roles: current.settings.roles.map(role => ({ ...role, ...names.find(({ group }) => group === role.group) })) } });
+        if (current?.settings.domain.id === controller.domain.id) this.directory.save({ ...current, settings: { ...current.settings, domain: controller.domain, roles: current.settings.roles.map(role => ({ ...role, ...names.find(({ group }) => group === role.group) })) } });
       });
-      if (unreadable) throw unreadable;
+      await controller.checkReading();
     });
   }
 
@@ -905,7 +911,7 @@ export class Accounts {
   describeDirectory() {
     const login = this.directory.read();
     const { ca, ...settings } = login?.settings ?? {};
-    return { isOn: login?.isOn ?? false, onQuickTunnel: this.directory.isOnQuickTunnel, settings: login && settings, certificate: ca && describeCertificate(ca), problem: login?.isOn ? this.directory.problem : undefined, people: this.countPeople('ad') };
+    return { isOn: login?.isOn ?? false, onQuickTunnel: this.directory.isOnQuickTunnel, settings: login && settings, certificate: ca && describeCertificate(ca), ...(login?.isOn && this.directory.trouble), people: this.countPeople('ad') };
   }
 
   /** An open tab is enough only for the one that is on. Otherwise it could try the passwords of any account. */
@@ -913,6 +919,8 @@ export class Accounts {
     const ca = certificate === undefined ? this.directory.read()?.settings.ca : certificate ? readCertificate(certificate) : undefined;
     const connection = { ...given, ...(ca && { ca }) };
     await this.confirmFor(!this.directory.isCurrent(connection), adminId, proof, cookieHeader);
+    // The confirmation can have brought a new role
+    if (!this.isAdmin(adminId)) throw new UserError('Your role does not allow this.', 403);
     return this.directory.test(adminId, connection);
   }
 
