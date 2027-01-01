@@ -242,7 +242,7 @@ describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
       const { start } = createWorkspace();
       const server = start();
       server.send({ id: 1, method: 'subscriptions/listen', params: modern({ notifications: { toolsListChanged: true } }) });
-      await server.request(2, 'tools/list', modern());
+      await server.request(2, 'tools/call', modern({ name: 'spec-workflow-guide' })); // The start is over, so only the end counts
       const { code, ms } = await server.end();
       expect(code).toBe(0);
       expect(ms).toBeLessThan(5000);
@@ -270,7 +270,7 @@ describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
     const server = start();
     await server.request(0, 'initialize', initialize('2025-06-18')[0].params);
     await server.end();
-    expect(server.stderr()).not.toContain('Git worktree detected');
+    expect(server.stderr()).toContain(`Workspace: ${project}\nSpecs in: ${project}\n`);
   });
 
   it('starts other programs only from absolute PATH folders', async () => {
@@ -307,21 +307,24 @@ describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
       await exited;
       return started();
     };
-    const connect = (server: ReturnType<typeof startServer>) => server.request(0, 'initialize', initialize('2025-06-18')[0].params);
+    const callTool = async (server: ReturnType<typeof startServer>) => {
+      await server.request(0, 'initialize', initialize('2025-06-18')[0].params);
+      await server.request(1, 'tools/call', { name: 'spec-workflow-guide' }); // Waits until the server knows its project
+    };
     const program = (name: string, folder = tools) => join(folder, windows ? `${name}.exe` : name);
 
     // To compare: started without the server, the one in the project runs
     execFileSync('git', { cwd: root, env: { ...process.env, ...environment(windows ? [tools] : ['', tools]) } });
     expect(started().map(path => resolve(root, path))).toEqual([program('git', root)]);
 
-    expect(await run(['', '.', modules], [], connect)).toEqual([]);
-    expect(await run(['', '.', modules, tools], [], connect)).toEqual([program('git')]);
+    expect(await run(['', '.', modules], [], callTool)).toEqual([]);
+    expect(await run(['', '.', modules, tools], [], callTool)).toEqual([program('git')]);
 
     const port = await getFreePort();
     const args = ['--dashboard', '--port', String(port), ...(names.includes('open') ? [] : ['--no-open'])];
     expect(await run(['', '.', modules, tools], args, async server => {
       await vi.waitFor(() => expect(server.stderr()).toContain('Dashboard started at'), 20_000);
-      await vi.waitFor(() => expect(started()).toEqual(names.map(name => program(name))), 20_000); // The browser starts in the background
+      await vi.waitFor(() => expect(started()).toEqual(names.filter(name => name !== 'git').map(name => program(name))), 20_000); // The browser starts in the background
       for (const [path, body] of [
         ['api/projects/add', { projectPath: root }],
         ['mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'spec-workflow-guide', arguments: { projectPath: root } } }]
@@ -354,6 +357,7 @@ describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
     const { project, home, start } = createWorkspace();
     const server = start();
     await server.request(0, 'initialize', initialize('2025-06-18')[0].params);
+    await server.request(1, 'tools/call', { name: 'spec-workflow-guide' });
     const registry = join(home, 'activeProjects.json');
     const entries = () => Object.values(JSON.parse(readFileSync(registry, 'utf-8'))) as { projectPath: string; instances: unknown[] }[];
     expect(entries()).toMatchObject([{ projectPath: project, instances: [{ pid: server.child.pid }] }]);
