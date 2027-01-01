@@ -78,7 +78,7 @@ This guides the agent, but it is not a technical barrier. An agent that may run 
 | `approvalId` | for `status` and `delete` | The ID that `request` returned |
 | `projectPath` | no | Full path of the project |
 
-Over HTTP, the document must be inside `.spec-workflow`.
+Over HTTP, the document must be in `.spec-workflow/specs` or `.spec-workflow/steering`.
 
 Ask for a review:
 
