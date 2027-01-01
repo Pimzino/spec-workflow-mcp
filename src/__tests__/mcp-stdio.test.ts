@@ -1,11 +1,13 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { spawn, execFileSync, type ChildProcess } from 'child_process';
 import {
-  cpSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync
+  copyFileSync, cpSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync
 } from 'fs';
 import { tmpdir } from 'os';
-import { dirname, join, resolve, sep } from 'path';
+import { delimiter, dirname, join, resolve, sep } from 'path';
+import { pathToFileURL } from 'url';
 import { transformWithOxc } from 'vite';
+import { getFreePort } from '../dashboard/__tests__/dashboard-harness.js';
 
 const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'specwf-stdio-')));
 
@@ -16,7 +18,7 @@ const entry = process.env.MCP_TEST_ENTRY ? resolve(process.env.MCP_TEST_ENTRY) :
 beforeAll(async () => {
   if (process.env.MCP_TEST_ENTRY) return;
   const target = join(scratch, 'package');
-  for (const file of globSync('{*.ts,{core,dashboard,prompts,tools}/*.ts}', { cwd: 'src' })) {
+  for (const file of globSync('{*.ts,{core,dashboard,dashboard/routes,prompts,tools}/*.ts}', { cwd: 'src' })) {
     const output = join(target, 'dist', file.replace(/\.ts$/, '.js'));
     mkdirSync(dirname(output), { recursive: true });
     writeFileSync(output, (await transformWithOxc(readFileSync(join('src', file), 'utf-8'), file)).code);
@@ -270,6 +272,72 @@ describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
     await server.end();
     expect(server.stderr()).not.toContain('Git worktree detected');
   });
+
+  it('starts other programs only from absolute PATH folders', async () => {
+    const { root, home } = createWorkspace();
+    const tools = mkdtempSync(join(scratch, 'tools-'));
+    const log = join(tools, 'log');
+    const windows = process.platform === 'win32';
+    // Windows starts only real programs, so there a copy of Node.js writes the log
+    const logger = join(tools, 'logger.mjs');
+    writeFileSync(logger, `import { appendFileSync } from 'fs';
+      if (!/node\\.exe$/i.test(process.execPath)) { appendFileSync(${JSON.stringify(log)}, process.execPath + '\\n'); process.exit(); }`);
+    const addProgram = (folder: string, name: string) => {
+      mkdirSync(folder, { recursive: true });
+      if (windows) copyFileSync(process.execPath, join(folder, `${name}.exe`));
+      else writeFileSync(join(folder, name), `#!/bin/sh\necho "$0" >> '${log}'\n`, { mode: 0o755 });
+    };
+    // Only macOS finds the browser by name
+    const names = process.platform === 'darwin' ? ['git', 'open'] : ['git'];
+    const modules = join(root, 'node_modules', '.bin');
+    for (const name of names) for (const folder of [root, modules, tools]) addProgram(folder, name);
+
+    const started = () => [...new Set(readFileSync(log, 'utf-8').split('\n').filter(Boolean))].sort();
+    const environment = (folders: string[]) => ({
+      SPEC_WORKFLOW_HOME: home,
+      PATH: folders.join(delimiter),
+      ...(windows && { NODE_OPTIONS: `--import=${pathToFileURL(logger)}` })
+    });
+    const run = async (folders: string[], args: string[], use: (server: ReturnType<typeof startServer>) => Promise<unknown>) => {
+      writeFileSync(log, '');
+      const server = startServer(root, args, environment(folders));
+      await use(server);
+      const exited = new Promise(done => server.child.on('close', done));
+      server.child.kill();
+      await exited;
+      return started();
+    };
+    const connect = (server: ReturnType<typeof startServer>) => server.request(0, 'initialize', initialize('2025-06-18')[0].params);
+    const program = (name: string, folder = tools) => join(folder, windows ? `${name}.exe` : name);
+
+    // To compare: started without the server, the one in the project runs
+    execFileSync('git', { cwd: root, env: { ...process.env, ...environment(windows ? [tools] : ['', tools]) } });
+    expect(started().map(path => resolve(root, path))).toEqual([program('git', root)]);
+
+    expect(await run(['', '.', modules], [], connect)).toEqual([]);
+    expect(await run(['', '.', modules, tools], [], connect)).toEqual([program('git')]);
+
+    const port = await getFreePort();
+    const args = ['--dashboard', '--port', String(port), ...(names.includes('open') ? [] : ['--no-open'])];
+    expect(await run(['', '.', modules, tools], args, async server => {
+      await vi.waitFor(() => expect(server.stderr()).toContain('Dashboard started at'), 20_000);
+      await vi.waitFor(() => expect(started()).toEqual(names.map(name => program(name))), 20_000); // The browser starts in the background
+      for (const [path, body] of [
+        ['api/projects/add', { projectPath: root }],
+        ['mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'spec-workflow-guide', arguments: { projectPath: root } } }]
+      ] as const) {
+        writeFileSync(log, '');
+        const answer = await fetch(`http://127.0.0.1:${port}/${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+          body: JSON.stringify(body)
+        });
+        expect(answer.status).toBe(200);
+        expect(await answer.text()).not.toContain('"isError":true');
+        expect(started()).toEqual([program('git')]);
+      }
+    })).toEqual([program('git')]);
+  }, 60_000);
 
   it('exits when the client stops reading', async () => {
     const { start } = createWorkspace();

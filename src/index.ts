@@ -6,7 +6,7 @@ import { homedir } from 'os';
 import { resolveGitRoot, resolveGitWorkspaceRoot } from './core/git-utils.js';
 import { PathUtils } from './core/path-utils.js';
 import { isHere } from './core/process-identity.js';
-import { resolve } from 'path';
+import { delimiter, dirname, isAbsolute, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { parseArgs } from 'util';
 import { realpathSync } from 'fs';
@@ -216,6 +216,22 @@ async function runMcpServer(workflowRootPath: string, workspacePath: string) {
   stopOnSignal(() => server.stop(), ['SIGINT', 'SIGTERM', 'SIGHUP']);
   await server.start();
 }
+
+/** For every program that we or our dependencies start by name: only absolute PATH folders count. */
+function limitProgramSearch() {
+  const { env } = process;
+  // The same for Windows, which has one more folder than PATH
+  env.NoDefaultCurrentDirectoryInExePath = '1';
+  if (env.PATH === undefined) return;
+  env.PATH = env.PATH.split(delimiter)
+    .map(folder => folder.replace(/^(["'])(.*)\1$/, '$2')) // Windows allows quotes
+    // npx adds node_modules/.bin folders, which are not for us
+    .filter(folder => isAbsolute(folder) && !folder.split(/[\\/]/).includes('node_modules'))
+    .join(delimiter) || dirname(process.execPath); // An empty PATH means the current folder
+}
+
+// Here and not in main(), so that it counts for everything that loads this file
+limitProgramSearch();
 
 export async function main() {
   try {

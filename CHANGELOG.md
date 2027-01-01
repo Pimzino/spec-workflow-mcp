@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Projects of a Windows computer are available to a dashboard in Docker.
 - A subfolder or a git worktree that you add to a dashboard in Docker is recognised as part of its repository.
+- Git and the program that opens your browser are only looked up in the absolute folders of `PATH`, without `node_modules` folders.
 
 ## [3.3.0] - 2026-12-31
 
