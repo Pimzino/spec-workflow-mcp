@@ -3,7 +3,7 @@
 // Builds both images, then lets real agents on this computer work with the container, over stdio and HTTP.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -150,6 +150,24 @@ try {
   const tested = await fetch(`${url}/api/auth/sso/settings/test`, { method: 'POST', headers: { ...headers, cookie: session }, body: JSON.stringify(provider) });
   assert.deepEqual(await tested.json(), { problem: 'down' });
   console.log('ok: the company login asks its provider from inside the container');
+  // Active Directory with a real domain controller, which the container finds by its name as in the network of a company
+  const domain = join(root, 'domain');
+  execFileSync(join(repo, 'e2e', 'helpers', 'start-domain-controller.sh'), [domain, '--network', 'spec-workflow-test_default', '--network-alias', 'dc1.corp.example'], { stdio: ['ignore', 'inherit', 'inherit'] });
+  const samba = (...args) => execFileSync('docker', ['exec', 'spec-workflow-dc', 'samba-tool', ...args], { stdio: ['ignore', 'ignore', 'inherit'] });
+  for (const person of ['svc-specs', 'tberg']) samba('user', 'create', person, 'Windows-Passw0rd-1');
+  samba('group', 'add', 'Product Team');
+  samba('group', 'addmembers', 'Product Team', 'tberg');
+  const ask = async (method, path, body) => (await fetch(`${url}/api/auth/${path}`, { method, headers: { ...headers, cookie: session }, body: JSON.stringify(body) })).json();
+  const connection = { servers: ['dc1.corp.example'], account: 'svc-specs@corp.example', secret: 'Windows-Passw0rd-1', password: account.password };
+  assert.deepEqual(await ask('POST', 'ad/settings/test', connection), { problem: 'untrusted', server: 'dc1.corp.example', issuer: 'Corp Test Root CA' });
+  const { tested: connected, ...found } = await ask('POST', 'ad/settings/test', { ...connection, certificate: readFileSync(join(domain, 'ca.pem')).toString('base64') });
+  assert.equal(found.domain, 'corp.example', JSON.stringify(found));
+  const [group] = await ask('POST', 'ad/settings/groups', { name: 'Product', tested: connected });
+  assert.deepEqual(await ask('PUT', 'ad/settings', { tested: connected, roles: [{ ...group, role: 'reviewer' }], maxTries: 4, password: account.password }), { success: true });
+  assert.equal(await post('sign-in', { method: 'ad', username: 'tberg', password: 'Windows-Passw0rd-1' }), 200);
+  assert.equal(await post('sign-in', { method: 'ad', username: 'tberg', password: 'wrong' }), 401);
+  console.log('ok: somebody of a Windows domain signs in to the container');
+
   await withToken.close();
   // A choice that was left over in .env does not remove the people
   composeEnv.SPEC_WORKFLOW_AUTH = 'password';
@@ -162,6 +180,7 @@ try {
 } finally {
   await client?.close();
   await overHttp?.close();
+  spawnSync('docker', ['rm', '--force', '--volumes', 'spec-workflow-dc']);
   // Files of the container belong to another user, so the container removes them
   try { compose('run', '--rm', '--no-deps', '-T', '--entrypoint', 'sh', 'spec-workflow-mcp', '-c', 'rm -rf /projects/* /home/node/.spec-workflow-mcp/*'); } catch { /* not built */ }
   try { compose('down'); } catch { /* not started */ }

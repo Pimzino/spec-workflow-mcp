@@ -31,8 +31,8 @@ const test = base.extend<{ routes: Routes }, { domain: Domain }>({
 
 // The tests change the rules of the whole domain, so they run one after another
 test.describe.configure({ mode: 'default' });
-// A program of its own, see docs/DEVELOPMENT.md. CI always has it.
-test.skip(!process.env.AD_TEST_PORT && !process.env.CI, 'Set AD_TEST_PORT and AD_TEST_CA to a domain controller for tests');
+// A program of its own, see docs/DEVELOPMENT.md. CI has a job for it.
+test.skip(!process.env.AD_TEST_PORT, 'Set AD_TEST_PORT and AD_TEST_CA to a domain controller for tests');
 test.skip(process.platform === 'win32', 'The tests move the clock with a signal');
 test.beforeEach(async ({ domain }) => {
   await domain.empty();
