@@ -43,6 +43,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - Restoring a spec could remove empty folders outside the project when `specs` was such a link.
 - One live connection could keep the dashboard busy or fill its memory with messages. The dashboard does not read them any more, and closes the connection after one of more than 1 KB. Its own pages never sent any.
 - Agents could read and delete archived reviews by using a path as the approval ID.
+- The task progress of a spec that cannot be read gave an internal error. Now the answer is the same as for a missing spec.
 
 ## [3.3.0] - 2026-12-31
 

@@ -107,7 +107,7 @@ export async function specRoutes(app: FastifyInstance, { hub }: { hub: WebSocket
 
   app.get<SpecRoute>('/specs/:name/tasks/progress', async ({ project, params: { name } }) => {
     const { parsed, lastModified } = await readTasks(project, name).catch(error => {
-      throw hasCode(error, 'ENOENT') ? new UserError('Spec or tasks not found', 404) : error;
+      throw hasCode(error, 'ENOENT', 'EACCES', 'EPERM') ? new UserError('Spec or tasks not found, or they cannot be read', 404) : error;
     });
     const { total, completed } = parsed.summary;
     return {
