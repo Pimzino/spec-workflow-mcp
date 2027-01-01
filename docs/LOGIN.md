@@ -6,6 +6,7 @@ The dashboard starts without a login and only answers on your own computer. Turn
 - [Turn on a password](#turn-on-a-password)
 - [Accounts for a team](#accounts-for-a-team)
 - [Company login](#company-login) with Entra ID, Okta, Keycloak or Google
+- [Active Directory](#active-directory) for a Windows domain
 - [Connect your agents](#connect-your-agents)
 - [Cloudflare Tunnel](#cloudflare-tunnel)
 - [Your own proxy](#your-own-proxy)
@@ -21,7 +22,7 @@ The dashboard starts without a login and only answers on your own computer. Turn
 | --- | --- | --- |
 | `off` (default) | You, on this computer | Nobody signs in. Requests from outside are refused when they can be recognised |
 | `password` | You, from any device | One password for the dashboard. Agents that connect over HTTP need an access token |
-| `accounts` | A team | Each person signs in, with a password or with the [login of your company](#company-login), and has a role. Reviews show who decided. Agents need an access token here too |
+| `accounts` | A team | Each person signs in, with a password, with the [login of your company](#company-login) or with a [Windows account](#active-directory), and has a role. Reviews show who decided. Agents need an access token here too |
 | `external` | You have a login in front, such as Cloudflare Access | This program has no login of its own. It trusts everybody who gets through |
 
 The choice is remembered, so you give it once. `SPEC_WORKFLOW_AUTH` does the same as `--auth`, for Docker and scripts.
@@ -104,7 +105,7 @@ Everybody can change their own password in the menu with their name, at the bott
 | From | To | What happens |
 | --- | --- | --- |
 | `password` | `accounts` | The dashboard prints a link. Choose a name, a username and a new password. Your access tokens stay |
-| `accounts` | `password` | **All people except one admin are removed,** and all access tokens. The oldest admin with a password stays. The [company login](#company-login) is turned off and its settings are deleted. The names in the history stay too |
+| `accounts` | `password` | **All people except one admin are removed,** and all access tokens. The oldest admin with a password stays. The [company login](#company-login) and [Active Directory](#active-directory) are turned off, and their settings are deleted. The names in the history stay too |
 | `accounts` | `off`, then `accounts` again | People and tokens stay. Everybody has to sign in again |
 
 These changes need the command line, such as `--dashboard --auth accounts`. The page can only turn a login on, and it does not replace accounts by a password. Neither does `SPEC_WORKFLOW_AUTH`: with `password` and accounts, the dashboard does not start. Only `--auth password` removes people. [Docker](#docker) has its own steps.
@@ -178,7 +179,7 @@ In the [Google Cloud console](https://console.cloud.google.com/auth/clients), in
 
 ### Confirm that it is you
 
-Some things need more than an open tab: an access token, everything that lets somebody in or concerns an admin, and every change of the company login. People with a password enter it. People with the company login click **Confirm with ...** and sign in there again. The dashboard checks that the provider really asked just now and that it is the same person. This counts for one change, for 5 minutes.
+Some things need more than an open tab: an access token, everything that lets somebody in or concerns an admin, and every change of the company login or Active Directory. People with a password enter it, also those with a Windows password. People with the company login click **Confirm with ...** and sign in there again. The dashboard checks that the provider really asked just now and that it is the same person. This counts for one change, for 5 minutes.
 
 ### When somebody leaves or changes groups
 
@@ -201,6 +202,134 @@ Some things need more than an open tab: an access token, everything that lets so
 
 SAML is not supported.
 
+## Active Directory
+
+For a Windows domain in your own network. People type their Windows username and password on the sign-in page, and the dashboard checks them with a domain controller. Groups in the domain decide the role here. It works next to passwords and the company login.
+
+**Use the [company login](#company-login) instead if you have one,** such as Entra ID. With Active Directory, the dashboard receives the Windows passwords, and there is no second factor.
+
+**What it was tested with:** a real Samba 4.22 domain controller, which speaks the same language as Windows, in every test of this project. Nobody has tried it with a domain controller that runs Windows Server. So try it with a test account first, as in [step 5](#5-try-it-with-a-test-account), before you tell everybody. If something does not work, please [open an issue](https://github.com/Pimzino/spec-workflow-mcp/issues).
+
+### What you need
+
+- [Accounts](#accounts-for-a-team), and to be an admin.
+- Somebody who manages the domain, for steps 1 and 2.
+- A dashboard that reaches a domain controller on port 636. In [Docker](#active-directory-in-docker), that takes one more file.
+- `https://` for everybody who signs in from another device. A [quick tunnel](#try-it-with-a-quick-tunnel) does not work, because anybody can reach it and could try Windows passwords there.
+- **Agents that do not run as the same user as the dashboard.** They could collect the passwords that people type. Run them as another user, or run the dashboard in a container.
+
+### 1. Check the certificate of the domain controllers
+
+The dashboard talks to Active Directory only over LDAPS: encrypted, on port 636, with a certificate that it checks. Nothing turns this check off.
+
+Domain controllers have such a certificate if your company has its own certificate authority (Active Directory Certificate Services). Otherwise, [Microsoft explains how to add one](https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/enable-ldap-over-ssl-3rd-certification-authority). It must have the full name of the server, such as `dc1.corp.example`.
+
+To see whether the port answers, run this in PowerShell on any computer of the domain:
+
+```powershell
+Test-NetConnection dc1.corp.example -Port 636
+```
+
+Then get the **root certificate** of that authority as a file. On a computer of the domain, open `certlm.msc`, then **Trusted Root Certification Authorities > Certificates**. Right-click the one of your company, **All Tasks > Export**. Either format works.
+
+### 2. Make a service account and the groups
+
+In **Active Directory Users and Computers**:
+
+1. Make a normal user, such as `svc-specs`. Give it a long password that does not expire, and no other groups. The dashboard only reads with it.
+2. Make one **security group** for each role, such as `Spec Admins`, `Spec Reviewers` and `Spec Viewers`. Groups that you have already work too.
+3. Put people into them, or other groups. Groups inside groups count.
+
+People without one of these groups cannot sign in.
+
+### 3. Connect the dashboard
+
+Open **Settings > Login > Active Directory > Set up**.
+
+| Field | Enter |
+| --- | --- |
+| Domain controllers | The full name of each, one per line, at most 5. Not an IP address, and not the name of the domain |
+| Service account | Its name with the domain, such as `svc-specs@corp.example` |
+| Root certificate | The file from step 1. You do not need it if this computer trusts the authority already |
+
+Enter your dashboard password and click **Test**. Each line says what works. If one does not, it says what to ask for.
+
+**"The service account may not read enough":** some companies have taken away rights that every account normally has. Give the service account these two:
+
+- Membership of **[Windows Authorization Access Group](https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/apps-apis-require-access)**, which may read the groups of people.
+- **Read account restrictions** for user objects, which says whether an account is disabled or has expired.
+
+### 4. Choose who gets in
+
+1. Click **Add group**, type the first letters of its name, click **Find** and choose it. Then choose its role. In several groups, the highest role counts.
+2. **Try a person** with a Windows username. It says which role this person would get, or why none. It needs no password and signs nobody in.
+3. Enter your dashboard password and click **Turn on Active Directory**.
+
+### 5. Try it with a test account
+
+Use an account that nobody works with, in one of the groups. Open the dashboard in a private window and sign in with it. Then, once each:
+
+- Enter a wrong password once. The sign-in must fail.
+- Disable the account in Active Directory and wait 15 minutes. The open page must go to the sign-in page.
+
+If both work, tell the others. Your own dashboard password keeps working at all times, under **Use a dashboard password instead**.
+
+### When somebody leaves or changes groups
+
+Every 15 minutes, the dashboard asks the domain about everybody who is signed in or has an access token.
+
+- **Another role** counts then, in open tabs and for agents. So does another name.
+- **Disabled, expired, deleted, in no group any more, or a new password:** the person is signed out, and their access tokens are deleted. After a new password they sign in again and make new tokens. Nobody is removed from the list.
+- **A locked account** stays signed in. Otherwise a stranger could throw people out.
+- **For at once,** remove the person under **Settings > People**. They stay out until an admin chooses **Allow again**.
+- **Everybody is signed out** after 12 hours at the latest.
+- **If no domain controller answers,** nobody new gets in, and people who are signed in stay. After 24 hours without an answer, access tokens pause.
+
+### Wrong passwords and locked accounts
+
+Windows counts wrong passwords, and locks an account after too many. Nobody can use this dashboard to lock the accounts of others:
+
+- At most 4 wrong passwords of a person reach Windows, and never more than half of what locks the account. From browsers that the person has not used before, at most half of these. Then that person has to wait here for 31 minutes, or longer if the domain forgets more slowly. **Confirming** with the password counts too.
+- If the domain locks accounts after a single wrong password, Active Directory cannot be turned on.
+- **If your domain has [password rules for single groups](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/adac/fine-grained-password-policies),** people with such a rule get one try, because the service account may normally not read these rules. If it may not even see that there is one, the rule of the domain counts for them. So choose a number that fits the strictest rule.
+- Typing errors at other programs add up with those from here. If that locks people out, choose a smaller number under **Wrong passwords per person**.
+- Browsers that nobody of the domain has used before share a limit of 30 wrong passwords in 10 minutes, for all people together. So somebody who guesses can hold up new devices, but not those that people use already.
+
+The page does not say why a sign-in failed. Only somebody with the right password learns that it has expired.
+
+### Good to know about Active Directory
+
+- **People are matched by the fixed ID of their account,** never by name or email address. Somebody with a dashboard password, a company login and a Windows account is three people here. Names from the domain start with `ad:` in the log.
+- **One admin with a password always stays.** Admins from the domain do not count, so you get in when the domain is down.
+- **The password of the service account** is stored without encryption in `auth.db`, which only your user can read. The page never shows it again. Another server, account or certificate needs it again.
+- **If the domain refuses that password,** the dashboard waits 31 minutes before it tries again, so that it does not lock the account. Enter a new one under **Settings > Login > Active Directory > Connection**, and it works at once.
+- **An old password** can still work for some minutes, up to an hour, after somebody has changed it. [Windows itself does that](https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/new-setting-modifies-ntlm-network-authentication), and the dashboard cannot know.
+- **One domain.** People of other domains cannot sign in, also if the domains trust each other.
+- **OpenLDAP and other directories do not work here.** Connect them through [Keycloak](#keycloak).
+- **Turning it off** signs people out and pauses their tokens. Nobody is removed.
+
+### Active Directory in Docker
+
+The container has to find the domain controllers by name. Create `containers/docker-compose.override.yml` with the address of a DNS server of your domain, which is often a domain controller:
+
+```yaml
+services:
+  spec-workflow-mcp:
+    dns:
+      - 192.0.2.10
+```
+
+Or name the domain controllers yourself:
+
+```yaml
+services:
+  spec-workflow-mcp:
+    extra_hosts:
+      - "dc1.corp.example:192.0.2.10"
+```
+
+Run `docker compose up -d` in the folder `containers`. The container trusts only well-known authorities, so choose the root certificate of your company on the page. You do not have to mount it.
+
 ## Connect your agents
 
 With a login, every agent that uses `/mcp` needs an access token, also on the same computer. Traffic from a tunnel comes from your computer too, so the dashboard cannot make an exception.
@@ -211,7 +340,7 @@ With a login, every agent that uses `/mcp` needs an access token, also on the sa
 
 [Setup per AI tool](CLIENTS.md#with-a-login) shows where each format has the token. **Settings > Access tokens** lists them and says when each was last used. Revoke one there if you lose it.
 
-To confirm, enter your password. If you came in with the [company login](#company-login), you sign in there once more in a small window. So nobody can make a token with an open tab or a stolen session alone.
+To confirm, enter your password, here or of Windows. If you came in with the [company login](#company-login), you sign in there once more in a small window. So nobody can make a token with an open tab or a stolen session alone.
 
 With a token, an agent can read specs, ask for a review and log its work. It cannot approve anything: a token opens only `/mcp`, and decisions need your sign-in.
 
@@ -355,10 +484,10 @@ If you use another `SPEC_WORKFLOW_HOME`, set it here as well.
 ## What a login protects, and what it does not
 
 - **Without a login,** requests with the traces of a proxy or a tunnel are refused. Some forwarders leave no trace, such as `ssh -R` and nginx with only `proxy_pass`. The page then shows a warning, but that does not stop anybody. Turn on a login before you forward the port.
-- **Wrong passwords:** after 5 for one person, each try has to wait, up to 5 minutes. The answer is the same for a username that does not exist. Somebody who guesses can hold up a new device in this way, but not one that you signed in with since you last changed the password. A link from `--auth-link` always works.
+- **Wrong passwords:** after 5 for one person ([with Active Directory](#wrong-passwords-and-locked-accounts), fewer), each try has to wait, up to 5 minutes. The answer is the same for a username that does not exist. Somebody who guesses can hold up a new device in this way, but not one that you signed in with since you last changed the password. A link from `--auth-link` always works.
 - **An agent with a terminal can still approve.** It runs as you, so it can edit the files, use your browser or ask for a link. A login stops only the easy way. To prevent it, run the agent as another user or in a container, without access to `.spec-workflow/approvals` and `~/.spec-workflow-mcp`. Browsers send the cookies of `localhost` to every port there, also to a page that an agent serves. So open the dashboard on its public `https://` name, or on `http://127.0.0.1:5000`, and pages of agents on `localhost`.
-- **If somebody got hold of your session,** change your password, which ends it. With the company login, ask an admin to remove you and then allow you again. Nobody can make an access token, change an admin or change the company login with a session alone.
-- **People and sessions,** and the client secret of the company login, are in `auth.db` in the [shared state](CONFIGURATION.md#shared-state). Only your user can read it. The dashboard does not start if that folder is in a Git repository or in a project of the list. While a login is on, such a folder cannot become a project, also not for an agent over stdio. A container cannot see all of that, so check it yourself there. Never commit or share this file.
+- **If somebody got hold of your session,** change your password, which ends it. With the company login, ask an admin to remove you and then allow you again. With Active Directory, change your Windows password. Nobody can make an access token, change an admin, the company login or Active Directory with a session alone.
+- **People and sessions,** the client secret of the company login and the password of the service account for Active Directory are in `auth.db` in the [shared state](CONFIGURATION.md#shared-state). Only your user can read it. The dashboard does not start if that folder is in a Git repository or in a project of the list. While a login is on, such a folder cannot become a project, also not for an agent over stdio. A container cannot see all of that, so check it yourself there. Never commit or share this file.
 - **If a file is damaged or missing,** the dashboard does not start instead of running without the login. Bring the file back, or set up the login again with the `--auth` that the message names. Nobody gets data in between. If `auth.db` is lost, all people and tokens are gone too.
 
 ## Update from an earlier version

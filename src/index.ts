@@ -38,7 +38,8 @@ OPTIONS:
                          off: nobody, and it only answers on this computer (default)
                          password: you, from any device. Agents need a token
                          accounts: each person of a team, with a role. They sign
-                         in with a password or the login of your company (SSO)
+                         in with a password, the login of your company (SSO)
+                         or their Windows account (Active Directory)
                          external: a proxy in front has the login
   --auth-link [username]  Print a link to set the password of the dashboard, for the
                          first time or when you forgot it. With accounts, say whose
