@@ -9,12 +9,12 @@ import { ProjectRegistry } from '../core/project-registry.js';
 /** People, sessions, links and tokens. It also knows the mode, so that losing settings.json never turns a login off. */
 export const databasePath = () => join(getGlobalDir(), 'auth.db');
 
-/** The folder with auth.db, without links. */
-const findFolder = () => existsSync(getGlobalDir()) ? realpathSync(getGlobalDir()) : getGlobalDir();
+/** The folder with auth.db, without links and in the spelling of the disk. */
+const findFolder = () => existsSync(getGlobalDir()) ? realpathSync.native(getGlobalDir()) : getGlobalDir();
 
 function contains(path: string, folder: string): boolean {
   if (!existsSync(path)) return false;
-  const way = relative(realpathSync(path), folder);
+  const way = relative(realpathSync.native(path), folder);
   return !way.startsWith('..') && !isAbsolute(way);
 }
 

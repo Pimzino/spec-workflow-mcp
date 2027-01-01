@@ -277,12 +277,14 @@ export class AuditLogger {
   middleware(isUnlimited: (request: FastifyRequest) => boolean = () => false) {
     return async (request: FastifyRequest, reply: FastifyReply) => {
       const startTime = Date.now();
+      // Before the answer: a missing file changes the route
+      const unlimited = isUnlimited(request);
 
       // Log after response is sent using reply.then() which fires after response completes
       reply.then(
         () => {
           // A new day starts a new file, so the size only counts today
-          if (isUnlimited(request) && !request.person?.id && this.size > MAX_LOG_BYTES && this.day === today()) return;
+          if (unlimited && !request.person?.id && this.size > MAX_LOG_BYTES && this.day === today()) return;
           const url = request.url.slice(0, MAX_LOGGED_LENGTH);
           const entry: AuditLogEntry = {
             timestamp: new Date().toISOString(),

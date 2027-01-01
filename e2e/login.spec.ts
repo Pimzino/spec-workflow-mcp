@@ -601,9 +601,12 @@ test('a project cannot contain the login, and a password that is too long keeps 
   const tooLong = await call(dashboard.url, 'POST', '/api/auth/link', { origin: dashboard.url }, { code: codeIn(dashboard.log), password: '\u{1F600}'.repeat(70) });
   expect(tooLong.status).toBe(400);
   const headers = { origin: dashboard.url, cookie: await setPassword(dashboard) };
-  const reply = await call(dashboard.url, 'POST', '/api/projects/add', headers, { projectPath: dashboard.root });
-  expect(reply.status).toBe(400);
-  expect(reply.body).toContain('the login of the dashboard is stored in it');
+  // On a disk that ignores the case, another spelling is the same folder. On others, it does not exist.
+  for (const projectPath of [dashboard.root, dashboard.root.toUpperCase()]) {
+    const reply = await call(dashboard.url, 'POST', '/api/projects/add', headers, { projectPath });
+    expect(reply.status).toBe(400);
+    expect(reply.body).toMatch(/the login of the dashboard is stored in it|Folder not found/);
+  }
   await dashboard.stop();
   await dashboard.start();
 });
@@ -628,6 +631,15 @@ test.describe('the folder and the log', () => {
     const log = await readFile(join(folder, 'audit.log'), 'utf8');
     expect(log).toContain('/xxx');
     expect(log.length).toBeLessThan(10_000);
+
+    // Full for today: no more about files of the page, also those that do not exist
+    await writeFile(join(folder, 'audit.log'), `${'-'.repeat(99)}\n`.repeat(510_000));
+    await dashboard.start();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const { size } = await stat(join(folder, 'audit.log'));
+    for (const path of ['/favicon.svg', '/none.png', '/none?x']) await call(dashboard.url, 'GET', path);
+    await dashboard.stop();
+    expect((await stat(join(folder, 'audit.log'))).size - size).toBe(0);
 
     Object.assign(dashboard.env, { SPEC_WORKFLOW_HOME: join(dashboard.root, 'new') });
     await dashboard.start();
