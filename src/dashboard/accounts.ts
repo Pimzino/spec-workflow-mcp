@@ -374,6 +374,12 @@ export class Accounts {
     return { id, name, username, role: known };
   }
 
+  /** When somebody signs in over another session in the same browser. Tabs that still show the person before then ask again who is signed in. */
+  async endSession(cookieHeader: string | undefined, isLocal: boolean): Promise<void> {
+    const library = this.findLibrary(cookieHeader, isLocal);
+    await library?.api.signOut({ headers: new Headers({ cookie: cookieHeader! }) });
+  }
+
   /** Returns the cookies that delete those of the session. */
   async signOut(cookieHeader: string | undefined, isLocal: boolean): Promise<string[]> {
     const library = this.findLibrary(cookieHeader, isLocal);

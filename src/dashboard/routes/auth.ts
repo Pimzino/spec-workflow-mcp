@@ -38,8 +38,9 @@ export async function authRoutes(app: FastifyInstance, { auth, hub, url, allowed
     const publicName = isLocalHost(new URL(origin).host) && allowedHosts.find(host => !host.startsWith('.'));
     return `${publicName ? `https://${publicName}` : origin}/setup#${code}`;
   };
-  const welcome = (request: FastifyRequest, reply: FastifyReply, { person, cookies }: { person: Person; cookies: string[] }) => {
+  const welcome = async (request: FastifyRequest, reply: FastifyReply, { person, cookies }: { person: Person; cookies: string[] }) => {
     request.person = person; // For the log
+    await accounts().endSession(request.headers.cookie, isLocalHost(request.headers.host));
     void hub.checkAccess();
     return reply.header('set-cookie', cookies).send({ success: true });
   };

@@ -118,10 +118,13 @@ export function Login() {
             )}
             {hasLogin && way && (
               <>
-                <div className="space-y-2">
-                  <p>{t(mode === 'accounts' ? 'loginSettings.toPassword' : 'loginSettings.toAccounts')}</p>
-                  <WrappedCommand text={authCommands(other)[way]} what={t(`loginSettings.modes.${other}.name`)} />
-                </div>
+                {/* In Docker, going back to a password takes several steps. They are in the help. */}
+                {(way !== 'docker' || other === 'accounts') && (
+                  <div className="space-y-2">
+                    <p>{t(mode === 'accounts' ? 'loginSettings.toPassword' : 'loginSettings.toAccounts')}</p>
+                    <WrappedCommand text={authCommands(other)[way]} what={t(`loginSettings.modes.${other}.name`)} />
+                  </div>
+                )}
                 <div className="space-y-2">
                   <p>{t('loginSettings.turnOff')}</p>
                   <WrappedCommand text={authCommands('off')[way]} what={t('loginSettings.modes.off.name')} />

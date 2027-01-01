@@ -104,7 +104,8 @@ test.describe('a team', () => {
       const seen: Record<string, number> = {};
       const count = async (path: string, ready: RegExp | string, names: RegExp[]) => {
         await page.goto(path);
-        await expect(page.getByText(ready).first()).toBeVisible();
+        // Not in the side bar, which is there earlier
+        await expect(page.getByRole('main').getByText(ready).first()).toBeVisible();
         for (const name of names) seen[`${path} ${name.source}`] = await page.getByRole('button', { name }).or(page.getByRole('checkbox', { name })).count();
       };
       const { id } = await dashboard.approval('shop', 'order-tracking');
@@ -371,7 +372,17 @@ test('what one person has not sent is not there for the next one in the same bro
   await expect(page.getByRole('button', { name: 'Approve' })).toBeEnabled();
   await expect(page.getByText('Only for the eyes of Tom')).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('another-person.png') });
+  // The admin tries a link in another tab. The first tab does not go on under the name of the admin.
+  const link = await invite({ page } as Member, 'Lena Novak', 'lena', 'Reviewer');
+  const other = await page.context().newPage();
+  await other.goto(link);
+  await other.getByLabel('Password', { exact: true }).fill(LENA);
+  await other.getByRole('button', { name: 'Set password' }).click();
+  await expect(page.getByRole('button', { name: 'Lena Novak, Reviewer. Account menu' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'People' })).toHaveCount(0);
+  await other.close();
   // Tom finds the comment again
+  await page.goto(`/reviews/${id}`);
   await page.getByRole('button', { name: /Account menu/ }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await signInOn(page, 'tom', TOM);
@@ -473,6 +484,14 @@ test('between a password and accounts, nobody gets in who should not', async ({ 
 
   // Off and on again keeps the people, but not their sessions. The page does not remove them either.
   await dashboard.stop();
+  // A variable that was left over, such as in the .env file of Docker, does not remove anybody
+  for (const saved of ['accounts', 'off']) {
+    await dashboard.start(['--auth', saved]);
+    await dashboard.stop();
+    const left = dashboard.run(['--dashboard', '--no-open', '--port', new URL(dashboard.url).port], { SPEC_WORKFLOW_AUTH: 'password' });
+    expect(left).toMatchObject({ code: REFUSED, text: expect.stringContaining('this dashboard has accounts for several people') });
+  }
+  expect(inDatabase(dashboard, (db) => db.prepare('SELECT username FROM user').all())).toHaveLength(3);
   await dashboard.start(['--auth', 'off']);
   await dashboard.stop();
   await dashboard.start([]);

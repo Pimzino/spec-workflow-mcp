@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { SpecWorkflowMCPServer } from './server.js';
-import { hasLogin, REFUSED_EXIT_CODE, StartRefused } from './core/auth-mode.js';
+import { hasLogin, LOGIN_HELP, REFUSED_EXIT_CODE, StartRefused } from './core/auth-mode.js';
 import { DashboardSessionManager, howToStop, isDashboardAt } from './core/dashboard-session.js';
 import { homedir } from 'os';
 import { resolveGitRoot, resolveGitWorkspaceRoot } from './core/git-utils.js';
@@ -163,9 +163,16 @@ function envFlag(name: string): boolean | undefined {
 export async function createDashboardServer(port: number, autoOpen: boolean, noSharedWorktreeSpecs: boolean, startedAtLogin: boolean, authFlag?: string) {
   // Loaded here so MCP servers start without the web server code
   const { MultiProjectDashboardServer } = await import('./dashboard/multi-server.js');
-  const { chooseMode, saveMode } = await import('./dashboard/auth-choice.js');
+  const { chooseMode, hasAccounts, saveMode } = await import('./dashboard/auth-choice.js');
   const { checkFolder } = await import('./dashboard/auth-folder.js');
   const { mode, fixed } = chooseMode(authFlag);
+  // A variable can be left over, such as in the .env file of Docker. Only somebody who types it may remove people.
+  if (mode === 'password' && fixed && authFlag === undefined && hasAccounts()) {
+    throw new StartRefused(`The dashboard did not start. SPEC_WORKFLOW_AUTH is password, but this dashboard has accounts for several people.
+
+To keep them, set SPEC_WORKFLOW_AUTH to accounts or remove it. To remove all people except one admin, start it once with --auth password.
+Help: ${LOGIN_HELP}`);
+  }
   const rateLimitEnabled = envFlag('SPEC_WORKFLOW_RATE_LIMIT_ENABLED');
   const corsEnabled = envFlag('SPEC_WORKFLOW_CORS_ENABLED');
 

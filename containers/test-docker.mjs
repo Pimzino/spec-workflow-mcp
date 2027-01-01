@@ -144,6 +144,10 @@ try {
   const again = compose('exec', '-T', 'spec-workflow-mcp', 'sh', '-c', 'node /app/dist/index.js --auth-link priya 2>&1');
   assert.equal(await post('link/person', { code: /setup#([\w-]+)/.exec(again)[1] }), 200);
   await withToken.close();
+  // A choice that was left over in .env does not remove the people
+  composeEnv.SPEC_WORKFLOW_AUTH = 'password';
+  compose('up', '--detach');
+  await waitFor('a password does not replace accounts by accident', () => /this dashboard has accounts for several people/.test(compose('logs')));
   console.log('ok: with accounts, the container has a first admin, and the command makes a link for one person');
 } catch (error) {
   try { console.error(compose('logs', '--tail', '80')); } catch { /* not started */ }
