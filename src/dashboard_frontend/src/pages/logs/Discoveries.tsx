@@ -27,12 +27,13 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: Decide }) {
   const mayDecide = useMay('reviewer');
   const asking = mayDecide && (!decision || changing);
 
-  // The pressed button is gone once the answer is saved, so the keyboard goes on from here
+  // The pressed button is gone once the answer is saved, so the keyboard goes on from here.
+  // The live update can come before the answer, so this also waits for the end of saving
   useEffect(() => {
     if (asking || !answered.current) return;
     answered.current = false;
     change.current?.focus();
-  }, [asking]);
+  }, [asking, saving]);
 
   // A button that is off loses the focus. When nothing was saved, the keyboard goes on where it was.
   useEffect(() => {

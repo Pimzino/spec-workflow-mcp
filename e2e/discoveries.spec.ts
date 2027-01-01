@@ -35,6 +35,19 @@ const LOG = `# Implementation Log: Task 2
 `;
 const seed = (dashboard: Dashboard) => dashboard.write('shop', file, LOG);
 
+test('the keyboard goes on after a decision, also when the live update comes before the answer', async ({ page, dashboard }) => {
+  await seed(dashboard);
+  await page.route('**/discoveries/*', async (route) => {
+    const response = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.fulfill({ response });
+  });
+  await page.goto('/logs?log=22222222-0000-4000-8000-000000000000');
+  const first = page.getByRole('complementary', { name: 'Log of task 2' }).getByRole('listitem').filter({ hasText: 'Cards need' });
+  await first.getByRole('button', { name: 'Plan should change' }).press('Enter');
+  await expect(first.getByRole('button', { name: 'Change choice' })).toBeFocused();
+});
+
 test('shows discoveries and saves what a person decides', async ({ page, dashboard }) => {
   await seed(dashboard);
   const requirements = await dashboard.read('shop', 'specs/checkout-redesign/requirements.md');
