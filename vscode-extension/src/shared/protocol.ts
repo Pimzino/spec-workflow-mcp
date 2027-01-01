@@ -88,6 +88,7 @@ export type FromWebview =
   | { type: 'archive'; spec: string }
   | { type: 'restore'; spec: string }
   | { type: 'choose-folder' }
+  | { type: 'open-setup' }
   | { type: 'reset-folder' };
 
 type Check = (value: unknown) => boolean;
@@ -118,6 +119,7 @@ const FIELDS: { [T in FromWebview['type']]: Record<Exclude<keyof Extract<FromWeb
   archive: { spec: text },
   restore: { spec: text },
   'choose-folder': {},
+  'open-setup': {},
   'reset-folder': {},
 };
 

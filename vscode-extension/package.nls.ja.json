@@ -6,6 +6,7 @@
   "command.openSpec": "仕様を開く",
   "command.changeLanguage": "言語を変更",
   "command.openSettings": "設定を開く",
+  "command.connect": "AI ツールを接続",
   "command.support": "プロジェクトをサポート",
   "command.approve": "承認",
   "command.reject": "却下",

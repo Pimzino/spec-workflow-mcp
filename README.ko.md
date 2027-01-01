@@ -56,6 +56,12 @@ npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 
 브라우저에서 http://localhost:5000 이 열립니다. 대시보드 하나로 모든 프로젝트를 볼 수 있습니다. 대시보드는 모든 프로젝트의 MCP 서버 역할도 합니다.
 
+로그인할 때마다 터미널 없이 시작하려면 대신 다음을 실행하세요. 끄는 방법은 [로그인 시 시작](docs/CONFIGURATION.md#start-at-login)에 있습니다.
+
+```bash
+npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
+```
+
 VS Code를 사용한다면 [Spec Workflow 확장](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)에서 검토할 수도 있습니다.
 
 ### 2. AI 도구에 서버 추가
@@ -72,6 +78,8 @@ VS Code를 사용한다면 [Spec Workflow 확장](https://marketplace.visualstud
   }
 }
 ```
+
+대시보드의 **연결** 페이지는 AI 도구별 설정을 내 주소로 보여 주며, 바로 복사할 수 있습니다.
 
 구성을 넣는 위치와 다른 형식이 필요한 도구는 [AI 도구별 설정](docs/CLIENTS.md)에 나와 있습니다. 그런 다음 AI 도구를 다시 시작하세요. AI 도구가 프로젝트마다 stdio로 서버를 시작하는 다른 방법도 나와 있습니다.
 

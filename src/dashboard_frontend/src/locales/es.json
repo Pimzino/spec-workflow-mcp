@@ -21,6 +21,7 @@
     "activity": "Actividad",
     "steering": "Dirección",
     "automation": "Automatización",
+    "connect": "Conectar",
     "settings": "Configuración",
     "docs": "Documentación"
   },
@@ -74,8 +75,45 @@
   },
   "noProjects": {
     "title": "Aún no hay ningún proyecto conectado",
-    "body": "Añade esta dirección a tu agente de programación como servidor MCP de tipo HTTP. Después abre tu proyecto en el agente y pídele que use Spec Workflow. El proyecto aparecerá aquí.",
+    "body": "Elige tu herramienta de IA y copia su configuración. Después abre tu proyecto en ella y pídele que use Spec Workflow. El proyecto aparecerá aquí.",
+    "connect": "Ver la configuración para mi herramienta de IA",
+    "address": "O añade tú mismo esta dirección, como servidor MCP de tipo HTTP:",
     "hint": "Esta página se actualiza sola."
+  },
+  "connect": {
+    "title": "Conectar una herramienta de IA",
+    "intro": "Configura cada herramienta de IA una vez y deja este panel en marcha mientras la usas.",
+    "tools": "Herramientas de IA",
+    "setup": "Configuración para {{name}}",
+    "terminal": "Terminal",
+    "command": "Ejecuta esto en una terminal:",
+    "file": "Pon esto en el archivo de abajo, o créalo. Si ya contiene servidores, añade solo la entrada spec-workflow. Sustituye una entrada spec-workflow antigua.",
+    "steps": {
+      "claude-desktop": "Claude Desktop no puede llegar a esta dirección, porque solo se conecta a servidores HTTP de internet. Por eso inicia su propio servidor, para un proyecto. Las revisiones se siguen haciendo aquí.",
+      "continue": "Guarda esto como archivo nuevo en cada proyecto donde quieras usarlo.",
+      "augment-code": "Abre los ajustes del panel de Augment. En la sección MCP, haz clic en Import from JSON y pega esto:",
+      "trae": "Ve a Settings > MCP, haz clic en Add > Create Manually y pega esto:"
+    },
+    "desktop": {
+      "open": "Abre Settings > Developer > Edit Config. Añade al archivo el texto de abajo. Si ya contiene servidores, añade solo la entrada spec-workflow.",
+      "path": "Sustituye /path/to/your/project por la ruta completa de tu proyecto. En Windows, escribe cada \\ dos veces.",
+      "restart": "Cierra Claude Desktop por completo y ábrelo de nuevo."
+    },
+    "notes": {
+      "cline": "Para abrir este archivo, haz clic en el icono MCP Servers del panel de Cline y luego en Configure > Configure MCP Servers.",
+      "continue": "Continue usa servidores MCP solo en modo agente.",
+      "devin-desktop": "En Windows, el archivo es %APPDATA%\\devin\\mcp_config.json."
+    },
+    "home": "En Windows, ~ es tu carpeta de usuario, por ejemplo C:\\Users\\tu-nombre.",
+    "after": "Reinicia {{name}}. Después abre tu proyecto en la herramienta y pídele que use Spec Workflow. El proyecto aparece aquí.",
+    "docs": "Documentación de {{name}}",
+    "login": {
+      "title": "Iniciar al abrir sesión",
+      "on": "Activado. El panel se inicia solo cuando abres sesión en este ordenador.",
+      "off": "Desactivado. Tus herramientas de IA pierden Spec Workflow cuando cierras la terminal o reinicias el ordenador. Para iniciar el panel cada vez que abras sesión, copia este comando. Después pulsa Ctrl+C en la terminal donde se ejecuta el panel y ejecuta allí el comando.",
+      "turnOff": "Para detener el panel y desactivar esto, ejecuta:",
+      "unavailable": "Este sistema no lo ofrece. Un contenedor de Docker vuelve a iniciarse solo."
+    }
   },
   "ui": {
     "close": "Cerrar",

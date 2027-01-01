@@ -56,6 +56,12 @@ npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 
 Es öffnet http://localhost:5000 in deinem Browser. Ein Dashboard zeigt alle deine Projekte. Das Dashboard ist zugleich der MCP-Server für alle.
 
+Damit es bei jeder Anmeldung ohne Terminal startet, führe stattdessen das aus. [Start beim Anmelden](docs/CONFIGURATION.md#start-at-login) beschreibt, wie du es ausschaltest:
+
+```bash
+npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
+```
+
 Wenn du VS Code nutzt, kannst du stattdessen in der [Spec-Workflow-Erweiterung](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) prüfen.
 
 ### 2. Den Server in deinem KI-Tool eintragen
@@ -72,6 +78,8 @@ Die meisten Tools akzeptieren diese Konfiguration. Du trägst sie nur einmal ein
   }
 }
 ```
+
+**Verbinden** im Dashboard zeigt die Einrichtung jedes KI-Tools mit deiner Adresse, fertig zum Kopieren.
 
 [Einrichtung je KI-Tool](docs/CLIENTS.md) beschreibt, wo sie hingehört und welche Tools ein anderes Format brauchen. Starte das KI-Tool danach neu. Dort steht auch die Alternative, bei der dein KI-Tool für jedes Projekt einen eigenen Server über stdio startet.
 

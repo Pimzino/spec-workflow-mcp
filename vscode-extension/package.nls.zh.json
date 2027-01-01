@@ -6,6 +6,7 @@
   "command.openSpec": "打开规格",
   "command.changeLanguage": "更改语言",
   "command.openSettings": "打开设置",
+  "command.connect": "连接 AI 工具",
   "command.support": "支持项目",
   "command.approve": "批准",
   "command.reject": "拒绝",

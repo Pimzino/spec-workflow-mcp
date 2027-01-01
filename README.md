@@ -56,6 +56,12 @@ npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 
 It opens http://localhost:5000 in your browser. One dashboard shows all your projects. The dashboard is also the MCP server for all of them.
 
+To start it whenever you log in, without a terminal, run this instead. [Start at login](docs/CONFIGURATION.md#start-at-login) says how to turn it off:
+
+```bash
+npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
+```
+
 If you use VS Code, you can review in the [Spec Workflow extension](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) instead.
 
 ### 2. Add the server to your AI tool
@@ -72,6 +78,8 @@ Most tools accept this configuration. You add it once, for all your projects.
   }
 }
 ```
+
+**Connect** in the dashboard shows the setup of each AI tool with your address, ready to copy.
 
 [Setup per AI tool](docs/CLIENTS.md) says where it goes and which tools need another format. Restart the AI tool afterwards. The guide also shows the alternative, where your AI tool starts a server for each project over stdio.
 

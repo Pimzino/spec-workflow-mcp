@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 
 const ENTRY = join(import.meta.dirname, '..', '..', 'dist', 'index.js');
 
-const freePort = () =>
+export const freePort = () =>
   new Promise<number>((resolve, reject) => {
     const server = createServer();
     server.on('error', reject);
@@ -31,13 +31,13 @@ export class Dashboard {
   private child?: ChildProcess;
   private port = 0;
 
-  private constructor(readonly root: string, readonly env: Record<string, string>, private readonly args: string[]) {}
+  private constructor(readonly root: string, readonly env: Record<string, string>, private readonly args: string[], private readonly entry: string) {}
 
-  static async create(env: Record<string, string> = {}, args: string[] = []): Promise<Dashboard> {
-    if (!existsSync(ENTRY)) throw new Error('Run `npm run build` first. The tests use the built dashboard.');
+  static async create(env: Record<string, string> = {}, args: string[] = [], entry = ENTRY): Promise<Dashboard> {
+    if (!existsSync(entry)) throw new Error('Run `npm run build` first. The tests use the built dashboard.');
     const root = await realpath(await mkdtemp(join(tmpdir(), 'specwf-e2e-')));
     await mkdir(join(root, 'home'));
-    return new Dashboard(root, env, args);
+    return new Dashboard(root, env, args, entry);
   }
 
   get home(): string {
@@ -47,7 +47,7 @@ export class Dashboard {
   async start(): Promise<void> {
     this.port ||= await freePort();
     this.url = `http://localhost:${this.port}`;
-    const child = spawn(process.execPath, [ENTRY, '--dashboard', '--no-open', '--port', String(this.port), ...this.args], {
+    const child = spawn(process.execPath, [this.entry, '--dashboard', '--no-open', '--port', String(this.port), ...this.args], {
       cwd: this.root,
       env: { ...process.env, SPEC_WORKFLOW_HOME: this.home, SPEC_WORKFLOW_RATE_LIMIT_ENABLED: 'false', ...this.env },
       stdio: ['ignore', 'ignore', 'pipe'],

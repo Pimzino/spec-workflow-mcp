@@ -11,7 +11,9 @@ function git(cwd: string, ...args: string[]): string {
     cwd,
     encoding: 'utf-8',
     stdio: ['pipe', 'pipe', 'pipe'],
-    timeout: 5000
+    timeout: 5000,
+    // A dashboard that started at login has no console on Windows, so git would open one
+    windowsHide: true
   }).trim();
 }
 

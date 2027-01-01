@@ -33,6 +33,8 @@ jobs:
           package-manager-cache: false
       - name: Check tag, branch and changelog
         id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: mkdir release && node scripts/release/verify-tag.mjs "$GITHUB_REF_NAME" . release/notes.md
       - name: Check plugin versions
         run: npm run check:plugin-version

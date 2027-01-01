@@ -282,7 +282,7 @@ If an agent works in a subfolder of a repository, the specs are stored in the ro
 
 ## Use VS Code instead of the dashboard
 
-The [Spec Workflow extension](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) lets you review in the editor, without opening the dashboard. The agent still needs the MCP server. Over HTTP that is the dashboard program, so leave it running. You need VS Code 1.99 or newer.
+The [Spec Workflow extension](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) lets you review in the editor, without opening the dashboard. The agent still needs the MCP server. Over HTTP that is the dashboard program, so leave it running or let it [start at login](CONFIGURATION.md#start-at-login). You need VS Code 1.99 or newer.
 
 1. Open your project in VS Code and click the Spec Workflow icon in the activity bar.
 2. Open **Reviews** and click a document. It opens in the editor.

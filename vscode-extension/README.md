@@ -6,11 +6,11 @@ This extension belongs to the [Spec Workflow MCP server](https://github.com/Pimz
 
 ## Start
 
-1. Set up the [MCP server](https://github.com/Pimzino/spec-workflow-mcp#readme) for your coding agent.
+1. Set up the [MCP server](https://github.com/Pimzino/spec-workflow-mcp#readme) for your coding agent. **Spec Workflow: Connect an AI Tool** in the Command Palette opens the setup of each tool.
 2. Open your project in VS Code 1.99 or newer.
 3. Click the Spec Workflow icon in the activity bar.
 
-Specs appear as soon as your agent writes the first one. The extension reads the files directly, so you do not have to open the web dashboard. If your agent connects over HTTP, leave the dashboard program running, because it is the MCP server.
+Specs appear as soon as your agent writes the first one. The extension reads the files directly, so you do not have to open the web dashboard. If your agent connects over HTTP, leave the dashboard program running, because it is the MCP server. It can [start at login](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/CONFIGURATION.md#start-at-login).
 
 ## Review a document
 

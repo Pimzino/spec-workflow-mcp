@@ -63,7 +63,7 @@ body:
     attributes:
       label: Version
       description: What version are you using? (MCP server, dashboard, or extension version)
-      placeholder: "0.0.19"
+      placeholder: "2027.1.0"
     validations:
       required: true
 

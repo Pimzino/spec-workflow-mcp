@@ -6,6 +6,7 @@
   "command.openSpec": "Apri una specifica",
   "command.changeLanguage": "Cambia lingua",
   "command.openSettings": "Apri le impostazioni",
+  "command.connect": "Connetti uno strumento di IA",
   "command.support": "Supporta il progetto",
   "command.approve": "Approva",
   "command.reject": "Rifiuta",

@@ -1,18 +1,15 @@
 #!/usr/bin/env node
 
 import { SpecWorkflowMCPServer } from './server.js';
-import { DashboardSessionManager } from './core/dashboard-session.js';
+import { DashboardSessionManager, howToStop, isDashboardAt } from './core/dashboard-session.js';
 import { homedir } from 'os';
 import { resolveGitRoot, resolveGitWorkspaceRoot } from './core/git-utils.js';
 import { PathUtils } from './core/path-utils.js';
-import { isHere } from './core/process-identity.js';
+import { DEFAULT_DASHBOARD_PORT } from './core/security-utils.js';
 import { delimiter, dirname, isAbsolute, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { parseArgs } from 'util';
 import { realpathSync } from 'fs';
-
-// Default dashboard port
-const DEFAULT_DASHBOARD_PORT = 5000;
 
 function showHelp() {
   console.error(`
@@ -34,6 +31,8 @@ OPTIONS:
                          Only use if port 5000 is unavailable
   --no-open               Don't automatically open browser when starting dashboard
                          Useful in restricted environments where browser launch is blocked
+  --start-at-login <on|off|status>
+                         Start the dashboard whenever you log in to this computer
   --no-shared-worktree-specs
                          Disable shared .spec-workflow in git worktrees
                          Use workspace-local .spec-workflow instead of main repo
@@ -49,6 +48,13 @@ MODES OF OPERATION:
    http://localhost:5000/mcp. Add that address to your AI tool once. A project
    appears in the dashboard when an agent makes its first call.
    Only ONE dashboard runs at a time.
+
+   spec-workflow-mcp --start-at-login on
+   spec-workflow-mcp --start-at-login on --port 8080
+
+   Starts it now and at every login, without a terminal and without opening the
+   browser. Run it again to update it or to change the port. "off" stops it and
+   removes everything that "on" has added.
 
 2. MCP server for one project over stdio (default):
    spec-workflow-mcp ~/my-project
@@ -96,6 +102,7 @@ function parseFlags(args: string[]) {
         dashboard: { type: 'boolean', default: false },
         port: { type: 'string' },
         'no-open': { type: 'boolean', default: false },
+        'start-at-login': { type: 'string' },
         'no-shared-worktree-specs': { type: 'boolean', default: false }
       }
     });
@@ -109,18 +116,19 @@ export function parseArguments(args: string[]) {
   const isDashboardMode = values.dashboard;
   const noSharedWorktreeSpecs = values['no-shared-worktree-specs'];
   const port = parsePort(values.port);
+  const startAtLogin = values['start-at-login'];
 
   // Agents receive these paths, so they must be absolute
   const projectPath = resolve(PathUtils.translatePath(expandTildePath(positionals[0] || process.cwd())));
   const workspacePath = resolve(resolveGitWorkspaceRoot(projectPath));
   const workflowRootPath = noSharedWorktreeSpecs ? workspacePath : resolve(resolveGitRoot(workspacePath));
 
-  if (!positionals[0] && !isDashboardMode) {
+  if (!positionals[0] && !isDashboardMode && startAtLogin === undefined) {
     console.error(`Warning: No project path specified, using current directory: ${workspacePath}`);
     console.error('Consider specifying an explicit path for better clarity.');
   }
 
-  return { workspacePath, workflowRootPath, isDashboardMode, noSharedWorktreeSpecs, port, noOpen: values['no-open'] };
+  return { workspacePath, workflowRootPath, isDashboardMode, noSharedWorktreeSpecs, port, noOpen: values['no-open'], startAtLogin };
 }
 
 /** Read a true/false environment variable. Any other value counts as not set. */
@@ -129,7 +137,8 @@ function envFlag(name: string): boolean | undefined {
   return value === 'true' ? true : value === 'false' ? false : undefined;
 }
 
-async function createDashboardServer(port: number, autoOpen: boolean, noSharedWorktreeSpecs: boolean) {
+/** Checks the settings. It does not start yet. */
+export async function createDashboardServer(port: number, autoOpen: boolean, noSharedWorktreeSpecs: boolean, startedAtLogin: boolean) {
   // Loaded here so MCP servers start without the web server code
   const { MultiProjectDashboardServer } = await import('./dashboard/multi-server.js');
   const rateLimitEnabled = envFlag('SPEC_WORKFLOW_RATE_LIMIT_ENABLED');
@@ -140,6 +149,7 @@ async function createDashboardServer(port: number, autoOpen: boolean, noSharedWo
       autoOpen,
       port,
       noSharedWorktreeSpecs,
+      startedAtLogin,
       bindAddress: process.env.SPEC_WORKFLOW_BIND_ADDRESS || undefined,
       allowExternalAccess: envFlag('SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS'),
       // The dashboard merges these over its defaults, so an unset flag must be absent
@@ -173,14 +183,15 @@ function stopOnSignal(stop: () => Promise<void>, signals: NodeJS.Signals[] = ['S
   }
 }
 
-async function runDashboard(port: number | undefined, noOpen: boolean, noSharedWorktreeSpecs: boolean) {
+export async function runDashboard(port: number | undefined, noOpen: boolean, noSharedWorktreeSpecs: boolean, startedAtLogin = false) {
   const existingSession = await new DashboardSessionManager().getDashboardSession();
-  if (existingSession) {
+  // After a restart of the computer, another program can have the process id of the last dashboard
+  if (existingSession && await isDashboardAt(existingSession.url)) {
     throw new Error(`Dashboard is already running at: ${existingSession.url}
 
 You can:
   1. Use the existing dashboard at: ${existingSession.url}
-  2. Stop it first (${isHere(existingSession) ? `Ctrl+C or kill ${existingSession.pid}` : 'where it was started, such as in Docker'}), then start a new one
+  2. Stop it first (${howToStop(existingSession)}), then start a new one
 
 Note: Only one dashboard instance is needed for all your projects.`);
   }
@@ -191,12 +202,13 @@ Note: Only one dashboard instance is needed for all your projects.`);
     console.error('Browser auto-open disabled (--no-open)');
   }
 
-  const dashboard = await createDashboardServer(port ?? DEFAULT_DASHBOARD_PORT, !noOpen, noSharedWorktreeSpecs);
+  const dashboard = await createDashboardServer(port ?? DEFAULT_DASHBOARD_PORT, !noOpen, noSharedWorktreeSpecs, startedAtLogin);
   const url = await dashboard.start().catch((error: Error) => {
     throw new Error(`Failed to start dashboard: ${error.message}`);
   });
   console.error(`Dashboard started at: ${url}`);
   console.error(`MCP server for your AI tools: ${url}/mcp`);
+  console.error(`Setup for each AI tool: ${url}/connect`);
   console.error('A project appears when an agent makes its first call.');
   console.error('Press Ctrl+C to stop the dashboard');
 
@@ -241,7 +253,12 @@ export async function main() {
       return;
     }
 
-    const { workspacePath, workflowRootPath, isDashboardMode, noSharedWorktreeSpecs, port, noOpen } = parseArguments(args);
+    const { workspacePath, workflowRootPath, isDashboardMode, noSharedWorktreeSpecs, port, noOpen, startAtLogin } = parseArguments(args);
+
+    if (startAtLogin !== undefined) {
+      await (await import('./start-at-login.js')).startAtLogin(startAtLogin, port, noSharedWorktreeSpecs);
+      return;
+    }
 
     if (workspacePath !== workflowRootPath) {
       console.error('Git worktree detected.');

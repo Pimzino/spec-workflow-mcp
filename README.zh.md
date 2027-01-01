@@ -56,6 +56,12 @@ npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 
 它会在浏览器中打开 http://localhost:5000 。一个仪表板即可显示您的所有项目。仪表板同时也是所有项目的 MCP 服务器。
 
+若要在每次登录时自动启动，而不需要终端，请改为运行以下命令。关闭方法见[登录时启动](docs/CONFIGURATION.md#start-at-login)：
+
+```bash
+npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
+```
+
 如果您使用 VS Code，也可以在 [Spec Workflow 扩展](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)中审阅。
 
 ### 2. 将服务器添加到 AI 工具
@@ -72,6 +78,8 @@ npx -y @pimzino/spec-workflow-mcp@latest --dashboard
   }
 }
 ```
+
+仪表板中的**连接**页面会用您的地址显示每个 AI 工具的设置，可直接复制。
 
 [各 AI 工具的设置](docs/CLIENTS.md)说明了配置的位置，以及哪些工具需要其他格式。完成后请重新启动 AI 工具。该指南还介绍了另一种方式：由 AI 工具通过 stdio 为每个项目启动服务器。
 

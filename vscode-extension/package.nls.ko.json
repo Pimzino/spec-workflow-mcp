@@ -6,6 +6,7 @@
   "command.openSpec": "스펙 열기",
   "command.changeLanguage": "언어 변경",
   "command.openSettings": "설정 열기",
+  "command.connect": "AI 도구 연결",
   "command.support": "프로젝트 지원하기",
   "command.approve": "승인",
   "command.reject": "거부",

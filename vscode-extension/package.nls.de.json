@@ -6,6 +6,7 @@
   "command.openSpec": "Spezifikation öffnen",
   "command.changeLanguage": "Sprache ändern",
   "command.openSettings": "Einstellungen öffnen",
+  "command.connect": "KI-Tool verbinden",
   "command.support": "Projekt unterstützen",
   "command.approve": "Genehmigen",
   "command.reject": "Ablehnen",

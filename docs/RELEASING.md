@@ -4,8 +4,10 @@ A release starts with a Git tag. GitHub Actions tests, builds and checks the pac
 
 | Tag | Workflow | Published to | Approvals |
 | --- | --- | --- | --- |
-| `v2.3.0` | `release-npm.yml` | npm, then a GitHub Release | GitHub, then npmjs.com with 2FA |
-| `extension-v1.2.0` | `release-extension.yml` | VS Code Marketplace and Open VSX, then a GitHub Release | GitHub |
+| `v2027.1.0` | `release-npm.yml` | npm, then a GitHub Release | GitHub, then npmjs.com with 2FA |
+| `extension-v2027.1.0` | `release-extension.yml` | VS Code Marketplace and Open VSX, then a GitHub Release | GitHub |
+
+[CONTRIBUTING.md](../CONTRIBUTING.md#versions) has the rules for versions and breaking changes. The workflow stops when a version does not follow them or is not higher than the last release.
 
 Do the [one-time setup](#one-time-setup) before you push the first tag. If an environment does not exist, GitHub creates it without any protection.
 
@@ -13,26 +15,28 @@ Do the [one-time setup](#one-time-setup) before you push the first tag. If an en
 
 1. In a pull request, set the version and update the changelog:
    ```bash
-   npm version 2.3.0 --no-git-tag-version
+   npm version 2027.1.0 --no-git-tag-version
    npm run sync:plugin-version
    ```
-   In `CHANGELOG.md`, rename `## [Unreleased]` to `## [2.3.0] - YYYY-MM-DD`. This section becomes the release notes.
+   In `CHANGELOG.md`, rename `## [Unreleased]` to `## [2027.1.0] - YYYY-MM-DD`. The date must be in the month of the version. If you approve the release in the next month, it keeps its number.
 2. Merge the pull request. Wait until CI is green on `main`.
 3. Tag that commit:
    ```bash
    git switch main && git pull
-   git tag v2.3.0 && git push origin v2.3.0
+   git tag v2027.1.0 && git push origin v2027.1.0
    ```
 4. Open the run in [Actions](https://github.com/Pimzino/spec-workflow-mcp/actions/workflows/release-npm.yml). When `build` is green, click **Review deployments**, select `npm-release`, then **Approve and deploy**.
 5. Open the [package on npmjs.com](https://www.npmjs.com/package/@pimzino/spec-workflow-mcp), go to **Staged Packages**, check the version and tag, click **Approve** and confirm with 2FA.
 6. The run sees the new version on npm and creates the GitHub Release. It waits up to 2 hours. If you approve later, use **Re-run failed jobs**.
 
-A version such as `2.3.0-beta.1` gets the npm tag `next`, never `latest`. Users install it with `@pimzino/spec-workflow-mcp@next`.
+A beta has the number of the release it leads to, such as `2027.2.0-beta.0`, and can come out in the month before. It gets the npm tag `next`, never `latest`. Users install it with `@pimzino/spec-workflow-mcp@next`.
+
+Only the newest version gets fixes, as the next number. There are no releases for older versions.
 
 ## Release the extension
 
-1. In a pull request, set `version` with `npm version 1.2.0 --no-git-tag-version` in `vscode-extension/`, and add a matching section to `vscode-extension/CHANGELOG.md`. The Marketplace does not accept versions with a suffix such as `-beta.1`.
-2. Merge, wait for CI, then push the tag `extension-v1.2.0`.
+1. In a pull request, set `version` with `npm version 2027.1.0 --no-git-tag-version` in `vscode-extension/`, and add a matching section to `vscode-extension/CHANGELOG.md`. The Marketplace does not accept versions with a suffix such as `-beta.1`.
+2. Merge, wait for CI, then push the tag `extension-v2027.1.0`.
 3. Open the run in [Actions](https://github.com/Pimzino/spec-workflow-mcp/actions/workflows/release-extension.yml), click **Review deployments**, select `extension-release`, then **Approve and deploy**.
 
 There is no second approval for the extension. Both stores publish as soon as you approve.

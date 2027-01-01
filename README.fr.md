@@ -56,6 +56,12 @@ npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 
 Il ouvre http://localhost:5000 dans votre navigateur. Un seul tableau de bord montre tous vos projets. Il est aussi le serveur MCP de tous ces projets.
 
+Pour le démarrer à chaque ouverture de session, sans terminal, exécutez plutôt ceci. [Démarrage à l'ouverture de session](docs/CONFIGURATION.md#start-at-login) explique comment le désactiver :
+
+```bash
+npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
+```
+
 Si vous utilisez VS Code, vous pouvez aussi relire dans l'[extension Spec Workflow](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp).
 
 ### 2. Ajoutez le serveur à votre outil d'IA
@@ -72,6 +78,8 @@ La plupart des outils acceptent cette configuration. Vous l'ajoutez une seule fo
   }
 }
 ```
+
+**Connecter**, dans le tableau de bord, montre la configuration de chaque outil d'IA avec votre adresse, prête à copier.
 
 [Configuration par outil d'IA](docs/CLIENTS.md) indique où la placer et quels outils demandent un autre format. Redémarrez ensuite l'outil d'IA. Le guide présente aussi l'autre méthode, où l'outil d'IA démarre un serveur par projet via stdio.
 

@@ -6,6 +6,7 @@
   "command.openSpec": "Открыть спецификацию",
   "command.changeLanguage": "Изменить язык",
   "command.openSettings": "Открыть настройки",
+  "command.connect": "Подключить ИИ-инструмент",
   "command.support": "Поддержать проект",
   "command.approve": "Одобрить",
   "command.reject": "Отклонить",

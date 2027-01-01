@@ -56,6 +56,11 @@
         "category": "Spec Workflow"
       },
       {
+        "command": "spec-workflow.connect",
+        "title": "%command.connect%",
+        "category": "Spec Workflow"
+      },
+      {
         "command": "spec-workflow.support",
         "title": "%command.support%",
         "category": "Spec Workflow"

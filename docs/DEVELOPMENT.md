@@ -67,6 +67,8 @@ To try your version in an AI tool over stdio, run `npm run build` and use `node`
 | `npm run check:links` | Checks the links in all Markdown files |
 | `npm run test:release` | Checks the contents of the npm package. Needs `npm run build` first |
 
+`e2e/start-at-login.spec.ts` makes a real login entry on your computer, under a name of its own, and removes it again. CI runs it on Linux, Windows and macOS.
+
 The browser tests start their own dashboards with their own projects. Install the browser once with `npx playwright install chromium`, or set `CHROME_PATH` to a Chrome that you have.
 
 CI runs these on every pull request, see `.github/workflows/ci.yml`. The unit tests run on Linux, Windows and macOS. CI also [tests the Docker image](../containers/README.md#test-the-image).
@@ -95,7 +97,7 @@ VS Code ──> extension ────────┘
 | [Dashboard UI](#dashboard-ui) | `src/dashboard_frontend` |
 | [VS Code extension](#vs-code-extension) | `vscode-extension` |
 
-`src/cli.ts` is the start of the npm package. It loads `src/index.ts`, which reads the options and starts the MCP server or the dashboard. `src/core` holds what both use: paths, Git worktrees, parsing of specs and tasks, the project list. `src/markdown/templates` holds the document templates.
+`src/cli.ts` is the start of the npm package. It loads `src/index.ts`, which reads the options and starts the MCP server or the dashboard. `src/start-at-login.ts` makes the login entry of each system, and `src/login.ts` is what that entry runs. `src/core` holds what both use: paths, Git worktrees, parsing of specs and tasks, the project list. `src/markdown/templates` holds the document templates.
 
 ### MCP server
 
@@ -109,7 +111,7 @@ Over HTTP, `dashboard/routes/mcp.ts` answers with the same tools and prompts. On
 | --- | --- |
 | `multi-server.ts` | Starts and stops everything |
 | `app.ts` | Puts the HTTP server together: security checks first, then the routes |
-| `routes/` | One file per topic: projects, specs, steering, approvals, jobs, changelog, and MCP over HTTP |
+| `routes/` | One file per topic: projects, specs, steering, approvals, jobs, changelog, start at login, and MCP over HTTP |
 | `project-manager.ts` | Follows the project list and holds the parser, watcher and approvals of each project |
 | `websocket-hub.ts` | Tells open browser tabs what changed |
 | `watcher.ts`, `watch-files.ts` | Notice changed files |
@@ -222,6 +224,7 @@ The guides are in English only. The README exists in all 11 languages.
 
 - Describe only what you have tried.
 - Write each fact in one place and link to it from others.
+- The **Connect** page of the dashboard takes the HTTP setups from `CLIENTS.md`: the first code block of a tool, the first file name and the last link. Texts that need a translation are in `connect` in the language files.
 - Use short sentences and plain words.
 
 `src/__tests__/docs.test.ts` compares the options, environment variables, tools and prompts in the docs with the code.

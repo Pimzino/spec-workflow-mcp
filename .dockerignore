@@ -28,6 +28,7 @@ coverage
 
 # Documentation (not needed in container)
 docs
+!docs/CLIENTS.md
 *.md
 !containers/README.md
 !CHANGELOG.md

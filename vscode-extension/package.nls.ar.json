@@ -6,6 +6,7 @@
   "command.openSpec": "فتح مواصفة",
   "command.changeLanguage": "تغيير اللغة",
   "command.openSettings": "فتح الإعدادات",
+  "command.connect": "توصيل أداة ذكاء اصطناعي",
   "command.support": "ادعم المشروع",
   "command.approve": "موافقة",
   "command.reject": "رفض",
