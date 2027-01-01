@@ -8,10 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **MCP over HTTP.** `--dashboard` now also serves the MCP server for all your projects at `http://localhost:5000/mcp`. Start one program, add its address to your AI tool once, and you are done: there is no server per project any more. A project appears in the dashboard with the first call of an agent. The agent gives the path of its project with every call; a path that is missing, relative or not a folder gives an error, and nothing is created. This is the recommended way now, see [Setup per AI tool](docs/CLIENTS.md). Setups where the AI tool starts the server work as before.
-- **Claude Code plugin for HTTP.** `spec-workflow` connects Claude Code to the dashboard that you started, for all your projects. The plugins `spec-workflow-mcp` and `spec-workflow-mcp-with-dashboard` still start a server per project and work as before. See [Claude Code](docs/CLIENTS.md#claude-code).
+- **MCP over HTTP.** `--dashboard` now also serves the MCP server for all your projects at `http://localhost:5000/mcp`. Start one program, add its address to your AI tool once, and you are done: there is no server per project any more. A project appears in the dashboard with the first call of an agent. The agent gives the path of its project with every call; a path that is missing, relative or not a folder gives an error, and nothing is created. This is the recommended way now, see [Setup per AI tool](docs/CLIENTS.md). Setups where the AI tool starts the server, and the Claude Code plugins, work as before.
 - The Docker container serves the same address, so you no longer need Node.js on your computer for it.
 - `--no-shared-worktree-specs` works together with `--dashboard`, for agents that connect over HTTP.
+- **Claude Code plugin for HTTP.** `spec-workflow` connects Claude Code to the dashboard that you started, for all your projects. The plugins `spec-workflow-mcp` and `spec-workflow-mcp-with-dashboard` still start a server per project and work as before. See [Claude Code](docs/CLIENTS.md#claude-code).
 
 ### Changed
 - Calls of agents over HTTP do not count for the rate limit of the dashboard.
