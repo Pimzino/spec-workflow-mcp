@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useApi } from '../../api/ApiProvider';
@@ -25,24 +25,29 @@ const rowId = (log: LogRow) => log.logId;
 function useSpecLogs(specName: string | null, revision: number) {
   const { getImplementationLogs } = useApi();
   const [data, setData] = useState<{ specName: string; entries: ImplementationLogEntry[]; error?: string } | null>(null);
+  const underway = useRef(new Set<string>());
+  const load = useCallback((name: string) => {
+    underway.current.add(name);
+    return getImplementationLogs(name).finally(() => underway.current.delete(name));
+  }, [getImplementationLogs]);
   useEffect(() => {
     if (!specName) return;
     let live = true;
-    getImplementationLogs(specName).then(
+    load(specName).then(
       ({ entries }) => live && setData({ specName, entries }),
       (e: Error) => live && setData({ specName, entries: [], error: e.message }),
     );
     return () => {
       live = false;
     };
-  }, [getImplementationLogs, specName, revision]);
+  }, [load, specName, revision]);
   const change = (name: string, next: (entries: ImplementationLogEntry[]) => ImplementationLogEntry[]) =>
     setData((prev) => (prev?.specName === name ? { ...prev, entries: next(prev.entries) } : prev));
   useWsEvent<{ specName: string; entries: ImplementationLogEntry[] }>('implementation-log-update', (update) => change(update.specName, () => update.entries));
   /** Without an answer the page keeps what it has. */
-  const reload = (name: string) => getImplementationLogs(name).then(({ entries }) => change(name, () => entries), () => {});
-  // Comes after a connection, and when live updates may have been lost
-  useWsEvent('initial', () => specName && void reload(specName));
+  const reload = (name: string) => load(name).then(({ entries }) => change(name, () => entries), () => {});
+  // As in useTasks
+  useWsEvent('initial', () => specName && !underway.current.has(specName) && void reload(specName));
   return { full: data && data.specName === specName ? data : null, change, reload };
 }
 

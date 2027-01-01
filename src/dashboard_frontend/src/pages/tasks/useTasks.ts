@@ -18,18 +18,22 @@ export function useTasks() {
   /** Changes on their way to the server. An update that was sent before must not undo them on screen. */
   const pending = useRef(new Map<string, ProjectTask>());
 
+  const underway = useRef(false);
+
   const load = useCallback(() => {
-    getTasks().then(
+    underway.current = true;
+    void getTasks().then(
       (next) => {
         setTasks(next.map((task) => pending.current.get(taskKey(task)) ?? task));
         setError(undefined);
       },
       (e: Error) => setError(e.message),
-    );
+    ).finally(() => (underway.current = false));
   }, [getTasks]);
   useEffect(load, [load]);
-  // Comes after a connection, and when live updates may have been lost
-  useWsEvent('initial', load);
+  // Comes after a connection, and when live updates may have been lost. A request that is underway may be waiting
+  // because there were too many, and brings the newest state when it is done.
+  useWsEvent('initial', () => underway.current || load());
 
   useWsEvent<TaskStatusEvent>('task-status-update', ({ specName, taskList }) => {
     const fresh = taskList.map(({ id, description, status, blockedReason, files }) => {
