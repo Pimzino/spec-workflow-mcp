@@ -1,6 +1,7 @@
 import { createHash } from 'crypto';
 import { constants, promises as fs } from 'fs';
 import type { FileHandle } from 'fs/promises';
+import { UserError } from './errors.js';
 
 export interface DocumentFile {
   content: string;
@@ -18,6 +19,12 @@ export function getVersion(content: string | Buffer): string {
 /** A folder, a named pipe or a device. For whoever wants to read a document there is none, hence the code. */
 export class NotAFileError extends Error {
   readonly code = 'ENOENT';
+}
+
+/** Specs and steering documents are Markdown. A link can have such a name and lead to another kind of file. */
+export function checkMarkdown(realPath: string): string {
+  if (!/\.md$/i.test(realPath)) throw new UserError('This document is a link to a file that does not end in .md, so it is not opened.', 404);
+  return realPath;
 }
 
 /** Reading a named pipe waits for a writer, and a few of those stop every project. So only regular files are opened. */

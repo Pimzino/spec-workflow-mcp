@@ -2,7 +2,7 @@ import { promises as fs } from 'fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'path';
 import { SpecArchiveService } from '../../../src/core/archive-service';
 import { readApprovals } from '../../../src/core/approval-files';
-import { NotAFileError } from '../../../src/core/document-file';
+import { checkMarkdown, NotAFileError } from '../../../src/core/document-file';
 import { UserError } from '../../../src/core/errors';
 import { type ParsedSpec, SpecParser } from '../../../src/core/parser';
 import { PathUtils } from '../../../src/core/path-utils';
@@ -162,10 +162,10 @@ export class Project {
     return join(PathUtils.getSteeringPath(this.folder), `${name}.md`);
   }
 
-  /** The path to open. Fails when there is no such file, or when it is a link that leads out of the project. */
+  /** The path to open. Fails when there is no such file, or when it is a link that leads out of the project or to another kind of file. */
   private async openable(path: string): Promise<string> {
     const realPath = await PathUtils.resolveRealPathWithinBases(path, this.bases);
-    if (!(await fs.stat(realPath)).isFile()) throw new NotAFileError(`Not a regular file: ${path}`);
+    if (!(await fs.stat(checkMarkdown(realPath))).isFile()) throw new NotAFileError(`Not a regular file: ${path}`);
     return path;
   }
 

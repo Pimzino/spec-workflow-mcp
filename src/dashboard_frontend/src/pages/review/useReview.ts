@@ -16,7 +16,7 @@ export function useReview(id: string) {
   const { approvals, loaded, specs, steeringRevision, getApprovalContent, getApprovalSnapshots } = useApi();
   const approval = approvals.find((a) => a.id === id && a.status === 'pending');
   const [data, setData] = useState<Loaded>();
-  const [error, setError] = useState<'missing' | 'unreadable' | 'failed'>();
+  const [error, setError] = useState<'missing' | 'unreadable' | 'refused' | 'failed'>();
   const [changed, setChanged] = useState(false);
   const shown = useRef<string>(undefined);
   // The file changed when its spec did, or when a steering file did. Then the text on screen must follow.
@@ -38,7 +38,7 @@ export function useReview(id: string) {
       const status = e instanceof ApiError ? e.status : 0;
       // The text on screen can still be read. The server checks it when something is decided.
       if (status === 423 && shown.current !== undefined) return;
-      setError(status === 423 ? 'unreadable' : status === 404 ? 'missing' : 'failed');
+      setError(status === 423 ? 'unreadable' : status === 404 ? 'missing' : status === 415 ? 'refused' : 'failed');
     }
   }, [id, getApprovalContent, getApprovalSnapshots, show]);
 

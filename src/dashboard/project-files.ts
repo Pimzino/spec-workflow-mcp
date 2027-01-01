@@ -1,7 +1,7 @@
 import { dirname } from 'path';
 import { setTimeout as delay } from 'timers/promises';
 import { runExclusive, withFileLock, writeFileAtomic } from '../core/atomic-file.js';
-import { getVersion, readDocumentFile } from '../core/document-file.js';
+import { checkMarkdown, getVersion, readDocumentFile } from '../core/document-file.js';
 import { hasCode, UserError } from '../core/errors.js';
 import { PathUtils } from '../core/path-utils.js';
 import type { ProjectContext } from './project-manager.js';
@@ -22,7 +22,7 @@ export function getProjectBases(project: ProjectFolders): string[] {
 /** Read a project document. Refuses symlinks that lead out of the project. */
 export async function readProjectFile(project: ProjectFolders, filePath: string): Promise<{ content: string } & DocumentState> {
   const realPath = await PathUtils.outsideAsMissing(PathUtils.resolveRealPathWithinBases(filePath, getProjectBases(project)));
-  const { content, modifiedAt, version } = await readDocumentFile(realPath);
+  const { content, modifiedAt, version } = await readDocumentFile(checkMarkdown(realPath));
   return { content, lastModified: modifiedAt.toISOString(), version };
 }
 
@@ -38,7 +38,7 @@ export async function writeProjectFile(
   { mustExist, ...expected }: Partial<DocumentState> & { mustExist?: boolean } = {}
 ): Promise<DocumentState> {
   const realPath = await PathUtils.outsideAsMissing(PathUtils.resolveWritePathWithinBases(filePath, getProjectBases(project)));
-  const modifiedAt = await writeFileAtomic(realPath, content, async () => {
+  const modifiedAt = await writeFileAtomic(checkMarkdown(realPath), content, async () => {
     if (expected.version === undefined && expected.lastModified === undefined) return;
     // The file that is replaced, also when a link on the way to it moved in the meantime
     const read = () => readDocumentFile(realPath).catch(error => {
