@@ -36,7 +36,10 @@ test.describe('a team', () => {
 
   test('from no login to accounts: the first admin, a reviewer and a viewer', async ({ page, dashboard, browser }, testInfo) => {
     test.slow();
-    const shot = (of: Page, name: string) => of.screenshot({ path: testInfo.outputPath(`${name}.png`) });
+    const shot = async (of: Page, name: string) => {
+      await of.waitForTimeout(300); // Colours and dialogs fade in
+      await of.screenshot({ path: testInfo.outputPath(`${name}.png`) });
+    };
     await dashboard.addProject('shop');
     await page.goto('/settings/login');
     await page.getByRole('radio', { name: 'Accounts' }).check();
@@ -58,6 +61,7 @@ test.describe('a team', () => {
     await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
     await page.keyboard.press('Enter');
     await expect(page.getByRole('alert')).toContainText('2 to 30 characters');
+    await expect(page.getByLabel('Username')).toBeFocused();
     await shot(page, '03-first-admin');
     await page.goto('about:blank');
     const admin = await createFirstAdmin(browser, dashboard, command.text);
@@ -96,17 +100,17 @@ test.describe('a team', () => {
       await count('/reviews', 'Gift cards design', [/^Select /]);
       await count('/specs', 'Gift cards', [/^Actions for/, /^Select /]);
       await count('/specs/gift-cards/requirements', 'to trust', [/^Edit$/, /^Actions for/]);
-      await count('/steering/tech', 'There is no', [/^(Write|Create|New)/]);
+      await count('/steering/tech', 'not written yet', [/^Write document$/]);
       await count('/tasks', 'Build the payment form', [/^Status of task/]);
       await count('/projects', 'shop', [/^Actions for/]);
-      await count('/automation', 'cleanup', [/^New/]);
+      await count('/automation', 'No jobs', [/^New job$/]);
       return seen;
     };
     const [ofAdmin, ofTom, ofLena] = [await offers(admin), await offers(tom), await offers(lena)];
     await writeFile(testInfo.outputPath('offers.json'), JSON.stringify({ admin: ofAdmin, reviewer: ofTom, viewer: ofLena }, null, 1));
     expect(Object.entries(ofAdmin).filter(([, count]) => count === 0)).toEqual([]);
     expect(Object.entries(ofLena).filter(([, count]) => count > 0)).toEqual([]);
-    expect(Object.entries(ofTom).filter(([, count]) => count === 0).map(([name]) => name)).toEqual(['/projects ^Actions for', '/automation ^New']);
+    expect(Object.entries(ofTom).filter(([, count]) => count === 0).map(([name]) => name)).toEqual(['/projects ^Actions for', '/automation ^New job$']);
 
     // Settings: what is not for a role is not there, also with the address
     for (const [member, sections] of [[admin, ['Login', 'People', 'Access tokens']], [tom, ['Access tokens']], [lena, []]] as const) {
@@ -498,7 +502,8 @@ test('the history keeps who decided when an agent deletes or changes the review'
   const unknown = 'Decided outside the dashboard, or before accounts were on';
   const whoIs = async (event: string, subject: string) => {
     await expect(row(event, subject).first()).toBeVisible();
-    return (await row(event, subject).getByRole('cell').nth(3).allInnerTexts()).map((text) => text.replaceAll(/\s*\n\s*/g, ' | ')).sort();
+    const cells = (await row(event, subject).all()).map((found) => found.getByRole('cell').nth(3).innerText());
+    return (await Promise.all(cells)).map((text) => text.replaceAll(/\s*\n\s*/g, ' | ')).sort();
   };
   const notKnown = `Not known | ${unknown}`;
   const table = {

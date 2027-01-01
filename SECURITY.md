@@ -14,11 +14,11 @@ Only the newest release on npm and in the extension marketplaces gets security f
 
 ## What the dashboard protects against
 
-The dashboard is made for one person. This section describes the newest version.
+The dashboard is made for one person or a team that trusts each other. This section describes the newest version.
 
 - It listens on `127.0.0.1` only, unless you change that.
 - Without a login, it does not start with an address or a name that others could reach, and it refuses requests that came through a proxy or a tunnel when they can be recognised.
-- With a [login](docs/LOGIN.md), everything except the files of the page needs your sign-in. Agents need a token, and a token can never approve.
+- With a [login](docs/LOGIN.md), everything except the files of the page needs your sign-in. Agents need a token, and a token can never approve. With accounts, each person has a [role](docs/LOGIN.md#roles).
 - Other websites cannot read your data or change anything. Requests for unknown host names are rejected.
 - It reads and writes only in the projects in its list (for a git worktree also in the main checkout), in the `.spec-workflow` folder they use, and in its own folder for shared state. You and your agents can add projects.
 

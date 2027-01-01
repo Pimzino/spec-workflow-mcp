@@ -259,7 +259,7 @@ export function People() {
                     <bdi className="font-medium">{person.name}</bdi> {isMe(person) && <span className="text-ink-3">{t('people.you')}</span>}
                   </span>
                   <bdi dir="ltr" className="text-xs text-ink-3">{person.username}</bdi>
-                  <span className="block text-xs text-ink-3 md:hidden">{lastSignIn(person)}</span>
+                  <span className="block text-xs text-ink-3 max-md:whitespace-normal md:hidden">{person.hasPassword && `${t('people.lastSignIn')}: `}{lastSignIn(person)}</span>
                 </span>
               ),
             },
@@ -270,7 +270,7 @@ export function People() {
               cell: (person) =>
                 isMe(person) ? t(`people.roles.${person.role}.name`) : <RoleSelect aria-label={t('people.roleOf', { name: person.name })} role={person.role} onChange={(role) => void changeRole(person, role)} />,
             },
-            { id: 'last', header: t('people.lastSignIn'), className: 'text-ink-2', cell: lastSignIn },
+            { id: 'last', header: t('people.lastSignIn'), className: 'whitespace-nowrap text-ink-2', cell: lastSignIn },
             {
               id: 'menu',
               header: t('table.actions'),

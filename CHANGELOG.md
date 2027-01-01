@@ -8,11 +8,12 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 ## [Unreleased]
 
 ### Breaking changes
-- **If you open the dashboard through a tunnel, a proxy, an address of your network or a plain `docker run`, it does not start until you choose who has to sign in.** Start it once with `--auth password`, or with `--auth external` if your proxy has a login. Nothing changes if you use it only on your own computer, also with the Compose file. See [Update from an earlier version](docs/LOGIN.md#update-from-an-earlier-version).
-- `SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` is gone. Use `--auth password` instead.
+- **If you open the dashboard through a tunnel, a proxy, an address of your network or a plain `docker run`, it does not start until you choose who has to sign in.** Start it once with `--auth password`, with `--auth accounts` for a team, or with `--auth external` if your proxy has a login. Nothing changes if you use it only on your own computer, also with the Compose file. See [Update from an earlier version](docs/LOGIN.md#update-from-an-earlier-version).
+- `SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` is gone. Use `--auth password` or `--auth accounts` instead.
 
 ### Added
 - **A login for the dashboard.** `--auth password`, or **Settings > Login**, protects it with one password, so that you can open it on a phone or through a tunnel such as cloudflared. A link that works once sets the password, and `--auth-link` makes a new one when you forget it. See [Login, and access from other devices](docs/LOGIN.md).
+- **Accounts for a team.** With `--auth accounts`, or **Settings > Login**, each person signs in with their own password. **Settings > People** invites them with a link and gives them a role: viewers read, reviewers also decide and edit, admins also manage people and projects. **History** and **Activity** show who decided, also after an agent has deleted the review. See [Accounts for a team](docs/LOGIN.md#accounts-for-a-team).
 - **Access tokens for agents.** With a login, each agent that connects over HTTP needs one. **Connect** creates it and puts it into the setup of your AI tool. An agent with a token can ask for a review, but never approve. Agents over stdio and the VS Code extension need no change.
 - `--auth external` for dashboards behind a login of their own, such as Cloudflare Access.
 - `SPEC_WORKFLOW_ALLOWED_HOSTS` accepts `.example.com` for all names below it, such as `.trycloudflare.com`.

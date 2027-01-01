@@ -247,7 +247,7 @@ test.describe('the browser', () => {
     await dashboard.addProject('shop');
     await page.goto('/settings/login');
     await expect(page.getByRole('link', { name: 'Access tokens' })).toHaveCount(0);
-    await page.getByRole('radio', { name: 'Password' }).check();
+    await page.getByRole('radio', { name: /^Password/ }).check();
     await expect(page.getByText('The dashboard locks right away.')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('1-choose.png') });
     await page.getByRole('button', { name: 'Turn on the password' }).click();
@@ -637,7 +637,7 @@ test.describe('a login that is turned on in another tab', () => {
 
     const other = await page.context().newPage();
     await other.goto('/settings/login');
-    await other.getByRole('radio', { name: 'Password' }).check();
+    await other.getByRole('radio', { name: /^Password/ }).check();
     await other.getByRole('button', { name: 'Turn on the password' }).click();
     await expect(page.getByRole('heading', { name: 'One step left' })).toBeVisible();
     // Until this tab has stopped asking by itself

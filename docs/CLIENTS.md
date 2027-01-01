@@ -314,7 +314,7 @@ In `.trae/mcp.json`, you can write `${workspaceFolder}` instead of the path.
 
 ## With a login
 
-If the dashboard has a [password](LOGIN.md), agents over HTTP need an access token. **Connect** in the dashboard creates one and puts it into the setup of your tool. Use one token for each agent. Setups over stdio need none.
+If the dashboard has a [login](LOGIN.md), agents over HTTP need an access token. **Connect** in the dashboard creates one and puts it into the setup of your tool. Use one token for each agent. Setups over stdio need none.
 
 The token is a header. To add it yourself, write it in the format of your tool:
 

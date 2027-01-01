@@ -49,13 +49,14 @@ function Commands({ forSomebody }: { forSomebody?: boolean }) {
   );
 }
 
-/** The first empty field gets the focus, at the start and after a mistake. Without one, it is the password. */
+/** The first empty field gets the focus, at the start and after a mistake. Otherwise the one with the mistake, or the password. */
 function CardForm({ error, submit, waiting, children, onSubmit }: { error?: string; submit: string; waiting?: boolean; children: ReactNode; onSubmit: () => Promise<void> | void }) {
   const [busy, setBusy] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const focus = () => {
     const fields = [...(form.current?.querySelectorAll<HTMLInputElement>('input:not([hidden])') ?? [])];
-    (fields.find(({ value }) => !value) ?? fields.at(-1))?.focus();
+    const wrong = fields.filter((field) => field.ariaInvalid === 'true');
+    (fields.find(({ value }) => !value) ?? (wrong.length === 1 ? wrong[0] : fields.at(-1)))?.focus();
   };
   useEffect(focus, []);
   const send = async (e: FormEvent) => {
@@ -63,7 +64,8 @@ function CardForm({ error, submit, waiting, children, onSubmit }: { error?: stri
     setBusy(true);
     await onSubmit();
     setBusy(false);
-    focus();
+    // The mistake is on the page after this
+    setTimeout(focus);
   };
   return (
     <form ref={form} noValidate onSubmit={(e) => void send(e)} className={`${card} space-y-4`}>
@@ -146,11 +148,14 @@ function OpenLink({ code, onDone }: { code: string; onDone: () => Promise<void> 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string>();
+  const [wrong, setWrong] = useState<{ name?: string; username?: string; password?: string }>({});
   const [gone, setGone] = useState(false);
   const refused = (res: Response | null) => (res?.status === 410 ? setGone(true) : setError(problem(res)));
   useEffect(() => {
     void sendOnce('link/person', { code }).then(async (res) => {
-      if (res?.ok) setPerson(((await res.json()) as { person: Identity | null }).person);
+      // Also after a refusal, because a request stays open until its answer is read
+      const answer = (await res?.json().catch(() => null)) as { person: Identity | null };
+      if (res?.ok) setPerson(answer.person);
       else refused(res);
     });
     // Only once for each link
@@ -158,9 +163,14 @@ function OpenLink({ code, onDone }: { code: string; onDone: () => Promise<void> 
   }, [code]);
 
   const save = async () => {
-    if (!person && !name.trim()) return setError(t('people.nameMissing'));
-    if (!person && !isUsername(username)) return setError(t('people.usernameHint'));
-    if (password.length < MIN_PASSWORD_LENGTH) return setError(t('login.tooShort', { min: MIN_PASSWORD_LENGTH }));
+    setError(undefined);
+    const mistakes = {
+      ...(!person && !name.trim() && { name: t('people.nameMissing') }),
+      ...(!person && !isUsername(username) && { username: t('people.usernameHint') }),
+      ...(password.length < MIN_PASSWORD_LENGTH && { password: t('login.tooShort', { min: MIN_PASSWORD_LENGTH }) }),
+    };
+    setWrong(mistakes);
+    if (Object.keys(mistakes).length) return;
     const res = await sendOnce('link', { code, password, ...(!person && { name, username }) });
     if (res?.ok) await onDone();
     else refused(res);
@@ -183,11 +193,11 @@ function OpenLink({ code, onDone }: { code: string; onDone: () => Promise<void> 
           <HiddenUsername value={person.username} />
         ) : (
           <>
-            <NameField value={name} onChange={setName} hint={t('login.nameHint')} />
-            <UsernameField value={username} onChange={setUsername} hint={t('people.usernameHint')} />
+            <NameField value={name} onChange={setName} hint={t('login.nameHint')} error={wrong.name} />
+            <UsernameField value={username} onChange={setUsername} hint={t('people.usernameHint')} error={wrong.username} />
           </>
         )}
-        <PasswordField isNew label={t('login.password')} hint={t('login.passwordHint', { min: MIN_PASSWORD_LENGTH })} value={password} onChange={setPassword} invalid={error ? true : undefined} />
+        <PasswordField isNew label={t('login.password')} hint={t('login.passwordHint', { min: MIN_PASSWORD_LENGTH })} value={password} onChange={setPassword} error={wrong.password} />
       </CardForm>
       <p className="text-ink-3">{t('login.linkOnce')}</p>
     </Frame>

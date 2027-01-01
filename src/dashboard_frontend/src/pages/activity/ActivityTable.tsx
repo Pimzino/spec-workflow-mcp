@@ -58,7 +58,7 @@ export function ActivityTable({ events, ofSpec }: { events: ActivityEvent[]; ofS
           </>
         ),
       },
-      ...(isTeam ? [{ id: 'who', header: t('activity.columns.who'), className: 'max-w-72 py-1.5 wrap-anywhere', sort: (e: ActivityEvent) => whoOf(e)?.person ?? '', cell: (e: ActivityEvent) => <Who event={e} /> }] : []),
+      ...(isTeam ? [{ id: 'who', header: t('activity.columns.who'), className: 'max-w-72 min-w-56 py-1.5 wrap-break-word', sort: (e: ActivityEvent) => whoOf(e)?.person ?? '', cell: (e: ActivityEvent) => <Who event={e} /> }] : []),
       ...(ofSpec
         ? []
         : [{ id: 'detail', room: 'wide' as const, header: t('activity.columns.detail'), optional: true, className: 'max-w-xs truncate text-ink-2', cell: (e: ActivityEvent) => (e.type === 'task-logged' ? e.summary : '') }]),

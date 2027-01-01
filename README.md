@@ -97,7 +97,7 @@ When the requirements are ready, they appear in the dashboard. The [user guide](
 
 - [User guide](docs/USER-GUIDE.md): from the first spec to finished tasks
 - [Setup per AI tool](docs/CLIENTS.md)
-- [Login](docs/LOGIN.md): a password, access from other devices, Cloudflare Tunnel
+- [Login](docs/LOGIN.md): a password, accounts for a team, access from other devices, Cloudflare Tunnel
 - [Configuration](docs/CONFIGURATION.md): options, environment variables, stored files
 - [Tools reference](docs/TOOLS-REFERENCE.md): the MCP tools and prompts
 - [Troubleshooting](docs/TROUBLESHOOTING.md)

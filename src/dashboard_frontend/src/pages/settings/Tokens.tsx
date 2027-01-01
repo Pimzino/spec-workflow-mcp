@@ -118,10 +118,11 @@ export function Tokens() {
                   <span className="block py-1.5">
                     <span className="block truncate max-md:whitespace-normal">{token.name}</span>
                     <code className="text-xs text-ink-3">swm_…{token.hint}</code>
+                    {isAdmin && isTeam && <bdi className="block text-xs text-ink-2 max-md:whitespace-normal md:hidden">{token.owner}</bdi>}
                   </span>
                 ),
               },
-              ...(isAdmin && isTeam ? [{ id: 'owner', header: t('tokens.owner'), phone: true, className: 'max-w-48 truncate text-ink-2 max-md:whitespace-normal', cell: (token: Token) => <bdi>{token.owner}</bdi> }] : []),
+              ...(isAdmin && isTeam ? [{ id: 'owner', header: t('tokens.owner'), className: 'max-w-48 truncate text-ink-2', cell: (token: Token) => <bdi>{token.owner}</bdi> }] : []),
               { id: 'created', header: t('tokens.createdAt'), className: 'text-ink-2', cell: (token) => <Time at={token.createdAt} /> },
               { id: 'used', header: t('tokens.lastUsed'), phone: true, className: 'text-ink-2', cell: (token) => (token.lastUsedAt ? <Time at={token.lastUsedAt} /> : t('tokens.never')) },
               {

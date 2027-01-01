@@ -28,7 +28,7 @@ services:
       - SPEC_WORKFLOW_BIND_ADDRESS=0.0.0.0
       # Security: Where the port above is open. Without a login, it must be this computer only
       - SPEC_WORKFLOW_PUBLISHED_ADDRESS=${DASHBOARD_HOST:-127.0.0.1}
-      # Security: Who has to sign in: off, password or external. Empty uses the saved choice
+      # Security: Who has to sign in: off, password, accounts or external. Empty uses the saved choice
       - SPEC_WORKFLOW_AUTH=${SPEC_WORKFLOW_AUTH:-}
       # Security: Rate limiting (defaults to enabled)
       - SPEC_WORKFLOW_RATE_LIMIT_ENABLED=${SPEC_WORKFLOW_RATE_LIMIT_ENABLED:-true}
