@@ -115,6 +115,18 @@ test.describe('the start', () => {
     refused('Reason: SPEC_WORKFLOW_ALLOWED_HOSTS contains specs.example.com', [], names);
     refused('Reason: It listens on 0.0.0.0', [], { SPEC_WORKFLOW_BIND_ADDRESS: '0.0.0.0' });
     refused('Reason: It listens on 192.168.1.5', [], { SPEC_WORKFLOW_BIND_ADDRESS: '0.0.0.0', SPEC_WORKFLOW_PUBLISHED_ADDRESS: '192.168.1.5' });
+    // What helps in a container is something else than on a computer. test-docker.mjs does what this says
+    const inContainer = 'open its port only on this computer, as with -p 127.0.0.1:5000:5000, and set SPEC_WORKFLOW_PUBLISHED_ADDRESS=127.0.0.1';
+    const onHostNetwork = 'With --network host, set SPEC_WORKFLOW_BIND_ADDRESS=127.0.0.1 instead';
+    for (const published of ['', '192.168.1.5']) {
+      const env = { SPEC_WORKFLOW_BIND_ADDRESS: '0.0.0.0', SPEC_WORKFLOW_PUBLISHED_ADDRESS: published };
+      for (const advice of [inContainer, onHostNetwork]) {
+        refused(advice, [], env);
+        refused(advice, ['--auth', 'external'], { ...names, ...env });
+      }
+    }
+    refused('set SPEC_WORKFLOW_AUTH to password, accounts or external', [], { ...names, SPEC_WORKFLOW_BIND_ADDRESS: '0.0.0.0', SPEC_WORKFLOW_PUBLISHED_ADDRESS: '127.0.0.1' });
+    expect(start([], names).text).not.toContain('container');
     refused('SPEC_WORKFLOW_ALLOWED_HOSTS is empty', ['--auth', 'external']);
     refused('must have full names', ['--auth', 'external'], { SPEC_WORKFLOW_ALLOWED_HOSTS: '.trycloudflare.com' });
     refused('so people could go around that login', ['--auth', 'external'], { ...names, SPEC_WORKFLOW_BIND_ADDRESS: '0.0.0.0' });

@@ -38,12 +38,14 @@ export interface Reach {
   allowedHosts: readonly string[];
 }
 
+const isEveryAddress = (address: string): boolean => ['0.0.0.0', '::'].includes(address);
+
 /**
  * The address that other computers see. A container always listens on all of its own addresses, so the
  * Compose file says where Docker publishes the port.
  */
 export function getPublicAddress(bindAddress: string): string {
-  return (['0.0.0.0', '::'].includes(bindAddress) && process.env.SPEC_WORKFLOW_PUBLISHED_ADDRESS) || bindAddress;
+  return (isEveryAddress(bindAddress) && process.env.SPEC_WORKFLOW_PUBLISHED_ADDRESS) || bindAddress;
 }
 
 /** Without a login of its own, the dashboard only starts when nobody else can reach it, as far as the settings tell. */
@@ -51,9 +53,12 @@ export function checkReach(mode: AuthMode, { bindAddress, allowedHosts }: Reach)
   if (hasLogin(mode)) return;
   const address = getPublicAddress(bindAddress);
   const isLocal = isLocalhostAddress(address);
+  // Only a container has to listen on every address, but not everything that does is one. So the text names both.
+  const mayBeContainer = isEveryAddress(bindAddress);
+  const closePort = 'open its port only on this computer, as with -p 127.0.0.1:5000:5000, and set SPEC_WORKFLOW_PUBLISHED_ADDRESS=127.0.0.1. The dashboard trusts this and cannot check it. With the current Compose file of this project, DASHBOARD_HOST=127.0.0.1 does both. With --network host, set SPEC_WORKFLOW_BIND_ADDRESS=127.0.0.1 instead';
 
   if (mode === 'external') {
-    const problem = !isLocal ? `it listens on ${address}, so people could go around that login. It must listen on 127.0.0.1`
+    const problem = !isLocal ? `it listens on ${address}, so people could go around that login. It must listen on 127.0.0.1${mayBeContainer ? `. In a container, ${closePort}` : ''}`
       : allowedHosts.length === 0 ? 'SPEC_WORKFLOW_ALLOWED_HOSTS is empty. Set it to the public name of the dashboard'
       : allowedHosts.some(host => host.startsWith('.')) ? 'SPEC_WORKFLOW_ALLOWED_HOSTS must have full names. Anybody with the address can open a quick tunnel'
       : undefined;
@@ -74,7 +79,7 @@ Start it again with one of these. The choice is remembered.
   --auth accounts   Each person signs in and has a role. For teams.
   --auth external   You already have a login in front, such as Cloudflare Access.
                     This program then has no login of its own.
-
-Do you use it only on this computer? Then remove ${setting}.
+${mayBeContainer ? '\nIn a container, set SPEC_WORKFLOW_AUTH to password, accounts or external instead.\n' : ''}
+Do you use it only on this computer? Then remove ${setting}.${mayBeContainer && !isLocal ? `\nIn a container, leave it. Instead, ${closePort}.` : ''}
 Help: ${LOGIN_HELP}`);
 }

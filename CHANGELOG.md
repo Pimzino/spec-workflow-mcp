@@ -38,6 +38,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - Checks whether the dashboard runs (`/api/test`) do not count for its rate limit.
 
 ### Fixed
+- After a decision on a discovery, the keyboard sometimes lost its place on the page when the dashboard was slow.
 - On macOS, open pages could stop showing new and changed documents and reviews of a project that you added in the dashboard before its first agent started. This lasted until the dashboard restarted. A change in the moment when another project was added or removed could be missed too.
 - The dashboard no longer refuses to start after a restart of the computer because another program has the process ID of the last one.
 - After a decision on a discovery, the keyboard sometimes lost its place on the page when the dashboard was slow.
@@ -49,6 +50,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - Restoring a spec could remove empty folders outside the project when `specs` was such a link.
 - One live connection could keep the dashboard busy or fill its memory with messages. The dashboard does not read them any more, and closes the connection after one of more than 1 KB. Its own pages never sent any.
 - Agents could read and delete archived reviews by using a path as the approval ID.
+- The task progress of a spec that cannot be read gave an internal error. Now the answer is the same as for a missing spec.
 
 ## [3.3.0] - 2026-12-31
 
