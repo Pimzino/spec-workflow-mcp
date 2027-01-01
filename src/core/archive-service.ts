@@ -47,6 +47,7 @@ export class SpecArchiveService {
     const source = PathUtils.getArchiveSpecPath(this.projectPath, specName);
     const target = PathUtils.getSpecPath(this.projectPath, specName);
     if (!(await exists(source))) throw new UserError(`Spec '${specName}' not found in archive`);
+    if (await exists(target)) await PathUtils.resolveRealPathWithinBases(target, this.bases);
     if (await containsFiles(target)) {
       throw new UserError(`Spec '${specName}' already exists in active specs. Archive or rename that one first.`);
     }

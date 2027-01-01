@@ -114,7 +114,6 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   private approvalsDir: string;
   private bases: string[]; // Every read and write must stay inside these, workspace first
   private readonly watch: FolderWatch;
-  private refused = false;
   private readonly listedVersions = new Map<string, { state: string; version: Promise<string> }>();
   private pendingEmit: NodeJS.Timeout | null = null;
   private readonly DEBOUNCE_MS = 200;
@@ -149,22 +148,11 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     this.fileResolutionPath = resolve(options.fileResolutionPath ?? translatedPath);
     this.approvalsDir = PathUtils.getApprovalsPath(resolvedPath);
     this.bases = [this.fileResolutionPath, ...PathUtils.getProjectBases(resolvedPath)];
-    this.watch = new FolderWatch([this.approvalsDir], '.json', () => this.scheduleApprovalChangeEmit());
+    this.watch = new FolderWatch([this.approvalsDir], this.bases, '.json', () => this.scheduleApprovalChangeEmit());
   }
 
   /** Also call it later, for a folder that appeared or went away. Says whether it did. */
-  async start(): Promise<boolean> {
-    try {
-      await PathUtils.resolveRealPathWithinBases(this.approvalsDir, this.bases);
-    } catch (error) {
-      if (!hasCode(error, 'ENOENT')) {
-        // The rest of the project still works without approvals
-        if (!this.refused) console.error(PathUtils.describeRefusedFolder(this.approvalsDir, error));
-        this.refused = true;
-        return false;
-      }
-    }
-    this.refused = false;
+  start(): Promise<boolean> {
     return this.watch.update();
   }
 

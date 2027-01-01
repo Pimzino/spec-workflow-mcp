@@ -1,4 +1,4 @@
-import { promises as fs } from 'fs';
+import { existsSync, promises as fs } from 'fs';
 import { join } from 'path';
 import * as cron from 'node-cron';
 import { hasCode, UserError } from '../core/errors.js';
@@ -239,8 +239,8 @@ export class JobScheduler {
 
   /** Decides about all specs before the first one is touched, because deleting cannot be undone. */
   private async findUnused(projectPath: string, folder: string, names: string[], cutoff: number): Promise<{ unused: string[]; specsDir: string }> {
-    if (names.length === 0) return { unused: [], specsDir: folder };
-    const specsDir = await PathUtils.resolveRealPathWithinBases(folder, PathUtils.getProjectBases(projectPath));
+    const specsDir = existsSync(folder) ? await PathUtils.resolveRealPathWithinBases(folder, PathUtils.getProjectBases(projectPath)) : folder;
+    if (names.length === 0) return { unused: [], specsDir };
     const traces = await readApprovalTraces(projectPath);
     const unused: string[] = [];
     for (const name of names) {

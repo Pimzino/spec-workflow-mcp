@@ -19,7 +19,7 @@ export class SpecWatcher extends EventEmitter<SpecWatcherEvents> {
   constructor(private readonly projectPath: string, private readonly parser: SpecParser) {
     super();
     this.watch = new FolderWatch(
-      [PathUtils.getSpecPath(projectPath, ''), PathUtils.getSteeringPath(projectPath)], '.md',
+      [PathUtils.getSpecPath(projectPath, ''), PathUtils.getSteeringPath(projectPath)], PathUtils.getProjectBases(projectPath), '.md',
       (path, exists) => void this.report(path, exists)
     );
   }

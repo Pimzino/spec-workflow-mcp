@@ -480,6 +480,19 @@ test('follows a shared folder behind a link, and only announces what is new ther
   await expect(page.locator('.notification-list-item').filter({ hasText: 'Review requested: Loyalty: second design' })).toBeVisible();
 });
 
+test('shows the folders of the project, not those that a link in it leads to', async ({ editor: { view, configure }, workspace }) => {
+  const outside = join(workspace.folder, '..');
+  const team = new Workspace(join(outside, 'team'));
+  await mkdir(join(outside, 'elsewhere', 'notes'), { recursive: true });
+  await team.write('archive/specs/loyalty/design.md', '# Design\n');
+  await symlink(join(outside, 'elsewhere'), team.path('specs'), 'junction');
+  await configure({ 'specWorkflow.workflowRoot': '../team' });
+  await view.getByRole('tab', { name: 'Specs' }).click();
+  await expect(view.getByRole('button', { name: /^Active\s*0$/ })).toBeVisible();
+  await view.getByRole('button', { name: /^Archived/ }).click();
+  await expect(view.getByRole('button', { name: /Loyalty/ })).toBeVisible();
+});
+
 test('changes a task, blocks one with a reason and copies a prompt', async ({ editor: { app, page, view }, workspace }) => {
   const file = 'specs/checkout-redesign/tasks.md';
   await view.getByRole('tab', { name: 'Tasks' }).click();
