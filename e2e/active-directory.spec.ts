@@ -711,6 +711,12 @@ test('when the domain does not answer, people stay, others wait, and the admin g
   expect((await Promise.all(many.map((login) => signInWith(dashboard, login, WINDOWS)))).map(({ status }) => status)).toEqual(many.map(() => 200));
   expect(Date.now() - began).toBeLessThan(15_000);
   await skip(dashboard, 1);
+  // Silent only after the service account has signed in: this one is lost, and the next one goes to the second server
+  routes.cutAt = { name: DC1, message: 5, isSilent: true };
+  expect((await signInWith(dashboard, 'lena', WINDOWS)).status).toBe(503);
+  expect((await signInWith(dashboard, 'lena', WINDOWS)).status).toBe(200);
+  await skip(dashboard, 1);
+  routes.cutAt = { name: DC1, message: 3, isSilent: true };
   const unanswered = signInWith(dashboard, 'lena', WINDOWS).catch(() => undefined);
   await new Promise((resolve) => setTimeout(resolve, 1_000));
   await dashboard.stop();
@@ -749,7 +755,7 @@ test('when the domain does not answer, people stay, others wait, and the admin g
   await routes.toDomain(DC1);
   await skip(dashboard, 1);
   await expect.poll(() => ask(dashboard, token), checked).toBe('works');
-  expect(dashboard.log).toContain('Active Directory: it works again');
+  await expect.poll(() => dashboard.log).toContain('Active Directory: it works again');
 
   // The service account has another password. The dashboard tries the old one once, and not again and again.
   // Windows forgives the last few, so there are some in between

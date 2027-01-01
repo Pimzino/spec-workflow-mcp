@@ -156,6 +156,10 @@ export class DirectoryLogins {
       }
       try {
         return await task(controller);
+      } catch (error) {
+        // Not again at the next server now, because a password can have been sent. The next request goes there.
+        if (error instanceof DirectoryError && error.problem === 'down') this.silent.set(server, Date.now());
+        throw error;
       } finally {
         await controller.close();
       }
