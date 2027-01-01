@@ -44,7 +44,7 @@ const test = base.extend<{ config: string; claude: Claude }>({
       install: async (settings) => void (await run('plugin', 'install', PLUGIN, ...Object.entries(settings).flatMap(([name, value]) => ['--config', `${name}=${value}`]))),
       status: () => run('mcp', 'list'),
     });
-    await writeFile(testInfo.outputPath('transcript.txt'), transcript.join('\n'));
+    await writeFile(testInfo.outputPath('transcript.txt'), transcript.join('\n').replace(/swm_[\w-]+/g, 'swm_...'));
   },
 });
 test.skip(!CLAUDE_PATH, 'Set CLAUDE_PATH to the full path of Claude Code');

@@ -74,7 +74,9 @@ If your dashboard has a login, create an access token there under **Settings > A
 
 Claude Code [keeps the token](https://code.claude.com/docs/en/settings-reference#pluginconfigs) in the macOS Keychain. On other systems, and when the Keychain refuses, for example because it is locked over SSH, it is in `~/.claude/.credentials.json`. That is plain text, and only your user can read it.
 
-If Claude Code says later that the token was rejected or needs "re-authorization", somebody revoked it. Create a new one and run the same command again.
+If Claude Code asks you to, run `/reload-plugins` afterwards.
+
+If Claude Code says later that the token was rejected or needs "re-authorization", first open the dashboard on the port of the plugin and sign in. That also makes a paused token work again. If the token is not under **Settings > Access tokens** any more, create a new one and run the same command again. Do not give Claude Code a token while the dashboard is not running, because another program could answer on that port.
 
 If you use a proxy, such as with `HTTPS_PROXY`, add `localhost,127.0.0.1` to [`NO_PROXY`](https://code.claude.com/docs/en/network-config#environment-variables). Otherwise Claude Code sends its calls to the proxy, with the token, and they do not reach the dashboard.
 
