@@ -22,7 +22,8 @@ The address is `http://localhost:5000/mcp`. Most tools read it from a JSON file 
 }
 ```
 
-- Start the dashboard before the AI tool, and leave it running. Without it, the tools are missing.
+- Start the dashboard before the AI tool, and leave it running. Without it, the tools are missing. It can [start at login](CONFIGURATION.md#start-at-login).
+- **Connect** in the dashboard shows the HTTP setup of each tool with the address you really use. It reads it from this page.
 - If you start it with another `--port`, use the same number in the address.
 - The agent gives the full path of its project with every call. The first call creates the `.spec-workflow` folder there and adds the project to the dashboard.
 - The dashboard must run on the computer that has your projects, because it reads and writes files there.
@@ -155,7 +156,18 @@ The documentation of Windsurf now leads here. Put this in `~/.config/devin/mcp_c
 
 ### Cline
 
-In the Cline panel, click the **MCP Servers** icon, open **Remote Servers** and enter the name, the address and the transport type **Streamable HTTP**. In the settings file, the `type` is `streamableHttp`.
+Put this in `cline_mcp_settings.json`. To open it, click the **MCP Servers** icon in the Cline panel, then **Configure > Configure MCP Servers**.
+
+```json
+{
+  "mcpServers": {
+    "spec-workflow": {
+      "type": "streamableHttp",
+      "url": "http://localhost:5000/mcp"
+    }
+  }
+}
+```
 
 [Cline documentation](https://docs.cline.bot/mcp/adding-and-configuring-servers)
 

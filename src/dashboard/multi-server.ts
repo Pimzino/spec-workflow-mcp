@@ -18,6 +18,7 @@ export interface MultiDashboardOptions {
   allowExternalAccess?: boolean; // Explicit opt-in for non-localhost binding
   security?: Partial<SecurityConfig>; // Security features configuration
   noSharedWorktreeSpecs?: boolean; // Every git worktree has its own specs
+  startedAtLogin?: boolean;
 }
 
 /**
@@ -62,7 +63,7 @@ export class MultiProjectDashboardServer {
     this.app = await buildApp({ projects: this.projects, jobs: this.jobs, hub: this.hub, security: this.security, port, url: this.getUrl() });
     await this.app.listen({ port, host: this.bindAddress });
 
-    await this.session.registerDashboard(this.getUrl(), port, process.pid);
+    await this.session.registerDashboard(this.getUrl(), port, process.pid, this.options.startedAtLogin);
     if (this.options.autoOpen) await open(this.getUrl());
     return this.getUrl();
   }

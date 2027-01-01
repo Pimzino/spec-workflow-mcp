@@ -1,10 +1,11 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { ApiProvider } from '../api/ApiProvider';
 import { ProjectProvider, useProjects, type Project as ProjectEntry } from '../api/ProjectProvider';
 import { useWsEvent, WebSocketProvider } from '../api/WebSocketProvider';
 import { NotificationProvider } from '../notifications/NotificationProvider';
 import { OverviewPage } from '../pages/overview/OverviewPage';
+import { Mark } from '../ui/Mark';
 import { SkeletonRows } from '../ui/states';
 import { ErrorBoundary } from './ErrorBoundary';
 import { NoProjects } from './NoProjects';
@@ -23,6 +24,7 @@ const ActivityPage = lazy(() => import('../pages/activity/ActivityPage'));
 const AutomationPage = lazy(() => import('../pages/automation/AutomationPage'));
 const LogsPage = lazy(() => import('../pages/logs/LogsPage'));
 const SteeringPage = lazy(() => import('../pages/steering/SteeringPage'));
+const ConnectPage = lazy(() => import('../pages/connect/ConnectPage'));
 const ComponentsPage = import.meta.env.DEV ? lazy(() => import('../pages/dev/ComponentsPage')) : null;
 
 /** Remounts per review, so comments and view state never leak from one document to the next. */
@@ -52,6 +54,7 @@ function Pages() {
         <Route path="/logs" element={<LogsPage />} />
         <Route path="/steering/:doc?" element={<SteeringPage />} />
         <Route path="/automation" element={<AutomationPage />} />
+        <Route path="/connect/:tool?" element={<ConnectPage />} />
         <Route path="/settings/:section?" element={<SettingsPage />} />
         {ComponentsPage && <Route path="/dev/components" element={<ComponentsPage />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -72,9 +75,32 @@ function LiveProjects() {
   return null;
 }
 
+/** The setup is needed most before there is a project. */
+function WithoutProject() {
+  return (
+    <Suspense>
+      <Routes>
+        <Route
+          path="/connect/:tool?"
+          element={
+            <main>
+              <Link to="/" className="mx-4 mt-4 inline-flex items-center gap-2 font-semibold sm:mx-6">
+                <Mark className="size-5" />
+                Spec Workflow
+              </Link>
+              <ConnectPage />
+            </main>
+          }
+        />
+        <Route path="*" element={<NoProjects />} />
+      </Routes>
+    </Suspense>
+  );
+}
+
 function Project() {
   const { currentProject, loading } = useProjects();
-  if (!currentProject) return loading ? null : <NoProjects />;
+  if (!currentProject) return loading ? null : <WithoutProject />;
   const { projectId } = currentProject;
   return (
     <WebSocketProvider projectId={projectId}>

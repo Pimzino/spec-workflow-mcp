@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, test } from './helpers/test';
 
 const languages = readdirSync(join(import.meta.dirname, '../src/dashboard_frontend/src/locales')).map((file) => file.replace('.json', ''));
-const pages = ['/', '/reviews', '/specs', '/specs/checkout-redesign/tasks', '/tasks', '/logs', '/activity', '/steering', '/automation', '/settings/about', '/projects'];
+const pages = ['/', '/reviews', '/specs', '/specs/checkout-redesign/tasks', '/tasks', '/logs', '/activity', '/steering', '/automation', '/connect', '/connect/claude-desktop', '/settings/about', '/projects'];
 
 for (const language of languages) {
   test(`every page fits and is translated: ${language}`, async ({ page }) => {
@@ -26,7 +26,7 @@ for (const language of languages) {
         expect.soft(state.sideways, `${path} at ${width}px scrolls sideways`).toBeLessThanOrEqual(0);
         expect.soft(state.tables, `${path} at ${width}px cuts a table`).toBe(0);
         // A missing text shows its key, such as `nav.reviews`
-        expect.soft(state.text, `${path} shows a text key`).not.toMatch(/\b(?:nav|ui|status|phase|overview|reviews?|specs?|tasks|logs|table|automation|prefs|about|steering|projects|activity|editor|version)\.[a-z][A-Za-z.]+\b(?<!\.md)(?<!\.ts)/);
+        expect.soft(state.text, `${path} shows a text key`).not.toMatch(/\b(?:nav|connect|ui|status|phase|overview|reviews?|specs?|tasks|logs|table|automation|prefs|about|steering|projects|activity|editor|version)\.[a-z][A-Za-z.]+\b(?<!\.md)(?<!\.ts)/);
       }
     }
   });

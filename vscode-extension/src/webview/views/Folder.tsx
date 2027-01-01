@@ -27,6 +27,9 @@ export function Folder({ folder }: { folder: ProjectState['folder'] }) {
       {folder && <code>{folder.path}</code>}
       <p className="quiet">{t('folder.noneHint')}</p>
       <FolderButtons custom={folder?.custom ?? false} />
+      <button type="button" className="secondary" onClick={() => send({ type: 'open-setup' })}>
+        {t('connect.title')}
+      </button>
     </main>
   );
 }

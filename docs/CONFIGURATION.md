@@ -2,6 +2,7 @@
 
 - [Command](#command)
 - [Options](#options)
+- [Start at login](#start-at-login)
 - [Environment variables](#environment-variables)
 - [Browsers](#browsers)
 - [Network access](#network-access)
@@ -32,6 +33,7 @@ The command does one of two jobs:
 | `--dashboard` | off | Starts the dashboard and the MCP server for all projects |
 | `--port <number>` | `5000` | Port of the dashboard, from 1024 to 65535 |
 | `--no-open` | off | Does not open the browser when the dashboard starts |
+| `--start-at-login <on\|off\|status>` | | Starts the dashboard [whenever you log in](#start-at-login) |
 | `--no-shared-worktree-specs` | off | Gives a [git worktree](USER-GUIDE.md#git-worktrees) its own specs. With `--dashboard`, it counts for every worktree of agents that connect over HTTP |
 | `--help` | | Prints the options |
 
@@ -42,6 +44,37 @@ For example, start the dashboard on another port without opening the browser:
 ```bash
 npx -y @pimzino/spec-workflow-mcp@latest --dashboard --port 8080 --no-open
 ```
+
+## Start at login
+
+The dashboard can start by itself when you log in to your computer, without a terminal and without opening the browser. Stop a dashboard that you started yourself first. Then run:
+
+```bash
+npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
+```
+
+It starts at once, and you see its address when it answers. If something is in the way, such as another program on the port, you see the reason and nothing is changed. If the dashboard itself cannot start, you see its log and start at login is off.
+
+| To | Run |
+| --- | --- |
+| see whether it is on and running | `npx -y @pimzino/spec-workflow-mcp@latest --start-at-login status` |
+| update it | `npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on` |
+| change the port | `npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on --port 8080` |
+| stop it and remove everything | `npx -y @pimzino/spec-workflow-mcp@latest --start-at-login off` |
+
+- **Settings.** It keeps the port, `--no-shared-worktree-specs` and the [environment variables](#environment-variables) from the terminal where you ran `on`. When you run `on` again, settings you do not give stay as they are. To start from the defaults, turn it off first.
+- **Updates.** It stays on the version that you turned on, until you run `on` again. Do that too after you remove the version of Node.js it uses.
+- **If it stops.** On macOS and Linux it starts again after an error, at the latest after 30 seconds. On Windows it starts with the next login.
+
+| System | What it adds for your user, without administrator rights |
+| --- | --- |
+| macOS | A file in `~/Library/LaunchAgents`. **System Settings > General > Login Items** shows it |
+| Windows | A value in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`. **Settings > Apps > Startup** shows it. A console window can appear for a moment at login |
+| Linux | A systemd user unit. It runs while you are logged in. On a server, `loginctl enable-linger` keeps it running without you |
+
+Its settings, its log and, with `npx`, a copy of the program are in `.spec-workflow-mcp-start-at-login` in your home directory. With another `SPEC_WORKFLOW_HOME`, it is a dashboard of its own, so run all commands above with the same value.
+
+In Docker, the [restart policy of the container](../containers/README.md#start) does this.
 
 ## Environment variables
 

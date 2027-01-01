@@ -1,6 +1,6 @@
 import { mkdir } from 'fs/promises';
 import { homedir } from 'os';
-import { join, isAbsolute } from 'path';
+import { join, resolve } from 'path';
 import { hasCode } from './errors.js';
 
 /**
@@ -26,7 +26,6 @@ const DEFAULT_DIR_NAME = '.spec-workflow-mcp';
  * 
  * Resolution order:
  * 1. SPEC_WORKFLOW_HOME environment variable (if set)
- *    - Absolute paths are used as-is
  *    - Relative paths are resolved against process.cwd()
  * 2. Default: ~/.spec-workflow-mcp
  * 
@@ -40,17 +39,16 @@ const DEFAULT_DIR_NAME = '.spec-workflow-mcp';
  * 
  * @returns The absolute path to the global directory
  */
+export const getDefaultGlobalDir = () => join(homedir(), DEFAULT_DIR_NAME);
+
 export function getGlobalDir(): string {
   const envPath = process.env[SPEC_WORKFLOW_HOME_ENV];
   
-  if (envPath) {
-    // If an environment variable is set, use it
-    // Handle both absolute and relative paths
-    return isAbsolute(envPath) ? envPath : join(process.cwd(), envPath);
-  }
+  // One spelling for each folder: start at login makes a name from it
+  if (envPath) return resolve(envPath);
   
   // Default to ~/.spec-workflow-mcp
-  return join(homedir(), DEFAULT_DIR_NAME);
+  return getDefaultGlobalDir();
 }
 
 /** Creates the global directory and explains what to do when that is not allowed. */

@@ -13,6 +13,12 @@ export interface DashboardSessionEntry extends ProcessIdentity {
   url: string;
   port: number;
   startedAt: string;
+  startedAtLogin?: boolean;
+}
+
+export function howToStop(session: DashboardSessionEntry): string {
+  if (session.startedAtLogin) return 'npx -y @pimzino/spec-workflow-mcp@latest --start-at-login off';
+  return isHere(session) ? `Ctrl+C or kill ${session.pid}` : 'where it was started, such as in Docker';
 }
 
 /**
@@ -60,12 +66,13 @@ export class DashboardSessionManager {
   /**
    * Register the dashboard session
    */
-  async registerDashboard(url: string, port: number, pid: number): Promise<void> {
+  async registerDashboard(url: string, port: number, pid: number, startedAtLogin?: boolean): Promise<void> {
     const session: DashboardSessionEntry = {
       url,
       port,
       ...identifyProcess(pid),
-      startedAt: new Date().toISOString()
+      startedAt: new Date().toISOString(),
+      startedAtLogin
     };
 
     await ensureGlobalDir();

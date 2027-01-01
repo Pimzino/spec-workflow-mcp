@@ -57,6 +57,13 @@ jobs:
         run: node scripts/release/check-contents.mjs packed/*.tgz
       - name: Smoke test the packed tarball
         run: node scripts/release/smoke-test.mjs packed/*.tgz
+      - name: Start at login for real, also from the packed tarball with npx
+        run: |
+          export PACKED=$(node -p "path.resolve('packed', fs.readdirSync('packed')[0])")
+          npx playwright test e2e/start-at-login.spec.ts
+      - name: What the computer did at login
+        if: always()
+        run: cat test-results/*/transcript.txt
 
   dashboard:
     name: Dashboard in a browser

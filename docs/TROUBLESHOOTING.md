@@ -15,6 +15,7 @@ Find what you see, then do what it says. In the examples, replace `/path/to/your
 
 - ["Port 5000 is already in use", or the page shows "403"](#port-5000-is-already-in-use-or-the-page-shows-403)
 - ["Dashboard is already running"](#dashboard-is-already-running)
+- [It does not start at login](#it-does-not-start-at-login)
 - [My project is missing](#my-project-is-missing)
 - [A project I removed is back](#a-project-i-removed-is-back)
 - ["Host not allowed" or "Origin not allowed"](#host-not-allowed-or-origin-not-allowed)
@@ -123,6 +124,18 @@ Change the port in the address of your AI tool too. Agents over stdio find the n
 ### "Dashboard is already running"
 
 One dashboard is enough for all projects. Open the address in the message. To start a new one, first stop the old one where it runs: with Ctrl+C in its terminal or with the `kill` command from the message. A dashboard in Docker is stopped with [`docker compose down`](../containers/README.md#start).
+
+### It does not start at login
+
+```bash
+npx -y @pimzino/spec-workflow-mcp@latest --start-at-login status
+```
+
+- **"Start at login is off."** Turn it on with `on` instead of `status`. If you set `SPEC_WORKFLOW_HOME` then, set it for this command too.
+- **"The dashboard is not running now."** Open the log it names. The reason is at the end. Then run the command with `on`. This also repairs it when the Node.js it used is gone.
+- **The log is empty.** You or your company may have switched it off. Look at **Login Items** on macOS or **Startup** on Windows.
+
+On a Mac, the dashboard may ask for access to folders such as **Documents** the first time. Allow it if your projects are there.
 
 ### My project is missing
 

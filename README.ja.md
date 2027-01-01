@@ -56,6 +56,12 @@ npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 
 ブラウザーで http://localhost:5000 が開きます。1 つのダッシュボードに、すべてのプロジェクトが表示されます。ダッシュボードは、すべてのプロジェクトの MCP サーバーも兼ねています。
 
+ログインのたびにターミナルなしで起動するには、代わりに次を実行します。オフにする方法は[ログイン時に起動](docs/CONFIGURATION.md#start-at-login)にあります。
+
+```bash
+npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
+```
+
 VS Code を使っている場合は、代わりに [Spec Workflow 拡張機能](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp)でレビューできます。
 
 ### 2. AI ツールにサーバーを追加する
@@ -72,6 +78,8 @@ VS Code を使っている場合は、代わりに [Spec Workflow 拡張機能](
   }
 }
 ```
+
+ダッシュボードの**接続**には、AI ツールごとの設定があなたのアドレスで表示され、そのままコピーできます。
 
 設定の場所と、別の形式が必要なツールは、[AI ツール別の設定](docs/CLIENTS.md)で説明しています。設定したら、AI ツールを再起動してください。AI ツールがプロジェクトごとに stdio でサーバーを起動する、別の方法も載せています。
 

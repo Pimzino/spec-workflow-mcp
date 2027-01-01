@@ -17,6 +17,8 @@ docker compose up --build -d
 
 Create the folder `~/.spec-workflow-mcp` yourself, as above. If Docker creates it, it belongs to `root` and the dashboard cannot write to it.
 
+The container starts again by itself after an error and whenever Docker starts, until you stop it. So you do not need [start at login](../docs/CONFIGURATION.md#start-at-login) here. Docker Desktop itself has the setting **Start Docker Desktop when you sign in to your computer**.
+
 Open http://localhost:5000. Then add `http://localhost:5000/mcp` to your AI tool as described in the [installation](../README.md#2-add-the-server-to-your-ai-tool). Your projects appear when an agent makes its first call. Agents use the normal paths of your computer. The container translates them.
 
 If your AI tool starts the server itself [over stdio](../docs/CLIENTS.md#stdio-the-alternative), you also need [Node.js](../README.md#install). These agents find the dashboard in the container by themselves and send you links to it. There are two exceptions: the port on your computer differs from the port in the container, or `DASHBOARD_HOST` is a single address of your network. The agent then says that no dashboard is running, but its reviews still arrive.

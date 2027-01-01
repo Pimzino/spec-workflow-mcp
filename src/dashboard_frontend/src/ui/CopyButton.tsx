@@ -5,8 +5,8 @@ import { copyText } from '../lib/copy';
 import { Button } from './Button';
 import { IconButton } from './IconButton';
 
-/** Copies text and says so. With a label it is a button, without one an icon. */
-export function CopyButton({ text, label, className }: { text: string; label?: string; className?: string }) {
+/** Copies text and says so. With a label it is a button, without one an icon. `what` tells several buttons apart for screen readers. */
+export function CopyButton({ text, label, what, className }: { text: string; label?: string; what?: string; className?: string }) {
   const { t } = useTranslation();
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const copy = async () => {
@@ -18,7 +18,7 @@ export function CopyButton({ text, label, className }: { text: string; label?: s
   return (
     <>
       {label ? (
-        <Button size="sm" icon={icon} onClick={copy} className={className}>
+        <Button size="sm" icon={icon} onClick={copy} className={className} aria-label={what && `${message}: ${what}`}>
           {message}
         </Button>
       ) : (

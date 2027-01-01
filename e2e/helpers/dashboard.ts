@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 
 const ENTRY = join(import.meta.dirname, '..', '..', 'dist', 'index.js');
 
-const freePort = () =>
+export const freePort = () =>
   new Promise<number>((resolve, reject) => {
     const server = createServer();
     server.on('error', reject);

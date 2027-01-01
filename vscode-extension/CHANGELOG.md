@@ -4,6 +4,11 @@ All notable changes to the "spec-workflow-mcp" extension will be documented in t
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [Unreleased]
+
+### Added
+- **Connect an AI Tool** in the Command Palette, and on the view of a folder without specs. It opens the setup guide for each AI tool.
+
 ## [1.3.0] - 2026-12-31
 
 ### Added

@@ -9,15 +9,18 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 
 ### Added
 - **MCP over HTTP.** `--dashboard` now also serves the MCP server for all your projects at `http://localhost:5000/mcp`. Start one program, add its address to your AI tool once, and you are done: there is no server per project any more. A project appears in the dashboard with the first call of an agent. The agent gives the path of its project with every call; a path that is missing, relative or not a folder gives an error, and nothing is created. This is the recommended way now, see [Setup per AI tool](docs/CLIENTS.md). Setups where the AI tool starts the server, and the Claude Code plugins, work as before.
+- **Start at login.** `--start-at-login on` starts the dashboard now and whenever you log in, on macOS, Windows and Linux, without a terminal and without administrator rights. `status` shows whether it runs, `off` removes everything again. See [Start at login](docs/CONFIGURATION.md#start-at-login).
+- **Connect** in the dashboard shows how to add the server to each AI tool, with the address you really use, ready to copy. The page is there before the first project too.
 - The Docker container serves the same address, so you no longer need Node.js on your computer for it.
 - `--no-shared-worktree-specs` works together with `--dashboard`, for agents that connect over HTTP.
 
 ### Changed
-- Calls of agents over HTTP do not count for the rate limit of the dashboard.
+- Calls of agents over HTTP, and checks whether the dashboard runs (`/api/test`), do not count for the rate limit of the dashboard.
 - Over HTTP, an agent counts as connected for ten minutes after its last call.
 - **Versions are now year, month and number**, such as `2027.1.0`. They no longer show whether an update breaks something. That is at the top of its changelog entry, under **Breaking changes**. If your setup has a range such as `^3.3.0`, change it to `@latest` to get updates.
 
 ### Fixed
+- The dashboard no longer refuses to start after a restart of the computer because another program has the process ID of the last one.
 - Projects of a Windows computer are available to a dashboard in Docker.
 - A subfolder or a git worktree that you add to a dashboard in Docker is recognised as part of its repository.
 - Git and the program that opens your browser are only looked up in the absolute folders of `PATH`, without `node_modules` folders.

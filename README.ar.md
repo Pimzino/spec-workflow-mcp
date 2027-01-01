@@ -56,6 +56,12 @@ npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 
 يفتح الأمر http://localhost:5000 في متصفحك. تعرض لوحة معلومات واحدة جميع مشاريعك. وهي أيضًا خادم MCP لها جميعًا.
 
+لتشغيلها عند كل تسجيل دخول ومن دون طرفية، شغّل هذا بدلًا من ذلك. يشرح [التشغيل عند تسجيل الدخول](docs/CONFIGURATION.md#start-at-login) كيفية إلغائه:
+
+```bash
+npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
+```
+
 إذا كنت تستخدم VS Code، فيمكنك المراجعة في [إضافة Spec Workflow](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) بدلًا من ذلك.
 
 ### 2. أضف الخادم إلى أداة الذكاء الاصطناعي
@@ -72,6 +78,8 @@ npx -y @pimzino/spec-workflow-mcp@latest --dashboard
   }
 }
 ```
+
+تعرض صفحة **الاتصال** في لوحة المعلومات إعداد كل أداة ذكاء اصطناعي بعنوانك، جاهزًا للنسخ.
 
 يوضح دليل [الإعداد لكل أداة](docs/CLIENTS.md) مكان وضعه والأدوات التي تحتاج إلى تنسيق آخر. أعد تشغيل أداة الذكاء الاصطناعي بعد ذلك. ويشرح الدليل أيضًا الطريقة البديلة، حيث تشغّل أداة الذكاء الاصطناعي خادمًا لكل مشروع عبر stdio.
 

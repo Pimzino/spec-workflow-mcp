@@ -7,12 +7,14 @@ import { isNewer } from '../../lib/version';
 import { Markdown } from '../../markdown/Markdown';
 import { Facts, frame, Panel } from '../../ui/Panel';
 import { Command, Skeleton } from '../../ui/states';
+import { START_AT_LOGIN, useStartAtLogin } from '../connect/useStartAtLogin';
 
 /** The version that runs, what is new in it, and where the project lives. */
 export function About() {
   const { t } = useTranslation();
   const { info, getChangelog } = useApi();
   const version = info?.version;
+  const startAtLogin = useStartAtLogin();
   const [notes, setNotes] = useState<string | null>();
   useEffect(() => {
     if (!version) return;
@@ -44,7 +46,7 @@ export function About() {
           {update && (
             <div>
               <p className="mb-2">{t('about.updateHint')}</p>
-              <Command text="npx -y @pimzino/spec-workflow-mcp@latest" />
+              <Command text={startAtLogin?.on ? `${START_AT_LOGIN} on` : 'npx -y @pimzino/spec-workflow-mcp@latest'} />
             </div>
           )}
         </div>

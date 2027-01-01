@@ -56,6 +56,12 @@ npx -y @pimzino/spec-workflow-mcp@latest --dashboard
 
 Ele abre http://localhost:5000 no seu navegador. Um único painel mostra todos os seus projetos. O painel também é o servidor MCP de todos eles.
 
+Para iniciá-lo sempre que você entrar no computador, sem terminal, execute isto em vez disso. [Iniciar ao entrar](docs/CONFIGURATION.md#start-at-login) explica como desativar:
+
+```bash
+npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
+```
+
 Se você usa o VS Code, também pode revisar na [extensão Spec Workflow](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp).
 
 ### 2. Adicione o servidor à sua ferramenta de IA
@@ -72,6 +78,8 @@ A maioria das ferramentas aceita esta configuração. Você a adiciona uma únic
   }
 }
 ```
+
+**Conectar**, no painel, mostra a configuração de cada ferramenta de IA com o seu endereço, pronta para copiar.
 
 [Configuração por ferramenta de IA](docs/CLIENTS.md) explica onde colocá-la e quais ferramentas precisam de outro formato. Depois, reinicie a ferramenta de IA. O guia também mostra a alternativa, em que a ferramenta de IA inicia um servidor para cada projeto por stdio.
 

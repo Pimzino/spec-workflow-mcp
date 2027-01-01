@@ -10,6 +10,7 @@ RUN npm ci
 
 # Copy source files
 COPY src ./src
+COPY docs/CLIENTS.md ./docs/CLIENTS.md
 COPY scripts ./scripts
 COPY tsconfig.json ./tsconfig.json
 COPY vitest.config.ts ./vitest.config.ts
