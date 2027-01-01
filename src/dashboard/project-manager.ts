@@ -16,7 +16,7 @@ import { WorkspaceInitializer } from '../core/workspace-initializer.js';
 import { resolveGitRoot, resolveGitWorkspaceRoot } from '../core/git-utils.js';
 import { SteeringStatus } from '../types.js';
 import { getRunningVersion } from './version.js';
-import { type FSWatcher, watchFiles } from './watch-files.js';
+import { type FSWatcher, isFolder, watchFiles } from './watch-files.js';
 
 export interface ProjectContext {
   projectId: string;
@@ -26,7 +26,6 @@ export interface ProjectContext {
   workflowRootPath: string;      // Original workflow root path for display/debugging
   projectName: string;
   available: boolean;            // False while the folder does not exist. Nothing is watched then
-  watchedFolders: string;        // Which of the watched folders existed when the watch started
   instances: ProjectInstance[];  // MCP servers that run for this project
   httpAgent?: { connectedAt: number; lastCallAt: number }; // Agents that call this dashboard over HTTP
   parser: SpecParser;
@@ -51,7 +50,7 @@ const HTTP_AGENT_MS = 10 * 60 * 1000;
 
 interface ProjectManagerEvents {
   'projects-update': [ProjectSummary[]];
-  'project-changed': [projectId: string]; // Added, or its folder went away or came back
+  'project-changed': [projectId: string]; // Added, its folder went away or came back, or open pages may have missed something
   'spec-change': [projectId: string];
   'task-update': [projectId: string, specName: string];
   'log-update': [projectId: string, specName: string];
@@ -107,8 +106,9 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
       }
       if (this.mayHaveMissedChanges) {
         for (const { projectId, available, parser } of this.projects.values()) {
-          // Also sends the specs and the reviews
-          if (available) this.emit('steering-change', projectId, await parser.getProjectSteeringStatus());
+          if (!available) continue;
+          this.emit('project-changed', projectId);
+          this.emit('steering-change', projectId, await parser.getProjectSteeringStatus());
         }
         this.mayHaveMissedChanges = false;
       }
@@ -118,8 +118,10 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
 
   private async checkFolder(project: ProjectContext): Promise<void> {
     const available = await isAvailable(project);
-    if (available && project.available) return this.watchNewFolders(project);
-    if (available === project.available) return;
+    if (available === project.available) {
+      if (available) await this.updateWatches(project);
+      return;
+    }
     if (available) {
       await this.startWatching(project);
     } else {
@@ -130,15 +132,9 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     this.emit('project-changed', project.projectId);
   }
 
-  /**
-   * On macOS, a watch that starts before its folder exists can stay blind for that folder, because changes
-   * are lost while the watch moves there. So it starts again once the folder is there.
-   */
-  private async watchNewFolders(project: ProjectContext): Promise<void> {
-    if (await findWatchedFolders(project) === project.watchedFolders) return;
-    await stopWatching(project);
-    await this.startWatching(project);
-    for (const { name } of await project.parser.getAllSpecs()) this.emit('task-update', project.projectId, name);
+  private async updateWatches({ approvalStorage, watcher }: ProjectContext): Promise<void> {
+    if (await approvalStorage.start()) this.mayHaveMissedChanges = true;
+    if (await watcher.start()) this.mayHaveMissedChanges = true;
   }
 
   private reportList(always = true): void {
@@ -200,10 +196,8 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
 
   private async startWatching(context: ProjectContext): Promise<void> {
     const { projectId, watcher, approvalStorage } = context;
-    const folders = await findWatchedFolders(context);
     try {
-      await approvalStorage.start();
-      await watcher.start();
+      await this.updateWatches(context);
     } catch (error) {
       await stopWatching(context);
       throw error;
@@ -213,8 +207,6 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     watcher.on('log-update', ({ specName }) => this.emit('log-update', projectId, specName));
     watcher.on('steering-change', ({ steeringStatus }) => this.emit('steering-change', projectId, steeringStatus));
     approvalStorage.on('approval-change', () => this.emit('approval-change', projectId));
-    context.watchedFolders = folders;
-    this.mayHaveMissedChanges = true;
   }
 
   private createContext(entry: ProjectRegistryEntry): ProjectContext {
@@ -230,7 +222,6 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
       workflowRootPath: entry.workflowRootPath,
       projectName: entry.projectName,
       available: false,
-      watchedFolders: '',
       instances: entry.instances,
       parser,
       watcher: new SpecWatcher(projectPath, parser),
@@ -380,14 +371,8 @@ async function stopWatching({ watcher, approvalStorage }: ProjectContext): Promi
   await Promise.allSettled([watcher.stop(), approvalStorage.stop()]);
 }
 
-const areFolders = (paths: string[]) => Promise.all(paths.map(path => stat(path).then(stats => stats.isDirectory(), () => false)));
-
 /** A worktree needs its own folder and the one with the specs. */
 async function isAvailable({ workspacePath, projectPath }: ProjectContext): Promise<boolean> {
-  return (await areFolders([workspacePath, projectPath])).every(Boolean);
-}
-
-/** Such as "true,false,true". */
-async function findWatchedFolders({ projectPath }: ProjectContext): Promise<string> {
-  return (await areFolders([PathUtils.getApprovalsPath(projectPath), PathUtils.getSpecPath(projectPath, ''), PathUtils.getSteeringPath(projectPath)])).join();
+  const found = await Promise.all([workspacePath, projectPath].map(isFolder));
+  return found.every(Boolean);
 }

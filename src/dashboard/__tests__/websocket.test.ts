@@ -120,12 +120,12 @@ describe('watching', () => {
   it('is not confused by a folder called specs in the project path', async () => {
     const project = join(dashboard.root, 'specs', 'steering', 'app');
     await fs.mkdir(join(project, '.spec-workflow', 'steering'), { recursive: true });
+    await fs.mkdir(join(project, '.spec-workflow', 'specs', 'demo'), { recursive: true });
     const { body } = await dashboard.send('POST', '/api/projects/add', { projectPath: project });
     const { next } = await dashboard.connect(`?projectId=${body.projectId}`);
     await next('initial');
     await fs.writeFile(join(project, '.spec-workflow', 'steering', 'tech.md'), '# Tech');
     await next('steering-update', message => message.data.documents.tech);
-    await fs.mkdir(join(project, '.spec-workflow', 'specs', 'demo'), { recursive: true });
     await fs.writeFile(join(project, '.spec-workflow', 'specs', 'demo', 'tasks.md'), '- [ ] 1. First\n');
     expect((await next('task-status-update')).data.specName).toBe('demo');
   }, 20000);
