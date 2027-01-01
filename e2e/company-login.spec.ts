@@ -997,8 +997,12 @@ test('a removed person stays out after a detour over another provider, also as a
   inDatabase(dashboard, (db) => db.exec("INSERT INTO token (id, hash, hint, userId, name, createdAt) SELECT 'ida', 'ida', 'abcd', id, 'agent', '2027-01-01' FROM user WHERE name = 'Ida Holm'"));
   await asKeycloak();
   await expect(accountMenu(await signInAgain())).toBeVisible();
-  const ida = (await people(admin, dashboard)).find(({ name, isOld }) => name === 'Ida Holm' && !isOld)!;
-  expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${ida.id}`, {})).status).toBe(200);
+  const both = (await people(admin, dashboard)).filter(({ name }) => name === 'Ida Holm');
+  const [ida, before] = [both.find(({ isOld }) => !isOld)!, both.find(({ isOld }) => isOld)!];
+  // An admin is not removed through the other entry without a confirmation
+  inDatabase(dashboard, (db) => db.prepare("UPDATE user SET role = 'admin' WHERE id = ?").run(ida.id));
+  expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${before.id}`, {})).status).toBe(423);
+  expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${ida.id}`, { password: PASSWORD })).status).toBe(200);
   expect(inDatabase(dashboard, (db) => db.prepare("SELECT id FROM token WHERE id = 'ida'").all())).toEqual([]);
 });
 
