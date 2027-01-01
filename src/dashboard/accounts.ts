@@ -1,14 +1,18 @@
 import assert from 'assert';
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { betterAuth, type BetterAuthOptions } from 'better-auth';
-import { parseCookies } from 'better-auth/cookies';
+import { betterAuth, type BetterAuthOptions, type BetterAuthPlugin } from 'better-auth';
+import { createAuthEndpoint } from 'better-auth/api';
+import { parseCookies, setSessionCookie } from 'better-auth/cookies';
 import { getMigrations } from 'better-auth/db/migration';
 import { username } from 'better-auth/plugins/username';
 import { runExclusive } from '../core/atomic-file.js';
 import { type AuthMode, hasRole, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type Person, type Role, ROLES, USERNAME } from '../core/auth-mode.js';
 import { UserError } from '../core/errors.js';
 import { openDatabase, readState } from './auth-choice.js';
+import { CompanyLogins, isPaused, providerId, type Returned, type Start, toUsername } from './company-login.js';
+import { findRole, type GroupRole } from './group-roles.js';
+import { rolesByHand, SignInProblem } from './providers.js';
 import { ReviewHistory } from './review-history.js';
 import { SignInTries, type TryRule } from './sign-in-tries.js';
 
@@ -21,14 +25,24 @@ export interface Token {
   lastUsedAt: string | null;
   /** Whose agent uses it. */
   owner: string;
+  /** Until the owner signs in with the company login again. */
+  paused: boolean;
 }
+
+/** Without a role, somebody waits for an admin or is in no group any more. A blocked person was removed and must not come back by signing in. */
+export type Standing = Role | 'none' | 'blocked';
 
 /** Somebody in the list of people. */
 export interface Account {
   id: string;
   name: string;
   username: string;
-  role: Role;
+  method: SignInMethod;
+  role: Standing;
+  /** Whether an admin gives the role. Otherwise the groups of the company do. */
+  roleByHand: boolean;
+  /** Came with a company login that is not the one of now. */
+  isOld: boolean;
   lastSignInAt: string | null;
   hasPassword: boolean;
   /** Of the newest link that nobody has used. */
@@ -41,13 +55,19 @@ export interface Identity {
   username: string;
 }
 
+/** Shows that it is really the person who asks: the password, or the code from a new sign-in with the company login. */
+export interface Proof {
+  password?: string;
+  confirmation?: string;
+}
+
 interface SignedIn {
   person: Person;
   cookies: string[];
 }
 
 /** How somebody signed in. The session keeps it, and it decides how long the session lasts. */
-const SESSION_SECONDS = { local: 7 * 24 * 60 * 60 };
+const SESSION_SECONDS = { local: 7 * 24 * 60 * 60, sso: 12 * 60 * 60 };
 export type SignInMethod = keyof typeof SESSION_SECONDS;
 export const SIGN_IN_METHODS = Object.keys(SESSION_SECONDS) as SignInMethod[];
 /** Browsers keep a cookie for 400 days at most. */
@@ -76,7 +96,10 @@ const STEPS = [
    INSERT INTO state (key, value) VALUES ('people', 'password');
    CREATE TABLE review (id INTEGER PRIMARY KEY, project TEXT NOT NULL, approvalId TEXT NOT NULL, action TEXT NOT NULL, at TEXT NOT NULL, version TEXT, title TEXT NOT NULL,
      filePath TEXT NOT NULL, category TEXT, categoryName TEXT, userId TEXT NOT NULL, person TEXT NOT NULL, agent TEXT);
-   CREATE INDEX review_project ON review (project);`
+   CREATE INDEX review_project ON review (project);`,
+  // The groups are those of the last sign-in, so that a new role for a group counts at once
+  `CREATE TABLE sign_in_method (method TEXT PRIMARY KEY, isOn INTEGER NOT NULL, settings TEXT NOT NULL, secret TEXT NOT NULL);
+   CREATE TABLE person_groups (userId TEXT PRIMARY KEY REFERENCES user (id) ON DELETE CASCADE, names TEXT NOT NULL);`
 ];
 
 function runSteps(db: DatabaseSync): void {
@@ -91,7 +114,22 @@ function runSteps(db: DatabaseSync): void {
   }
 }
 
+/** Starts a session for somebody whose identity was checked here. Without a path, so it can never be a route. */
+const signInAs = {
+  id: 'sign-in-as',
+  endpoints: {
+    signInAs: createAuthEndpoint({ method: 'POST', metadata: { $Infer: { body: {} as { userId: string } } } }, async ctx => {
+      const { userId } = ctx.body;
+      const { internalAdapter } = ctx.context;
+      const [session, user] = [await internalAdapter.createSession(userId), await internalAdapter.findUserById(userId)];
+      assert(session && user, 'The person was just checked');
+      await setSessionCookie(ctx, { session, user }, false, { maxAge: Math.round((session.expiresAt.getTime() - Date.now()) / 1000) });
+    })
+  }
+} satisfies BetterAuthPlugin;
+
 function createLibrary(database: DatabaseSync, secret: string, cookie: string, secure: boolean) {
+  const toMethod = (userId: string) => String(database.prepare('SELECT method FROM user WHERE id = ?').get(userId)!.method) as SignInMethod;
   return betterAuth({
     // Its own routes stay closed, so this is never the address of anything
     baseURL: 'http://localhost',
@@ -102,7 +140,10 @@ function createLibrary(database: DatabaseSync, secret: string, cookie: string, s
     logger: { level: 'error' },
     emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: MIN_PASSWORD_LENGTH, maxPasswordLength: MAX_PASSWORD_LENGTH },
     session: { expiresIn: SESSION_SECONDS.local, disableSessionRefresh: true, additionalFields: { method: { type: SIGN_IN_METHODS, input: false, required: true } } },
-    databaseHooks: { session: { create: { before: async session => ({ data: { ...session, method: 'local' satisfies SignInMethod } }) } } },
+    databaseHooks: { session: { create: { before: async session => {
+      const method = toMethod(session.userId);
+      return { data: { ...session, method, expiresAt: new Date(Date.now() + SESSION_SECONDS[method] * 1000) } };
+    } } } },
     // People who sign in in different ways are different people, also with the same name or address
     account: { accountLinking: { enabled: false } },
     user: {
@@ -116,7 +157,7 @@ function createLibrary(database: DatabaseSync, secret: string, cookie: string, s
     rateLimit: { enabled: false },
     // Without useSecureCookies, which would put another prefix before the name
     advanced: { useSecureCookies: false, cookies: { session_token: { name: cookie, attributes: { secure, sameSite: 'strict' } } } },
-    plugins: [username({ minUsernameLength: 2, usernameValidator: name => USERNAME.test(name) })]
+    plugins: [username({ minUsernameLength: 2, usernameValidator: name => USERNAME.test(name) }), signInAs]
   } satisfies BetterAuthOptions);
 }
 type Library = ReturnType<typeof createLibrary>;
@@ -129,6 +170,7 @@ interface Device {
 /** The people who may use the dashboard, with their passwords, sessions, links and tokens, in auth.db. */
 export class Accounts {
   readonly history: ReviewHistory;
+  readonly company: CompanyLogins;
   private readonly tries: SignInTries;
   private readonly secret: string;
   /** Cookies count for all ports of a computer, so the name has the port. Browsers accept __Host- only over HTTPS. */
@@ -141,6 +183,8 @@ export class Accounts {
     this.history = new ReviewHistory(db);
     this.tries = new SignInTries(db);
     this.cookies = { local: `swm-${port}`, secure: `__Host-swm-${port}` };
+    // People come back to an address with https://, always
+    this.company = new CompanyLogins(db, text => this.sign(text), `${this.cookies.secure}-sso`);
     this.local = createLibrary(db, this.secret, this.cookies.local, false);
     this.secure = createLibrary(db, this.secret, this.cookies.secure, true);
   }
@@ -162,9 +206,9 @@ export class Accounts {
       if (this.mode === 'accounts' && before === 'password') this.db.exec("DELETE FROM account WHERE userId IN (SELECT id FROM user WHERE name = '')");
       if (this.mode === 'password' && before === 'accounts') {
         const { id, name } = this.db.prepare(`SELECT user.id, user.name FROM user LEFT JOIN account ON account.userId = user.id
-          WHERE role = 'admin' ORDER BY password IS NULL, user.createdAt LIMIT 1`).get()!;
+          WHERE role = 'admin' AND method = 'local' ORDER BY password IS NULL, user.createdAt LIMIT 1`).get()!;
         const { changes } = this.db.prepare('DELETE FROM user WHERE id <> ?').run(id);
-        this.db.exec('DELETE FROM session; DELETE FROM link; DELETE FROM token');
+        this.db.exec('DELETE FROM session; DELETE FROM link; DELETE FROM token; DELETE FROM sign_in_method');
         console.error(`Login: one password from now on${name ? `, the one of ${name}` : ''}. ${changes} other people were removed, and all access tokens.`);
       }
       this.db.prepare("UPDATE state SET value = ? WHERE key = 'people'").run(this.mode);
@@ -202,8 +246,9 @@ export class Accounts {
   }
 
   /** The sign-in page shows these, and asks for what they need. */
-  getMethods(): { method: SignInMethod; asksUsername: boolean }[] {
-    return [{ method: 'local', asksUsername: this.mode === 'accounts' }];
+  getMethods(): ({ method: 'local'; asksUsername: boolean } | { method: 'sso'; name: string; address: string })[] {
+    const company = this.company.current?.settings;
+    return [{ method: 'local', asksUsername: this.mode === 'accounts' }, ...(company ? [{ method: 'sso' as const, name: company.name, address: company.address }] : [])];
   }
 
   /** The code of a link that sets the password. It works once, and only the newest one of a person. Only its hash is stored. */
@@ -217,7 +262,7 @@ export class Accounts {
 
   /** For somebody at this computer: the first admin, or a person who cannot sign in. */
   createLink(username?: string): { code: string; purpose: string } {
-    const people = this.listPeople();
+    const people = this.listPeople().filter(({ method }) => method === 'local');
     const only = this.mode === 'password' || this.needsSetup() ? people[0]! : undefined;
     if (only && username) throw new Error(`There is only one person, so leave out the name "${username}".`);
     const person = only ?? people.find(known => known.username === username?.toLowerCase());
@@ -320,19 +365,19 @@ export class Accounts {
   /** Null for a wrong password. */
   private async startSession(username: string, password: string, isSecure: boolean): Promise<SignedIn | null> {
     if (!await this.isPassword(username, password)) return null;
-    const { headers, response } = await (isSecure ? this.secure : this.local).api.signInUsername({ body: { username, password }, returnHeaders: true });
-    assert(response, 'The password was just checked');
-    const userId = response.user.id;
+    const userId = String(this.db.prepare('SELECT id FROM user WHERE username = ?').get(username)!.id);
+    const { person, cookies } = await this.openSession(userId, isSecure);
+    const device = `${randomUUID()}.${userId}`;
+    cookies.push(`${this.deviceCookie(isSecure)}=${device}.${this.signDevice(device, userId)}; Max-Age=${DEVICE_SECONDS}; Path=/; HttpOnly; SameSite=Strict${isSecure ? '; Secure' : ''}`);
+    return { person, cookies };
+  }
+
+  /** For somebody who has just shown who it is. */
+  private async openSession(userId: string, isSecure: boolean): Promise<SignedIn> {
+    const { headers } = await (isSecure ? this.secure : this.local).api.signInAs({ body: { userId }, returnHeaders: true });
     this.db.prepare('UPDATE user SET lastSignInAt = ? WHERE id = ?').run(new Date().toISOString(), userId);
     const user = this.db.prepare('SELECT id, name, username, role FROM user WHERE id = ?').get(userId);
-    const device = `${randomUUID()}.${userId}`;
-    return {
-      person: this.toPerson(user as unknown as Person),
-      cookies: [
-        ...headers.getSetCookie(),
-        `${this.deviceCookie(isSecure)}=${device}.${this.signDevice(device, userId)}; Max-Age=${DEVICE_SECONDS}; Path=/; HttpOnly; SameSite=Strict${isSecure ? '; Secure' : ''}`
-      ]
-    };
+    return { person: this.toPerson(user as unknown as Person), cookies: headers.getSetCookie() };
   }
 
   private deviceCookie(isSecure: boolean): string {
@@ -357,9 +402,12 @@ export class Accounts {
 
   /** Over a public address, only the cookie counts that no other site could have set. */
   async findPerson(cookieHeader: string | undefined, isLocal: boolean): Promise<Person | null> {
-    const library = this.findLibrary(cookieHeader, isLocal);
-    const session = await library?.api.getSession({ headers: new Headers({ cookie: cookieHeader! }) });
+    const session = await this.findSession(cookieHeader, isLocal);
     return session ? this.toPerson(session.user as typeof session.user & { username: string }) : null;
+  }
+
+  private async findSession(cookieHeader: string | undefined, isLocal: boolean) {
+    return this.findLibrary(cookieHeader, isLocal)?.api.getSession({ headers: new Headers({ cookie: cookieHeader! }) });
   }
 
   private findLibrary(cookieHeader: string | undefined, isLocal: boolean): Library | undefined {
@@ -388,10 +436,17 @@ export class Accounts {
   }
 
   listPeople(): Account[] {
-    const people = this.db.prepare(`SELECT user.id, user.name, username, role, lastSignInAt, password IS NOT NULL AS hasPassword,
+    const company = this.company.read();
+    const people = this.db.prepare(`SELECT user.id, user.name, username, user.method, role, lastSignInAt, password IS NOT NULL AS hasPassword, providerId,
       (SELECT MAX(expiresAt) FROM link WHERE link.userId = user.id AND expiresAt > ?) AS linkExpiresAt
-      FROM user LEFT JOIN account ON account.userId = user.id ORDER BY user.createdAt`).all(Date.now()) as unknown as (Omit<Account, 'hasPassword' | 'linkExpiresAt'> & { hasPassword: number; linkExpiresAt: number | null })[];
-    return people.map(({ hasPassword, linkExpiresAt, ...person }) => ({ ...person, hasPassword: hasPassword === 1, linkExpiresAt: linkExpiresAt === null ? null : new Date(linkExpiresAt).toISOString() }));
+      FROM user LEFT JOIN account ON account.userId = user.id ORDER BY user.createdAt`).all(Date.now()) as unknown as (Omit<Account, 'hasPassword' | 'linkExpiresAt' | 'roleByHand' | 'isOld'> & { hasPassword: number; linkExpiresAt: number | null; providerId: string | null })[];
+    return people.map(({ hasPassword, linkExpiresAt, providerId: of, ...person }) => {
+      const isOld = person.method === 'sso' && (!company || of !== providerId(company.settings));
+      return {
+        ...person, isOld, hasPassword: hasPassword === 1, linkExpiresAt: linkExpiresAt === null ? null : new Date(linkExpiresAt).toISOString(),
+        roleByHand: person.method === 'local' || !isOld && person.role !== 'blocked' && rolesByHand(company!.settings)
+      };
+    });
   }
 
   private addPerson({ name, username }: Identity, role: Role): string {
@@ -409,90 +464,225 @@ export class Accounts {
    * other. One admin with a password always stays, or nobody could get in when another way to sign in breaks.
    */
   private changePeople<T>(adminId: string, change: () => T): Promise<T> {
-    return this.exclusive(async () => this.transaction(() => {
+    return this.exclusive(async () => this.changeNow(() => {
       const admin = this.db.prepare("SELECT 1 FROM user WHERE id = ? AND role = 'admin'").get(adminId);
       if (!admin) throw new UserError('Your role does not allow this.', 403);
+      return change();
+    }));
+  }
+
+  /** Only inside `exclusive`. Without an admin when somebody signs in and the groups have changed. */
+  private changeNow<T>(change: () => T): T {
+    return this.transaction(() => {
       const result = change();
       const stays = this.db.prepare("SELECT 1 FROM user JOIN account ON account.userId = user.id WHERE role = 'admin' AND user.method = 'local' AND password IS NOT NULL LIMIT 1").get();
       if (!stays) throw new UserError('One admin with a password must stay.', 409);
       return result;
-    }));
+    });
   }
 
-  /** Whatever makes an admin, changes one or gets somebody in as one needs the password again. A session alone could be stolen. */
-  private async confirmFor(needed: boolean, adminId: string, password: string | undefined, cookieHeader: string | undefined): Promise<void> {
+  /**
+   * Whatever makes an admin, changes one, gets somebody in as one or outlives the session needs to know that it is
+   * really this person. A session alone could be stolen.
+   */
+  private async confirmFor(needed: boolean, userId: string, { password, confirmation }: Proof, cookieHeader: string | undefined): Promise<void> {
     if (!needed) return;
+    if (this.getPerson(userId).method === 'sso') return this.company.useConfirmation(userId, confirmation);
     if (!password) throw new UserError('Enter your own password for this.', 401);
-    await this.confirm(adminId, password, cookieHeader);
+    await this.confirm(userId, password, cookieHeader);
   }
 
-  private getPerson(id: string): Identity & { role: Role } {
-    const person = this.db.prepare('SELECT name, username, role FROM user WHERE id = ?').get(id);
+  getPerson(id: string): Identity & { role: Standing; method: SignInMethod } {
+    const person = this.db.prepare('SELECT name, username, role, method FROM user WHERE id = ?').get(id);
     if (!person) throw new UserError('This person was removed.', 404);
-    return person as unknown as Identity & { role: Role };
+    return person as unknown as Identity & { role: Standing; method: SignInMethod };
   }
 
-  private isAdmin(id: string): boolean {
-    return this.getPerson(id).role === 'admin';
+  /** Who was removed and may come back could be an admin again. */
+  private isSensitive(id: string): boolean {
+    return ['admin', 'blocked'].includes(this.getPerson(id).role);
   }
 
   /** Checking a password takes a moment. */
   private checkStillConfirmed(isConfirmed: boolean, id: string): void {
-    if (!isConfirmed && this.isAdmin(id)) throw new UserError('This person is an admin now. Try again.', 423);
+    if (!isConfirmed && this.isSensitive(id)) throw new UserError('This person is an admin now. Try again.', 423);
   }
 
-  async invite(adminId: string, identity: Identity, role: Role, password: string | undefined, cookieHeader: string | undefined): Promise<Identity & { code: string; expiresAt: string }> {
-    await this.confirmFor(role === 'admin', adminId, password, cookieHeader);
+  async invite(adminId: string, identity: Identity, role: Role, proof: Proof, cookieHeader: string | undefined): Promise<Identity & { code: string; expiresAt: string }> {
+    await this.confirmFor(role === 'admin', adminId, proof, cookieHeader);
     return this.changePeople(adminId, () => ({ ...identity, ...this.addLink(this.addPerson(identity, role), INVITATION_MS) }));
   }
 
   /** For somebody who lost the invitation or forgot the password. */
-  async inviteAgain(adminId: string, id: string, password: string | undefined, cookieHeader: string | undefined): Promise<Identity & { code: string; expiresAt: string }> {
-    const isConfirmed = this.isAdmin(id);
-    await this.confirmFor(isConfirmed, adminId, password, cookieHeader);
+  async inviteAgain(adminId: string, id: string, proof: Proof, cookieHeader: string | undefined): Promise<Identity & { code: string; expiresAt: string }> {
+    const isConfirmed = this.isSensitive(id);
+    await this.confirmFor(isConfirmed, adminId, proof, cookieHeader);
     return this.changePeople(adminId, () => {
       this.checkStillConfirmed(isConfirmed, id);
-      const { name, username } = this.getPerson(id);
+      const { name, username, method } = this.getPerson(id);
+      if (method !== 'local') throw new UserError('This person has no password here.', 409);
       return { name, username, ...this.addLink(id, INVITATION_MS) };
     });
   }
 
-  async setRole(adminId: string, id: string, role: Role, password: string | undefined, cookieHeader: string | undefined): Promise<Identity> {
-    const isConfirmed = role === 'admin' || this.isAdmin(id);
-    await this.confirmFor(isConfirmed, adminId, password, cookieHeader);
-    return this.changePeople(adminId, () => {
-      this.checkStillConfirmed(isConfirmed, id);
-      this.db.prepare('UPDATE user SET role = ? WHERE id = ?').run(role, id);
-      // A link from before did not need the password, and would now get somebody in as an admin
-      if (role === 'admin') this.db.prepare('DELETE FROM link WHERE userId = ?').run(id);
-      return this.getPerson(id);
-    });
-  }
-
-  /** Sessions, tokens and links go with the person. What they decided stays. */
-  async remove(adminId: string, id: string, password: string | undefined, cookieHeader: string | undefined): Promise<Identity> {
-    const isConfirmed = this.isAdmin(id);
-    await this.confirmFor(isConfirmed, adminId, password, cookieHeader);
+  async setRole(adminId: string, id: string, role: Role, proof: Proof, cookieHeader: string | undefined): Promise<Identity> {
+    const isConfirmed = role === 'admin' || this.isSensitive(id);
+    await this.confirmFor(isConfirmed, adminId, proof, cookieHeader);
     return this.changePeople(adminId, () => {
       this.checkStillConfirmed(isConfirmed, id);
       const person = this.getPerson(id);
-      this.db.prepare('DELETE FROM user WHERE id = ?').run(id);
+      if (!this.listPeople().find(known => known.id === id)!.roleByHand) throw new UserError('The groups of the company decide the role of this person.', 409);
+      this.db.prepare('UPDATE user SET role = ? WHERE id = ?').run(role, id);
+      // A link from before did not need the password, and would now get somebody in as an admin
+      if (role === 'admin') this.db.prepare('DELETE FROM link WHERE userId = ?').run(id);
       return person;
     });
   }
 
-  /** An admin sees those of everybody. */
-  listTokens(person: Person): Token[] {
-    return this.db.prepare(`SELECT token.id, token.name, hint, token.createdAt, lastUsedAt, user.name AS owner FROM token JOIN user ON user.id = token.userId
-      WHERE user.id = ? OR ? ORDER BY token.createdAt DESC`).all(person.id, Number(hasRole(person, 'admin'))) as unknown as Token[];
+  /**
+   * Sessions, tokens and links go with the person. What they decided stays. Somebody with a company login could come
+   * straight back, so the identity stays blocked until an admin removes that too.
+   */
+  async remove(adminId: string, id: string, proof: Proof, cookieHeader: string | undefined): Promise<Identity> {
+    const isConfirmed = this.isSensitive(id);
+    await this.confirmFor(isConfirmed, adminId, proof, cookieHeader);
+    return this.changePeople(adminId, () => {
+      this.checkStillConfirmed(isConfirmed, id);
+      const person = this.getPerson(id);
+      if (person.method === 'sso' && person.role !== 'blocked') {
+        for (const table of ['session', 'token', 'person_groups']) this.db.prepare(`DELETE FROM ${table} WHERE userId = ?`).run(id);
+        this.db.prepare("UPDATE user SET role = 'blocked' WHERE id = ?").run(id);
+      } else this.db.prepare('DELETE FROM user WHERE id = ?').run(id);
+      return person;
+    });
   }
 
-  /** The only time that the token itself is known. */
-  createToken(person: Person, name: string): { token: string } & Token {
+  /** Turns the company login on, or changes it, with what this admin has tested. */
+  async setUpCompany(adminId: string, { tested, roles }: { tested?: string; roles: GroupRole[] }, proof: Proof, cookieHeader: string | undefined): Promise<void> {
+    const { settings, secret } = this.company.choose(adminId, tested);
+    if (rolesByHand(settings) === roles.length > 0) throw new UserError(roles.length > 0 ? 'This provider sends no groups.' : 'Add at least one group.');
+    await this.confirmFor(true, adminId, proof, cookieHeader);
+    await this.changePeople(adminId, () => {
+      this.company.save({ settings: { ...settings, roles }, secret });
+      // Nobody is the same person at another provider
+      this.db.prepare("DELETE FROM session WHERE userId IN (SELECT userId FROM account WHERE providerId LIKE 'sso %' AND providerId <> ?)").run(providerId(settings));
+      if (!rolesByHand(settings)) {
+        const people = this.db.prepare("SELECT user.id, names FROM user JOIN account ON account.userId = user.id JOIN person_groups ON person_groups.userId = user.id WHERE providerId = ? AND role <> 'blocked'").all(providerId(settings));
+        for (const { id, names } of people) this.setCompanyRole(String(id), findRole(roles, JSON.parse(String(names)) as string[])?.role ?? 'none');
+      }
+    });
+  }
+
+  /** Ends the sessions and pauses the tokens. Nobody is removed, so everybody can go on when it is on again. */
+  async turnCompanyOff(adminId: string, proof: Proof, cookieHeader: string | undefined): Promise<void> {
+    await this.confirmFor(true, adminId, proof, cookieHeader);
+    await this.changePeople(adminId, () => {
+      this.company.turnOff();
+      this.db.exec("DELETE FROM session WHERE userId IN (SELECT id FROM user WHERE method = 'sso')");
+    });
+  }
+
+  /** Who loses access when it is turned off. */
+  countCompanyPeople(): { people: number; tokens: number } {
+    const count = (from: string) => Number(this.db.prepare(`SELECT COUNT(*) AS n FROM ${from} WHERE user.method = 'sso' AND role NOT IN ('none', 'blocked')`).get()!.n);
+    return { people: count('user'), tokens: count('token JOIN user ON user.id = token.userId') };
+  }
+
+  private setCompanyRole(id: string, role: Role | 'none'): void {
+    this.db.prepare('UPDATE user SET role = ? WHERE id = ?').run(role, id);
+    if (role === 'none') this.db.prepare('DELETE FROM session WHERE userId = ?').run(id);
+  }
+
+  /** Where to send a browser that goes to the company login, and the cookie for the way back. */
+  async startCompanyLogin(start: Start, cookieHeader: string | undefined): Promise<{ url: string; cookie: string }> {
+    const session = await this.findSession(cookieHeader, false);
+    // The provider sends people back to the public address, where a session of localhost does not count
+    if (!session && start.purpose !== 'sign-in') throw new UserError('Open the dashboard on its public address for this.', 409);
+    return this.company.start(start, session ? { userId: session.user.id, session: session.session.id } : undefined);
+  }
+
+  /** What a browser brings back from there. Returns the page that it goes to next. */
+  async finishCompanyLogin(answer: { state?: string; code?: string; iss?: string; error?: string }, cookieHeader: string | undefined): Promise<{ to: string; cookies: string[]; person?: Person; about: string }> {
+    const cookies = [this.company.endCookie];
+    const flow = this.company.readFlow(cookieHeader, answer.state);
+    if (!flow) return { to: '/sign-in#expired', cookies, about: 'expired' };
+    const { purpose } = flow;
+    try {
+      const returned = await this.company.finish(flow, answer);
+      if (purpose === 'test') {
+        this.company.recordTry(flow, { identity: returned.identity, knowsTime: this.company.isFresh(flow, returned.identity) });
+        return { to: '/signed-in#tried', cookies, about: purpose };
+      }
+      const { person, cookies: session } = await this.exclusive(async () => {
+        const userId = this.admit(returned);
+        if (purpose === 'sign-in') {
+          // Its cookie does not come along from another site, so the one who started remembers it
+          if (flow.session) this.db.prepare('DELETE FROM session WHERE id = ?').run(flow.session);
+          return this.openSession(userId, true);
+        }
+        return { person: this.toPerson({ id: userId, ...this.getPerson(userId) }), cookies: [] };
+      });
+      return { to: purpose === 'sign-in' ? flow.to : `/signed-in#confirmation=${this.company.confirm(person.id)}`, cookies: [...cookies, ...session], person, about: purpose };
+    } catch (error) {
+      const problem = this.company.explain(error);
+      if (purpose === 'test') this.company.recordTry(flow, { problem });
+      return { to: purpose === 'sign-in' ? `/sign-in#${problem}` : purpose === 'test' ? '/signed-in#tried' : `/signed-in#problem=${problem}`, cookies, about: `${purpose}: ${problem}` };
+    }
+  }
+
+  /** Reads the role from the groups, and finds or adds the person, by the ID at the provider and never by a name or an email address. */
+  private admit({ flow, login, identity }: Returned): string {
+    const { current } = this.company;
+    const provider = providerId(login.settings);
+    if (!current || providerId(current.settings) !== provider) throw new SignInProblem('expired', 'The company login was changed in the meantime');
+    const byHand = rolesByHand(current.settings);
+    const known = this.db.prepare('SELECT user.id, role FROM user JOIN account ON account.userId = user.id WHERE providerId = ? AND accountId = ?').get(provider, identity.subject) as { id: string; role: Standing } | undefined;
+    if (flow.purpose === 'confirm') {
+      if (known?.id !== flow.userId) throw new SignInProblem('other-person');
+      if (!this.company.isFresh(flow, identity)) throw new SignInProblem('not-fresh');
+    }
+    if (known?.role === 'blocked') throw new SignInProblem('no-access', 'This person was removed');
+    const role = byHand ? known?.role ?? 'none' : findRole(current.settings.roles, identity.groups)?.role ?? 'none';
+    const problem = role !== 'none' ? undefined : new SignInProblem(byHand ? 'waiting' : 'no-access');
+    // Nobody can do anything about a stranger without a group, so that one is not in the list
+    if (problem && !byHand && !known) throw problem;
+    const id = known?.id ?? randomUUID();
+    this.changeNow(() => {
+      const now = new Date().toISOString();
+      const isTaken = this.db.prepare('SELECT 1 FROM user WHERE username = ? AND id <> ?').get(toUsername(identity.login), id) !== undefined;
+      const username = toUsername(identity.login, isTaken ? id : undefined);
+      if (!known) {
+        this.db.prepare(`INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt, username, displayUsername, role, method)
+          VALUES (?, ?, ?, 0, ?, ?, ?, ?, 'none', 'sso')`).run(id, identity.name, `${id}@sso.invalid`, now, now, username, username);
+        this.db.prepare('INSERT INTO account (id, providerId, accountId, userId, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)').run(randomUUID(), provider, identity.subject, id, now, now);
+      }
+      this.db.prepare('UPDATE user SET name = ?, username = ?, displayUsername = ?, lastSignInAt = ? WHERE id = ?').run(identity.name, username, username, now, id);
+      this.db.prepare('INSERT INTO person_groups (userId, names) VALUES (?, ?) ON CONFLICT (userId) DO UPDATE SET names = excluded.names').run(id, JSON.stringify(identity.groups));
+      this.setCompanyRole(id, role as Role | 'none');
+    });
+    // After the change, because somebody who left all groups loses the open sessions too
+    if (problem) throw problem;
+    return id;
+  }
+
+  /** An admin sees those of everybody. */
+  listTokens(person: Person): Token[] {
+    const company = this.company.current;
+    return this.db.prepare(`SELECT token.id, token.name, hint, token.createdAt, lastUsedAt, user.name AS owner, user.method, providerId, role, lastSignInAt
+      FROM token JOIN user ON user.id = token.userId LEFT JOIN account ON account.userId = user.id
+      WHERE user.id = ? OR ? ORDER BY token.createdAt DESC`).all(person.id, Number(hasRole(person, 'admin')))
+      .map(({ method, providerId, role, lastSignInAt, ...token }) => ({ ...token, paused: method === 'sso' && isPaused({ providerId, role, lastSignInAt }, company) }) as unknown as Token);
+  }
+
+  /** The only time that the token itself is known. It goes on after the session, so whoever asks has to confirm that it is them. */
+  async createToken({ id: userId }: Person, name: string, proof: Proof, cookieHeader: string | undefined): Promise<{ token: string } & Token> {
+    await this.confirmFor(true, userId, proof, cookieHeader);
+    const { role, name: owner } = this.getPerson(userId);
+    if (role === 'none' || role === 'blocked' || !hasRole({ role }, 'reviewer')) throw new UserError('Your role does not allow this.', 403);
     const token = `swm_${newCode()}`;
-    const entry: Token = { id: randomUUID(), name, hint: token.slice(-4), createdAt: new Date().toISOString(), lastUsedAt: null, owner: person.name };
+    const entry: Token = { id: randomUUID(), name, hint: token.slice(-4), createdAt: new Date().toISOString(), lastUsedAt: null, owner, paused: false };
     this.db.prepare('INSERT INTO token (id, hash, hint, userId, name, createdAt) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(entry.id, hashOf(token), entry.hint, person.id, name, entry.createdAt);
+      .run(entry.id, hashOf(token), entry.hint, userId, name, entry.createdAt);
     return { token, ...entry };
   }
 
@@ -504,14 +694,16 @@ export class Accounts {
   }
 
   /** The person behind the token of an agent, with the role they have now. */
-  findTokenOwner(authorization: string | undefined): Person & { token: string } | null {
+  findTokenOwner(authorization: string | undefined): Person & { token: string; isPaused?: true } | null {
     const token = /^Bearer (swm_[\w-]+)$/i.exec(authorization ?? '')?.[1];
-    const row = token && this.db.prepare(`SELECT token.id AS tokenId, token.name AS token, token.lastUsedAt, user.id, user.name, user.username, user.role
-      FROM token JOIN user ON user.id = token.userId WHERE token.hash = ?`).get(hashOf(token));
+    const row = token && this.db.prepare(`SELECT token.id AS tokenId, token.name AS token, token.lastUsedAt, user.id, user.name, user.username, user.role, user.method, lastSignInAt, providerId
+      FROM token JOIN user ON user.id = token.userId LEFT JOIN account ON account.userId = user.id WHERE token.hash = ?`).get(hashOf(token));
     if (!row) return null;
+    const { id, name, username, token: agent } = row as unknown as Person & { token: string };
+    if (row.method === 'sso' && isPaused(row, this.company.current)) return { id, name, username, role: 'viewer', token: agent, isPaused: true };
     const now = new Date().toISOString();
     // To the minute is enough, and an agent can make many calls
     if (String(row.lastUsedAt).slice(0, 16) !== now.slice(0, 16)) this.db.prepare('UPDATE token SET lastUsedAt = ? WHERE id = ?').run(now, row.tokenId);
-    return { ...this.toPerson(row as unknown as Person), token: String(row.token) };
+    return { ...this.toPerson(row as unknown as Person), token: agent };
   }
 }

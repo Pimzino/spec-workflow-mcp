@@ -13,7 +13,7 @@ type Access = 'public' | 'token' | Role;
 
 /** Every route of the dashboard. It does not start with one that is not here. */
 export const ROUTES: Record<Access, string[]> = {
-  public: ['OPTIONS *', 'POST /register', 'GET /*', 'GET /favicon.ico', 'GET /api/test', 'POST /api/auth/sign-in', 'POST /api/auth/link', 'POST /api/auth/link/person'],
+  public: ['OPTIONS *', 'POST /register', 'GET /*', 'GET /favicon.ico', 'GET /api/test', 'GET /api/auth/sso', 'GET /api/auth/callback/sso', 'POST /api/auth/sign-in', 'POST /api/auth/link', 'POST /api/auth/link/person'],
   token: ['GET /mcp', 'POST /mcp', 'DELETE /mcp'],
   viewer: [
     'GET /ws',
@@ -51,6 +51,7 @@ export const ROUTES: Record<Access, string[]> = {
     ].map(path => `GET /api/projects/:projectId/${path}`)
   ],
   reviewer: [
+    'GET /api/auth/sso/confirm',
     'GET /api/auth/tokens',
     'POST /api/auth/tokens',
     'DELETE /api/auth/tokens/:id',
@@ -68,6 +69,12 @@ export const ROUTES: Record<Access, string[]> = {
   ],
   admin: [
     'POST /api/auth/mode',
+    'GET /api/auth/sso/test',
+    'GET /api/auth/sso/settings',
+    'PUT /api/auth/sso/settings',
+    'DELETE /api/auth/sso/settings',
+    'POST /api/auth/sso/settings/test',
+    'POST /api/auth/sso/settings/tried',
     'GET /api/auth/people',
     'POST /api/auth/people',
     'PUT /api/auth/people/:id',
@@ -90,6 +97,8 @@ declare module 'fastify' {
 
 /** Agents show it to the person who has to add the token. */
 export const TOKEN_NEEDED = 'This dashboard has a login, so an agent needs a token. Create one in the dashboard under Settings > Access tokens, and add it as the header "Authorization: Bearer <token>".';
+
+const TOKEN_PAUSED = 'This token is paused. Its owner has not signed in to the dashboard with the company login for 7 days, or has no access any more. After the next sign-in, it works again.';
 
 /** Without a login, everybody who gets through is the owner of this computer. */
 const OWNER: Person = { id: '', name: '', username: '', role: 'admin' };
@@ -178,7 +187,7 @@ export function authorize(auth: Auth) {
       return reply.code(401).send({ error: 'Sign in first.', setup: auth.accounts!.needsSetup(), methods: auth.accounts!.getMethods() });
     }
     if (!hasRole(person, access === 'token' ? 'reviewer' : access)) {
-      return reply.code(403).send({ error: access === 'token' ? 'The person who made this token is a viewer now, and viewers cannot use agents here.' : 'Your role does not allow this.' });
+      return reply.code(403).send({ error: person.isPaused ? TOKEN_PAUSED : access === 'token' ? 'The person who made this token is a viewer now, and viewers cannot use agents here.' : 'Your role does not allow this.' });
     }
   };
 }

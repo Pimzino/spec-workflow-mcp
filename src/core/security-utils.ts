@@ -17,7 +17,7 @@ import { getGlobalDir } from './global-dir.js';
 declare module 'fastify' {
   interface FastifyRequest {
     /** Who asks. Null for somebody who is not signed in. access.ts finds out. */
-    person: Person & { token?: string } | null;
+    person: Person & { token?: string; isPaused?: true } | null;
     /** What a change was about, for the audit log. Never a password or a code. */
     about?: string;
   }
@@ -287,7 +287,8 @@ export class AuditLogger {
         () => {
           // A new day starts a new file, so the size only counts today
           if (unlimited && !request.person?.id && this.size > MAX_LOG_BYTES && this.day === today()) return;
-          const url = request.url.slice(0, MAX_LOGGED_LENGTH);
+          // What a browser brings back from the company login has a code in it
+          const url = (request.url.startsWith('/api/auth/') ? request.url.split('?')[0]! : request.url).slice(0, MAX_LOGGED_LENGTH);
           const entry: AuditLogEntry = {
             timestamp: new Date().toISOString(),
             actor: request.ip || 'unknown',

@@ -13,6 +13,7 @@ import { handleError, registerNotFoundHandler } from './errors.js';
 import { getActivity, getAllTasks } from './activity.js';
 import type { JobScheduler } from './job-scheduler.js';
 import type { ProjectContext, ProjectManager } from './project-manager.js';
+import { CALLBACK_PATH } from './providers.js';
 import { approvalRoutes } from './routes/approvals.js';
 import { authRoutes } from './routes/auth.js';
 import { changelogRoutes } from './routes/changelog.js';
@@ -46,7 +47,7 @@ export interface AppOptions {
   publicDir?: string;
 }
 
-const UNLIMITED = ['/*', '/mcp', '/api/test', '/api/auth/session', '/api/auth/link', '/api/auth/link/person'];
+const UNLIMITED = ['/*', '/mcp', '/api/test', '/api/auth/session', '/api/auth/link', '/api/auth/link/person', '/api/auth/sso', CALLBACK_PATH];
 const isUnlimited = (request: FastifyRequest) => UNLIMITED.includes(request.routeOptions.url ?? '');
 
 /** Puts the HTTP server together. It does not listen yet. */
