@@ -208,7 +208,8 @@
     "undone": "Decision undone",
     "agentOf": "Agent of {{name}}",
     "notKnown": "Not known",
-    "notKnownHint": "Decided outside the dashboard, or before accounts were on"
+    "notKnownHint": "Decided outside the dashboard, or before accounts were on",
+    "notKnownAgent": "Asked by an agent without a token, or before accounts were on"
   },
   "reviews": {
     "facts": "{{count}} pending, oldest {{age}}",
@@ -311,7 +312,8 @@
     "noComments": "No comments",
     "agentLater": "No agent is connected. It picks this up the next time it runs.",
     "changed": "The document has changed. Read the new version before you decide.",
-    "commentsLost": "Unsent comments: {{count}}. This decision discards them."
+    "commentsLost": "Unsent comments: {{count}}. This decision discards them.",
+    "readOnly": "You can read this. To decide, ask an admin for the role {{role}}."
   },
   "diff": {
     "from": "Older version",
@@ -719,7 +721,7 @@
     "set": "Set password",
     "passwordHint": "At least {{min}} characters. A few random words work well.",
     "tooShort": "Use at least {{min}} characters.",
-    "linkOnce": "This link works once, within 30 minutes.",
+    "linkOnce": "This link works once, until {{time}}.",
     "linkGone": "This link no longer works",
     "linkGoneHint": "It was used already, or it is too old. Run this on the computer with the dashboard to get a new one.",
     "notEncrypted": "This connection is not encrypted",
@@ -820,7 +822,7 @@
     "name": "Name",
     "nameHint": "Reviews they decide show this name.",
     "nameMissing": "Enter a name.",
-    "usernameHint": "2 to 30 characters: letters from A to Z, numbers, dots, hyphens and underscores.",
+    "usernameHint": "2 to 30 characters without spaces: letters from A to Z, numbers, dots, hyphens and underscores.",
     "usernameTaken": "Somebody has this username already. Choose another one.",
     "role": "Role",
     "roleOf": "Role of {{name}}",
@@ -831,7 +833,7 @@
     "link": "Link",
     "sendLink": "Send this link to {{name}}",
     "linkHint": "It sets the password. It works once, until {{time}}. Copy it now, because you will not see it again. If it gets lost, make a new one from the menu in the list.",
-    "linkLocal": "This link works only on this computer. For other people, give the dashboard a public name first, or open it there and make the link again. The login help says how.",
+    "linkLocal": "To invite people on other devices, give the dashboard a public name first, or open it on its public address. Then make the link again. <a>Help with the login</a>",
     "createLink": "Create link",
     "newLink": "New invitation link",
     "newPasswordLink": "Link for a new password",
@@ -859,6 +861,8 @@
         "name": "Admin",
         "what": "Also manages people, the login, projects and automation."
       }
-    }
+    },
+    "linkLocalTitle": "The link for {{name}} works only on this computer",
+    "roleChanged": "New role of {{name}}: {{role}}"
   }
 }

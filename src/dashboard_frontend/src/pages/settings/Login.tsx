@@ -98,44 +98,44 @@ export function Login() {
   const other = mode === 'accounts' ? 'password' : 'accounts';
   return (
     <>
-    <div className="space-y-4">
-      <div>
-        <h2 className="text-lg font-medium">{t('prefs.section.login')}</h2>
-        <p className="mt-0.5 max-w-[32rem] text-ink-2">{t(mode === 'password' ? 'loginSettings.introOn' : mode === 'accounts' ? 'loginSettings.introTeam' : 'loginSettings.intro')}</p>
+      <div className="space-y-4">
+        <div>
+          <h2 className="text-lg font-medium">{t('prefs.section.login')}</h2>
+          <p className="mt-0.5 max-w-[32rem] text-ink-2">{t(mode === 'password' ? 'loginSettings.introOn' : mode === 'accounts' ? 'loginSettings.introTeam' : 'loginSettings.intro')}</p>
+        </div>
+        {canChoose ? (
+          <Choose />
+        ) : (
+          <>
+            <div className={cn(frame, 'px-4 py-3')}>
+              <About mode={mode} inUse />
+            </div>
+            {hasLogin && <Button onClick={() => setChanging(true)}>{t('login.change')}</Button>}
+            {fixed && (
+              <p>
+                <Trans i18nKey="loginSettings.fixed" components={code} />
+              </p>
+            )}
+            {hasLogin && way && (
+              <>
+                <div className="space-y-2">
+                  <p>{t(mode === 'accounts' ? 'loginSettings.toPassword' : 'loginSettings.toAccounts')}</p>
+                  <WrappedCommand text={authCommands(other)[way]} what={t(`loginSettings.modes.${other}.name`)} />
+                </div>
+                <div className="space-y-2">
+                  <p>{t('loginSettings.turnOff')}</p>
+                  <WrappedCommand text={authCommands('off')[way]} what={t('loginSettings.modes.off.name')} />
+                </div>
+              </>
+            )}
+          </>
+        )}
+        <a href={LOGIN_HELP_URL} target="_blank" rel="noopener noreferrer" className="touch inline-flex items-center gap-1.5 text-ink-2 underline underline-offset-4 hover:text-ink">
+          {t('loginSettings.help')}
+          <ArrowTopRightOnSquareIcon className="size-3.5" aria-hidden />
+        </a>
       </div>
-      {canChoose ? (
-        <Choose />
-      ) : (
-        <>
-          <div className={cn(frame, 'px-4 py-3')}>
-            <About mode={mode} inUse />
-          </div>
-          {hasLogin && <Button onClick={() => setChanging(true)}>{t('login.change')}</Button>}
-          {fixed && (
-            <p>
-              <Trans i18nKey="loginSettings.fixed" components={code} />
-            </p>
-          )}
-          {hasLogin && way && (
-            <>
-              <div className="space-y-2">
-                <p>{t(mode === 'accounts' ? 'loginSettings.toPassword' : 'loginSettings.toAccounts')}</p>
-                <WrappedCommand text={authCommands(other)[way]} what={t(`loginSettings.modes.${other}.name`)} />
-              </div>
-              <div className="space-y-2">
-                <p>{t('loginSettings.turnOff')}</p>
-                <WrappedCommand text={authCommands('off')[way]} what={t('loginSettings.modes.off.name')} />
-              </div>
-            </>
-          )}
-        </>
-      )}
-      <a href={LOGIN_HELP_URL} target="_blank" rel="noopener noreferrer" className="touch inline-flex items-center gap-1.5 text-ink-2 underline underline-offset-4 hover:text-ink">
-        {t('loginSettings.help')}
-        <ArrowTopRightOnSquareIcon className="size-3.5" aria-hidden />
-      </a>
-    </div>
-    <ChangePassword open={changing} onClose={() => setChanging(false)} />
+      <ChangePassword open={changing} onClose={() => setChanging(false)} />
     </>
   );
 }

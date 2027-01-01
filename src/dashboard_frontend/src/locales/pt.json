@@ -209,7 +209,8 @@
     "undone": "Decisão desfeita",
     "agentOf": "Agente de {{name}}",
     "notKnown": "Não se sabe",
-    "notKnownHint": "Decidido fora do painel, ou antes de ativar as contas"
+    "notKnownHint": "Decidido fora do painel, ou antes de ativar as contas",
+    "notKnownAgent": "Pedida por um agente sem token, ou antes de ativar as contas"
   },
   "reviews": {
     "facts": "Pendentes: {{count}}, a mais antiga {{age}}",
@@ -313,7 +314,8 @@
     "noComments": "Sem comentários",
     "agentLater": "Nenhum agente está conectado. Ele cuidará disso na próxima execução.",
     "changed": "O documento mudou. Leia a nova versão antes de decidir.",
-    "commentsLost": "Comentários não enviados: {{count}}. Esta decisão os descarta."
+    "commentsLost": "Comentários não enviados: {{count}}. Esta decisão os descarta.",
+    "readOnly": "Você pode ler isto. Para decidir, peça a um administrador a função {{role}}."
   },
   "diff": {
     "from": "Versão mais antiga",
@@ -727,7 +729,7 @@
     "set": "Definir senha",
     "passwordHint": "Pelo menos {{min}} caracteres. Algumas palavras aleatórias funcionam bem.",
     "tooShort": "Use pelo menos {{min}} caracteres.",
-    "linkOnce": "Este link funciona uma vez, em até 30 minutos.",
+    "linkOnce": "Este link funciona uma vez, até {{time}}.",
     "linkGone": "Este link não funciona mais",
     "linkGoneHint": "Ele já foi usado ou é antigo demais. Execute isto no computador que tem o painel para receber um novo.",
     "notEncrypted": "Esta conexão não é criptografada",
@@ -828,7 +830,7 @@
     "name": "Nome",
     "nameHint": "As revisões que essa pessoa decide mostram este nome.",
     "nameMissing": "Digite um nome.",
-    "usernameHint": "De 2 a 30 caracteres: letras de A a Z sem acento, números, pontos, hifens e sublinhados.",
+    "usernameHint": "De 2 a 30 caracteres sem espaços: letras de A a Z sem acento, números, pontos, hifens e sublinhados.",
     "usernameTaken": "Alguém já tem esse nome de usuário. Escolha outro.",
     "role": "Função",
     "roleOf": "Função de {{name}}",
@@ -839,7 +841,7 @@
     "link": "Link",
     "sendLink": "Envie este link para {{name}}",
     "linkHint": "Ele define a senha. Funciona uma vez, até {{time}}. Copie agora, porque você não o verá de novo. Se ele se perder, crie outro no menu da lista.",
-    "linkLocal": "Este link funciona só neste computador. Para outras pessoas, dê antes um nome público ao painel, ou abra-o lá e crie o link de novo. A ajuda do login explica como.",
+    "linkLocal": "Para convidar pessoas em outros dispositivos, dê antes um nome público ao painel, ou abra-o no endereço público. Depois crie o link de novo. <a>Ajuda com o login</a>",
     "createLink": "Criar link",
     "newLink": "Novo link de convite",
     "newPasswordLink": "Link para uma nova senha",
@@ -867,6 +869,8 @@
         "name": "Administrador",
         "what": "Também gerencia pessoas, login, projetos e automação."
       }
-    }
+    },
+    "linkLocalTitle": "O link para {{name}} funciona só neste computador",
+    "roleChanged": "Nova função de {{name}}: {{role}}"
   }
 }

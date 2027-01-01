@@ -226,18 +226,17 @@ export class Accounts {
     return { code: this.addLink(person.id, LINK_MS).code, purpose };
   }
 
-  private findLink(code: string): { userId: string; name: string; username: string } {
-    const link = this.db.prepare(`SELECT user.id AS userId, user.name, user.username FROM link JOIN user ON user.id = link.userId
+  private findLink(code: string): { userId: string; name: string; username: string; expiresAt: number } {
+    const link = this.db.prepare(`SELECT user.id AS userId, user.name, user.username, expiresAt FROM link JOIN user ON user.id = link.userId
       WHERE hash = ? AND expiresAt > ?`).get(this.hashLink(code), Date.now());
     if (!link) throw new UserError('This link no longer works. It was used already, or it is too old.', 410);
-    return link as unknown as { userId: string; name: string; username: string };
+    return link as unknown as { userId: string; name: string; username: string; expiresAt: number };
   }
 
   /** Whose password the link sets. Null while that person has to choose a name. */
-  describeLink(code: string): { person: Partial<Identity> | null } {
-    const { name, username } = this.findLink(code);
-    if (this.mode === 'password') return { person: {} };
-    return { person: name ? { name, username } : null };
+  describeLink(code: string): { person: Partial<Identity> | null; expiresAt: string } {
+    const { name, username, expiresAt } = this.findLink(code);
+    return { person: this.mode === 'password' ? {} : name ? { name, username } : null, expiresAt: new Date(expiresAt).toISOString() };
   }
 
   /** Sets the password and signs in. Returns the cookies. */

@@ -52,6 +52,13 @@ async function checkEverywhere(page: Page, name: string, path: string, outputPat
   }
 }
 
+/** Without a type, because there is no content. */
+async function signOut(page: Page, dashboard: Dashboard) {
+  expect((await page.request.post('/api/auth/sign-out', { headers: { origin: dashboard.url } })).status()).toBe(200);
+  await page.goto('/');
+  await expect(page.locator('input[type=password]')).toBeVisible();
+}
+
 test.describe('the login', () => {
   test.use({ allowErrors: [/401|410/] });
   test('its pages fit and are translated in every language', async ({ page, dashboard }, testInfo) => {
@@ -69,7 +76,7 @@ test.describe('the login', () => {
     await each('tokens', '/settings/tokens');
     await each('login-on', '/settings/login');
     await each('connect', '/connect/cursor');
-    await page.request.post('/api/auth/sign-out', { headers: origin });
+    await signOut(page, dashboard);
     await each('sign-in', '/');
   });
 
@@ -92,17 +99,16 @@ test.describe('the login', () => {
       link: `/setup#${/\/setup#(\S+)/.exec(dashboard.log)![1]!}`,
       createAdmin: () => post('auth/link', { code: /\/setup#(\S+)/.exec(dashboard.log)![1]!, name: 'Maximiliane von Hohenfels-Oberndorf', username: 'maximiliane.hohenfels', password }),
       invite: async (name: string, username: string, role: string) => new URL((await post('auth/people', { name, username, role })).url),
-      signOut: () => page.request.post('/api/auth/sign-out', { headers }),
     };
   };
 
   test('the pages in front of accounts fit and are translated in every language', async ({ page, dashboard }, testInfo) => {
-    const { each, post, password, link, createAdmin, invite, signOut } = await openTeam(page, dashboard, (file) => testInfo.outputPath(file));
+    const { each, post, password, link, createAdmin, invite } = await openTeam(page, dashboard, (file) => testInfo.outputPath(file));
     await each('team-get-the-link', '/');
     await each('team-first-account', link);
     await createAdmin();
     const invitation = await invite('Lena Novak', 'lena', 'viewer');
-    await signOut();
+    await signOut(page, dashboard);
     await each('team-sign-in', '/');
     await each('team-invitation', invitation.pathname + invitation.hash);
     await each('team-link-gone', '/setup#none');

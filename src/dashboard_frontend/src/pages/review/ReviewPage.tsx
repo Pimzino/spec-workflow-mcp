@@ -257,6 +257,7 @@ export default function ReviewPage({ id }: { id: string }) {
                   </Button>
                 </div>
               )}
+              {ready && approval && !mayDecide && <p className="border-b border-line px-5 py-2.5 text-ink-2">{t('review.readOnly', { role: t('people.roles.reviewer.name') })}</p>}
               {ready && !approval && <p className="border-b border-line px-5 py-2.5 text-ink-2">{t('review.closed')}</p>}
               {!ready && <div className="p-6"><SkeletonRows rows={6} /></div>}
               {ready &&

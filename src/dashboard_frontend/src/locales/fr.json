@@ -209,7 +209,8 @@
     "undone": "Décision annulée",
     "agentOf": "Agent de {{name}}",
     "notKnown": "Inconnu",
-    "notKnownHint": "Décidé hors du tableau de bord, ou avant l’activation des comptes"
+    "notKnownHint": "Décidé hors du tableau de bord, ou avant l’activation des comptes",
+    "notKnownAgent": "Demandée par un agent sans jeton, ou avant l’activation des comptes"
   },
   "reviews": {
     "facts": "En attente : {{count}}, la plus ancienne {{age}}",
@@ -313,7 +314,8 @@
     "noComments": "Aucun commentaire",
     "agentLater": "Aucun agent n’est connecté. Il en tiendra compte à sa prochaine exécution.",
     "changed": "Le document a changé. Lisez la nouvelle version avant de décider.",
-    "commentsLost": "Commentaires non envoyés : {{count}}. Cette décision les supprime."
+    "commentsLost": "Commentaires non envoyés : {{count}}. Cette décision les supprime.",
+    "readOnly": "Vous pouvez lire ce document. Pour décider, demandez le rôle {{role}} à un administrateur."
   },
   "diff": {
     "from": "Ancienne version",
@@ -727,7 +729,7 @@
     "set": "Enregistrer le mot de passe",
     "passwordHint": "Au moins {{min}} caractères. Quelques mots pris au hasard conviennent bien.",
     "tooShort": "Utilisez au moins {{min}} caractères.",
-    "linkOnce": "Ce lien fonctionne une seule fois, pendant 30 minutes.",
+    "linkOnce": "Ce lien fonctionne une seule fois, jusqu’au {{time}}.",
     "linkGone": "Ce lien ne fonctionne plus",
     "linkGoneHint": "Il a déjà servi ou il est trop ancien. Exécutez ceci sur l’ordinateur où se trouve le tableau de bord pour en obtenir un nouveau.",
     "notEncrypted": "Cette connexion n’est pas chiffrée",
@@ -828,7 +830,7 @@
     "name": "Nom",
     "nameHint": "Les relectures que cette personne décide affichent ce nom.",
     "nameMissing": "Saisissez un nom.",
-    "usernameHint": "De 2 à 30 caractères : lettres de A à Z sans accent, chiffres, points, tirets et tirets bas.",
+    "usernameHint": "De 2 à 30 caractères sans espace : lettres de A à Z sans accent, chiffres, points, tirets et tirets bas.",
     "usernameTaken": "Ce nom d’utilisateur est déjà pris. Choisissez-en un autre.",
     "role": "Rôle",
     "roleOf": "Rôle de {{name}}",
@@ -839,7 +841,7 @@
     "link": "Lien",
     "sendLink": "Envoyez ce lien à {{name}}",
     "linkHint": "Il sert à choisir le mot de passe. Il fonctionne une seule fois, jusqu’au {{time}}. Copiez-le maintenant, car vous ne le reverrez pas. S’il se perd, créez-en un nouveau depuis le menu de la liste.",
-    "linkLocal": "Ce lien ne fonctionne que sur cet ordinateur. Pour d’autres personnes, donnez d’abord un nom public au tableau de bord, ou ouvrez-le à cette adresse et recréez le lien. L’aide sur la connexion explique comment.",
+    "linkLocal": "Pour inviter des personnes sur d’autres appareils, donnez d’abord un nom public au tableau de bord, ou ouvrez-le à son adresse publique. Recréez ensuite le lien. <a>Aide sur la connexion</a>",
     "createLink": "Créer le lien",
     "newLink": "Nouveau lien d’invitation",
     "newPasswordLink": "Lien pour un nouveau mot de passe",
@@ -867,6 +869,8 @@
         "name": "Administrateur",
         "what": "Gère aussi les personnes, la connexion, les projets et l’automatisation."
       }
-    }
+    },
+    "linkLocalTitle": "Le lien pour {{name}} ne fonctionne que sur cet ordinateur",
+    "roleChanged": "Nouveau rôle de {{name}} : {{role}}"
   }
 }

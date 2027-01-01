@@ -68,7 +68,7 @@ test.describe('a team', () => {
     await expect(admin.page.getByText('Connected', { exact: true })).toBeVisible();
 
     const toTom = await invite(admin, 'Tom Berg', 'tom', 'Reviewer');
-    await expect(admin.page.getByText('works only on this computer')).toBeVisible();
+    await expect(admin.page.getByRole('heading', { name: /works only on this computer$/ })).toBeVisible();
     await shot(admin.page, '04-invitation');
     await expect(admin.page.getByRole('row', { name: /Tom Berg/ })).toContainText('Link not used yet');
     const toLena = await invite(admin, 'Lena Novak', 'lena', 'Viewer');
@@ -134,6 +134,7 @@ test.describe('a team', () => {
     await lena.page.goto('/reviews');
     await lena.page.getByRole('link', { name: 'Gift cards design' }).click();
     await expect(lena.page.locator('.doc')).toBeVisible();
+    await expect(lena.page.getByText('To decide, ask an admin for the role Reviewer.')).toBeVisible();
     await shot(lena.page, '06-viewer');
     await lena.page.keyboard.press('a');
     await lena.page.keyboard.press('x');
@@ -201,6 +202,8 @@ test('wrong names and passwords look the same, and the password for a new admin 
   await page.goto('/');
   await signInOn(page, 'priya', 'not the password');
   await expect(page.getByRole('alert')).toContainText('Too many tries.');
+  await page.getByText('Forgot the password?').click();
+  await expect(page.getByText('--auth-link priya').first()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('too-many.png') });
 
   // The browser of the admin has its own count. Wrong passwords for a new admin use it up.
@@ -261,6 +264,7 @@ test('a removed person and a changed role count at once, in open tabs and for ag
   await field.pressSequentially('My own words');
   await admin.page.goto('/settings/people');
   await admin.page.getByLabel('Role of Lena Novak').selectOption('Viewer');
+  await expect(admin.page.getByText('New role of Lena Novak: Viewer')).toBeVisible();
   await expect(lena.page.getByRole('button', { name: 'Lena Novak, Viewer. Account menu' })).toBeVisible();
   await expect(field).toHaveValue('My own words');
   await lena.page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -525,7 +529,7 @@ test('the history keeps who decided when an agent deletes or changes the review'
     other: [notKnown, 'Tom Berg'],
     alone: [notKnown],
     extension: [notKnown],
-    stdio: ['Not known'],
+    stdio: ['Not known | Asked by an agent without a token, or before accounts were on'],
   });
   await admin.page.goto('/specs/gift-cards/history');
   expect([await whoIs('Approved', 'Gift cards design'), await whoIs('Decision undone', 'Gift cards design')]).toEqual([['Priya Shah'], ['Priya Shah']]);
@@ -550,7 +554,7 @@ test.describe('with a public name', () => {
     const admin = await createFirstAdmin(browser, dashboard);
     await dashboard.addProject('shop', await admin.headers());
     expect(await invite(admin, 'Tom Berg', 'tom', 'Reviewer')).toMatch(/^https:\/\/specs\.example\.com\/setup#[\w-]{43}$/);
-    await expect(admin.page.getByText('works only on this computer')).toHaveCount(0);
+    await expect(admin.page.getByRole('heading', { name: /works only on this computer$/ })).toHaveCount(0);
     // One that is made through a tunnel has the address of the tunnel
     const host = 'made-for-this-test.trycloudflare.com';
     const headers = { origin: `https://${host}`, host };

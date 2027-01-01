@@ -208,7 +208,8 @@
     "undone": "Entscheidung zurückgenommen",
     "agentOf": "Agent von {{name}}",
     "notKnown": "Nicht bekannt",
-    "notKnownHint": "Außerhalb des Dashboards entschieden, oder bevor es Konten gab"
+    "notKnownHint": "Außerhalb des Dashboards entschieden, oder bevor es Konten gab",
+    "notKnownAgent": "Von einem Agenten ohne Token angefordert, oder bevor es Konten gab"
   },
   "reviews": {
     "facts": "{{count}} ausstehend, ältestes {{age}}",
@@ -311,7 +312,8 @@
     "noComments": "Keine Kommentare",
     "agentLater": "Kein Agent ist verbunden. Er übernimmt das beim nächsten Start.",
     "changed": "Das Dokument hat sich geändert. Lies die neue Version, bevor du entscheidest.",
-    "commentsLost": "Nicht gesendete Kommentare: {{count}}. Diese Entscheidung verwirft sie."
+    "commentsLost": "Nicht gesendete Kommentare: {{count}}. Diese Entscheidung verwirft sie.",
+    "readOnly": "Du kannst das lesen. Um zu entscheiden, bitte einen Admin um die Rolle {{role}}."
   },
   "diff": {
     "from": "Ältere Version",
@@ -719,7 +721,7 @@
     "set": "Passwort festlegen",
     "passwordHint": "Mindestens {{min}} Zeichen. Ein paar zufällige Wörter eignen sich gut.",
     "tooShort": "Verwende mindestens {{min}} Zeichen.",
-    "linkOnce": "Dieser Link funktioniert einmal, innerhalb von 30 Minuten.",
+    "linkOnce": "Dieser Link funktioniert einmal, bis {{time}}.",
     "linkGone": "Dieser Link funktioniert nicht mehr",
     "linkGoneHint": "Er wurde schon benutzt oder ist zu alt. Führe das auf dem Computer mit dem Dashboard aus, um einen neuen zu bekommen.",
     "notEncrypted": "Diese Verbindung ist nicht verschlüsselt",
@@ -820,7 +822,7 @@
     "name": "Name",
     "nameHint": "Reviews, die diese Person entscheidet, zeigen diesen Namen.",
     "nameMissing": "Gib einen Namen ein.",
-    "usernameHint": "2 bis 30 Zeichen: Buchstaben von A bis Z, Ziffern, Punkte, Binde- und Unterstriche.",
+    "usernameHint": "2 bis 30 Zeichen ohne Leerzeichen: Buchstaben von A bis Z, Ziffern, Punkte, Binde- und Unterstriche.",
     "usernameTaken": "Diesen Benutzernamen gibt es schon. Wähle einen anderen.",
     "role": "Rolle",
     "roleOf": "Rolle von {{name}}",
@@ -831,7 +833,7 @@
     "link": "Link",
     "sendLink": "Sende diesen Link an {{name}}",
     "linkHint": "Damit wird das Passwort festgelegt. Er funktioniert einmal, bis {{time}}. Kopiere ihn jetzt, denn du siehst ihn nicht noch einmal. Geht er verloren, erstelle einen neuen über das Menü in der Liste.",
-    "linkLocal": "Dieser Link funktioniert nur auf diesem Computer. Für andere gib dem Dashboard zuerst einen öffentlichen Namen, oder öffne es dort und erstelle den Link noch einmal. Die Hilfe zur Anmeldung beschreibt, wie.",
+    "linkLocal": "Um Personen auf anderen Geräten einzuladen, gib dem Dashboard zuerst einen öffentlichen Namen, oder öffne es unter seiner öffentlichen Adresse. Erstelle dann den Link noch einmal. <a>Hilfe zur Anmeldung</a>",
     "createLink": "Link erstellen",
     "newLink": "Neuer Einladungslink",
     "newPasswordLink": "Link für ein neues Passwort",
@@ -859,6 +861,8 @@
         "name": "Admin",
         "what": "Verwaltet außerdem Personen, die Anmeldung, Projekte und Automatisierung."
       }
-    }
+    },
+    "linkLocalTitle": "Der Link für {{name}} funktioniert nur auf diesem Computer",
+    "roleChanged": "Neue Rolle von {{name}}: {{role}}"
   }
 }

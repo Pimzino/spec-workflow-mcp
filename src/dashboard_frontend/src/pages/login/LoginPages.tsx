@@ -4,6 +4,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { useAuth, useHasLogin, useIsTeam } from '../../api/AuthProvider';
 import { isLocal } from '../../lib/address';
 import { AUTH_LINK, AUTH_LINK_DOCKER } from '../../lib/links';
+import { useTime } from '../../lib/time';
 import { useUnsaved } from '../../lib/unsaved';
 import { Button } from '../../ui/Button';
 import { Mark } from '../../ui/Mark';
@@ -32,7 +33,7 @@ function Frame({ title, intro, children }: { title: string; intro?: ReactNode; c
 const card = 'rounded-panel border border-line bg-paper p-5';
 
 /** How somebody at the computer gets a link. Once there are accounts, the command has to say for whom. */
-function Commands({ forSomebody }: { forSomebody?: boolean }) {
+function Commands({ username }: { username?: string }) {
   const { t } = useTranslation();
   return (
     <>
@@ -42,7 +43,7 @@ function Commands({ forSomebody }: { forSomebody?: boolean }) {
       ].map(([label, command]) => (
         <div key={command}>
           <p className="mb-1 text-ink-3">{label}</p>
-          <WrappedCommand text={forSomebody ? `${command} <${t('login.username').toLowerCase()}>` : command!} what={label!} />
+          <WrappedCommand text={username ? `${command} ${username}` : command!} what={label!} />
         </div>
       ))}
     </>
@@ -112,7 +113,8 @@ function SignIn() {
         <summary className="touch flex w-fit items-center gap-1.5 text-ink-3 before:content-['▸'] hover:text-ink in-open:before:content-['▾'] rtl:before:content-['◂'] rtl:in-open:before:content-['▾']">{t('login.forgot')}</summary>
         <div className="mt-2 space-y-3">
           <p className="text-ink-2">{t(asksUsername ? 'login.askAdmin' : 'login.forgotHint')}</p>
-          <Commands forSomebody={asksUsername} />
+          {/* Without brackets, which a terminal would take for something else */}
+          <Commands username={asksUsername ? (isUsername(username) ? username : 'USERNAME') : undefined} />
         </div>
       </details>
     </Frame>
@@ -131,9 +133,10 @@ function GetTheLink() {
   );
 }
 
-interface Identity {
-  name?: string;
-  username?: string;
+interface LinkInfo {
+  /** Null for the first account. */
+  person: { name?: string; username?: string } | null;
+  expiresAt: string;
 }
 
 /** A link sets the password of one person. For the first account, that person also chooses a name. */
@@ -142,8 +145,8 @@ function OpenLink({ code, onDone }: { code: string; onDone: () => Promise<void> 
   const { setup } = useAuth();
   const isTeam = useIsTeam();
   const problem = useProblem();
-  /** Null for the first account, and missing until the server has answered. */
-  const [person, setPerson] = useState<Identity | null>();
+  const time = useTime();
+  const [info, setInfo] = useState<LinkInfo>();
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -154,14 +157,15 @@ function OpenLink({ code, onDone }: { code: string; onDone: () => Promise<void> 
   useEffect(() => {
     void sendOnce('link/person', { code }).then(async (res) => {
       // Also after a refusal, because a request stays open until its answer is read
-      const answer = (await res?.json().catch(() => null)) as { person: Identity | null };
-      if (res?.ok) setPerson(answer.person);
+      const answer = (await res?.json().catch(() => null)) as LinkInfo;
+      if (res?.ok) setInfo(answer);
       else refused(res);
     });
     // Only once for each link
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
 
+  const person = info?.person;
   const save = async () => {
     setError(undefined);
     const mistakes = {
@@ -178,11 +182,11 @@ function OpenLink({ code, onDone }: { code: string; onDone: () => Promise<void> 
   if (gone) {
     return (
       <Frame title={t('login.linkGone')} intro={t(isTeam && !setup ? 'login.linkGoneTeam' : 'login.linkGoneHint')}>
-        <Commands forSomebody={isTeam && !setup} />
+        <Commands username={isTeam && !setup ? 'USERNAME' : undefined} />
       </Frame>
     );
   }
-  if (person === undefined) return error ? <Frame title="Spec Workflow"><Problem text={error} /></Frame> : null;
+  if (!info) return error ? <Frame title="Spec Workflow"><Problem text={error} /></Frame> : null;
   return (
     <Frame
       title={t(person ? 'login.setTitle' : 'login.first')}
@@ -199,7 +203,7 @@ function OpenLink({ code, onDone }: { code: string; onDone: () => Promise<void> 
         )}
         <PasswordField isNew label={t('login.password')} hint={t('login.passwordHint', { min: MIN_PASSWORD_LENGTH })} value={password} onChange={setPassword} error={wrong.password} />
       </CardForm>
-      <p className="text-ink-3">{t('login.linkOnce')}</p>
+      <p className="text-ink-3">{t('login.linkOnce', { time: time.absolute(info.expiresAt) })}</p>
     </Frame>
   );
 }

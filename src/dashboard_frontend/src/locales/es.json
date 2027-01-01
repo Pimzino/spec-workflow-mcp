@@ -209,7 +209,8 @@
     "undone": "Decisión deshecha",
     "agentOf": "Agente de {{name}}",
     "notKnown": "No se sabe",
-    "notKnownHint": "Decidido fuera del panel, o antes de activar las cuentas"
+    "notKnownHint": "Decidido fuera del panel, o antes de activar las cuentas",
+    "notKnownAgent": "Lo pidió un agente sin token, o antes de activar las cuentas"
   },
   "reviews": {
     "facts": "Pendientes: {{count}}, la más antigua {{age}}",
@@ -313,7 +314,8 @@
     "noComments": "Sin comentarios",
     "agentLater": "No hay ningún agente conectado. Lo recogerá la próxima vez que se ejecute.",
     "changed": "El documento ha cambiado. Lee la nueva versión antes de decidir.",
-    "commentsLost": "Comentarios sin enviar: {{count}}. Esta decisión los descarta."
+    "commentsLost": "Comentarios sin enviar: {{count}}. Esta decisión los descarta.",
+    "readOnly": "Puedes leerlo. Para decidir, pide a un administrador el rol {{role}}."
   },
   "diff": {
     "from": "Versión anterior",
@@ -727,7 +729,7 @@
     "set": "Guardar contraseña",
     "passwordHint": "Al menos {{min}} caracteres. Unas cuantas palabras al azar funcionan bien.",
     "tooShort": "Usa al menos {{min}} caracteres.",
-    "linkOnce": "Este enlace funciona una vez, durante 30 minutos.",
+    "linkOnce": "Este enlace funciona una vez, hasta {{time}}.",
     "linkGone": "Este enlace ya no funciona",
     "linkGoneHint": "Ya se usó o es demasiado antiguo. Ejecuta esto en el ordenador que tiene el panel para obtener uno nuevo.",
     "notEncrypted": "Esta conexión no está cifrada",
@@ -828,7 +830,7 @@
     "name": "Nombre",
     "nameHint": "Las revisiones que decide esta persona muestran este nombre.",
     "nameMissing": "Escribe un nombre.",
-    "usernameHint": "De 2 a 30 caracteres: letras de la A a la Z sin acentos, números, puntos, guiones y guiones bajos.",
+    "usernameHint": "De 2 a 30 caracteres sin espacios: letras de la A a la Z sin acentos, números, puntos, guiones y guiones bajos.",
     "usernameTaken": "Alguien ya tiene este nombre de usuario. Elige otro.",
     "role": "Rol",
     "roleOf": "Rol de {{name}}",
@@ -839,7 +841,7 @@
     "link": "Enlace",
     "sendLink": "Envía este enlace a {{name}}",
     "linkHint": "Sirve para crear la contraseña. Funciona una vez, hasta {{time}}. Cópialo ahora, porque no volverás a verlo. Si se pierde, crea otro desde el menú de la lista.",
-    "linkLocal": "Este enlace solo funciona en este ordenador. Para otras personas, da primero al panel un nombre público, o ábrelo allí y crea el enlace de nuevo. La ayuda sobre el inicio de sesión explica cómo.",
+    "linkLocal": "Para invitar a personas en otros dispositivos, da primero al panel un nombre público, o ábrelo en su dirección pública. Después crea el enlace de nuevo. <a>Ayuda sobre el inicio de sesión</a>",
     "createLink": "Crear enlace",
     "newLink": "Nuevo enlace de invitación",
     "newPasswordLink": "Enlace para una contraseña nueva",
@@ -867,6 +869,8 @@
         "name": "Administrador",
         "what": "Además gestiona personas, el inicio de sesión, proyectos y automatización."
       }
-    }
+    },
+    "linkLocalTitle": "El enlace para {{name}} solo funciona en este ordenador",
+    "roleChanged": "Nuevo rol de {{name}}: {{role}}"
   }
 }

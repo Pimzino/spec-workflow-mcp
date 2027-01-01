@@ -128,7 +128,7 @@ export async function invite({ page }: Member, name: string, username: string, r
   await dialog.getByLabel('Role').selectOption(role);
   if (role === 'Admin') await dialog.getByLabel('Your own password').fill(PASSWORD);
   await dialog.getByRole('button', { name: 'Create link' }).click();
-  await expect(page.getByRole('heading', { name: `Send this link to ${name}` })).toBeFocused();
+  await expect(page.getByRole('heading', { name: new RegExp(`(Send this link to|The link for) ${name}`) })).toBeFocused();
   return page.getByText('/setup#').innerText();
 }
 
