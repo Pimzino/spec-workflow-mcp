@@ -105,7 +105,7 @@ const testConnection = async (page: Page) => {
 const addGroups = async (page: Page, roles: readonly (readonly [string, string])[]) => {
   for (const [group, role] of roles) {
     await page.getByRole('button', { name: 'Add group' }).click();
-    const row = page.getByRole('region', { name: 'Groups and roles' }).getByRole('listitem').last();
+    const row = page.getByRole('region', { name: 'Who may sign in' }).getByRole('listitem').last();
     await row.getByRole('textbox').fill(group);
     await row.getByRole('combobox').selectOption(role);
   }
@@ -117,14 +117,14 @@ async function setUp(admin: Member, company: Company, roles: readonly (readonly 
   await fillConnection(page, { issuer: company.issuer });
   await testConnection(page);
   await addGroups(page, roles);
-  await page.getByLabel('Your own password').fill(PASSWORD);
+  await page.getByLabel('Your dashboard password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Turn on the company login' }).click();
   await expect(page.getByText('The company login is on')).toBeVisible();
 }
 
 /** The same without the page, for tests about something else. */
 async function setUpWith(admin: Member, dashboard: Dashboard, connection: object, roles: { group: string; role: string }[]): Promise<void> {
-  const tested = await as(admin, dashboard, 'POST', '/api/auth/sso/settings/test', { clientId: 'spec-workflow', name: 'Acme login', secret: SECRET, ...connection });
+  const tested = await as(admin, dashboard, 'POST', '/api/auth/sso/settings/test', { clientId: 'spec-workflow', name: 'Acme login', secret: SECRET, password: PASSWORD, ...connection });
   const { tested: id } = JSON.parse(tested.body) as { tested?: string };
   expect(id, tested.body).toBeTruthy();
   const saved = await as(admin, dashboard, 'PUT', '/api/auth/sso/settings', { tested: id, roles, password: PASSWORD });
@@ -216,7 +216,9 @@ test('an admin sets it up, tries it, and each group gets its role', async ({ das
   // What goes wrong says what to do
   await fillConnection(page, { issuer: `https://${KEYCLOAK}/realms/nobody` });
   await page.getByRole('button', { name: 'Test', exact: true }).click();
-  await expect(page.getByText('This is not the address of a provider')).toBeVisible();
+  await expect(page.getByText('This is not the address of a provider')).toHaveCount(2); // In the list and at the field
+  await expect(page.getByText('Check the name of the realm.')).toBeVisible();
+  await expect(page.getByLabel('Address of the provider (issuer)')).toHaveAttribute('aria-invalid', 'true');
   await expect(page.getByRole('button', { name: 'Next: roles' })).toBeDisabled();
   await shoot(page, out, '03-wrong-address');
   await page.getByLabel('Address of the provider (issuer)').fill('https://nobody.example');
@@ -249,11 +251,13 @@ test('an admin sets it up, tries it, and each group gets its role', async ({ das
   await shoot(page, out, '05-roles');
   expect((await sessionOf(admin, dashboard)) as object).toMatchObject({ username: 'priya' });
   expect((await people(admin, dashboard)).map(({ username }) => username)).toEqual(['priya', 'tom']);
-  await expect(page.getByRole('button', { name: 'Turn on the company login' })).toBeDisabled();
-  await page.getByLabel('Your own password').fill('not the password');
+  await page.getByRole('button', { name: 'Turn on the company login' }).click();
+  await expect(page.getByText('Enter your password.')).toBeVisible();
+  await expect(page.getByLabel('Your dashboard password')).toBeFocused();
+  await page.getByLabel('Your dashboard password').fill('not the password');
   await page.getByRole('button', { name: 'Turn on the company login' }).click();
   await expect(page.getByText('Wrong password.')).toBeVisible();
-  await page.getByLabel('Your own password').fill(PASSWORD);
+  await page.getByLabel('Your dashboard password').fill(PASSWORD);
   await page.keyboard.press('Enter');
   await expect(page.getByText('The company login is on')).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: 'Company login' })).toContainText('On');
@@ -355,7 +359,7 @@ test('a new group, a removed person and a changed mapping count in open tabs and
   expect((await agent.callTool(guide)).isError).toBeFalsy();
   await admin.page.goto('/settings/login/company');
   await admin.page.getByRole('combobox', { name: 'Role for Product Team' }).selectOption('Viewer');
-  await admin.page.getByLabel('Your own password').fill(PASSWORD);
+  await admin.page.getByLabel('Your dashboard password').fill(PASSWORD);
   await admin.page.getByRole('button', { name: 'Save' }).click();
   await expect(refused.page.getByRole('button', { name: 'Tom Berg, Viewer. Account menu' })).toBeVisible();
   await expect(agent.callTool(guide)).rejects.toThrow(/403|viewer/);
@@ -370,12 +374,14 @@ test('a new group, a removed person and a changed mapping count in open tabs and
   await refused.page.getByRole('link', { name: 'Continue with Acme login' }).click();
   await expect(refused.page.getByRole('alert')).toContainText('You have no access');
   await expect(admin.page.getByRole('row', { name: /Tom Berg/ })).toContainText('Removed. Cannot come back');
-  // Not with a session alone either
+  // Not with a session alone either, and not when two admins remove the same person
   const tomId = await idOf(admin, dashboard, 'sso:tom');
-  expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${tomId}`, {})).status).toBe(401);
+  expect((await as(admin, dashboard, 'POST', `/api/auth/people/${tomId}/allow`, {})).status).toBe(401);
+  expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${tomId}`, { password: PASSWORD })).status).toBe(409);
+  expect((await people(admin, dashboard)).find(({ id }) => id === tomId)).toMatchObject({ role: 'blocked' });
   await admin.page.getByRole('button', { name: 'Actions for Tom Berg' }).click();
   await admin.page.getByRole('menuitem', { name: 'Allow again' }).click();
-  await admin.page.getByLabel('Your own password').fill(PASSWORD);
+  await admin.page.getByLabel('Your dashboard password').fill(PASSWORD);
   await admin.page.getByRole('dialog').getByRole('button', { name: 'Allow again' }).click();
   await expect(admin.page.getByRole('row', { name: /Tom Berg/ })).toHaveCount(0);
   await refused.page.getByRole('link', { name: 'Continue with Acme login' }).click();
@@ -443,11 +449,16 @@ test('another provider unlinks everybody, and turning it off removes nobody', as
   await expect(page.getByLabel('Client secret')).toHaveAttribute('placeholder', 'Saved. Type to replace.');
   await page.getByLabel('Address of the provider (issuer)').fill(other.issuer);
   await expect(page.getByRole('button', { name: 'Test', exact: true })).toBeDisabled();
-  const stolen = await as(admin, dashboard, 'POST', '/api/auth/sso/settings/test', { kind: 'keycloak', issuer: other.issuer, clientId: 'spec-workflow', name: 'Acme login', claim: 'groups' });
+  const next = { kind: 'keycloak', issuer: other.issuer, clientId: 'spec-workflow', name: 'Acme login', claim: 'groups' };
+  const stolen = await as(admin, dashboard, 'POST', '/api/auth/sso/settings/test', { ...next, password: PASSWORD });
   expect([stolen.status, stolen.body]).toEqual([400, '{"error":"Enter the client secret."}']);
+  // And a session alone cannot lead the people of this login somewhere else
+  expect((await as(admin, dashboard, 'POST', '/api/auth/sso/settings/test', { ...next, secret: SECRET })).status).toBe(401);
   await page.getByLabel('Client secret').fill(SECRET);
+  await expect(page.getByRole('button', { name: 'Test', exact: true })).toBeDisabled();
+  await page.getByLabel('Your dashboard password').fill(PASSWORD);
   await testConnection(page);
-  await page.getByLabel('Your own password').fill(PASSWORD);
+  await page.getByLabel('Your dashboard password').filter({ visible: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(tom.page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   expect(await mcp()).toBe(403);
@@ -465,7 +476,7 @@ test('another provider unlinks everybody, and turning it off removes nobody', as
   await page.getByRole('button', { name: 'Turn off' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Nobody is removed.');
-  await dialog.getByLabel('Your own password').fill(PASSWORD);
+  await dialog.getByLabel('Your dashboard password').fill(PASSWORD);
   await dialog.getByRole('button', { name: 'Turn off' }).click();
   await expect(newTom.page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await expect(newTom.page.getByRole('link', { name: /Continue with/ })).toHaveCount(0);
@@ -474,7 +485,7 @@ test('another provider unlinks everybody, and turning it off removes nobody', as
   await page.goto('/settings/login/company');
   await page.getByRole('button', { name: 'Test', exact: true }).click();
   await page.getByRole('button', { name: 'Next: roles' }).click();
-  await page.getByLabel('Your own password').fill(PASSWORD);
+  await page.getByLabel('Your dashboard password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Turn on the company login' }).click();
   await expect(page.getByText('The company login is on')).toBeVisible();
   await newTom.page.goto('/');
@@ -508,8 +519,8 @@ test('the provider is down, its secret changes, and people still get in with a p
     await visitor.page.getByRole('link', { name: 'Continue with Acme login' }).click();
     await expect(visitor.page.getByRole('alert')).toHaveText('The login of your company does not answer. Try again later.');
     await visitor.page.screenshot({ path: testInfo.outputPath('down.png') });
-    await visitor.page.getByLabel('Username').fill('priya');
-    await visitor.page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await visitor.page.getByLabel('Dashboard username').fill('priya');
+    await visitor.page.getByLabel('Dashboard password').fill(PASSWORD);
     await visitor.page.keyboard.press('Enter');
     await expect(visitor.page.getByRole('button', { name: 'Priya Shah, Admin. Account menu' })).toBeVisible();
   } finally {
@@ -528,7 +539,7 @@ test('whoever has no password here confirms with a new sign-in, once, and only a
   const ben = await idOf(admin, dashboard, 'ben');
 
   // Without it, a session is not enough for anything that concerns an admin or outlives the session
-  for (const [method, path, body] of [['PUT', `/api/auth/people/${ben}`, { role: 'admin' }], ['POST', '/api/auth/tokens', { name: 'agent' }], ['DELETE', '/api/auth/sso/settings', {}], ['PUT', '/api/auth/sso/settings', { roles: [{ group: 'Canteen', role: 'admin' }] }], ['DELETE', `/api/auth/people/${await idOf(admin, dashboard, 'priya')}`, {}]] as const) {
+  for (const [method, path, body] of [['PUT', `/api/auth/people/${ben}`, { role: 'admin' }], ['POST', '/api/auth/tokens', { name: 'agent' }], ['POST', '/api/auth/people', { name: 'Eve', username: 'eve', role: 'reviewer' }], ['POST', `/api/auth/people/${ben}/link`, {}], ['PUT', `/api/auth/people/${ben}`, { role: 'reviewer' }], ['DELETE', '/api/auth/sso/settings', {}], ['PUT', '/api/auth/sso/settings', { roles: [{ group: 'Canteen', role: 'admin' }] }], ['DELETE', `/api/auth/people/${await idOf(admin, dashboard, 'priya')}`, {}]] as const) {
     for (const proof of [{}, { password: PASSWORD }, { confirmation: 'x'.repeat(43) }]) expect((await as(nora, dashboard, method, path, { ...body, ...proof })).status, `${method} ${path}`).toBe(401);
   }
 
@@ -577,7 +588,7 @@ test('whoever has no password here confirms with a new sign-in, once, and only a
 
   // Another window of the same browser that did not ask learns nothing, and a link from another site starts nothing
   const elsewhere = await nora.context.newPage();
-  await elsewhere.goto(`https://${KEYCLOAK}/realms/${company.realm}/account`);
+  await elsewhere.goto(`https://${KEYCLOAK}/realms/${company.realm}`);
   await elsewhere.evaluate((url) => location.assign(url), `${URL_}/api/auth/sso/confirm`);
   await expect(elsewhere.getByText('Sign in first.')).toBeVisible();
 
@@ -655,6 +666,16 @@ test('answers that are forged, old, repeated or for somebody else let nobody in'
   expect(landing(await finish(theirs.path.replace(/code=[^&]+/, 'code=guessed'), theirs.cookie))).toBe('/sign-in#failed');
   const cancelled = await start();
   expect(landing(await finish(`/api/auth/callback/sso?error=access_denied&${cancelled.path.split('?')[1]!.replace(/code=[^&]+&?/, '')}`, cancelled.cookie))).toBe('/sign-in#cancelled');
+  // Somebody who guesses codes all day does not use up what the provider allows
+  const before = fake.exchanges;
+  const guesses = [];
+  for (let i = 0; i < 110; i++) {
+    const { path, cookie } = await start();
+    guesses.push(landing(await finish(path.replace(/code=[^&]+/, 'code=guessed'), cookie)));
+  }
+  expect(fake.exchanges - before).toBeLessThanOrEqual(100);
+  expect(guesses.at(-1)).toBe('/sign-in#down');
+  expect(dashboard.log.match(/More than 100 sign-ins/g)).toHaveLength(1);
   // None of it is written down
   const audit = await readFile(join(dashboard.home, 'audit.log'), 'utf8');
   for (const hidden of [SECRET, new URLSearchParams(mine.path.split('?')[1]).get('code')!, mine.cookie.split('=')[1]!]) expect(audit + dashboard.log).not.toContain(hidden);
@@ -691,8 +712,13 @@ test.describe('imitation of', () => {
       fake.claims = { ...person, oid: 'aaaaaaaa-0000-0000-0000-000000000002' };
       await expect((await visit(browser, dashboard, net)).page.getByRole('alert')).toContainText('You have no access');
 
+      // The same address as another kind would give everybody a new ID, also those who were removed
+      const asAnother = await as(admin, dashboard, 'POST', '/api/auth/sso/settings/test', { kind: 'keycloak', issuer: TENANT, claim: 'roles', clientId: 'spec-workflow', name: 'Acme login', secret: SECRET });
+      expect(asAnother.status).toBe(409);
       const group = '0bbe91cc-b69e-414d-85a6-a043d6752215';
       await setUpWith(admin, dashboard, { kind: 'entra', issuer: TENANT, claim: 'groups' }, [{ group, role: 'viewer' }]);
+      // What another claim said does not count for the new groups
+      expect(await sessionOf(tom, dashboard)).toBe(401);
       fake.claims = { ...person, groups: [group, '48931dac-3736-45e7-83e8-015e6dfd6f7c'] };
       expect(await sessionOf(await visit(browser, dashboard, net), dashboard)).toMatchObject({ role: 'viewer' });
       for (const overage of [{ _claim_names: { groups: 'src1' }, _claim_sources: { src1: { endpoint: 'https://graph.microsoft.com/v1.0/users/x/getMemberObjects' } } }, { hasgroups: true }]) {
@@ -757,7 +783,7 @@ test.describe('imitation of', () => {
       await page.getByLabel('Domain of your company').fill('Acme.example');
       await shoot(page, (name) => testInfo.outputPath(name), 'google');
       await testConnection(page);
-      await page.getByLabel('Your own password').fill(PASSWORD);
+      await page.getByLabel('Your dashboard password').fill(PASSWORD);
       await page.getByRole('button', { name: 'Turn on the company login' }).click();
       await expect(page.getByText('The company login is on')).toBeVisible();
 
@@ -775,6 +801,8 @@ test.describe('imitation of', () => {
       await expect(page.getByRole('row')).toHaveCount(3);
       await page.screenshot({ path: testInfo.outputPath('waiting.png') });
       await page.getByLabel('Role of Tom Berg').selectOption('Reviewer');
+      await page.getByRole('dialog').getByLabel('Your dashboard password').fill(PASSWORD);
+      await page.getByRole('dialog').getByRole('button', { name: 'Change role' }).click();
       await expect(page.getByText('New role of Tom Berg: Reviewer')).toBeVisible();
       fake.claims = { ...person, iss: 'accounts.google.com' }; // Google documents both
       await tom.page.getByRole('link', { name: 'Continue with Acme login' }).click();
@@ -787,6 +815,11 @@ test.describe('imitation of', () => {
       await expect(tom.page.getByRole('alert')).toContainText('The provider did not prove that you signed in just now.');
       expect(fake.asked.at(-1)!.get('prompt')).toBe('select_account');
       expect(fake.asked.at(-1)!.has('max_age')).toBe(false);
+
+      // Another domain is another company
+      await setUpWith(admin, dashboard, { kind: 'google', issuer: fake.issuer, domain: 'other.example' }, []);
+      expect(await sessionOf(tom, dashboard)).toBe(401);
+      expect((await people(admin, dashboard)).find(({ name }) => name === 'Tom Berg')).toMatchObject({ isOld: true });
     });
   });
 });

@@ -30,6 +30,8 @@ export class FakeProvider {
   discovery: Claims = {};
   /** The addresses that browsers were sent to. */
   readonly asked: URLSearchParams[] = [];
+  /** How often somebody wanted to exchange a code. */
+  exchanges = 0;
   private readonly started = new Map<string, Started>();
   private readonly key = newKey();
 
@@ -71,6 +73,7 @@ export class FakeProvider {
       return { status: 302, location: `${redirectUri}?${new URLSearchParams({ code, state: query.get('state')!, ...this.extra })}` };
     }
     if (pathname === '/token') {
+      this.exchanges++;
       const started = this.started.get(form.get('code')!);
       if (form.get('client_secret') !== SECRET) return { status: 401, json: { error: 'invalid_client' } };
       const isRight = started && form.get('redirect_uri') === started.redirectUri && createHash('sha256').update(form.get('code_verifier')!).digest('base64url') === started.challenge;

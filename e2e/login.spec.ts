@@ -227,7 +227,7 @@ test.describe('the browser', () => {
 
     // The token goes straight into the setups
     await mine.getByLabel('Name of the agent').fill('Claude Code on my laptop');
-    await mine.getByLabel('Your own password').fill(passwords[winner]!);
+    await mine.getByLabel('Your dashboard password').fill(passwords[winner]!);
     await mine.getByRole('button', { name: 'Create token' }).click();
     await expect(mine).toHaveURL(/\/connect$/);
     const command = await mine.locator('pre').first().innerText();
@@ -296,10 +296,10 @@ test.describe('the browser', () => {
     await expect(page.getByLabel('Name of the agent')).toHaveValue('Cursor');
     // An open tab alone is not enough, because the token goes on after the session
     await expect(page.getByRole('button', { name: 'Create token' })).toBeDisabled();
-    await page.getByLabel('Your own password').fill('not the password');
+    await page.getByLabel('Your dashboard password').fill('not the password');
     await page.getByRole('button', { name: 'Create token' }).click();
     await expect(page.getByRole('alert')).toHaveText('Wrong password.');
-    await page.getByLabel('Your own password').fill(PASSWORD);
+    await page.getByLabel('Your dashboard password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Create token' }).click();
     await expect(page.getByText('The setup below contains the token “Cursor”.')).toBeVisible();
     const { headers } = JSON.parse(await page.locator('pre').first().innerText()).mcpServers['spec-workflow'];
@@ -334,7 +334,7 @@ test.describe('the browser', () => {
     await expect(row).not.toContainText('Never');
     await page.getByRole('button', { name: 'New token' }).click();
     await page.getByLabel('Name of the agent').fill('Build server');
-    await page.getByLabel('Your own password').fill(PASSWORD);
+    await page.getByLabel('Your dashboard password').fill(PASSWORD);
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'Token for “Build server”' })).toBeFocused();
     await page.getByRole('button', { name: 'Copy: Token' }).click();

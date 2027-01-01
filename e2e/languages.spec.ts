@@ -99,7 +99,7 @@ test.describe('the login', () => {
       password,
       link: `/setup#${/\/setup#(\S+)/.exec(dashboard.log)![1]!}`,
       createAdmin: () => post('auth/link', { code: /\/setup#(\S+)/.exec(dashboard.log)![1]!, name: 'Maximiliane von Hohenfels-Oberndorf', username: 'maximiliane.hohenfels', password }),
-      invite: async (name: string, username: string, role: string) => new URL((await post('auth/people', { name, username, role })).url),
+      invite: async (name: string, username: string, role: string) => new URL((await post('auth/people', { name, username, role, password })).url),
     };
   };
 

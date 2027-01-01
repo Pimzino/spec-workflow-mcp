@@ -88,7 +88,7 @@ Documents tell your agents what to do, and a reviewer can approve their own edit
 - **A new role** counts at once, in open tabs and for agents. The tokens of somebody who becomes a viewer stop working. They work again when the person gets another role.
 - **Remove** signs the person out everywhere at once and deletes their tokens. What they decided stays in the history.
 - **A lost link or a forgotten password:** open the menu of the person in the list and make a new link. The old link then no longer works.
-- **For every change that concerns an admin,** you need your own password again: making one, a link for one, another role or removing. An open tab alone is not enough. When somebody becomes an admin, an open link for them ends.
+- **For everything that lets somebody in or concerns an admin,** you need to [confirm that it is you](#confirm-that-it-is-you): adding a person, a new link, a role above viewer, and removing or changing an admin. An open tab alone is not enough. When somebody becomes an admin, an open link for them ends.
 - **One admin with a password always stays.** The dashboard refuses to remove the last one or to give them another role.
 
 Everybody can change their own password in the menu with their name, at the bottom of the side bar.
@@ -122,7 +122,7 @@ People sign in where they sign in for everything else at work (single sign-on, S
 **Steps:**
 
 1. Open the dashboard on its `https://` address, then **Settings > Login > Company login > Set up**.
-2. Copy the **redirect address** from there. It is `https://<your address>/api/auth/callback/sso`.
+2. Copy the **redirect URI** from there. It is `https://<your address>/api/auth/callback/sso`.
 3. Register the dashboard at your provider: [Entra ID](#microsoft-entra-id), [Okta](#okta), [Keycloak](#keycloak) or [Google](#google-workspace).
 4. Enter the address of the provider, the client ID and the client secret, and click **Test**.
 5. Choose which group gets which role. **Sign in to try** shows which groups the provider sends about you, and what you would be. It signs nobody in.
@@ -132,7 +132,7 @@ People sign in where they sign in for everything else at work (single sign-on, S
 
 In the [Microsoft Entra admin center](https://entra.microsoft.com), under **Entra ID > App registrations**:
 
-1. **New registration.** Choose accounts in this organizational directory only. As redirect URI, choose **Web** and enter the redirect address.
+1. **New registration.** Choose accounts in this organizational directory only. As redirect URI, choose **Web** and enter the one from the dashboard.
 2. From **Overview**, copy the **Application (client) ID** and the **Directory (tenant) ID**. The address of the provider is `https://login.microsoftonline.com/<Directory (tenant) ID>/v2.0`.
 3. **Certificates & secrets > New client secret.** Copy the **Value**, not the ID. It ends on a date that you choose, and then nobody gets in until you enter a new one.
 4. **App roles > Create app role**, for example `Spec.Admin`, `Spec.Reviewer` and `Spec.Viewer`, for users and groups. In the dashboard, write the **Value** of each.
@@ -145,7 +145,7 @@ In the [Microsoft Entra admin center](https://entra.microsoft.com), under **Entr
 
 In the Okta Admin Console, under **Applications > Applications**:
 
-1. **Create App Integration > OIDC > Web Application.** Keep **Authorization Code** and enter the redirect address under **Sign-in redirect URIs**.
+1. **Create App Integration > OIDC > Web Application.** Keep **Authorization Code** and enter the redirect URI under **Sign-in redirect URIs**.
 2. Under **Assignments**, choose who may use it.
 3. Copy the **Client ID** and the **Client secret**. The address of the provider is that of your organization, such as `https://acme.okta.com`.
 4. Open **Sign On**, and edit **OpenID Connect ID Token**. Set the [group claim](https://developer.okta.com/docs/guides/customize-tokens-groups-claim/main/) to **Filter**, with the name `groups` and a filter that fits only the groups you need, such as **Starts with** `Spec`. Okta refuses the sign-in of people with more than 100 fitting groups.
@@ -156,7 +156,7 @@ In the dashboard, write the names of the groups.
 
 In the admin console, in the realm of your company:
 
-1. **Clients > Create client**, with **OpenID Connect**. Turn on **Client authentication** and keep **Standard flow**. Enter the redirect address under **Valid redirect URIs**.
+1. **Clients > Create client**, with **OpenID Connect**. Turn on **Client authentication** and keep **Standard flow**. Enter the redirect URI under **Valid redirect URIs**.
 2. Copy the secret from **Credentials**. The client ID is the name that you chose. The address of the provider is `https://<Keycloak>/realms/<realm>`.
 3. **Client scopes >** the one that ends with `-dedicated` **> Configure a new mapper > Group Membership.** Use `groups` as the token claim name, turn **Full group path** off and keep **Add to ID token** on.
 
@@ -169,7 +169,7 @@ Keycloak is also the way for an OpenLDAP directory.
 In the [Google Cloud console](https://console.cloud.google.com/auth/clients), in a project of your organization:
 
 1. Under **Audience**, choose **Internal**.
-2. **Clients > Create client > Web application.** Enter the redirect address under **Authorized redirect URIs**. Copy the client ID and the secret at once, because Google shows the secret only then.
+2. **Clients > Create client > Web application.** Enter the redirect URI under **Authorized redirect URIs**. Copy the client ID and the secret at once, because Google shows the secret only then.
 3. In the dashboard, enter the domain of your company, such as `example.com`. Accounts of other domains, and private ones, do not get in.
 
 **Google sends no groups.** After the first sign-in, a person waits in **Settings > People** until an admin chooses a role, and then signs in again.
@@ -178,7 +178,7 @@ In the [Google Cloud console](https://console.cloud.google.com/auth/clients), in
 
 ### Confirm that it is you
 
-Some things need more than an open tab: an access token, every change that concerns an admin, and every change of the company login. People with a password enter it. People with the company login click **Confirm with ...** and sign in there again. The dashboard checks that the provider really asked just now and that it is the same person. This counts for one change, for 5 minutes.
+Some things need more than an open tab: an access token, everything that lets somebody in or concerns an admin, and every change of the company login. People with a password enter it. People with the company login click **Confirm with ...** and sign in there again. The dashboard checks that the provider really asked just now and that it is the same person. This counts for one change, for 5 minutes.
 
 ### When somebody leaves or changes groups
 
