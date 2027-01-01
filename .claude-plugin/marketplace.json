@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "spec-workflow",
-      "version": "3.3.0",
+      "version": "2027.1.0",
       "description": "Connects Claude Code to the Spec Workflow dashboard that you started, over HTTP. One server for all your projects.",
       "author": {
         "name": "Pimzino"
@@ -20,7 +20,7 @@
     },
     {
       "name": "spec-workflow-mcp",
-      "version": "3.3.0",
+      "version": "2027.1.0",
       "description": "Starts a Spec Workflow server of its own in every project, over stdio. For one server for all projects, use the spec-workflow plugin.",
       "author": {
         "name": "Pimzino"
@@ -31,7 +31,7 @@
     },
     {
       "name": "spec-workflow-mcp-with-dashboard",
-      "version": "3.3.0",
+      "version": "2027.1.0",
       "description": "Identical to the spec-workflow-mcp plugin and starts no dashboard. It will be removed in a later version. Use spec-workflow-mcp instead.",
       "author": {
         "name": "Pimzino"
