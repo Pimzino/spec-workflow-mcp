@@ -57,7 +57,30 @@ claude mcp add --scope user --transport http spec-workflow http://localhost:5000
 
 If you started the dashboard after Claude Code, run `/mcp` and choose **Reconnect**.
 
-The [plugin](#claude-code-1) uses stdio.
+Or install the plugin, which adds the same address. It needs Claude Code 2.1.207 or newer. `claude update` installs the newest version, which also says why a connection failed:
+
+```bash
+claude plugin marketplace add Pimzino/spec-workflow-mcp
+claude plugin install spec-workflow@spec-workflow-mcp-marketplace
+```
+
+If you started the dashboard on another port, add `--config port=5001` to the second command. The plugin does not start the dashboard. Use either the plugin or the command above, not both.
+
+If your dashboard has a login, create an access token there under **Settings > Access tokens**. Then run this in Claude Code and paste the token:
+
+```text
+/plugin configure spec-workflow@spec-workflow-mcp-marketplace
+```
+
+Claude Code [keeps the token](https://code.claude.com/docs/en/settings-reference#pluginconfigs) in the macOS Keychain. On other systems, and when the Keychain refuses, for example because it is locked over SSH, it is in `~/.claude/.credentials.json`. That is plain text, and only your user can read it.
+
+If Claude Code asks you to, run `/reload-plugins` afterwards.
+
+If Claude Code says later that the token was rejected or needs "re-authorization", first open the dashboard on the port of the plugin and sign in. That also makes a paused token work again. If the token is not under **Settings > Access tokens** any more, create a new one and run the same command again. Do not give Claude Code a token while the dashboard is not running, because another program could answer on that port.
+
+If you use a proxy, such as with `HTTPS_PROXY`, add `localhost,127.0.0.1` to [`NO_PROXY`](https://code.claude.com/docs/en/network-config#environment-variables). Otherwise Claude Code sends its calls to the proxy, with the token, and they do not reach the dashboard.
+
+The older plugins `spec-workflow-mcp` and `spec-workflow-mcp-with-dashboard` [use stdio](#claude-code-1) and work as before. To change to the new one, first run `claude plugin uninstall` with the name of each one that you have. Otherwise the agent sees every tool twice. The tools get new names with it, so allow them again if you saved permissions for them.
 
 [Claude Code documentation](https://code.claude.com/docs/en/mcp)
 
@@ -251,7 +274,7 @@ To share the setup with your team, commit this as `.mcp.json` in the project roo
 
 Claude Code asks each person once before it starts a server from this file.
 
-To have the server in every project, install the plugin instead:
+To have the server in every project, install the stdio plugin instead:
 
 ```bash
 claude plugin marketplace add Pimzino/spec-workflow-mcp
@@ -318,7 +341,7 @@ If the dashboard has a [login](LOGIN.md), agents over HTTP need an access token.
 
 The token is a header. To add it yourself, write it in the format of your tool:
 
-- **Claude Code:** add this to the end of the command:
+- **Claude Code:** the plugin [has a setting for it](#claude-code). Without the plugin, add this to the end of the command:
 
   ```bash
   --header "Authorization: Bearer YOUR_TOKEN"

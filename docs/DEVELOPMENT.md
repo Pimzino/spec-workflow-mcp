@@ -69,6 +69,8 @@ To try your version in an AI tool over stdio, run `npm run build` and use `node`
 
 `e2e/start-at-login.spec.ts` makes a real login entry on your computer, under a name of its own, and removes it again. CI runs it on Linux, Windows and macOS, and `e2e/first-agent.spec.ts` too, because each system reports changed files in its own way.
 
+`e2e/claude-plugin.spec.ts` needs a real Claude Code, and is skipped without one. Set `CLAUDE_PATH` to its full path. It uses a configuration of its own and needs no account. CI runs it with the oldest version that the guide names.
+
 `e2e/company-login.spec.ts` needs a real [Keycloak](https://www.keycloak.org/downloads), and is skipped without one. Unpack it somewhere outside the repository, install Java 17 or newer and openssl, and set `KEYCLOAK_HOME` to its folder. CI downloads it, see `.github/workflows/ci.yml`. The same file imitates the answers of Entra ID, Okta and Google from their documentation. That does not prove that the real ones work.
 
 `e2e/active-directory.spec.ts` needs a real domain controller, and is skipped without one. With Docker on Linux, `e2e/helpers/start-domain-controller.sh /tmp/domain --publish 127.0.0.1:6360:636` starts a Samba one in a container. Then set `AD_TEST_PORT=6360` and `AD_TEST_CA=/tmp/domain/ca.pem`. Without Docker, run `e2e/helpers/domain-controller.sh` in a virtual machine with Debian 13. A domain controller that runs Windows Server needs a restart during its set-up, which the runners of GitHub do not survive, so CI does not test that.
