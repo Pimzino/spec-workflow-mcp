@@ -76,7 +76,8 @@ export function hasAccounts(): boolean {
   if (!existsSync(databasePath())) return false;
   const db = openDatabase();
   try {
-    return db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'user'").get() !== undefined && readState(db, 'people') === 'accounts';
+    // Missing in a database from before there were accounts
+    return db.prepare("SELECT 1 FROM state WHERE key = 'people' AND value = 'accounts'").get() !== undefined;
   } finally {
     db.close();
   }

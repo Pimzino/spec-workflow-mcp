@@ -528,6 +528,36 @@ test('between a password and accounts, nobody gets in who should not', async ({ 
   await writeFile(testInfo.outputPath('transcript.txt'), transcript.join('\n'));
 });
 
+test.describe('a login from before there were accounts', () => {
+  test.use({ args: ['--auth', 'password'], allowErrors: [/401/] });
+
+  test('goes on with its password, and can still be turned off and on', async ({ dashboard, page }) => {
+    const headers = { cookie: await setPassword(dashboard), origin: dashboard.url };
+    await dashboard.addProject('shop', headers);
+    await dashboard.stop();
+    // The database as the first version of the login made it
+    const makeOld = () => inDatabase(dashboard, (db) => db.exec("DROP TABLE review; DELETE FROM state WHERE key = 'people'; UPDATE user SET name = 'admin'; ALTER TABLE user DROP COLUMN lastSignInAt; PRAGMA user_version = 1"));
+    makeOld();
+    dashboard.env.SPEC_WORKFLOW_AUTH = 'password';
+    await dashboard.start([]);
+    expect((await call(dashboard.url, 'GET', '/api/auth/session', headers)).status).toBe(200);
+    expect((await signIn(dashboard, PASSWORD)).status).toBe(200);
+    delete dashboard.env.SPEC_WORKFLOW_AUTH;
+
+    await dashboard.stop();
+    makeOld();
+    await dashboard.start(['--auth', 'off']);
+    await dashboard.stop();
+    await dashboard.start([]);
+    await page.goto('/settings/login');
+    await page.getByRole('radio', { name: /^Password/ }).check();
+    await page.getByRole('button', { name: 'Turn on the password' }).click();
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  });
+});
+
 test('the history keeps who decided when an agent deletes or changes the review', async ({ dashboard, browser }, testInfo) => {
   test.slow();
   const admin = await createFirstAdmin(browser, dashboard);
