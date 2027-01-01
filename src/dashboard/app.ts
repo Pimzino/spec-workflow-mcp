@@ -18,6 +18,7 @@ import { jobRoutes } from './routes/jobs.js';
 import { mcpRoutes } from './routes/mcp.js';
 import { projectRoutes } from './routes/projects.js';
 import { specRoutes } from './routes/specs.js';
+import { startAtLoginRoutes } from './routes/start-at-login.js';
 import { steeringRoutes } from './routes/steering.js';
 import { getRunningVersion, LatestVersion } from './version.js';
 import type { WebSocketHub } from './websocket-hub.js';
@@ -91,6 +92,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   app.get('/api/test', async () => ({ message: DASHBOARD_TEST_MESSAGE }));
   await app.register(mcpRoutes, { projects, url });
+  await app.register(startAtLoginRoutes, { port });
   await app.register(jobRoutes, { prefix: '/api/jobs', jobs });
   await app.register(changelogRoutes);
   await app.register(projectRoutes, { prefix: '/api/projects', projects });

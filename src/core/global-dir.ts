@@ -37,9 +37,12 @@ const DEFAULT_DIR_NAME = '.spec-workflow-mcp';
  * - job-execution-history.json - Job execution history
  * - migration.log - Implementation log migration tracking
  * - audit.log - Dashboard requests
+ * - start-at-login/ - What --start-at-login needs
  * 
  * @returns The absolute path to the global directory
  */
+export const getDefaultGlobalDir = () => join(homedir(), DEFAULT_DIR_NAME);
+
 export function getGlobalDir(): string {
   const envPath = process.env[SPEC_WORKFLOW_HOME_ENV];
   
@@ -50,7 +53,7 @@ export function getGlobalDir(): string {
   }
   
   // Default to ~/.spec-workflow-mcp
-  return join(homedir(), DEFAULT_DIR_NAME);
+  return getDefaultGlobalDir();
 }
 
 /** Creates the global directory and explains what to do when that is not allowed. */
