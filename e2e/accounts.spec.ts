@@ -57,7 +57,8 @@ test.describe('a team', () => {
     await page.getByRole('radio', { name: 'Accounts' }).check();
     await shot(page, '01-choose');
     await page.getByRole('button', { name: 'Turn on accounts' }).click();
-    await expect(page.getByText('to create the first account')).toBeVisible();
+    // Not "to create the first account": the warning before the click says that too
+    await expect(page.getByText('The login is on.')).toBeVisible();
     await shot(page, '02-get-the-link');
     // Nobody gets data, and there is nobody to sign in as
     expect((await call(dashboard.url, 'GET', '/api/projects/list')).status).toBe(401);

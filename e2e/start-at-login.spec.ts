@@ -57,10 +57,11 @@ class Computer {
   /** What it keeps in the home directory. */
   folder = async () => (await readdir(this.user)).filter((name) => name.startsWith('.spec-workflow-mcp.state-')).map((name) => join(this.user, name))[0];
 
-  run(args: string[], extra?: NodeJS.ProcessEnv): { code: number | null; text: string } {
+  run(args: string[], extra?: NodeJS.ProcessEnv, timeout = 150_000): { code: number | null; text: string } {
     const [program, ...first] = this.command;
-    const { status, stderr, stdout } = spawnSync(program!, [...first, ...args], { cwd: this.root, env: this.env(extra), encoding: 'utf8', timeout: 150_000, shell: program === 'npx' && WINDOWS });
+    const { status, stderr, stdout, error } = spawnSync(program!, [...first, ...args], { cwd: this.root, env: this.env(extra), encoding: 'utf8', timeout, shell: program === 'npx' && WINDOWS });
     this.transcript.push(`$ spec-workflow-mcp ${args.join(' ')}\n${stderr}${stdout}exit code ${status}\n`);
+    if (error) throw error;
     return { code: status, text: stderr };
   }
 
@@ -241,10 +242,12 @@ test('a login that is turned on later stays on, and a refusal is not repeated', 
 test('started with npx, it works without the cache of npx', async ({ computer }) => {
   const { PACKED } = process.env;
   test.skip(!PACKED, 'Set PACKED to the file that `npm pack` made');
+  // With an empty cache, npm alone takes 75 to 95 seconds on Windows to unpack all packages, and sometimes longer
+  test.setTimeout(600_000);
   const cache = join(computer.root, 'npm cache');
   const npx = { npm_config_cache: cache };
   computer.command = ['npx', '-y', WINDOWS ? `--package="${PACKED}"` : `--package=${PACKED}`, 'spec-workflow-mcp'];
-  const on = computer.run(['--start-at-login', 'on', '--port', String(computer.port)], npx);
+  const on = computer.run(['--start-at-login', 'on', '--port', String(computer.port)], npx, 400_000);
   expect(on.text).toContain('Start at login is on.');
   await rm(cache, { recursive: true, maxRetries: 10 });
   const { pid } = await computer.session();
