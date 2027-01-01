@@ -1,4 +1,5 @@
 import { readFileSync } from 'fs';
+import { packageFile } from '../package-files.js';
 
 const LATEST_URL = 'https://registry.npmjs.org/@pimzino/spec-workflow-mcp/latest';
 const REFRESH_MS = 24 * 60 * 60 * 1000;
@@ -6,7 +7,7 @@ const TIMEOUT_MS = 5000;
 
 export function getRunningVersion(): string {
   try {
-    const packageJson = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')) as { version?: string };
+    const packageJson = JSON.parse(readFileSync(packageFile('package.json'), 'utf-8')) as { version?: string };
     return packageJson.version ?? 'unknown';
   } catch {
     return 'unknown';

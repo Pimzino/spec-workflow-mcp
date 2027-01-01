@@ -1,12 +1,10 @@
 import { promises as fs } from 'fs';
-import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { join } from 'path';
+import { ownFile } from '../package-files.js';
 import { hasCode } from './errors.js';
 import { PathUtils } from './path-utils.js';
 import { ImplementationLogMigrator } from './implementation-log-migrator.js';
 import { getGlobalDir } from './global-dir.js';
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export class WorkspaceInitializer {
   private projectPath: string;
@@ -75,10 +73,8 @@ export class WorkspaceInitializer {
     const targetFileName = `${templateName}.md`;
     const targetPath = join(targetDir, targetFileName);
     
-    const sourcePath = join(__dirname, '..', 'markdown', 'templates', `${templateName}.md`);
-    
     try {
-      const content = await fs.readFile(sourcePath, 'utf-8');
+      const content = await fs.readFile(ownFile(`markdown/templates/${templateName}.md`), 'utf-8');
       
       // Always overwrite to ensure latest template version is used
       const realPath = await PathUtils.resolveWritePathWithinBases(targetPath, PathUtils.getProjectBases(this.projectPath));

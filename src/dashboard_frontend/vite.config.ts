@@ -19,6 +19,7 @@ async function createConfig() {
     build: {
       outDir: 'dist',
       emptyOutDir: true,
+      license: { fileName: 'licenses.json' },
       assetsInlineLimit: 0, // the CSP allows fonts and scripts only as files
     },
     server: {

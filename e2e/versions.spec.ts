@@ -1,10 +1,11 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFile, cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { appendFile, cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { Dashboard } from './helpers/dashboard';
+import { DIST } from './helpers/program';
 
 const repo = join(import.meta.dirname, '..');
 const breaking = (version: string) => `### Breaking changes\n- What ${version} breaks.`;
@@ -15,8 +16,7 @@ class Package {
 
   static async create(): Promise<Package> {
     const root = await realpath(await mkdtemp(join(tmpdir(), 'specwf-versions-')));
-    await cp(join(repo, 'dist'), join(root, 'dist'), { recursive: true });
-    await symlink(join(repo, 'node_modules'), join(root, 'node_modules'));
+    await cp(DIST, join(root, 'dist'), { recursive: true });
     const made = new Package(root);
     made.git('init', '-q');
     // Answers with the GitHub Releases

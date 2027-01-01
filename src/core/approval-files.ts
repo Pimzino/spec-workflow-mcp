@@ -3,7 +3,7 @@ import { join, posix } from 'path';
 import { readProjectText } from './document-file.js';
 import { isRecord } from './json-file.js';
 import { PathUtils } from './path-utils.js';
-import { ReviewStatus } from '../types.js';
+import type { ReviewStatus } from '../types.js';
 
 /** The part of an approval that decides the status of a document. ApprovalStorage owns the full format. */
 export interface ApprovalRecord {

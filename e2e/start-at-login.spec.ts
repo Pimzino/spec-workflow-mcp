@@ -1,18 +1,19 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { expect, test as base } from '@playwright/test';
 import { freePort } from './helpers/dashboard';
+import { DIST } from './helpers/program';
 
 /**
  * Makes a real entry in this computer's start at login, next to one you may already have, and removes it again.
  * Nothing logs out: `logIn` does what the system does with the entry at login.
  */
-const CLI = join(import.meta.dirname, '..', 'dist', 'cli.js');
+const CLI = join(DIST, 'cli.js');
 const WINDOWS = process.platform === 'win32';
 const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
 const system = (program: string, ...args: string[]) => execFileSync(program, args, { encoding: 'utf8' });
@@ -197,7 +198,6 @@ test('it explains what is in the way, and changes nothing', async ({ computer })
   refused(['on'], 'It listens on 0.0.0.0', { SPEC_WORKFLOW_BIND_ADDRESS: '0.0.0.0' }, 78);
   await cp(join(CLI, '..'), join(root, 'dlx', 'package', 'dist'), { recursive: true });
   await cp(join(CLI, '..', '..', 'package.json'), join(root, 'dlx', 'package', 'package.json'));
-  await symlink(join(CLI, '..', '..', 'node_modules'), join(root, 'dlx', 'node_modules'), 'junction');
   computer.command = [process.execPath, join(root, 'dlx', 'package', 'dist', 'cli.js')];
   refused(['on'], 'This copy of Spec Workflow is temporary');
   expect(await computer.state()).toEqual({ on: true, port });
@@ -248,12 +248,10 @@ test('a login that is turned on later stays on, and a refusal is not repeated', 
 test('started with npx, it works without the cache of npx', async ({ computer }) => {
   const { PACKED } = process.env;
   test.skip(!PACKED, 'Set PACKED to the file that `npm pack` made');
-  // With an empty cache, npm alone takes 75 to 95 seconds on Windows to unpack all packages, and sometimes longer
-  test.setTimeout(600_000);
   const cache = join(computer.root, 'npm cache');
   const npx = { npm_config_cache: cache };
   computer.command = ['npx', '-y', WINDOWS ? `--package="${PACKED}"` : `--package=${PACKED}`, 'spec-workflow-mcp'];
-  const on = computer.run(['--start-at-login', 'on', '--port', String(computer.port)], npx, 400_000);
+  const on = computer.run(['--start-at-login', 'on', '--port', String(computer.port)], npx);
   expect(on.text).toContain('Start at login is on.');
   await rm(cache, { recursive: true, maxRetries: 10 });
   const { pid } = await computer.session();

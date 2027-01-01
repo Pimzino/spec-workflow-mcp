@@ -14,6 +14,7 @@ import { SPEC_WORKFLOW_SHARED_ROOT_ENV } from './core/git-utils.js';
 import { isHere, isRunning } from './core/process-identity.js';
 import { DEFAULT_DASHBOARD_PORT } from './core/security-utils.js';
 import { toDashboardUrl, validateAndCheckPort } from './dashboard/utils.js';
+import { ownFile } from './package-files.js';
 
 const COMMAND = 'npx -y @pimzino/spec-workflow-mcp@latest --start-at-login';
 const START_TIMEOUT_MS = 60_000;
@@ -238,7 +239,7 @@ function findNode(): string {
 
 /** The script that starts the dashboard. */
 function findScript(): string {
-  const script = fileURLToPath(new URL('login.js', import.meta.url));
+  const script = fileURLToPath(ownFile('login.js'));
   if (/[\\/](dlx|dlx-[^\\/]+|bunx-[^\\/]+)[\\/]/.test(script)) {
     throw new Error(`This copy of Spec Workflow is temporary, so it cannot start at login: ${script}\nRun it with npx, or install it first.`);
   }

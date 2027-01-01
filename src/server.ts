@@ -4,6 +4,7 @@ import { handleToolCall, listTools } from './tools/index.js';
 import { handlePromptGet, listPrompts } from './prompts/index.js';
 import { validateProjectPath } from './core/path-utils.js';
 import { WorkspaceInitializer } from './core/workspace-initializer.js';
+import { packageFile } from './package-files.js';
 import { ProjectRegistry } from './core/project-registry.js';
 import { DashboardSessionManager } from './core/dashboard-session.js';
 import { checkNewProject } from './dashboard/auth-folder.js';
@@ -11,7 +12,7 @@ import { GetContext, ToolContext } from './types.js';
 import { readFileSync } from 'fs';
 import { PassThrough } from 'stream';
 
-const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8')) as { version: string };
+const { version } = JSON.parse(readFileSync(packageFile('package.json'), 'utf-8')) as { version: string };
 
 /** Answers MCP requests, over stdio and HTTP. A shared server works for all projects, so every call must name its project. */
 export function createServer(getContext: GetContext, shared = false): Server {

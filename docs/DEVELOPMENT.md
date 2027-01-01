@@ -62,7 +62,7 @@ To try your version in an AI tool over stdio, run `npm run build` and use `node`
 | `npx vitest run` | Unit and server tests. Add a path to run one file |
 | `npx tsc --noEmit` | Type check of the server |
 | `npm run typecheck` | Type check of the dashboard UI, the browser tests and the recording script |
-| `npm run test:e2e` | Tests the built dashboard in Chromium. Needs `npm run build` first |
+| `npm run test:e2e` | Tests the built dashboard in Chromium. Needs `npm run build` first. Set `PACKAGE_DIR` to the folder of an unpacked npm package to test that, as CI does |
 | `npm run validate:i18n` | Compares all translations with the English text |
 | `npm run check:links` | Checks the links in all Markdown files |
 | `npm run test:release` | Checks the contents of the npm package. Needs `npm run build` first |
@@ -154,6 +154,15 @@ A React app, built with Vite and Tailwind. It loads nothing from other websites.
 | `locales/` | Translations |
 
 `npm run build` puts the finished UI into `dist/dashboard/public`, where the dashboard server serves it.
+
+### npm package
+
+`npm run build` packs the server and all packages it uses into a few files in `dist`, with `scripts/vite.server.config.ts`. npm then has nothing else to install. Windows needs more than a minute to unpack the thousands of files otherwise, and AI tools do not wait that long.
+
+- **Packages belong in `devDependencies`,** also those that the server uses. The release check refuses `dependencies`.
+- **Files that the server reads** are found with `src/package-files.ts`, because `import.meta.url` of any other file is wrong after packing. `scripts/copy-static.cjs` copies them.
+- **Licences:** `scripts/licenses.mjs` writes the texts of all packages inside into `dist/licenses.md`. The build fails when a licence is new or has no text.
+- **Stack traces:** the code is not minified, so functions keep their names, and a comment such as `// src/dashboard/app.ts` stands above each source file. Get the same version with `npm pack @pimzino/spec-workflow-mcp@<version>`, go to the line and read upwards to that comment.
 
 ### VS Code extension
 

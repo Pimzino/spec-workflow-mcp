@@ -26,11 +26,9 @@ WORKDIR /app
 RUN apk add --no-cache dumb-init
 
 # Copy only production files
-COPY --from=builder /app/package*.json ./
-# Also without the optional ones: npm counts our development tools as such, because a library could work with them
-RUN npm ci --omit=dev --omit=optional
+COPY --from=builder /app/package.json ./
 
-# Copy built application
+# The built application has everything it needs inside
 COPY --from=builder /app/dist ./dist
 
 # The dashboard shows it

@@ -44,14 +44,18 @@ jobs:
       - name: Test the code, and the docs against the code
         run: npx vitest run
       - run: npm run build
-      - name: Audit runtime dependencies
+      # All of them: the ones inside our package are development dependencies for npm
+      - name: Audit dependencies
         if: runner.os == 'Linux'
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --audit-level=high
       - name: Test the release checks
         if: runner.os == 'Linux'
         run: npm run test:release
       - name: Pack
-        run: mkdir packed && npm pack --ignore-scripts --pack-destination packed
+        run: |
+          mkdir packed && npm pack --ignore-scripts --pack-destination packed
+          tar -xzf packed/*.tgz -C "$RUNNER_TEMP"
+          node -p "'PACKAGE_DIR=' + path.join(process.env.RUNNER_TEMP, 'package')" >> "$GITHUB_ENV"
       - name: Check package contents
         if: runner.os == 'Linux'
         run: node scripts/release/check-contents.mjs packed/*.tgz
@@ -82,6 +86,11 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run build
+      - name: Unpack the npm package, to test it without other packages around it
+        run: |
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP"/pimzino-spec-workflow-mcp-*.tgz -C "$RUNNER_TEMP"
+          echo "PACKAGE_DIR=$RUNNER_TEMP/package" >> "$GITHUB_ENV"
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Get Keycloak, for the company login
@@ -126,6 +135,11 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run build
+      - name: Unpack the npm package, to test it without other packages around it
+        run: |
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP"/pimzino-spec-workflow-mcp-*.tgz -C "$RUNNER_TEMP"
+          echo "PACKAGE_DIR=$RUNNER_TEMP/package" >> "$GITHUB_ENV"
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Start a Samba domain controller
