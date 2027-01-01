@@ -6,7 +6,7 @@ import { cp, mkdir, rm, writeFile } from 'fs/promises';
 import { homedir } from 'os';
 import { basename, delimiter, dirname, isAbsolute, join } from 'path';
 import { setTimeout as sleep } from 'timers/promises';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { DashboardSessionManager, howToStop, isDashboardAt } from './core/dashboard-session.js';
 import { getDefaultGlobalDir, getGlobalDir, SPEC_WORKFLOW_HOME_ENV } from './core/global-dir.js';
 import { SPEC_WORKFLOW_SHARED_ROOT_ENV } from './core/git-utils.js';
@@ -151,6 +151,8 @@ function runKey(): LoginEntry {
       if (session) {
         process.kill(session.pid);
         if (!await waitUntil(() => !isRunning(session.pid), 20_000)) throw new Error(`The dashboard does not stop (process ${session.pid})`);
+        // Windows ends it at once, so its session is still there. Looking for it removes it.
+        await new DashboardSessionManager().getDashboardSession();
       }
       if (this.exists()) run(reg, 'delete', ...value, '/f');
     }
@@ -218,7 +220,7 @@ function findNode(): string {
   return homebrew;
 }
 
-/** The script for the entry. npx may delete its copy of this package at any time, so that one is copied. */
+/** The script that starts the dashboard. npx may delete its copy of this package at any time, so that one is copied. */
 async function placeScript(): Promise<string> {
   const script = fileURLToPath(new URL('login.js', import.meta.url));
   if (/[\\/](dlx|dlx-[^\\/]+|bunx-[^\\/]+)[\\/]/.test(script)) {
@@ -259,9 +261,11 @@ async function turnOn(port: number | undefined, noSharedWorktreeSpecs: boolean):
   await removeAll(entry);
   try {
     await mkdir(folder(), { recursive: true });
-    const script = await placeScript();
     await writeFile(settingsFile(), JSON.stringify(settings, null, 2));
-    await entry.add([findNode(), script, settingsFile()]);
+    // One short path for the entry, because Windows allows few characters
+    const starter = join(folder(), 'start.mjs');
+    await writeFile(starter, `import ${JSON.stringify(pathToFileURL(await placeScript()).href)};\n`);
+    await entry.add([findNode(), starter]);
     let started = false;
     await waitUntil(async () => (started = await getLoginSession() !== null) || readLog().includes(START_FAILED), START_TIMEOUT_MS);
     if (!started) {
