@@ -158,16 +158,13 @@ describe('resolveGitRoot', () => {
       expect(result).toBe('/some/path');
     });
 
-    it('should return original path on timeout', () => {
+    it('should not guess when git does not answer in time', () => {
       mockedExecFileSync.mockImplementation(() => {
-        const error = new Error('timeout');
-        (error as any).killed = true;
-        throw error;
+        throw Object.assign(new Error('spawnSync git ETIMEDOUT'), { code: 'ETIMEDOUT' });
       });
 
-      const result = resolveGitRoot('/some/path');
-
-      expect(result).toBe('/some/path');
+      expect(() => resolveGitRoot('/some/path')).toThrow('git did not answer');
+      expect(() => resolveGitWorkspaceRoot('/some/path')).toThrow('git did not answer');
     });
   });
 
@@ -184,7 +181,7 @@ describe('resolveGitRoot', () => {
           cwd: '/test/path',
           encoding: 'utf-8',
           stdio: ['pipe', 'pipe', 'pipe'],
-          timeout: 5000
+          timeout: 30_000
         })
       );
     });
@@ -209,7 +206,7 @@ describe('resolveGitWorkspaceRoot', () => {
         cwd: '/home/user/repo/src/components',
         encoding: 'utf-8',
         stdio: ['pipe', 'pipe', 'pipe'],
-        timeout: 5000
+        timeout: 30_000
       })
     );
   });

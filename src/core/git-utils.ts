@@ -1,20 +1,30 @@
 import { execFileSync } from 'child_process';
 import { existsSync, readFileSync, statSync } from 'fs';
 import { basename, dirname, join, resolve, win32 } from 'path';
-import { UserError } from './errors.js';
+import { hasCode, UserError } from './errors.js';
 import { PathUtils } from './path-utils.js';
 
 export const SPEC_WORKFLOW_SHARED_ROOT_ENV = 'SPEC_WORKFLOW_SHARED_ROOT';
 
-function git(cwd: string, ...args: string[]): string {
-  return execFileSync('git', args, {
-    cwd,
-    encoding: 'utf-8',
-    stdio: ['pipe', 'pipe', 'pipe'],
-    timeout: 5000,
-    // A dashboard that started at login has no console on Windows, so git would open one
-    windowsHide: true
-  }).trim();
+const GIT_TIMEOUT_MS = 30_000;
+
+/** Undefined when git has no answer, such as outside a repository, or is not installed. */
+function git(cwd: string, ...args: string[]): string | undefined {
+  try {
+    return execFileSync('git', args, {
+      cwd,
+      encoding: 'utf-8',
+      stdio: ['pipe', 'pipe', 'pipe'],
+      timeout: GIT_TIMEOUT_MS,
+      // A dashboard that started at login has no console on Windows, so git would open one
+      windowsHide: true
+    }).trim();
+  } catch (error) {
+    // Going on without the answer would give a worktree specs of its own
+    if (hasCode(error, 'ETIMEDOUT')) {
+      throw new UserError(`git did not answer within ${GIT_TIMEOUT_MS / 1000} seconds in ${cwd}. The computer may be busy. Try again.`);
+    }
+  }
 }
 
 /**
@@ -57,11 +67,7 @@ const isHostPathInContainer = (path: string) => PathUtils.translatePath(path) !=
  */
 export function resolveGitWorkspaceRoot(projectPath: string): string {
   if (isHostPathInContainer(projectPath)) return readGitFolders(projectPath).workspace;
-  try {
-    return git(projectPath, 'rev-parse', '--show-toplevel') || projectPath;
-  } catch {
-    return projectPath;
-  }
+  return git(projectPath, 'rev-parse', '--show-toplevel') || projectPath;
 }
 
 /**
@@ -79,20 +85,16 @@ export function resolveGitRoot(projectPath: string): string {
   }
   if (isHostPathInContainer(projectPath)) return readGitFolders(projectPath).root;
 
-  try {
-    // The .git folder of the main repository, absolute or relative to projectPath
-    const commonDir = git(projectPath, 'rev-parse', '--git-common-dir');
-    if (commonDir === '.git') return projectPath;
+  // The .git folder of the main repository, absolute or relative to projectPath
+  const commonDir = git(projectPath, 'rev-parse', '--git-common-dir');
+  if (!commonDir || commonDir === '.git') return projectPath;
 
-    const gitPath = commonDir.replace(/[\\/]worktrees[\\/][^\\/]+$/, '');
-    const gitDir = win32.isAbsolute(gitPath) ? gitPath : resolve(projectPath, gitPath);
-    if (basename(gitDir) === '.git') return dirname(gitDir);
+  const gitPath = commonDir.replace(/[\\/]worktrees[\\/][^\\/]+$/, '');
+  const gitDir = win32.isAbsolute(gitPath) ? gitPath : resolve(projectPath, gitPath);
+  if (basename(gitDir) === '.git') return dirname(gitDir);
 
-    // A submodule keeps its data in <parent>/.git/modules/<name> and records its own folder in the config.
-    // A bare repository has no such folder, so every worktree keeps its own specs.
-    return resolve(gitDir, git(projectPath, 'config', '--file', join(gitDir, 'config'), '--get', 'core.worktree'));
-  } catch {
-    // Not a git repo, a bare one, or git unavailable
-    return projectPath;
-  }
+  // A submodule keeps its data in <parent>/.git/modules/<name> and records its own folder in the config.
+  // A bare repository has no such folder, so every worktree keeps its own specs.
+  const submodule = git(projectPath, 'config', '--file', join(gitDir, 'config'), '--get', 'core.worktree');
+  return submodule ? resolve(gitDir, submodule) : projectPath;
 }

@@ -32,6 +32,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - **Versions are now year, month and number**, such as `2027.1.0`. They no longer show whether an update breaks something. That is at the top of its changelog entry, under **Breaking changes**. If your setup has a range such as `^3.3.0`, change it to `@latest` to get updates.
 
 ### Fixed
+- On a busy computer, a git worktree or a subfolder could become a project with specs of its own, because git took longer than 5 seconds to answer. Now it gets 30 seconds, and after that you see an error instead.
 - On macOS, open pages could stop showing new and changed documents and reviews of a project that you added in the dashboard before its first agent started. This lasted until the dashboard restarted. A change in the moment when another project was added or removed could be missed too.
 - The dashboard no longer refuses to start after a restart of the computer because another program has the process ID of the last one.
 - Projects of a Windows computer are available to a dashboard in Docker.
