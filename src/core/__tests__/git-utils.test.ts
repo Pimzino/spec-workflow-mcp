@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { execFile } from 'child_process';
+import { execFileSync } from 'child_process';
 import { resolve } from 'path';
 import {
   resolveGitRoot,
@@ -9,12 +9,10 @@ import {
 
 // Mock child_process
 vi.mock('child_process', () => ({
-  execFile: vi.fn()
+  execFileSync: vi.fn()
 }));
 
-const mockedExecFile = vi.mocked(execFile);
-const gitAnswers = (error: object | null, stdout = '') =>
-  mockedExecFile.mockImplementation(((_file: string, _args: string[], _options: object, done: (error: object | null, stdout: string) => void) => done(error, stdout)) as never);
+const mockedExecFileSync = vi.mocked(execFileSync);
 
 describe('resolveGitRoot', () => {
   const originalEnv = { ...process.env };
@@ -29,156 +27,165 @@ describe('resolveGitRoot', () => {
   });
 
   describe('explicit env var override', () => {
-    it('should use SPEC_WORKFLOW_SHARED_ROOT when set', async () => {
+    it('should use SPEC_WORKFLOW_SHARED_ROOT when set', () => {
       process.env[SPEC_WORKFLOW_SHARED_ROOT_ENV] = '/custom/root';
 
-      const result = await resolveGitRoot('/some/project');
+      const result = resolveGitRoot('/some/project');
 
       expect(result).toBe('/custom/root');
-      expect(mockedExecFile).not.toHaveBeenCalled();
+      expect(mockedExecFileSync).not.toHaveBeenCalled();
     });
 
-    it('should trim whitespace from env var', async () => {
+    it('should trim whitespace from env var', () => {
       process.env[SPEC_WORKFLOW_SHARED_ROOT_ENV] = '  /custom/root  ';
 
-      const result = await resolveGitRoot('/some/project');
+      const result = resolveGitRoot('/some/project');
 
       expect(result).toBe('/custom/root');
     });
 
-    it('should ignore empty env var', async () => {
+    it('should ignore empty env var', () => {
       process.env[SPEC_WORKFLOW_SHARED_ROOT_ENV] = '';
-      gitAnswers(null, '.git');
+      mockedExecFileSync.mockReturnValue('.git');
 
-      const result = await resolveGitRoot('/some/project');
+      const result = resolveGitRoot('/some/project');
 
       expect(result).toBe('/some/project');
-      expect(mockedExecFile).toHaveBeenCalled();
+      expect(mockedExecFileSync).toHaveBeenCalled();
     });
 
-    it('should ignore whitespace-only env var', async () => {
+    it('should ignore whitespace-only env var', () => {
       process.env[SPEC_WORKFLOW_SHARED_ROOT_ENV] = '   ';
-      gitAnswers(null, '.git');
+      mockedExecFileSync.mockReturnValue('.git');
 
-      const result = await resolveGitRoot('/some/project');
+      const result = resolveGitRoot('/some/project');
 
       expect(result).toBe('/some/project');
-      expect(mockedExecFile).toHaveBeenCalled();
+      expect(mockedExecFileSync).toHaveBeenCalled();
     });
   });
 
   describe('main git repository', () => {
-    it('should return original path when in main repo', async () => {
-      gitAnswers(null, '.git');
+    it('should return original path when in main repo', () => {
+      mockedExecFileSync.mockReturnValue('.git');
 
-      const result = await resolveGitRoot('/main/repo');
+      const result = resolveGitRoot('/main/repo');
 
       expect(result).toBe('/main/repo');
     });
 
-    it('should return original path when git returns ".git" with newline', async () => {
-      gitAnswers(null, '.git\n');
+    it('should return original path when git returns ".git" with newline', () => {
+      mockedExecFileSync.mockReturnValue('.git\n');
 
-      const result = await resolveGitRoot('/main/repo');
+      const result = resolveGitRoot('/main/repo');
 
       expect(result).toBe('/main/repo');
     });
   });
 
   describe('git worktree', () => {
-    it('should return main repo path when in worktree (Unix-style path)', async () => {
-      gitAnswers(null, '/home/user/main-repo/.git');
+    it('should return main repo path when in worktree (Unix-style path)', () => {
+      mockedExecFileSync.mockReturnValue('/home/user/main-repo/.git');
 
-      const result = await resolveGitRoot('/home/user/worktree');
-
-      expect(result).toBe('/home/user/main-repo');
-    });
-
-    it('should return main repo path when git returns worktree subfolder', async () => {
-      gitAnswers(null, '/home/user/main-repo/.git/worktrees/feature-branch');
-
-      const result = await resolveGitRoot('/home/user/worktree');
+      const result = resolveGitRoot('/home/user/worktree');
 
       expect(result).toBe('/home/user/main-repo');
     });
 
-    it('should handle Windows-style paths', async () => {
-      gitAnswers(null, 'C:/Users/dev/main-repo/.git');
+    it('should return main repo path when git returns worktree subfolder', () => {
+      mockedExecFileSync.mockReturnValue('/home/user/main-repo/.git/worktrees/feature-branch');
 
-      const result = await resolveGitRoot('C:/Users/dev/worktree');
+      const result = resolveGitRoot('/home/user/worktree');
+
+      expect(result).toBe('/home/user/main-repo');
+    });
+
+    it('should handle Windows-style paths', () => {
+      mockedExecFileSync.mockReturnValue('C:/Users/dev/main-repo/.git');
+
+      const result = resolveGitRoot('C:/Users/dev/worktree');
 
       expect(result).toBe('C:/Users/dev/main-repo');
     });
   });
 
   describe('subdirectory with relative path', () => {
-    it('should resolve relative path when git returns relative .git path', async () => {
+    it('should resolve relative path when git returns relative .git path', () => {
       // When running from a subdirectory, git returns relative paths like "../../.git"
-      gitAnswers(null, '../../.git');
+      mockedExecFileSync.mockReturnValue('../../.git');
 
-      const result = await resolveGitRoot('/home/user/repo/src/core');
+      const result = resolveGitRoot('/home/user/repo/src/core');
 
       // Should resolve to the main repo path, not return "../.." which would fail path traversal check
       expect(result).toBe(resolve('/home/user/repo'));
     });
 
-    it('should resolve deeply nested relative path', async () => {
-      gitAnswers(null, '../../../.git');
+    it('should resolve deeply nested relative path', () => {
+      mockedExecFileSync.mockReturnValue('../../../.git');
 
-      const result = await resolveGitRoot('/home/user/repo/src/lib/utils');
+      const result = resolveGitRoot('/home/user/repo/src/lib/utils');
 
       expect(result).toBe(resolve('/home/user/repo'));
     });
 
-    it('should resolve single level relative path', async () => {
-      gitAnswers(null, '../.git');
+    it('should resolve single level relative path', () => {
+      mockedExecFileSync.mockReturnValue('../.git');
 
-      const result = await resolveGitRoot('/home/user/repo/src');
+      const result = resolveGitRoot('/home/user/repo/src');
 
       expect(result).toBe(resolve('/home/user/repo'));
     });
   });
 
   describe('error handling', () => {
-    it('should return original path when git command fails', async () => {
-      gitAnswers(new Error('not a git repository'));
+    it('should return original path when git command fails', () => {
+      mockedExecFileSync.mockImplementation(() => {
+        throw new Error('not a git repository');
+      });
 
-      const result = await resolveGitRoot('/not/a/git/repo');
+      const result = resolveGitRoot('/not/a/git/repo');
 
       expect(result).toBe('/not/a/git/repo');
     });
 
-    it('should return original path when git is not installed', async () => {
-      gitAnswers(new Error('git: command not found'));
+    it('should return original path when git is not installed', () => {
+      mockedExecFileSync.mockImplementation(() => {
+        throw new Error('git: command not found');
+      });
 
-      const result = await resolveGitRoot('/some/path');
+      const result = resolveGitRoot('/some/path');
 
       expect(result).toBe('/some/path');
     });
 
-    it('should not guess when git does not answer in time', async () => {
-      gitAnswers(Object.assign(new Error('Command failed'), { killed: true }));
+    it('should return original path on timeout', () => {
+      mockedExecFileSync.mockImplementation(() => {
+        const error = new Error('timeout');
+        (error as any).killed = true;
+        throw error;
+      });
 
-      await expect(resolveGitRoot('/some/path')).rejects.toThrow('git did not answer');
-      await expect(resolveGitWorkspaceRoot('/some/path')).rejects.toThrow('git did not answer');
+      const result = resolveGitRoot('/some/path');
+
+      expect(result).toBe('/some/path');
     });
   });
 
-  describe('execFile configuration', () => {
-    it('should call git with correct options', async () => {
-      gitAnswers(null, '.git');
+  describe('execFileSync configuration', () => {
+    it('should call git with correct options', () => {
+      mockedExecFileSync.mockReturnValue('.git');
 
-      await resolveGitRoot('/test/path');
+      resolveGitRoot('/test/path');
 
-      expect(mockedExecFile).toHaveBeenCalledWith(
+      expect(mockedExecFileSync).toHaveBeenCalledWith(
         'git',
         ['rev-parse', '--git-common-dir'],
         expect.objectContaining({
           cwd: '/test/path',
           encoding: 'utf-8',
-            timeout: 30_000
-        }),
-        expect.any(Function)
+          stdio: ['pipe', 'pipe', 'pipe'],
+          timeout: 5000
+        })
       );
     });
   });
@@ -189,28 +196,30 @@ describe('resolveGitWorkspaceRoot', () => {
     vi.clearAllMocks();
   });
 
-  it('should return workspace root from git when available', async () => {
-    gitAnswers(null, '/home/user/repo\n');
+  it('should return workspace root from git when available', () => {
+    mockedExecFileSync.mockReturnValue('/home/user/repo\n');
 
-    const result = await resolveGitWorkspaceRoot('/home/user/repo/src/components');
+    const result = resolveGitWorkspaceRoot('/home/user/repo/src/components');
 
     expect(result).toBe('/home/user/repo');
-    expect(mockedExecFile).toHaveBeenCalledWith(
+    expect(mockedExecFileSync).toHaveBeenCalledWith(
       'git',
       ['rev-parse', '--show-toplevel'],
       expect.objectContaining({
         cwd: '/home/user/repo/src/components',
         encoding: 'utf-8',
-        timeout: 30_000
-      }),
-      expect.any(Function)
+        stdio: ['pipe', 'pipe', 'pipe'],
+        timeout: 5000
+      })
     );
   });
 
-  it('should return original path when git fails', async () => {
-    gitAnswers(new Error('not a git repository'));
+  it('should return original path when git fails', () => {
+    mockedExecFileSync.mockImplementation(() => {
+      throw new Error('not a git repository');
+    });
 
-    const result = await resolveGitWorkspaceRoot('/not/a/repo');
+    const result = resolveGitWorkspaceRoot('/not/a/repo');
 
     expect(result).toBe('/not/a/repo');
   });

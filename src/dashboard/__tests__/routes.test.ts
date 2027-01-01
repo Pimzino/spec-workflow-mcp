@@ -72,8 +72,7 @@ describe('projects', () => {
 
     expect(await dashboard.send('DELETE', `/api/projects/${added.body.projectId}`)).toMatchObject({ status: 200, body: { success: true } });
     expect((await get('/api/projects/list')).body).toHaveLength(1);
-    // Starts git four times. On a busy computer, each start takes seconds
-  }, 30_000);
+  });
 
   it('needs a path to add', async () => {
     expect((await post('/api/projects/add', {})).status).toBe(400);

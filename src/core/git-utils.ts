@@ -1,4 +1,4 @@
-import { execFile } from 'child_process';
+import { execFileSync } from 'child_process';
 import { existsSync, readFileSync, statSync } from 'fs';
 import { basename, dirname, join, resolve, win32 } from 'path';
 import { UserError } from './errors.js';
@@ -6,17 +6,15 @@ import { PathUtils } from './path-utils.js';
 
 export const SPEC_WORKFLOW_SHARED_ROOT_ENV = 'SPEC_WORKFLOW_SHARED_ROOT';
 
-const GIT_TIMEOUT_MS = 30_000;
-
-/** Undefined when git has no answer, such as outside a repository, or is not installed. */
-function git(cwd: string, ...args: string[]): Promise<string | undefined> {
-  // On Windows, a dashboard that started at login has no console, so git would open one
-  const options = { cwd, encoding: 'utf-8', timeout: GIT_TIMEOUT_MS, windowsHide: true } as const;
-  return new Promise((answer, fail) => execFile('git', args, options, (error, stdout) => {
-    // Going on without the answer would give a worktree specs of its own
-    if (error?.killed) fail(new UserError(`git did not answer within ${GIT_TIMEOUT_MS / 1000} seconds in ${cwd}. The computer may be busy. Try again.`));
-    else answer(error ? undefined : stdout.trim());
-  }));
+function git(cwd: string, ...args: string[]): string {
+  return execFileSync('git', args, {
+    cwd,
+    encoding: 'utf-8',
+    stdio: ['pipe', 'pipe', 'pipe'],
+    timeout: 5000,
+    // A dashboard that started at login has no console on Windows, so git would open one
+    windowsHide: true
+  }).trim();
 }
 
 /**
@@ -57,9 +55,13 @@ const isHostPathInContainer = (path: string) => PathUtils.translatePath(path) !=
  * @param projectPath - Any path inside the workspace
  * @returns Workspace root path, or original path when git is unavailable
  */
-export async function resolveGitWorkspaceRoot(projectPath: string): Promise<string> {
+export function resolveGitWorkspaceRoot(projectPath: string): string {
   if (isHostPathInContainer(projectPath)) return readGitFolders(projectPath).workspace;
-  return await git(projectPath, 'rev-parse', '--show-toplevel') || projectPath;
+  try {
+    return git(projectPath, 'rev-parse', '--show-toplevel') || projectPath;
+  } catch {
+    return projectPath;
+  }
 }
 
 /**
@@ -69,7 +71,7 @@ export async function resolveGitWorkspaceRoot(projectPath: string): Promise<stri
  * @param projectPath - The current project/worktree path
  * @returns The resolved path (main repo for worktrees, or original path)
  */
-export async function resolveGitRoot(projectPath: string): Promise<string> {
+export function resolveGitRoot(projectPath: string): string {
   // Check for explicit override first
   const explicitRoot = process.env[SPEC_WORKFLOW_SHARED_ROOT_ENV]?.trim();
   if (explicitRoot) {
@@ -77,27 +79,20 @@ export async function resolveGitRoot(projectPath: string): Promise<string> {
   }
   if (isHostPathInContainer(projectPath)) return readGitFolders(projectPath).root;
 
-  // The .git folder of the main repository, absolute or relative to projectPath
-  const commonDir = await git(projectPath, 'rev-parse', '--git-common-dir');
-  if (!commonDir || commonDir === '.git') return projectPath;
+  try {
+    // The .git folder of the main repository, absolute or relative to projectPath
+    const commonDir = git(projectPath, 'rev-parse', '--git-common-dir');
+    if (commonDir === '.git') return projectPath;
 
-  const gitPath = commonDir.replace(/[\\/]worktrees[\\/][^\\/]+$/, '');
-  const gitDir = win32.isAbsolute(gitPath) ? gitPath : resolve(projectPath, gitPath);
-  if (basename(gitDir) === '.git') return dirname(gitDir);
+    const gitPath = commonDir.replace(/[\\/]worktrees[\\/][^\\/]+$/, '');
+    const gitDir = win32.isAbsolute(gitPath) ? gitPath : resolve(projectPath, gitPath);
+    if (basename(gitDir) === '.git') return dirname(gitDir);
 
-  // A submodule keeps its data in <parent>/.git/modules/<name> and records its own folder in the config.
-  // A bare repository has no such folder, so every worktree keeps its own specs.
-  const submodule = await git(projectPath, 'config', '--file', join(gitDir, 'config'), '--get', 'core.worktree');
-  return submodule ? resolve(gitDir, submodule) : projectPath;
-}
-
-export interface ProjectFolders {
-  workspacePath: string;    // Folder or worktree that identifies the project
-  workflowRootPath: string; // Folder that holds .spec-workflow
-}
-
-/** @param noSharedWorktreeSpecs Every git worktree has its own specs instead of those of the main checkout */
-export async function findProjectFolders(projectPath: string, noSharedWorktreeSpecs: boolean): Promise<ProjectFolders> {
-  const workspacePath = PathUtils.resolveProjectPath(await resolveGitWorkspaceRoot(projectPath));
-  return { workspacePath, workflowRootPath: noSharedWorktreeSpecs ? workspacePath : PathUtils.resolveProjectPath(await resolveGitRoot(workspacePath)) };
+    // A submodule keeps its data in <parent>/.git/modules/<name> and records its own folder in the config.
+    // A bare repository has no such folder, so every worktree keeps its own specs.
+    return resolve(gitDir, git(projectPath, 'config', '--file', join(gitDir, 'config'), '--get', 'core.worktree'));
+  } catch {
+    // Not a git repo, a bare one, or git unavailable
+    return projectPath;
+  }
 }

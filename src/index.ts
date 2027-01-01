@@ -4,6 +4,7 @@ import { SpecWorkflowMCPServer } from './server.js';
 import { hasLogin, LOGIN_HELP, REFUSED_EXIT_CODE, StartRefused } from './core/auth-mode.js';
 import { DashboardSessionManager, howToStop, isDashboardAt } from './core/dashboard-session.js';
 import { homedir } from 'os';
+import { resolveGitRoot, resolveGitWorkspaceRoot } from './core/git-utils.js';
 import { PathUtils } from './core/path-utils.js';
 import { getAllowedHostsFromEnv } from './core/request-guard.js';
 import { DEFAULT_DASHBOARD_PORT } from './core/security-utils.js';
@@ -139,16 +140,18 @@ export function parseArguments(args: string[]) {
 
   // Agents receive these paths, so they must be absolute
   const projectPath = resolve(PathUtils.translatePath(expandTildePath(positionals[0] || process.cwd())));
+  const workspacePath = resolve(resolveGitWorkspaceRoot(projectPath));
+  const workflowRootPath = noSharedWorktreeSpecs ? workspacePath : resolve(resolveGitRoot(workspacePath));
 
   if (values.auth !== undefined && !isDashboardMode && startAtLogin !== 'on') {
     throw new Error('--auth belongs to the dashboard. Use it with --dashboard or with --start-at-login on.');
   }
   if (!positionals[0] && !isDashboardMode && !authLink && startAtLogin === undefined) {
-    console.error(`Warning: No project path specified, using current directory: ${projectPath}`);
+    console.error(`Warning: No project path specified, using current directory: ${workspacePath}`);
     console.error('Consider specifying an explicit path for better clarity.');
   }
 
-  return { projectPath, isDashboardMode, noSharedWorktreeSpecs, port, noOpen: values['no-open'], startAtLogin, auth: values.auth, authLink, username: authLink ? positionals[0] : undefined };
+  return { workspacePath, workflowRootPath, isDashboardMode, noSharedWorktreeSpecs, port, noOpen: values['no-open'], startAtLogin, auth: values.auth, authLink, username: authLink ? positionals[0] : undefined };
 }
 
 /** Read a true/false environment variable. Any other value counts as not set. */
@@ -255,14 +258,15 @@ Note: Only one dashboard instance is needed for all your projects.`);
   });
 }
 
-function runMcpServer(projectPath: string, noSharedWorktreeSpecs: boolean) {
-  console.error(`Starting Spec Workflow MCP Server for project: ${projectPath}`);
+async function runMcpServer(workflowRootPath: string, workspacePath: string) {
+  console.error(`Starting Spec Workflow MCP Server for project: ${workflowRootPath}`);
+  console.error(`Workspace path: ${workspacePath}`);
   console.error(`Working directory: ${process.cwd()}`);
 
-  const server = new SpecWorkflowMCPServer(projectPath, noSharedWorktreeSpecs);
+  const server = new SpecWorkflowMCPServer(workflowRootPath, workspacePath);
   // Not for the dashboard: a handler would undo nohup, which keeps it running after a logout
   stopOnSignal(() => server.stop(), ['SIGINT', 'SIGTERM', 'SIGHUP']);
-  server.start();
+  await server.start();
 }
 
 /** For every program that we or our dependencies start by name: only absolute PATH folders count. */
@@ -289,7 +293,7 @@ export async function main() {
       return;
     }
 
-    const { projectPath, isDashboardMode, noSharedWorktreeSpecs, port, noOpen, startAtLogin, auth, authLink, username } = parseArguments(args);
+    const { workspacePath, workflowRootPath, isDashboardMode, noSharedWorktreeSpecs, port, noOpen, startAtLogin, auth, authLink, username } = parseArguments(args);
 
     if (authLink) return await printAuthLink(username);
     if (startAtLogin !== undefined) {
@@ -297,10 +301,19 @@ export async function main() {
       return;
     }
 
+    if (workspacePath !== workflowRootPath) {
+      console.error('Git worktree detected.');
+      console.error(`workspacePath=${workspacePath}`);
+      console.error(`workflowRootPath=${workflowRootPath}`);
+    } else if (noSharedWorktreeSpecs) {
+      console.error('Shared worktree specs disabled. Using workspace-local .spec-workflow.');
+      console.error(`workspacePath=${workspacePath}`);
+    }
+
     if (isDashboardMode) {
       await runDashboard(port, noOpen, noSharedWorktreeSpecs, false, auth);
     } else {
-      runMcpServer(projectPath, noSharedWorktreeSpecs);
+      await runMcpServer(workflowRootPath, workspacePath);
     }
   } catch (error: any) {
     console.error('Error:', error.message);
