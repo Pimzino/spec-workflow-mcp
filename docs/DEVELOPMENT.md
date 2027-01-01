@@ -69,6 +69,8 @@ To try your version in an AI tool over stdio, run `npm run build` and use `node`
 
 `e2e/start-at-login.spec.ts` makes a real login entry on your computer, under a name of its own, and removes it again. CI runs it on Linux, Windows and macOS.
 
+`e2e/company-login.spec.ts` needs a real [Keycloak](https://www.keycloak.org/downloads), and is skipped without one. Unpack it somewhere outside the repository, install Java 17 or newer and openssl, and set `KEYCLOAK_HOME` to its folder. CI downloads it, see `.github/workflows/ci.yml`. The same file imitates the answers of Entra ID, Okta and Google from their documentation. That does not prove that the real ones work.
+
 The browser tests start their own dashboards with their own projects. Install the browser once with `npx playwright install chromium`, or set `CHROME_PATH` to a Chrome that you have.
 
 CI runs these on every pull request, see `.github/workflows/ci.yml`. The unit tests run on Linux, Windows and macOS. CI also [tests the Docker image](../containers/README.md#test-the-image).
@@ -114,6 +116,8 @@ Over HTTP, `dashboard/routes/mcp.ts` answers with the same tools and prompts. On
 | `access.ts` | The role that each route needs, and who asks |
 | `auth-choice.ts`, `auth-folder.ts` | Read and save whether there is a login, and keep its file out of projects |
 | `accounts.ts`, `sign-in-tries.ts` | People, passwords, sessions, links and tokens in `auth.db`, with better-auth. Loaded only with a login. Every change of who may do what goes through `changePeople` |
+| `company-login.ts`, `oidc.ts`, `providers.ts` | The company login: its settings and everything on the way to the provider and back, the OpenID Connect part with the functions of better-auth, and what differs between providers. `accounts.ts` decides who gets in |
+| `group-roles.ts` | Which role the groups of a person give |
 | `review-history.ts` | Who asked for a review and who decided, also in `auth.db` |
 | `routes/` | One file per topic: projects, specs, steering, approvals, jobs, changelog, signing in, start at login, and MCP over HTTP |
 | `project-manager.ts` | Follows the project list and holds the parser, watcher and approvals of each project |
