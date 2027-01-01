@@ -37,7 +37,8 @@ const SYSTEMS: Partial<Record<NodeJS.Platform, { entries: () => Promise<string[]
     },
   },
   win32: {
-    entries: async () => system('reg', 'query', RUN_KEY).split('\r\n').map((line) => line.trim().split(/\s{4}/)[0]!),
+    // A new user does not have the key yet
+    entries: async () => spawnSync('reg', ['query', RUN_KEY], { encoding: 'utf8' }).stdout.split('\r\n').map((line) => line.trim().split(/\s{4}/)[0]!),
     async logIn(entry, pid) {
       process.kill(pid);
       const line = system('reg', 'query', RUN_KEY, '/v', entry).split('REG_SZ')[1]!.trim();
@@ -91,6 +92,8 @@ const test = base.extend<{ computer: Computer }>({
   },
 });
 test.setTimeout(240_000);
+// One after another, because each looks at all entries of this computer
+test.describe.configure({ mode: 'default' });
 
 test('it starts by itself with the same settings, and leaves nothing behind', async ({ computer }) => {
   const { home, port, root } = computer;
@@ -170,7 +173,7 @@ test('started with npx, it works without the cache of npx', async ({ computer })
   test.skip(!PACKED, 'Set PACKED to the file that `npm pack` made');
   const cache = join(computer.root, 'npm cache');
   const npx = { npm_config_cache: cache };
-  computer.command = ['npx', '-y', WINDOWS ? `"${PACKED}"` : PACKED!];
+  computer.command = ['npx', '-y', WINDOWS ? `--package="${PACKED}"` : `--package=${PACKED}`, 'spec-workflow-mcp'];
   const on = computer.run(['--start-at-login', 'on', '--port', String(computer.port)], npx);
   expect(on.text).toContain('Start at login is on.');
   await rm(cache, { recursive: true, maxRetries: 10 });

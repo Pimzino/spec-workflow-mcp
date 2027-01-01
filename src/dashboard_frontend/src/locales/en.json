@@ -74,33 +74,42 @@
   },
   "noProjects": {
     "title": "No project is connected yet",
-    "body": "Add this address to your coding agent as an HTTP MCP server. Then open your project in the agent and ask it to use Spec Workflow. The project will appear here.",
-    "hint": "This page updates by itself.",
-    "connect": "Show the setup for my AI tool"
+    "body": "Choose your AI tool and copy its setup. Then open your project in it and ask it to use Spec Workflow. The project will appear here.",
+    "connect": "Show the setup for my AI tool",
+    "address": "Or add this address yourself, as an HTTP MCP server:",
+    "hint": "This page updates by itself."
   },
   "connect": {
     "title": "Connect an AI tool",
-    "intro": "You do this once. It then works in all your projects while this dashboard runs.",
+    "intro": "Set up each AI tool once, and keep this dashboard running while you use it.",
     "tools": "AI tools",
     "setup": "Setup for {{name}}",
+    "terminal": "Terminal",
     "command": "Run this in a terminal:",
-    "file": "Put this in the file below. If the file already has content, keep that and add only the new part.",
+    "file": "Put this in the file below, or create the file. If it already lists servers, add only the spec-workflow entry to them. Replace an old spec-workflow entry.",
     "steps": {
-      "claude-desktop": "Claude Desktop only reaches HTTP servers on the internet, not this one on your computer. So it has to start a server of its own, for one project. Open Settings > Developer > Edit Config, add this and write the full path of your project. Then quit Claude Desktop completely and start it again. You still review here.",
+      "claude-desktop": "Claude Desktop cannot reach this address, because it only connects to HTTP servers on the internet. So it starts a server of its own, for one project. You still review here.",
+      "continue": "Save this as a new file in each project where you want to use it.",
       "augment-code": "Open the settings of the Augment panel. In the MCP section, click Import from JSON and paste this:",
       "trae": "Go to Settings > MCP, click Add > Create Manually and paste this:"
     },
+    "desktop": {
+      "open": "Open Settings > Developer > Edit Config. Add what is below to the file. If it already lists servers, add only the spec-workflow entry to them.",
+      "path": "Replace /path/to/your/project with the full path of your project. On Windows, write each \\ twice.",
+      "restart": "Quit Claude Desktop completely and start it again."
+    },
     "notes": {
       "cline": "To open this file, click the MCP Servers icon in the Cline panel, then Configure > Configure MCP Servers.",
-      "continue": "Do this in each project. Continue uses MCP servers only in agent mode.",
+      "continue": "Continue uses MCP servers only in agent mode.",
       "devin-desktop": "On Windows, the file is %APPDATA%\\devin\\mcp_config.json."
     },
-    "after": "Restart the AI tool afterwards. Your project appears here when the agent makes its first call.",
-    "docs": "Documentation of {{name}}",
+    "home": "On Windows, ~ is your user folder, such as C:\\Users\\you.",
+    "after": "Restart {{name}}. Then open your project in it and ask it to use Spec Workflow. The project appears here.",
+    "docs": "{{name}} documentation",
     "login": {
       "title": "Start at login",
       "on": "On. The dashboard starts by itself when you log in to this computer.",
-      "off": "Off. Your AI tools lose Spec Workflow when you close the terminal or restart the computer. To start the dashboard at every login, stop it with Ctrl+C, then run this:",
+      "off": "Off. Your AI tools lose Spec Workflow when you close the terminal or restart the computer. To start the dashboard at every login, copy this command. Then press Ctrl+C in the terminal where the dashboard runs, and run the command there.",
       "turnOff": "To stop the dashboard and turn this off, run this:",
       "unavailable": "This system does not offer it. A Docker container starts again by itself."
     }

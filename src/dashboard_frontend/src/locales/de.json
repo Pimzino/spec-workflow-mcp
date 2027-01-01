@@ -74,33 +74,42 @@
   },
   "noProjects": {
     "title": "Noch kein Projekt verbunden",
-    "body": "Füge diese Adresse in deinem Coding-Agenten als MCP-Server vom Typ HTTP hinzu. Öffne dann dein Projekt im Agenten und bitte ihn, Spec Workflow zu verwenden. Das Projekt erscheint dann hier.",
-    "hint": "Diese Seite aktualisiert sich von selbst.",
-    "connect": "Einrichtung für mein KI-Tool zeigen"
+    "body": "Wähle dein KI-Tool und kopiere seine Einrichtung. Öffne dann dein Projekt darin und bitte es, Spec Workflow zu verwenden. Das Projekt erscheint hier.",
+    "connect": "Einrichtung für mein KI-Tool zeigen",
+    "address": "Oder trage diese Adresse selbst als HTTP-MCP-Server ein:",
+    "hint": "Diese Seite aktualisiert sich von selbst."
   },
   "connect": {
     "title": "KI-Tool verbinden",
-    "intro": "Das machst du einmal. Danach funktioniert es in all deinen Projekten, solange dieses Dashboard läuft.",
+    "intro": "Richte jedes KI-Tool einmal ein und lass dieses Dashboard laufen, während du es nutzt.",
     "tools": "KI-Tools",
     "setup": "Einrichtung für {{name}}",
+    "terminal": "Terminal",
     "command": "Führe das in einem Terminal aus:",
-    "file": "Füge das in die Datei unten ein. Wenn sie schon Inhalt hat, behalte ihn und ergänze nur den neuen Teil.",
+    "file": "Füge das in die Datei unten ein oder lege sie an. Wenn dort schon Server stehen, ergänze nur den Eintrag spec-workflow. Ersetze einen alten Eintrag spec-workflow.",
     "steps": {
-      "claude-desktop": "Claude Desktop erreicht nur HTTP-Server im Internet, nicht diesen auf deinem Computer. Deshalb muss es einen eigenen Server starten, für ein Projekt. Öffne Settings > Developer > Edit Config, füge das ein und schreibe den vollständigen Pfad deines Projekts hinein. Beende Claude Desktop dann ganz und starte es neu. Geprüft wird weiterhin hier.",
+      "claude-desktop": "Claude Desktop erreicht diese Adresse nicht, weil es sich nur mit HTTP-Servern im Internet verbindet. Deshalb startet es einen eigenen Server, für ein Projekt. Geprüft wird weiterhin hier.",
+      "continue": "Speichere das als neue Datei in jedem Projekt, in dem du es nutzen willst.",
       "augment-code": "Öffne die Einstellungen des Augment-Panels. Klicke im Bereich MCP auf Import from JSON und füge das ein:",
       "trae": "Gehe zu Settings > MCP, klicke auf Add > Create Manually und füge das ein:"
     },
+    "desktop": {
+      "open": "Öffne Settings > Developer > Edit Config. Füge den Text unten in die Datei ein. Wenn dort schon Server stehen, ergänze nur den Eintrag spec-workflow.",
+      "path": "Ersetze /path/to/your/project durch den vollständigen Pfad deines Projekts. Schreibe unter Windows jeden \\ doppelt.",
+      "restart": "Beende Claude Desktop ganz und starte es neu."
+    },
     "notes": {
       "cline": "Um diese Datei zu öffnen, klicke im Cline-Panel auf das Symbol MCP Servers, dann auf Configure > Configure MCP Servers.",
-      "continue": "Mache das in jedem Projekt. Continue nutzt MCP-Server nur im Agent-Modus.",
+      "continue": "Continue nutzt MCP-Server nur im Agent-Modus.",
       "devin-desktop": "Unter Windows heißt die Datei %APPDATA%\\devin\\mcp_config.json."
     },
-    "after": "Starte das KI-Tool danach neu. Dein Projekt erscheint hier, sobald der Agent zum ersten Mal zugreift.",
+    "home": "Unter Windows ist ~ dein Benutzerordner, zum Beispiel C:\\Users\\du.",
+    "after": "Starte {{name}} neu. Öffne dann dein Projekt darin und bitte es, Spec Workflow zu verwenden. Das Projekt erscheint hier.",
     "docs": "Dokumentation von {{name}}",
     "login": {
       "title": "Start beim Anmelden",
       "on": "An. Das Dashboard startet von selbst, wenn du dich an diesem Computer anmeldest.",
-      "off": "Aus. Deine KI-Tools verlieren Spec Workflow, wenn du das Terminal schließt oder den Computer neu startest. Damit das Dashboard bei jeder Anmeldung startet, beende es mit Strg+C und führe dann das aus:",
+      "off": "Aus. Deine KI-Tools verlieren Spec Workflow, wenn du das Terminal schließt oder den Computer neu startest. Damit das Dashboard bei jeder Anmeldung startet, kopiere diesen Befehl. Drücke dann Strg+C in dem Terminal, in dem das Dashboard läuft, und führe den Befehl dort aus.",
       "turnOff": "Um das Dashboard zu beenden und das auszuschalten, führe das aus:",
       "unavailable": "Dieses System bietet das nicht an. Ein Docker-Container startet von selbst wieder."
     }

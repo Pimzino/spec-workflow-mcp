@@ -73,33 +73,42 @@
   },
   "noProjects": {
     "title": "아직 연결된 프로젝트가 없습니다",
-    "body": "이 주소를 HTTP 유형의 MCP 서버로 코딩 에이전트에 추가하세요. 그런 다음 에이전트에서 프로젝트를 열고 Spec Workflow를 사용하도록 요청하세요. 프로젝트가 여기에 표시됩니다.",
-    "hint": "이 페이지는 자동으로 업데이트됩니다.",
-    "connect": "내 AI 도구의 설정 보기"
+    "body": "AI 도구를 선택하고 설정을 복사하세요. 그런 다음 그 도구에서 프로젝트를 열고 Spec Workflow를 사용하도록 요청하세요. 프로젝트가 여기에 표시됩니다.",
+    "connect": "내 AI 도구의 설정 보기",
+    "address": "또는 이 주소를 HTTP 유형의 MCP 서버로 직접 추가하세요.",
+    "hint": "이 페이지는 자동으로 업데이트됩니다."
   },
   "connect": {
     "title": "AI 도구 연결",
-    "intro": "한 번만 하면 됩니다. 그 뒤에는 이 대시보드가 실행되는 동안 모든 프로젝트에서 작동합니다.",
+    "intro": "AI 도구마다 한 번만 설정하고, 사용하는 동안 이 대시보드를 실행해 두세요.",
     "tools": "AI 도구",
     "setup": "{{name}} 설정",
+    "terminal": "터미널",
     "command": "터미널에서 다음을 실행하세요.",
-    "file": "아래 파일에 다음을 넣으세요. 이미 내용이 있으면 그대로 두고 새 부분만 추가하세요.",
+    "file": "아래 파일에 다음을 넣으세요. 파일이 없으면 만드세요. 이미 서버가 있으면 spec-workflow 항목만 추가하세요. 이전 spec-workflow 항목은 바꾸세요.",
     "steps": {
-      "claude-desktop": "Claude Desktop은 인터넷에 있는 HTTP 서버에만 연결할 수 있고, 이 컴퓨터에 있는 서버에는 연결할 수 없습니다. 그래서 프로젝트 하나를 위한 서버를 직접 시작해야 합니다. Settings > Developer > Edit Config를 열어 다음을 추가하고 프로젝트의 전체 경로를 적으세요. 그런 다음 Claude Desktop을 완전히 종료하고 다시 시작하세요. 검토는 계속 여기서 합니다.",
+      "claude-desktop": "Claude Desktop은 인터넷에 있는 HTTP 서버에만 연결하므로 이 주소에 연결할 수 없습니다. 그래서 프로젝트 하나를 위한 서버를 직접 시작합니다. 검토는 계속 여기서 합니다.",
+      "continue": "사용하려는 프로젝트마다 다음을 새 파일로 저장하세요.",
       "augment-code": "Augment 패널의 설정을 여세요. MCP 섹션에서 Import from JSON을 클릭하고 다음을 붙여넣으세요.",
       "trae": "Settings > MCP로 이동해 Add > Create Manually를 클릭하고 다음을 붙여넣으세요."
     },
+    "desktop": {
+      "open": "Settings > Developer > Edit Config를 여세요. 아래 내용을 파일에 추가하세요. 이미 서버가 있으면 spec-workflow 항목만 추가하세요.",
+      "path": "/path/to/your/project를 프로젝트의 전체 경로로 바꾸세요. Windows에서는 \\를 두 번씩 쓰세요.",
+      "restart": "Claude Desktop을 완전히 종료하고 다시 시작하세요."
+    },
     "notes": {
       "cline": "이 파일을 열려면 Cline 패널에서 MCP Servers 아이콘을 클릭한 다음 Configure > Configure MCP Servers를 클릭하세요.",
-      "continue": "프로젝트마다 하세요. Continue는 에이전트 모드에서만 MCP 서버를 사용합니다.",
+      "continue": "Continue는 에이전트 모드에서만 MCP 서버를 사용합니다.",
       "devin-desktop": "Windows에서는 파일이 %APPDATA%\\devin\\mcp_config.json입니다."
     },
-    "after": "그런 다음 AI 도구를 다시 시작하세요. 에이전트가 처음 호출하면 프로젝트가 여기에 나타납니다.",
+    "home": "Windows에서 ~는 사용자 폴더입니다. 예: C:\\Users\\you",
+    "after": "{{name}}을(를) 다시 시작하세요. 그런 다음 프로젝트를 열고 Spec Workflow를 사용하도록 요청하세요. 프로젝트가 여기에 표시됩니다.",
     "docs": "{{name}} 문서",
     "login": {
       "title": "로그인 시 시작",
       "on": "켜짐. 이 컴퓨터에 로그인하면 대시보드가 저절로 시작됩니다.",
-      "off": "꺼짐. 터미널을 닫거나 컴퓨터를 다시 시작하면 AI 도구가 Spec Workflow를 사용할 수 없게 됩니다. 로그인할 때마다 대시보드를 시작하려면 Ctrl+C로 중지한 다음 이것을 실행하세요.",
+      "off": "꺼짐. 터미널을 닫거나 컴퓨터를 다시 시작하면 AI 도구가 Spec Workflow를 사용할 수 없게 됩니다. 로그인할 때마다 대시보드를 시작하려면 이 명령을 복사하세요. 그런 다음 대시보드가 실행 중인 터미널에서 Ctrl+C를 누르고 그곳에서 명령을 실행하세요.",
       "turnOff": "대시보드를 중지하고 이 기능을 끄려면 다음을 실행하세요.",
       "unavailable": "이 시스템에서는 사용할 수 없습니다. Docker 컨테이너는 저절로 다시 시작됩니다."
     }

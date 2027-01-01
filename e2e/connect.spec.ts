@@ -30,13 +30,13 @@ test('the first page leads to a setup that works, for every tool in the guide', 
   for (const name of tools) {
     await links.getByText(name, { exact: true }).click();
     await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: `Documentation of ${name}` })).toHaveAttribute('href', /^https:/);
-    await page.getByRole('button', { name: 'Copy', exact: true }).first().click();
-    await expect(page.getByRole('button', { name: 'Copied' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: `${name} documentation` })).toHaveAttribute('href', /^https:/);
+    await page.getByRole('button', { name: `Copy: Setup for ${name}` }).click();
+    await expect(page.getByRole('button', { name: `Copied: Setup for ${name}` })).toBeVisible();
     copied[name] = await page.evaluate(() => navigator.clipboard.readText());
-    if (name !== 'Claude Code') expect(copied[name], name).toBe(await page.getByLabel(`Setup for ${name}`).innerText());
+    expect(copied[name], name).toBe(await page.locator('pre').first().innerText());
     if (name === 'Claude Desktop') {
-      await expect(page.getByText('only reaches HTTP servers on the internet')).toBeVisible();
+      await expect(page.getByText('cannot reach this address')).toBeVisible();
       expect(JSON.parse(copied[name]!).mcpServers['spec-workflow'].command).toBe('npx');
     } else expect(copied[name], name).toContain(address);
     if (copied[name]!.startsWith('{')) JSON.parse(copied[name]!);
@@ -67,7 +67,7 @@ test('it says how to start at login, and works with the keyboard', async ({ page
   await page.keyboard.press('Enter');
   await expect(codex).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText('~/.codex/config.toml')).toBeVisible();
-  await page.getByRole('button', { name: 'Copy', exact: true }).first().focus();
+  await page.getByRole('button', { name: 'Copy: Setup for Codex' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('status').filter({ hasText: 'Copied' })).toHaveCount(1);
 

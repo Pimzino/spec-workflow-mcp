@@ -73,33 +73,42 @@
   },
   "noProjects": {
     "title": "还没有连接任何项目",
-    "body": "请把这个地址作为 HTTP 类型的 MCP 服务器添加到你的编程助手。然后在助手中打开你的项目，让它使用 Spec Workflow。项目就会显示在这里。",
-    "hint": "此页面会自动更新。",
-    "connect": "显示我的 AI 工具的设置方法"
+    "body": "选择你的 AI 工具并复制其设置。然后在其中打开你的项目，让它使用 Spec Workflow。项目就会显示在这里。",
+    "connect": "显示我的 AI 工具的设置方法",
+    "address": "或者自行把这个地址添加为 HTTP 类型的 MCP 服务器：",
+    "hint": "此页面会自动更新。"
   },
   "connect": {
     "title": "连接 AI 工具",
-    "intro": "只需设置一次。之后，只要此控制面板在运行，它就能在你的所有项目中使用。",
+    "intro": "每个 AI 工具只需设置一次；使用时请保持此控制面板运行。",
     "tools": "AI 工具",
     "setup": "{{name}} 的设置",
+    "terminal": "终端",
     "command": "在终端中运行：",
-    "file": "把以下内容放入下面的文件。如果文件已有内容，请保留，只添加新的部分。",
+    "file": "把以下内容放入下面的文件；如果没有该文件，请新建。如果其中已有服务器，只添加 spec-workflow 这一项。如有旧的 spec-workflow 项，请替换。",
     "steps": {
-      "claude-desktop": "Claude Desktop 只能连接互联网上的 HTTP 服务器，无法连接你电脑上的这个服务器。因此它必须为单个项目启动自己的服务器。打开 Settings > Developer > Edit Config，添加以下内容，并写上项目的完整路径。然后完全退出 Claude Desktop 并重新启动。审阅仍在这里进行。",
+      "claude-desktop": "Claude Desktop 只连接互联网上的 HTTP 服务器，因此无法访问此地址。它会为单个项目启动自己的服务器。审阅仍在这里进行。",
+      "continue": "在每个要使用它的项目中，把以下内容保存为新文件。",
       "augment-code": "打开 Augment 面板的设置。在 MCP 部分点击 Import from JSON，然后粘贴：",
       "trae": "前往 Settings > MCP，点击 Add > Create Manually，然后粘贴："
     },
+    "desktop": {
+      "open": "打开 Settings > Developer > Edit Config，把下面的内容添加到文件中。如果其中已有服务器，只添加 spec-workflow 这一项。",
+      "path": "把 /path/to/your/project 替换为项目的完整路径。在 Windows 上，每个 \\ 要写两次。",
+      "restart": "完全退出 Claude Desktop，然后重新启动。"
+    },
     "notes": {
       "cline": "要打开此文件，请点击 Cline 面板中的 MCP Servers 图标，然后点击 Configure > Configure MCP Servers。",
-      "continue": "请在每个项目中执行此操作。Continue 仅在智能体模式下使用 MCP 服务器。",
+      "continue": "Continue 仅在智能体模式下使用 MCP 服务器。",
       "devin-desktop": "在 Windows 上，该文件是 %APPDATA%\\devin\\mcp_config.json。"
     },
-    "after": "之后请重启 AI 工具。助手第一次调用时，你的项目就会出现在这里。",
-    "docs": "{{name}} 的文档",
+    "home": "在 Windows 上，~ 是你的用户文件夹，例如 C:\\Users\\you。",
+    "after": "重启 {{name}}。然后在其中打开你的项目，让它使用 Spec Workflow。项目就会显示在这里。",
+    "docs": "{{name}} 文档",
     "login": {
       "title": "登录时启动",
       "on": "已开启。你登录这台电脑时，控制面板会自动启动。",
-      "off": "已关闭。关闭终端或重启电脑后，你的 AI 工具将无法使用 Spec Workflow。若要在每次登录时启动控制面板，请先用 Ctrl+C 停止它，然后运行：",
+      "off": "已关闭。关闭终端或重启电脑后，你的 AI 工具将无法使用 Spec Workflow。若要在每次登录时启动控制面板，请复制此命令。然后在运行控制面板的终端中按 Ctrl+C，并在那里运行该命令。",
       "turnOff": "要停止控制面板并关闭此功能，请运行：",
       "unavailable": "此系统不支持该功能。Docker 容器会自动重新启动。"
     }
