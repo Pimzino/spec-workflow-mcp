@@ -1,7 +1,9 @@
+import assert from 'assert';
 import { Server, ProtocolError, ProtocolErrorCode } from '@modelcontextprotocol/server';
 import { serveStdio, StdioServerTransport, type StdioServerHandle } from '@modelcontextprotocol/server/stdio';
 import { handleToolCall, listTools } from './tools/index.js';
 import { handlePromptGet, listPrompts } from './prompts/index.js';
+import { findProjectFolders, type ProjectFolders } from './core/git-utils.js';
 import { validateProjectPath } from './core/path-utils.js';
 import { WorkspaceInitializer } from './core/workspace-initializer.js';
 import { ProjectRegistry } from './core/project-registry.js';
@@ -28,34 +30,32 @@ export function createServer(getContext: GetContext, shared = false): Server {
 /** The MCP server for one project, which an AI tool starts and talks to over stdio. */
 export class SpecWorkflowMCPServer {
   private projectRegistry = new ProjectRegistry();
-  private registered = false;
+  private folders?: ProjectFolders;
+  private preparing?: Promise<void>;
   private startupError?: string;
   private connection?: StdioServerHandle;
   private stopping?: Promise<void>;
 
-  /**
-   * @param projectPath Folder that holds .spec-workflow
-   * @param workspacePath Folder or worktree that identifies the project in the registry
-   */
-  constructor(private projectPath: string, private workspacePath: string) {}
+  constructor(private readonly projectPath: string, private readonly noSharedWorktreeSpecs: boolean) {}
 
-  async start(): Promise<void> {
+  start(): void {
     // Clients hide stderr and only show "Connection closed" when a server exits.
     // So a failed start keeps the server up and every call reports the reason.
-    try {
-      await this.prepareProject();
-    } catch (error) {
-      this.startupError = `Spec Workflow could not start. ${error instanceof Error ? error.message : String(error)}`;
+    this.preparing = this.prepareProject().catch((error: Error) => {
+      this.startupError = `Spec Workflow could not start. ${error.message}`;
       console.error(this.startupError);
-    }
-
+    });
+    // Without waiting: git can be slow on a busy computer, and clients give up on a server that does not connect
     this.connect();
   }
 
   private async prepareProject(): Promise<void> {
+    const { workspacePath, workflowRootPath } = await findProjectFolders(this.projectPath, this.noSharedWorktreeSpecs);
+    console.error(`Workspace: ${workspacePath}`);
+    console.error(`Specs in: ${workflowRootPath}`);
     try {
-      await validateProjectPath(this.projectPath);
-      await validateProjectPath(this.workspacePath);
+      await validateProjectPath(workflowRootPath);
+      await validateProjectPath(workspacePath);
     } catch (error) {
       throw new Error(
         `${(error as Error).message}\n` +
@@ -65,13 +65,11 @@ export class SpecWorkflowMCPServer {
       );
     }
 
-    checkNewProject(this.workspacePath, this.projectPath);
-    await new WorkspaceInitializer(this.projectPath, version).initializeWorkspace();
+    checkNewProject(workspacePath, workflowRootPath);
+    await new WorkspaceInitializer(workflowRootPath, version).initializeWorkspace();
 
-    const projectId = await this.projectRegistry.registerProject(this.workspacePath, process.pid, {
-      workflowRootPath: this.projectPath
-    });
-    this.registered = true;
+    const projectId = await this.projectRegistry.registerProject(workspacePath, process.pid, { workflowRootPath });
+    this.folders = { workspacePath, workflowRootPath };
     console.error(`Project registered: ${projectId}`);
   }
 
@@ -106,14 +104,16 @@ export class SpecWorkflowMCPServer {
 
   /** Runs on every call, because the dashboard can start, stop or move at any time. */
   private async getContext(): Promise<ToolContext> {
+    await this.preparing;
     if (this.startupError) {
       throw new ProtocolError(ProtocolErrorCode.InternalError, this.startupError);
     }
+    assert(this.folders);
 
     const session = await new DashboardSessionManager().getDashboardSession().catch(() => null);
     return {
-      projectPath: this.projectPath,
-      workspacePath: this.workspacePath,
+      projectPath: this.folders.workflowRootPath,
+      workspacePath: this.folders.workspacePath,
       dashboardUrl: session?.url
     };
   }
@@ -125,10 +125,10 @@ export class SpecWorkflowMCPServer {
 
   private async shutDown(): Promise<void> {
     await this.connection?.close();
-    if (!this.registered) return;
+    if (!this.folders) return;
 
     try {
-      await this.projectRegistry.unregisterProject(this.workspacePath, process.pid);
+      await this.projectRegistry.unregisterProject(this.folders.workspacePath, process.pid);
       console.error('Unregistered. The project stays in the dashboard.');
     } catch (error) {
       console.error('Could not unregister the project:', error);

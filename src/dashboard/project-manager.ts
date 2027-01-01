@@ -13,7 +13,7 @@ import { SpecArchiveService } from '../core/archive-service.js';
 import { generateProjectId, isInstanceRunning, ProjectRegistry, ProjectRegistryEntry, ProjectInstance } from '../core/project-registry.js';
 import { PathUtils, validateProjectPath } from '../core/path-utils.js';
 import { WorkspaceInitializer } from '../core/workspace-initializer.js';
-import { resolveGitRoot, resolveGitWorkspaceRoot } from '../core/git-utils.js';
+import { findProjectFolders } from '../core/git-utils.js';
 import { SteeringStatus } from '../types.js';
 import { getRunningVersion } from './version.js';
 import { type FSWatcher, isFolder, watchFiles } from './watch-files.js';
@@ -276,11 +276,6 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     return [...this.projects.values()].some(({ workspacePath }) => resolve(workspacePath) === wanted);
   }
 
-  private findFolders(projectPath: string): { workspacePath: string; workflowRootPath: string } {
-    const workspacePath = PathUtils.resolveProjectPath(resolveGitWorkspaceRoot(projectPath));
-    return { workspacePath, workflowRootPath: this.noSharedWorktreeSpecs ? workspacePath : PathUtils.resolveProjectPath(resolveGitRoot(workspacePath)) };
-  }
-
   /**
    * The project of a call over HTTP. The first call of a project adds it to the list.
    * Everything is checked before anything is written.
@@ -290,7 +285,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
       throw new UserError(`projectPath must be an absolute path, but this is not one: "${projectPath}"`);
     }
     await validateProjectPath(PathUtils.translatePath(projectPath));
-    const { workspacePath, workflowRootPath } = this.findFolders(projectPath);
+    const { workspacePath, workflowRootPath } = await findProjectFolders(projectPath, this.noSharedWorktreeSpecs);
     checkNewProject(workspacePath, workflowRootPath);
     const root = await validateProjectPath(PathUtils.translatePath(workflowRootPath));
 
@@ -323,7 +318,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     const stats = await stat(PathUtils.translatePath(projectPath)).catch(() => null);
     if (!stats?.isDirectory()) throw new UserError(`Folder not found: ${projectPath}`);
 
-    const { workspacePath, workflowRootPath } = this.findFolders(projectPath);
+    const { workspacePath, workflowRootPath } = await findProjectFolders(projectPath, this.noSharedWorktreeSpecs);
     checkNewProject(workspacePath, workflowRootPath);
 
     return this.exclusive(async () => {
