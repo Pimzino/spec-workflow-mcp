@@ -258,7 +258,7 @@
     "closed": "Dieses Review ist entschieden. Das Dokument ist schreibgeschützt.",
     "unreadable": "Das Dokument kann gerade nicht gelesen werden. Versuche es gleich noch einmal.",
     "missing": "Unter diesem Pfad gibt es kein Dokument. Du kannst die Prüfung ablehnen.",
-    "refused": "Diese Datei kann nicht geprüft werden, weil ihr Name mit einem Punkt beginnt oder sie in einem .git-Ordner liegt. Du kannst die Prüfung ablehnen.",
+    "refused": "Diese Datei kann nicht geprüft werden, weil ihr Name mit einem Punkt beginnt, sie in einem .git-Ordner liegt oder zu den Einstellungen eines KI-Tools gehört, die API-Schlüssel enthalten können. Du kannst die Prüfung ablehnen.",
     "notFound": "Dieses Review existiert nicht",
     "notFoundHint": "Es wurde entschieden oder entfernt, oder die Datei wurde gelöscht.",
     "backToList": "Zurück zu den Reviews",
