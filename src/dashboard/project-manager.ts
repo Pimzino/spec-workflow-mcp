@@ -2,7 +2,7 @@ import assert from 'assert/strict';
 import { EventEmitter } from 'events';
 import { existsSync } from 'fs';
 import { stat } from 'fs/promises';
-import { isAbsolute, join } from 'path';
+import { isAbsolute, join, resolve } from 'path';
 import { runExclusive } from '../core/atomic-file.js';
 import { UserError } from '../core/errors.js';
 import { SpecParser } from '../core/parser.js';
@@ -248,6 +248,12 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
         ...(isHttpAgentConnected(project) ? [{ pid: process.pid, registeredAt: new Date(project.httpAgent.connectedAt).toISOString() }] : [])
       ]
     }));
+  }
+
+  /** Compares text only, so it says nothing about folders that are not in the list. */
+  isListed(projectPath: string): boolean {
+    const wanted = resolve(PathUtils.translatePath(projectPath));
+    return [...this.projects.values()].some(({ workspacePath }) => resolve(workspacePath) === wanted);
   }
 
   private findFolders(projectPath: string): { workspacePath: string; workflowRootPath: string } {

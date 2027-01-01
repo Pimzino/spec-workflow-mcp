@@ -5,6 +5,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { DashboardSessionManager } from '../../core/dashboard-session.js';
 import { SPEC_WORKFLOW_HOME_ENV } from '../../core/global-dir.js';
+import { saveMode } from '../auth-choice.js';
 import { MultiProjectDashboardServer } from '../multi-server.js';
 import { getFreePort } from './dashboard-harness.js';
 
@@ -26,8 +27,9 @@ afterEach(async () => {
 it('is found by agents when it listens on a host name, and forgotten when it stops', async () => {
   vi.spyOn(dns.promises, 'lookup').mockImplementation(async () => ({ address: '127.0.0.1', family: 4 }) as any);
   const port = await getFreePort();
+  await saveMode('password');
   const server = new MultiProjectDashboardServer({
-    port, autoOpen: false, bindAddress: 'my-pc', allowExternalAccess: true, security: { auditLogEnabled: false }
+    port, autoOpen: false, bindAddress: 'my-pc', auth: 'password', security: { auditLogEnabled: false }
   });
 
   const url = await server.start();
@@ -38,6 +40,6 @@ it('is found by agents when it listens on a host name, and forgotten when it sto
   expect(await fs.readdir(home)).not.toContain('activeSession.json');
 });
 
-it.each(['my-pc', '127.lan.example', '127.0.0.1.example'])('still needs the opt-in for the host name %s', bindAddress => {
-  expect(() => new MultiProjectDashboardServer({ port: 5000, bindAddress })).toThrow('allowExternalAccess');
+it.each(['my-pc', '127.lan.example', '127.0.0.1.example'])('needs a login for the host name %s', bindAddress => {
+  expect(() => new MultiProjectDashboardServer({ port: 5000, bindAddress })).toThrow('it has no login');
 });
