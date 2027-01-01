@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Usage: node verify-tag.mjs <tag> <package-dir> <notes-file>
-// Checks that a release tag matches package.json, the commit is on main and the changelog has an entry.
+// Checks the version (CONTRIBUTING.md#versions), and that the tag matches package.json and is the newest one,
+// the commit is on main and the changelog has an entry.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, normalize } from 'node:path';
@@ -11,7 +12,9 @@ const PREFIXES = { '.': 'v', 'vscode-extension': 'extension-v' };
 export function checkTag(tag, dir, version) {
   const prefix = PREFIXES[normalize(dir)];
   if (!prefix) throw new Error(`Unknown package folder: ${dir}`);
-  if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version)) throw new Error(`Invalid version: ${version}`);
+  if (!/^20\d\d\.([1-9]|1[0-2])\.(0|[1-9]\d*)(-beta\.(0|[1-9]\d*))?$/.test(version)) {
+    throw new Error(`Invalid version: ${version}. Expected YEAR.MONTH.NUMBER, such as 2027.1.0 or 2027.1.0-beta.0`);
+  }
   if (tag !== prefix + version) {
     throw new Error(`Tag ${tag} does not match package.json. Expected ${prefix}${version}`);
   }
@@ -22,12 +25,23 @@ export function checkTag(tag, dir, version) {
 
 export function changelogSection(changelog, version) {
   const lines = changelog.split(/\r?\n/);
-  const start = lines.findIndex((line) => line.startsWith(`## [${version}]`));
+  const [year, month] = version.split('.');
+  // A beta can come before the month of its release
+  const heading = `## [${version}] - ${version.includes('-') ? '' : `${year}-${month.padStart(2, '0')}-`}`;
+  const start = lines.findIndex((line) => line.startsWith(heading));
   const rest = lines.slice(start + 1);
   const end = rest.findIndex((line) => line.startsWith('## '));
   const section = (end === -1 ? rest : rest.slice(0, end)).join('\n').trim();
-  if (start === -1 || !section) throw new Error(`CHANGELOG.md has no entry for ${version}`);
+  if (start === -1 || !section) throw new Error(`CHANGELOG.md has no entry that starts with "${heading}"`);
   return section;
+}
+
+/** A release may be lower than a beta of a later one. */
+export function assertNewest(tag, version, cwd) {
+  const args = ['-c', 'versionsort.suffix=-beta', 'tag', '--sort=-version:refname', '--list', `${tag.slice(0, -version.length)}*`];
+  const tags = execFileSync('git', args, { cwd, encoding: 'utf8' }).split('\n');
+  const newest = tags.find((name) => version.includes('-') || !name.includes('-beta'));
+  if (newest !== tag) throw new Error(`The newest tag is ${newest}, not ${tag}`);
 }
 
 export function assertOnMain(cwd) {
@@ -42,6 +56,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [tag, dir, notesFile] = process.argv.slice(2);
   const { version } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
   const result = checkTag(tag, dir, version);
+  assertNewest(tag, version, process.cwd());
   assertOnMain(process.cwd());
   writeFileSync(notesFile, changelogSection(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8'), version) + '\n');
   if (process.env.GITHUB_OUTPUT) {

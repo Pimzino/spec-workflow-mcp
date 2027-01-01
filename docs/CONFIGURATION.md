@@ -23,7 +23,7 @@ The command does one of two jobs:
 
 [Setup per AI tool](CLIENTS.md) explains both.
 
-`@latest` gives you the newest version. To stay on one version, write its number instead, such as `@3.0.0`.
+`@latest` gives you the newest version. To stay on one version, write its number instead, such as `@3.0.0`. A range such as `^3.3.0` never gets `2027.1.0` or newer.
 
 ## Options
 

@@ -18,7 +18,7 @@ Do not open an issue. Follow [SECURITY.md](SECURITY.md).
 
 ## Write a good bug report
 
-- The version in your MCP configuration, such as `@latest` or `@2.2.5`, and when you installed or last restarted it
+- The version in your MCP configuration, such as `@latest` or `@2027.1.0`, and when you installed or last restarted it
 - Your operating system, Node.js version and AI tool
 - The exact steps, what you expected and what happened
 - Any error text, copied as text
@@ -44,6 +44,12 @@ npx vitest run
 - One change per pull request, as small as it can be.
 - New text in the dashboard is translated in all 11 languages.
 - You have read and understood every line, including lines an AI wrote for you.
+
+## Versions
+
+Versions are `YEAR.MONTH.NUMBER`, [as in Home Assistant](https://contributors.home-assistant.io/core/development/versioning/). The month has no leading zero. The number starts at 0 in every month: the first release of January 2027 is `2027.1.0`, the third is `2027.1.2`. The npm package with its Claude Code plugins has one count, the VS Code extension has its own.
+
+This number does not say whether an update breaks something. So the changelog does: what stops working, and what people have to do about it, goes under `### Breaking changes` at the top of the entry, which becomes the release notes. An entry without that heading breaks nothing.
 
 ## Licence
 

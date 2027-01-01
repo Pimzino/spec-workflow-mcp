@@ -50,7 +50,7 @@ body:
     attributes:
       label: Extension Version
       description: What version of the extension are you using?
-      placeholder: "0.0.2"
+      placeholder: "2027.1.0"
     validations:
       required: true
 

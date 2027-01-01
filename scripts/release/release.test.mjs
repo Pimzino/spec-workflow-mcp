@@ -36,15 +36,15 @@ function checkModified(name, change) {
 }
 
 test('a matching tag passes', () => {
-  assert.deepEqual(checkTag('v1.2.3', '.', '1.2.3'), { version: '1.2.3', prerelease: false });
-  assert.deepEqual(checkTag('v1.2.3-beta.1', '.', '1.2.3-beta.1'), { version: '1.2.3-beta.1', prerelease: true });
-  assert.equal(checkTag('extension-v1.2.3', 'vscode-extension', '1.2.3').version, '1.2.3');
+  assert.deepEqual(checkTag('v2027.1.3', '.', '2027.1.3'), { version: '2027.1.3', prerelease: false });
+  assert.deepEqual(checkTag('v2027.1.3-beta.1', '.', '2027.1.3-beta.1'), { version: '2027.1.3-beta.1', prerelease: true });
+  assert.equal(checkTag('extension-v2027.1.3', 'vscode-extension', '2027.1.3').version, '2027.1.3');
 });
 
 test('a wrong tag fails', () => {
-  assert.throws(() => checkTag('v1.2.4', '.', '1.2.3'), /does not match/);
-  assert.throws(() => checkTag('v1.2.3', 'vscode-extension', '1.2.3'), /does not match/);
-  assert.throws(() => checkTag('extension-v1.2.3-beta.1', 'vscode-extension', '1.2.3-beta.1'), /prerelease/);
+  assert.throws(() => checkTag('v2027.1.4', '.', '2027.1.3'), /does not match/);
+  assert.throws(() => checkTag('v2027.1.3', 'vscode-extension', '2027.1.3'), /does not match/);
+  assert.throws(() => checkTag('extension-v2027.1.3-beta.1', 'vscode-extension', '2027.1.3-beta.1'), /prerelease/);
 });
 
 test('a commit outside main fails', () => {
@@ -61,10 +61,10 @@ test('a commit outside main fails', () => {
 });
 
 test('release notes come from the matching changelog entry', () => {
-  const changelog = '# Changelog\n\n## [1.2.0] - 2026-01-02\n\n### Fixed\n- B\n\n## [1.1.0] - 2026-01-01\n- A\n';
-  assert.equal(changelogSection(changelog, '1.2.0'), '### Fixed\n- B');
-  assert.equal(changelogSection(changelog, '1.1.0'), '- A');
-  assert.throws(() => changelogSection(changelog, '1.3.0'), /no entry/);
+  const changelog = '# Changelog\n\n## [2027.2.0] - 2027-02-02\n\n### Fixed\n- B\n\n## [2027.1.1] - 2027-01-01\n- A\n';
+  assert.equal(changelogSection(changelog, '2027.2.0'), '### Fixed\n- B');
+  assert.equal(changelogSection(changelog, '2027.1.1'), '- A');
+  assert.throws(() => changelogSection(changelog, '2027.3.0'), /no entry/);
 });
 
 test('the real package passes', () => {
