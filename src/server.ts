@@ -6,6 +6,7 @@ import { validateProjectPath } from './core/path-utils.js';
 import { WorkspaceInitializer } from './core/workspace-initializer.js';
 import { ProjectRegistry } from './core/project-registry.js';
 import { DashboardSessionManager } from './core/dashboard-session.js';
+import { checkNewProject } from './dashboard/auth-folder.js';
 import { GetContext, ToolContext } from './types.js';
 import { readFileSync } from 'fs';
 import { PassThrough } from 'stream';
@@ -64,6 +65,7 @@ export class SpecWorkflowMCPServer {
       );
     }
 
+    checkNewProject(this.workspacePath, this.projectPath);
     await new WorkspaceInitializer(this.projectPath, version).initializeWorkspace();
 
     const projectId = await this.projectRegistry.registerProject(this.workspacePath, process.pid, {

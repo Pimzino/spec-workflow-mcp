@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
@@ -28,10 +28,12 @@ export interface StoredApproval {
 /** A dashboard with its own global folder. Nothing on this computer is read or changed. */
 export class Dashboard {
   url = '';
+  /** What the last start printed. */
+  log = '';
   private child?: ChildProcess;
   private port = 0;
 
-  private constructor(readonly root: string, readonly env: Record<string, string>, private readonly args: string[], private readonly entry: string) {}
+  private constructor(readonly root: string, readonly env: Record<string, string>, private args: string[], private readonly entry: string) {}
 
   static async create(env: Record<string, string> = {}, args: string[] = [], entry = ENTRY): Promise<Dashboard> {
     if (!existsSync(entry)) throw new Error('Run `npm run build` first. The tests use the built dashboard.');
@@ -44,7 +46,8 @@ export class Dashboard {
     return join(this.root, 'home');
   }
 
-  async start(): Promise<void> {
+  async start(args = this.args): Promise<void> {
+    this.args = args;
     this.port ||= await freePort();
     this.url = `http://localhost:${this.port}`;
     const child = spawn(process.execPath, [this.entry, '--dashboard', '--no-open', '--port', String(this.port), ...this.args], {
@@ -52,16 +55,25 @@ export class Dashboard {
       env: { ...process.env, SPEC_WORKFLOW_HOME: this.home, SPEC_WORKFLOW_RATE_LIMIT_ENABLED: 'false', ...this.env },
       stdio: ['ignore', 'ignore', 'pipe'],
     });
-    let log = '';
-    child.stderr.on('data', (chunk) => (log += chunk));
+    this.log = '';
+    child.stderr.on('data', (chunk) => (this.log += chunk));
     this.child = child;
+    // The page answers a moment before the last lines are printed, such as the link that sets the password
     for (let attempt = 0; attempt < 200; attempt++) {
-      if (child.exitCode !== null) throw new Error(`The dashboard stopped:\n${log}`);
+      if (child.exitCode !== null) throw new Error(`The dashboard stopped:\n${this.log}`);
       const ready = await fetch(`${this.url}/api/test`).then((reply) => reply.ok, () => false);
-      if (ready) return;
+      if (ready && this.log.includes('Press Ctrl+C to stop the dashboard')) return;
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    throw new Error(`The dashboard did not start:\n${log}`);
+    throw new Error(`The dashboard did not start:\n${this.log}`);
+  }
+
+  /** Runs the command once, with the same folder. */
+  run(args: string[], env: Record<string, string> = {}): { code: number | null; text: string } {
+    const { status, stderr } = spawnSync(process.execPath, [this.entry, ...args], {
+      cwd: this.root, env: { ...process.env, SPEC_WORKFLOW_HOME: this.home, ...this.env, ...env }, encoding: 'utf8', timeout: 20_000,
+    });
+    return { code: status, text: stderr };
   }
 
   signal(name: NodeJS.Signals): void {
@@ -82,10 +94,10 @@ export class Dashboard {
   }
 
   /** Adds a project to the list. No agent is connected to it. */
-  async addProject(name: string): Promise<string> {
+  async addProject(name: string, headers: Record<string, string> = {}): Promise<string> {
     const reply = await fetch(`${this.url}/api/projects/add`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...headers },
       body: JSON.stringify({ projectPath: join(this.root, name) }),
     });
     return ((await reply.json()) as { projectId: string }).projectId;

@@ -78,7 +78,8 @@
     "body": "Elige tu herramienta de IA y copia su configuración. Después abre tu proyecto en ella y pídele que use Spec Workflow. El proyecto aparecerá aquí.",
     "connect": "Ver la configuración para mi herramienta de IA",
     "address": "O añade tú mismo esta dirección, como servidor MCP de tipo HTTP:",
-    "hint": "Esta página se actualiza sola."
+    "hint": "Esta página se actualiza sola.",
+    "askAdmin": "Un administrador tiene que conectar el primer proyecto. Aparecerá aquí."
   },
   "connect": {
     "title": "Conectar una herramienta de IA",
@@ -113,6 +114,12 @@
       "off": "Desactivado. Tus herramientas de IA pierden Spec Workflow cuando cierras la terminal o reinicias el ordenador. Para iniciar el panel cada vez que abras sesión, copia este comando. Después pulsa Ctrl+C en la terminal donde se ejecuta el panel y ejecuta allí el comando.",
       "turnOff": "Para detener el panel y desactivar esto, ejecuta:",
       "unavailable": "Este sistema no lo ofrece. Un contenedor de Docker vuelve a iniciarse solo."
+    },
+    "token": {
+      "needed": "{{name}} necesita un token, porque este panel tiene inicio de sesión. Crea uno aquí y la configuración de abajo lo contendrá. Si ya tienes uno, escríbelo en lugar de YOUR_TOKEN.",
+      "added": "La configuración de abajo contiene el token «{{name}}».",
+      "another": "Nuevo token",
+      "viewer": "Este panel tiene inicio de sesión, así que los agentes necesitan un token. Los lectores no pueden tener uno. Pide otro rol a un administrador."
     }
   },
   "ui": {
@@ -190,14 +197,20 @@
       "event": "Evento",
       "subject": "Asunto",
       "detail": "Detalles",
-      "lines": "Líneas"
+      "lines": "Líneas",
+      "who": "Quién"
     },
     "types": {
       "task-logged": "Tarea registrada",
       "review-requested": "Revisión solicitada",
       "review-decided": "Revisión decidida",
       "document-changed": "Documento modificado"
-    }
+    },
+    "undone": "Decisión deshecha",
+    "agentOf": "Agente de {{name}}",
+    "notKnown": "No se sabe",
+    "notKnownHint": "Decidido fuera del panel, o antes de activar las cuentas",
+    "notKnownAgent": "Lo pidió un agente sin token, o antes de activar las cuentas"
   },
   "reviews": {
     "facts": "Pendientes: {{count}}, la más antigua {{age}}",
@@ -301,7 +314,8 @@
     "noComments": "Sin comentarios",
     "agentLater": "No hay ningún agente conectado. Lo recogerá la próxima vez que se ejecute.",
     "changed": "El documento ha cambiado. Lee la nueva versión antes de decidir.",
-    "commentsLost": "Comentarios sin enviar: {{count}}. Esta decisión los descarta."
+    "commentsLost": "Comentarios sin enviar: {{count}}. Esta decisión los descarta.",
+    "readOnly": "Puedes leerlo. Para decidir, pide a un administrador el rol {{role}}."
   },
   "diff": {
     "from": "Versión anterior",
@@ -367,7 +381,10 @@
       "general": "General",
       "notifications": "Notificaciones",
       "appearance": "Apariencia",
-      "about": "Acerca de"
+      "login": "Inicio de sesión",
+      "tokens": "Tokens de acceso",
+      "about": "Acerca de",
+      "people": "Personas"
     },
     "soundHint": "Suena cuando llega una revisión o cambia una tarea.",
     "compactHint": "Muestra más filas en todas las tablas."
@@ -691,5 +708,325 @@
     "report": "Informar de un problema",
     "changelog": "Historial de cambios",
     "noNotes": "No hay notas para esta versión."
+  },
+  "login": {
+    "signIn": "Iniciar sesión",
+    "signOut": "Cerrar sesión",
+    "password": "Contraseña",
+    "show": "Mostrar contraseña",
+    "hide": "Ocultar contraseña",
+    "wrong": "Contraseña incorrecta.",
+    "tooMany": "Demasiados intentos. Vuelve a probar en {{time}}.",
+    "failed": "No ha funcionado. Comprueba que el panel está en marcha e inténtalo de nuevo.",
+    "forgot": "¿Has olvidado la contraseña?",
+    "forgotHint": "Ejecuta esto en el ordenador que tiene el panel. Muestra un enlace para crear una nueva.",
+    "withNpx": "Instalado con npx",
+    "inDocker": "En Docker",
+    "oneStep": "Falta un paso",
+    "oneStepHint": "El inicio de sesión está activado. Deja el panel en marcha. En ese ordenador, ejecuta esto en una terminal nueva. Después abre el enlace que muestra para crear tu contraseña.",
+    "whoGetsLink": "Solo obtiene el enlace quien puede ejecutar comandos en este ordenador. Eso incluye a los agentes que se ejecutan con tu usuario.",
+    "setTitle": "Crea tu contraseña",
+    "set": "Guardar contraseña",
+    "passwordHint": "Al menos {{min}} caracteres. Unas cuantas palabras al azar funcionan bien.",
+    "tooShort": "Usa al menos {{min}} caracteres.",
+    "linkOnce": "Este enlace funciona una vez, hasta {{time}}.",
+    "linkGone": "Este enlace ya no funciona",
+    "linkGoneHint": "Ya se usó o es demasiado antiguo. Ejecuta esto en el ordenador que tiene el panel para obtener uno nuevo.",
+    "notEncrypted": "Esta conexión no está cifrada",
+    "notEncryptedHint": "Otras personas de la red podrían leer tu contraseña. Abre el panel con https:// para iniciar sesión.",
+    "agents": "Conecta tus agentes",
+    "agentsHint": "Los agentes que usan <code>/mcp</code> necesitan un token a partir de ahora. Crea uno para cada agente.",
+    "skip": "Omitir por ahora",
+    "later": "Lo encontrarás más tarde en Configuración, Tokens de acceso.",
+    "public": "Este panel está abierto a otras personas.",
+    "publicHint": "Lo has abierto en una dirección pública y no tiene inicio de sesión. Cierra el túnel o el proxy, o inicia el panel con <code>--auth password</code>.",
+    "empty": "Escribe tu contraseña.",
+    "kept": "Tu sesión ha terminado. Vuelve a iniciar sesión. Tu texto sin guardar sigue ahí.",
+    "username": "Nombre de usuario",
+    "wrongBoth": "Nombre de usuario o contraseña incorrectos.",
+    "emptyBoth": "Escribe tu nombre de usuario y tu contraseña.",
+    "askAdmin": "Pide un enlace nuevo a un administrador. ¿No hay otro administrador que tú? Ejecuta esto en el ordenador que tiene el panel:",
+    "oneStepTeam": "El inicio de sesión está activado. Deja el panel en marcha. En ese ordenador, ejecuta esto en una terminal nueva. Después abre el enlace que muestra para crear la primera cuenta.",
+    "linkGoneTeam": "Ya se usó o es demasiado antiguo. Pide uno nuevo a un administrador. ¿No hay otro administrador que tú? Ejecuta esto en el ordenador que tiene el panel:",
+    "first": "Crea la primera cuenta",
+    "firstHint": "Serás administrador. Podrás añadir personas y cambiar el inicio de sesión.",
+    "create": "Crear cuenta",
+    "nameHint": "Las revisiones que decides muestran este nombre.",
+    "setFor": "Para <b>{{name}}</b>. Tu nombre de usuario es <b>{{username}}</b>.",
+    "change": "Cambiar contraseña",
+    "changeHint": "Esto cierra tu sesión en todos los demás sitios. Tus tokens de acceso siguen funcionando.",
+    "current": "Contraseña actual",
+    "new": "Contraseña nueva",
+    "changed": "Contraseña cambiada",
+    "account": "{{name}}, {{role}}. Menú de la cuenta",
+    "dashboardUsername": "Usuario del panel",
+    "dashboardPassword": "Contraseña del panel",
+    "forgotDashboard": "¿Olvidaste la contraseña del panel?"
+  },
+  "loginSettings": {
+    "intro": "Elige quién tiene que iniciar sesión. Para desactivarlo más tarde, necesitas la línea de comandos de este ordenador.",
+    "inUse": "En uso",
+    "modes": {
+      "off": {
+        "name": "Desactivado",
+        "for": "Solo tú, en este ordenador",
+        "what": "Nadie inicia sesión. Las peticiones de fuera se rechazan cuando se pueden reconocer. No siempre es posible, así que activa un inicio de sesión antes de compartir este panel."
+      },
+      "password": {
+        "name": "Contraseña",
+        "for": "Solo tú, desde cualquier dispositivo",
+        "what": "Una contraseña. Va bien con un túnel, como cloudflared."
+      },
+      "external": {
+        "name": "Inicio de sesión delante",
+        "for": "Cloudflare Access o tu propio proxy",
+        "what": "Otro programa pide el inicio de sesión. Este panel no tiene uno propio."
+      },
+      "accounts": {
+        "name": "Cuentas",
+        "for": "Para un equipo",
+        "what": "Cada persona inicia sesión, con una contraseña o con el inicio de sesión de tu empresa, y tiene un rol. Las revisiones muestran quién decidió."
+      }
+    },
+    "external": "¿Ya tienes un inicio de sesión delante, como Cloudflare Access? Entonces inicia el panel con <code>--auth external</code>. En ese caso, este programa no tiene inicio de sesión propio.",
+    "agentsHint": "Los agentes que se conectan a <code>/mcp</code> necesitan después un token de acceso. Puedes crearlo justo después de iniciar sesión. Los agentes que inician el servidor por sí mismos no necesitan cambios.",
+    "turnOn": "Activar la contraseña",
+    "fixed": "Esto se eligió con <code>--auth</code> o <code>SPEC_WORKFLOW_AUTH</code> al iniciar el panel, así que no se puede cambiar aquí.",
+    "turnOff": "Para desactivarlo, ejecuta esto en el ordenador que tiene el panel. Si iniciaste el panel en una terminal, pulsa antes Ctrl+C en ella.",
+    "help": "Ayuda sobre el inicio de sesión",
+    "lock": "El panel se bloquea enseguida. Para crear la contraseña, ejecutas un comando en el ordenador que tiene el panel. Hasta entonces, nadie puede usarlo.",
+    "introOn": "Inicias sesión con una contraseña. Para desactivar el inicio de sesión, necesitas la línea de comandos del ordenador que tiene el panel.",
+    "introTeam": "Las cuentas están activadas. Elige cómo se inicia sesión. Para desactivarlo, necesitas la línea de comandos del ordenador que tiene el panel.",
+    "lockTeam": "El panel se bloquea enseguida. Para crear la primera cuenta, ejecutas un comando en el ordenador que tiene el panel. Hasta entonces, nadie puede usarlo.",
+    "turnOnTeam": "Activar las cuentas",
+    "toAccounts": "Para un equipo, con una cuenta para cada persona, ejecuta esto en el ordenador que tiene el panel. Tu contraseña deja de valer, y eliges un nombre y una nueva. Tus tokens de acceso se conservan.",
+    "toPassword": "Para volver a una sola contraseña, ejecuta esto en el ordenador que tiene el panel. Quita a todas las personas salvo un administrador, y todos los tokens de acceso.",
+    "on": "Activado",
+    "off": "Desactivado",
+    "setUp": "Configurar",
+    "changeWay": "Cambiar",
+    "ways": {
+      "password": {
+        "name": "Contraseña del panel",
+        "what": "Siempre activada. Un administrador debe conservar una, para que puedas entrar cuando falle el inicio de sesión de tu empresa."
+      },
+      "company": {
+        "name": "Inicio de sesión de la empresa",
+        "what": "Inicio de sesión único con Microsoft Entra ID, Okta, Keycloak o Google Workspace. Puede pedir un segundo factor."
+      }
+    },
+    "fixedTeam": "Las cuentas se activaron con <code>--auth</code> o <code>SPEC_WORKFLOW_AUTH</code> al iniciar el panel. Solo la línea de comandos puede desactivarlas.",
+    "commands": "Volver a una sola contraseña o desactivar el inicio de sesión"
+  },
+  "tokens": {
+    "intro": "Un agente usa un token para conectarse a <code>/mcp</code>. Con él puede pedir una revisión y registrar su trabajo, pero nunca decidir. Crea uno para cada agente.",
+    "new": "Nuevo token",
+    "none": "Aún no hay tokens",
+    "agentName": "Nombre del agente",
+    "agentNameHint": "Por ejemplo, Claude Code en mi portátil",
+    "create": "Crear token",
+    "created": "Token para «{{name}}»",
+    "copyNow": "Cópialo ahora. No lo volverás a ver.",
+    "one": "Token",
+    "claudeCode": "Solo para Claude Code: ejecuta esto una vez en una terminal.",
+    "otherTools": "Para otra herramienta, la página <a>Conectar</a> muestra la configuración con este token.",
+    "name": "Nombre",
+    "createdAt": "Creado",
+    "lastUsed": "Último uso",
+    "never": "Nunca",
+    "revoke": "Revocar",
+    "revokeOf": "Revocar {{name}}",
+    "revokeTitle": "¿Revocar {{name}}?",
+    "revokeBody": "El agente que usa este token ya no podrá conectarse. No se puede deshacer.",
+    "revokeFailed": "No revocado: {{name}}",
+    "owner": "Persona",
+    "everybody": "Como administrador, ves los de todos.",
+    "listed": "Tus tokens solo funcionan con proyectos que ya están en la lista. Un administrador puede añadir más.",
+    "confirmHint": "Un agente puede usar el token aunque hayas cerrado la sesión. Por eso no basta con una pestaña abierta.",
+    "paused": "En pausa hasta que {{name}} vuelva a iniciar sesión"
+  },
+  "people": {
+    "intro": "Todas las personas que pueden iniciar sesión. Un rol vale para todos los proyectos.",
+    "add": "Añadir persona",
+    "name": "Nombre",
+    "nameHint": "Las revisiones que decide esta persona muestran este nombre.",
+    "nameMissing": "Escribe un nombre.",
+    "usernameHint": "De 2 a 30 caracteres sin espacios: letras de la A a la Z sin acentos, números, puntos, guiones y guiones bajos.",
+    "usernameTaken": "Alguien ya tiene este nombre de usuario. Elige otro.",
+    "role": "Rol",
+    "roleOf": "Rol de {{name}}",
+    "you": "(tú)",
+    "lastSignIn": "Último inicio de sesión",
+    "linkOpen": "Enlace aún sin usar",
+    "linkOld": "Necesita un enlace nuevo",
+    "link": "Enlace",
+    "sendLink": "Envía este enlace a {{name}}",
+    "linkHint": "Sirve para crear la contraseña. Funciona una vez, hasta {{time}}. Cópialo ahora, porque no volverás a verlo. Si se pierde, crea otro desde el menú de la lista.",
+    "linkLocal": "Para invitar a personas en otros dispositivos, da primero al panel un nombre público, o ábrelo en su dirección pública. Después crea el enlace de nuevo. <a>Ayuda sobre el inicio de sesión</a>",
+    "createLink": "Crear enlace",
+    "newLink": "Nuevo enlace de invitación",
+    "newPasswordLink": "Enlace para una contraseña nueva",
+    "linkFor": "¿Nuevo enlace para {{name}}?",
+    "linkForAdmin": "Quien tenga este enlace puede entrar como administrador.",
+    "makeAdmin": "¿Hacer administrador a {{name}}?",
+    "makeAdminAction": "Hacer administrador",
+    "ownPassword": "Tu contraseña del panel",
+    "ownPasswordHint": "Hace falta para todo lo que da acceso a alguien o afecta a un administrador.",
+    "remove": "Quitar",
+    "removeTitle": "¿Quitar a {{name}}?",
+    "removeBody": "Se cierra enseguida la sesión de esta persona en todas partes, y sus agentes ya no pueden conectarse. Sus decisiones quedan en el historial.",
+    "lastAdmin": "Debe quedar un administrador con contraseña. Haz antes administrador a otra persona.",
+    "rolesTitle": "Qué puede hacer cada rol",
+    "roles": {
+      "viewer": {
+        "name": "Lector",
+        "what": "Lee todo."
+      },
+      "reviewer": {
+        "name": "Revisor",
+        "what": "Además decide revisiones, edita documentos, cambia tareas y archiva specs. Puede tener tokens de acceso."
+      },
+      "admin": {
+        "name": "Administrador",
+        "what": "Además gestiona personas, el inicio de sesión, proyectos y automatización."
+      }
+    },
+    "linkLocalTitle": "El enlace para {{name}} solo funciona en este ordenador",
+    "roleChanged": "Nuevo rol de {{name}}: {{role}}",
+    "demote": "¿Cambiar el rol de {{name}}?",
+    "demoteAction": "Cambiar rol",
+    "signsInWith": "Inicia sesión con",
+    "chooseRole": "Elige un rol",
+    "waiting": "Espera un rol",
+    "noGroup": "En ningún grupo con un rol",
+    "blocked": "Quitada. No puede volver",
+    "oldCompany": "Inicio de sesión de empresa anterior",
+    "removeBodyCompany": "Se cierra enseguida la sesión de esta persona en todas partes, y sus agentes ya no pueden conectarse. El inicio de sesión de la empresa no la deja entrar de nuevo hasta que un administrador lo permita. Sus decisiones quedan en el historial.",
+    "allow": "Permitir de nuevo",
+    "allowTitle": "¿Permitir que {{name}} vuelva a iniciar sesión?",
+    "allowBody": "La persona desaparece de la lista. La próxima vez, el inicio de sesión de la empresa decide sobre ella como sobre cualquier otra. Sus tokens de acceso anteriores no vuelven.",
+    "noAccess": "Sin acceso",
+    "linkForOther": "Quien tenga este enlace puede iniciar sesión como esta persona."
+  },
+  "groups": {
+    "intro": "Solo entran las personas de estos grupos. Con varios grupos, cuenta el rol más alto.",
+    "add": "Añadir grupo",
+    "none": "Aún no hay grupos. Añade uno o haz una prueba abajo para ver los tuyos.",
+    "column": "Grupo en el proveedor",
+    "name": "Grupo {{number}}",
+    "placeholder": "Nombre del grupo",
+    "roleOf": "Rol para {{name}}",
+    "removeOf": "Quitar {{name}}",
+    "hint": {
+      "okta": "Escribe cada nombre exactamente como lo muestra Okta. Las mayúsculas cuentan.",
+      "keycloak": "Escribe cada nombre exactamente como en Keycloak. Si el mapper envía la ruta completa, escríbela, por ejemplo /Product Team.",
+      "entra": "Escribe el valor del rol de aplicación.",
+      "entraIds": "Escribe el ID de objeto de cada grupo, no su nombre."
+    }
+  },
+  "company": {
+    "title": "Inicio de sesión de la empresa",
+    "titleConnect": "Conectar el inicio de sesión de la empresa",
+    "titleRoles": "Quién puede iniciar sesión",
+    "intro": "Las personas inician sesión entonces en tu empresa, y no con una contraseña de este panel. Quien gestiona allí las cuentas tiene estos datos.",
+    "provider": "Proveedor",
+    "redirect": "URI de redirección",
+    "redirectHint": "Introdúcela en el proveedor exactamente así.",
+    "issuer": "Dirección del proveedor (issuer)",
+    "issuerHint": "Cópiala del proveedor. Empieza por https://.",
+    "issuerEntra": "Sustituye TENANT-ID por el ID de directorio (inquilino) de tu registro de aplicación.",
+    "clientId": "ID de cliente",
+    "secret": "Secreto de cliente",
+    "secretHint": "Se guarda sin cifrar en el ordenador que tiene el panel. Nadie puede volver a leerlo aquí.",
+    "secretSaved": "Guardado. Escribe para sustituirlo.",
+    "name": "Nombre del inicio de sesión",
+    "nameHint": "Aparece en el botón para iniciar sesión.",
+    "domain": "Dominio de tu empresa",
+    "domainHint": "Solo entran las cuentas de Google de este dominio.",
+    "claim": "Claim de grupos",
+    "claimHint": "Añádelo antes en el proveedor. La ayuda muestra cómo.",
+    "claimEntra": "«roles» para roles de aplicación, que es lo mejor. «groups» para grupos.",
+    "google": "Google no envía grupos",
+    "googleHint": "Tras iniciar sesión por primera vez, las personas esperan a que un administrador elija un rol en Personas. Google tampoco pide iniciar sesión de nuevo, así que la mayoría no puede crear tokens de acceso. Los agentes necesitan entonces un token de alguien con contraseña del panel.",
+    "test": "Prueba",
+    "testNow": "Probar",
+    "testAgain": "Probar de nuevo",
+    "notTested": "aún sin probar",
+    "next": "Siguiente: roles",
+    "goBack": "Atrás",
+    "toConnection": "Conexión",
+    "checks": {
+      "down": {
+        "ok": "El proveedor responde",
+        "bad": "El proveedor no responde",
+        "help": "Comprueba la dirección. El ordenador que tiene el panel debe poder llegar a ella y confiar en su certificado."
+      },
+      "issuer": {
+        "ok": "La dirección es del proveedor",
+        "bad": "Esta no es la dirección de un proveedor",
+        "help": {
+          "entra": "Comprueba el ID de inquilino. La dirección es como https://login.microsoftonline.com/TENANT-ID/v2.0, con el ID de tu propio inquilino.",
+          "okta": "Usa la dirección de tu organización de Okta, por ejemplo https://acme.okta.com.",
+          "keycloak": "Comprueba el nombre del realm. La dirección es como https://login.example.com/realms/acme."
+        }
+      },
+      "unsuitable": {
+        "ok": "Ofrece un inicio de sesión seguro",
+        "bad": "No ofrece un inicio de sesión seguro",
+        "help": "El panel necesita OpenID Connect con secreto de cliente, PKCE y respuestas firmadas. El registro del panel dice qué falta."
+      },
+      "secret": "ID y secreto de cliente: los comprueba el siguiente paso"
+    },
+    "try": "Probarlo",
+    "tryHint": "Inicia sesión una vez en el proveedor con tu propia cuenta. Aquí no se inicia la sesión de nadie.",
+    "tryNow": "Iniciar sesión para probar",
+    "triedIn": "<b>{{name}}</b> entra como <b>{{role}}</b>, gracias a <b>{{group}}</b>.",
+    "triedOut": "<b>{{name}}</b> no puede iniciar sesión, porque no está en ninguno de estos grupos.",
+    "triedByHand": "<b>{{name}}</b> puede iniciar sesión y después espera un rol.",
+    "noGroups": "El proveedor no ha enviado grupos en «{{claim}}». Revisa su configuración. La ayuda muestra cómo añadirlos.",
+    "yourGroups": "Grupos que ha enviado el proveedor:",
+    "noTime": "El proveedor no demuestra un nuevo inicio de sesión",
+    "noTimeHint": "Quienes inician sesión así no pueden crear tokens de acceso, y sus administradores no pueden confirmar cambios. La ayuda muestra qué hay que configurar.",
+    "confirmHint": "Hace falta para cualquier cambio aquí, para que no baste con una sesión robada.",
+    "confirm": "Confirmar con {{name}}",
+    "confirmed": "Confirmado. Tienes 5 minutos para continuar.",
+    "turnOn": "Activar el inicio de sesión de la empresa",
+    "isOn": "El inicio de sesión de la empresa está activado",
+    "saved": "Guardado. Los nuevos roles cuentan enseguida.",
+    "turnOff": "Desactivar",
+    "turnOffTitle": "¿Desactivar el inicio de sesión de la empresa?",
+    "turnOffBody": "Personas que ya no pueden iniciar sesión así: {{people}}. Tokens de acceso que dejan de funcionar: {{tokens}}. No se quita a nadie. Si lo activas de nuevo, todo sigue como antes.",
+    "isOff": "El inicio de sesión de la empresa está desactivado",
+    "noAddress": "Hace falta una dirección fija con https://",
+    "noAddressHint": "El proveedor devuelve a las personas a una dirección que nunca cambia. Inicia el panel con <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> y su nombre público, por ejemplo specs.example.com. Un túnel rápido no sirve, porque su nombre cambia.",
+    "elsewhere": "Abre el panel en su dirección pública",
+    "elsewhereHint": "El proveedor devuelve a las personas a esta dirección, así que solo allí puedes configurar y probar el inicio de sesión de la empresa.",
+    "help": "Paso a paso para {{name}}",
+    "continue": "Continuar con {{name}}",
+    "or": "o",
+    "back": "Puedes cerrar esta ventana",
+    "backHint": "El panel sigue en la ventana de la que vienes.",
+    "problem": {
+      "down": "El inicio de sesión de tu empresa no responde. Inténtalo más tarde.",
+      "issuer": "El inicio de sesión de tu empresa ha cambiado. Pide a un administrador que revise su configuración.",
+      "unsuitable": "El inicio de sesión de tu empresa ha cambiado. Pide a un administrador que revise su configuración.",
+      "secret": "El ID de cliente o el secreto no es correcto. Un administrador tiene que corregirlo.",
+      "failed": "No se pudo comprobar el inicio de sesión, así que no ha entrado nadie. Inténtalo de nuevo. Si vuelve a pasar, pide a un administrador que mire el registro del panel.",
+      "cancelled": "Se canceló el inicio de sesión.",
+      "expired": "Ha tardado demasiado o ya se había usado. Inténtalo de nuevo.",
+      "too-many-groups": "Estás en tantos grupos que Microsoft no los envía. Pide a un administrador que use roles de aplicación.",
+      "no-access": "No tienes acceso a este panel. Habla con un administrador.",
+      "waiting": "Un administrador tiene que elegir antes un rol para ti. Después, inicia sesión de nuevo.",
+      "not-fresh": "El proveedor no ha demostrado que acabas de iniciar sesión. Cierra la sesión allí e inténtalo de nuevo. Algunos proveedores nunca lo demuestran. En ese caso, habla con un administrador.",
+      "other-person": "Era otra cuenta. Usa la misma con la que has iniciado sesión aquí.",
+      "moved": "El panel tiene una dirección nueva, así que ahora nadie puede usar el inicio de sesión de la empresa. Un administrador puede iniciar sesión con una contraseña del panel. En Configuración > Inicio de sesión > Inicio de sesión de la empresa se indica qué hacer."
+    },
+    "backFailed": "No se confirmó el inicio de sesión",
+    "backFailedHint": "Cierra esta ventana e inténtalo de nuevo desde el panel.",
+    "clientIdEntra": "Allí se llama ID de aplicación (cliente).",
+    "secretEntra": "Copia el Valor del secreto, no su ID. Se guarda sin cifrar en el ordenador que tiene el panel.",
+    "moved": "El panel tiene una dirección nueva",
+    "movedHint": "El inicio de sesión de la empresa aún lleva a {{before}}, así que nadie puede usarlo. Sustituye en el proveedor la URI de redirección antigua por la nueva. Después, prueba y guarda.",
+    "otherKind": "Esta dirección es de otro tipo de proveedor. Elige el correcto, y el mismo de antes si ya hay personas que han iniciado sesión aquí."
   }
 }

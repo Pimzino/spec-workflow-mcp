@@ -76,7 +76,8 @@
     "body": "选择你的 AI 工具并复制其设置。然后在其中打开你的项目，让它使用 Spec Workflow。项目就会显示在这里。",
     "connect": "显示我的 AI 工具的设置方法",
     "address": "或者自行把这个地址添加为 HTTP 类型的 MCP 服务器：",
-    "hint": "此页面会自动更新。"
+    "hint": "此页面会自动更新。",
+    "askAdmin": "第一个项目需要由管理员连接。连接后会显示在这里。"
   },
   "connect": {
     "title": "连接 AI 工具",
@@ -111,6 +112,12 @@
       "off": "已关闭。关闭终端或重启电脑后，你的 AI 工具将无法使用 Spec Workflow。若要在每次登录时启动控制面板，请复制此命令。然后在运行控制面板的终端中按 Ctrl+C，并在那里运行该命令。",
       "turnOff": "要停止控制面板并关闭此功能，请运行：",
       "unavailable": "此系统不支持该功能。Docker 容器会自动重新启动。"
+    },
+    "token": {
+      "needed": "此控制面板需要登录，因此 {{name}} 需要令牌。在这里创建后，下面的设置就会包含它。如果已有令牌，请用它替换 YOUR_TOKEN。",
+      "added": "下面的设置包含令牌“{{name}}”。",
+      "another": "新建令牌",
+      "viewer": "此控制面板需要登录，因此代理需要令牌。查看者不能拥有令牌。请向管理员申请其他角色。"
     }
   },
   "ui": {
@@ -188,14 +195,20 @@
       "event": "事件",
       "subject": "对象",
       "detail": "详情",
-      "lines": "行数"
+      "lines": "行数",
+      "who": "人员"
     },
     "types": {
       "task-logged": "任务已记录",
       "review-requested": "已请求审阅",
       "review-decided": "审阅已决定",
       "document-changed": "文档已更改"
-    }
+    },
+    "undone": "已撤销决定",
+    "agentOf": "{{name}} 的代理",
+    "notKnown": "未知",
+    "notKnownHint": "在控制面板之外决定，或在开启账号之前决定",
+    "notKnownAgent": "由没有令牌的代理请求，或在开启账号之前请求"
   },
   "reviews": {
     "facts": "{{count}} 个待处理，最早 {{age}}",
@@ -297,7 +310,8 @@
     "noComments": "没有评论",
     "agentLater": "没有连接助手。它会在下次运行时处理。",
     "changed": "文档已更改。请先阅读新版本再做决定。",
-    "commentsLost": "未发送的评论：{{count}}。此决定会丢弃这些评论。"
+    "commentsLost": "未发送的评论：{{count}}。此决定会丢弃这些评论。",
+    "readOnly": "你可以阅读此内容。如需做出决定，请向管理员申请“{{role}}”角色。"
   },
   "diff": {
     "from": "旧版本",
@@ -359,7 +373,10 @@
       "general": "常规",
       "notifications": "通知",
       "appearance": "外观",
-      "about": "关于"
+      "login": "登录",
+      "tokens": "访问令牌",
+      "about": "关于",
+      "people": "人员"
     },
     "soundHint": "有新的审阅或任务变化时播放。",
     "compactHint": "在每个表格中显示更多行。"
@@ -675,5 +692,325 @@
     "report": "报告问题",
     "changelog": "更改日志",
     "noNotes": "此版本没有发行说明。"
+  },
+  "login": {
+    "signIn": "登录",
+    "signOut": "退出登录",
+    "password": "密码",
+    "show": "显示密码",
+    "hide": "隐藏密码",
+    "wrong": "密码错误。",
+    "tooMany": "尝试次数过多。请在 {{time}}后重试。",
+    "failed": "没有成功。请检查控制面板是否在运行，然后重试。",
+    "forgot": "忘记密码？",
+    "forgotHint": "在运行控制面板的电脑上执行此命令。它会输出一个用于设置新密码的链接。",
+    "withNpx": "通过 npx 安装",
+    "inDocker": "在 Docker 中",
+    "oneStep": "还差一步",
+    "oneStepHint": "登录已开启。请保持控制面板运行。在那台电脑上打开新的终端执行此命令，然后打开它输出的链接来设置密码。",
+    "whoGetsLink": "只有能在这台电脑上执行命令的人才能得到链接，也包括以你的身份运行的代理。",
+    "setTitle": "设置密码",
+    "set": "设置密码",
+    "passwordHint": "至少 {{min}} 个字符。几个随机的词就很好。",
+    "tooShort": "请至少使用 {{min}} 个字符。",
+    "linkOnce": "此链接只能使用一次，有效期至 {{time}}。",
+    "linkGone": "此链接已失效",
+    "linkGoneHint": "它已被使用或已过期。要获取新链接，请在运行控制面板的电脑上执行此命令。",
+    "notEncrypted": "此连接未加密",
+    "notEncryptedHint": "网络中的其他人可能会读到你的密码。请用 https:// 打开控制面板再登录。",
+    "agents": "连接你的代理",
+    "agentsHint": "使用 <code>/mcp</code> 的代理从现在起需要令牌。请为每个代理创建一个。",
+    "skip": "暂时跳过",
+    "later": "以后可在“设置”的“访问令牌”中找到。",
+    "public": "其他人也能打开此控制面板。",
+    "publicHint": "你是通过公开地址打开的，而它没有登录。请关闭隧道或代理服务器，或使用 <code>--auth password</code> 启动控制面板。",
+    "empty": "请输入密码。",
+    "kept": "会话已结束。请重新登录。未保存的文字仍然保留。",
+    "username": "用户名",
+    "wrongBoth": "用户名或密码错误。",
+    "emptyBoth": "请输入用户名和密码。",
+    "askAdmin": "请向管理员索取新链接。如果你是唯一的管理员，请在运行控制面板的电脑上执行此命令：",
+    "oneStepTeam": "登录已开启。请保持控制面板运行。在那台电脑上打开新的终端执行此命令，然后打开它输出的链接来创建第一个账号。",
+    "linkGoneTeam": "它已被使用或已过期。请向管理员索取新链接。如果你是唯一的管理员，请在运行控制面板的电脑上执行此命令：",
+    "first": "创建第一个账号",
+    "firstHint": "你将成为管理员，可以添加人员并更改登录设置。",
+    "create": "创建账号",
+    "nameHint": "你做出决定的审阅会显示此名称。",
+    "setFor": "适用于 <b>{{name}}</b>。你的用户名是 <b>{{username}}</b>。",
+    "change": "更改密码",
+    "changeHint": "你在其他地方的登录会全部退出。访问令牌仍然有效。",
+    "current": "当前密码",
+    "new": "新密码",
+    "changed": "密码已更改",
+    "account": "{{name}}，{{role}}。账号菜单",
+    "dashboardUsername": "控制面板用户名",
+    "dashboardPassword": "控制面板密码",
+    "forgotDashboard": "忘记控制面板密码？"
+  },
+  "loginSettings": {
+    "intro": "选择谁需要登录。以后要关闭登录，需要使用这台电脑的命令行。",
+    "inUse": "使用中",
+    "modes": {
+      "off": {
+        "name": "关闭",
+        "for": "仅限你，在这台电脑上",
+        "what": "无需登录。能够识别的外部请求会被拒绝。但并非总能识别，因此在共享此控制面板之前请先开启登录。"
+      },
+      "password": {
+        "name": "密码",
+        "for": "仅限你，可用任何设备",
+        "what": "一个密码。适合配合 cloudflared 等隧道使用。"
+      },
+      "external": {
+        "name": "前置登录",
+        "for": "Cloudflare Access 或你自己的代理服务器",
+        "what": "由其他程序要求登录。此控制面板自身没有登录。"
+      },
+      "accounts": {
+        "name": "账号",
+        "for": "适用于团队",
+        "what": "每个人使用密码或公司登录来登录，并拥有一个角色。审阅会显示由谁决定。"
+      }
+    },
+    "external": "前面已经有登录了吗，例如 Cloudflare Access？那么请使用 <code>--auth external</code> 启动控制面板。此时本程序自身没有登录。",
+    "agentsHint": "之后，连接到 <code>/mcp</code> 的代理需要访问令牌。登录后即可创建。自行启动服务器的代理无需更改。",
+    "turnOn": "开启密码",
+    "fixed": "这是启动控制面板时通过 <code>--auth</code> 或 <code>SPEC_WORKFLOW_AUTH</code> 选择的，因此无法在此更改。",
+    "turnOff": "要关闭登录，请在运行控制面板的电脑上执行此命令。如果控制面板是在终端中启动的，请先在那里按 Ctrl+C。",
+    "help": "登录帮助",
+    "lock": "控制面板会立即锁定。要设置密码，需要在运行控制面板的电脑上执行一条命令。在此之前，任何人都无法使用它。",
+    "introOn": "你使用密码登录。要关闭登录，需要使用运行控制面板的电脑的命令行。",
+    "introTeam": "账户已开启。请选择登录方式。要关闭登录，需要使用运行控制面板的电脑的命令行。",
+    "lockTeam": "控制面板会立即锁定。要创建第一个账号，需要在运行控制面板的电脑上执行一条命令。在此之前，任何人都无法使用它。",
+    "turnOnTeam": "开启账号",
+    "toAccounts": "如需供团队使用并为每个人设置账号，请在运行控制面板的电脑上执行此命令。当前密码会失效，你需要选择名称和新密码。访问令牌会保留。",
+    "toPassword": "要恢复为单一密码，请在运行控制面板的电脑上执行此命令。除一名管理员外的所有人员以及所有访问令牌都会被移除。",
+    "on": "已开启",
+    "off": "已关闭",
+    "setUp": "设置",
+    "changeWay": "更改",
+    "ways": {
+      "password": {
+        "name": "控制面板密码",
+        "what": "始终开启。必须有一位管理员保留密码，这样公司登录出现故障时您仍能进入。"
+      },
+      "company": {
+        "name": "公司登录",
+        "what": "使用 Microsoft Entra ID、Okta、Keycloak 或 Google Workspace 单点登录。可以要求第二重验证。"
+      }
+    },
+    "fixedTeam": "账户是在启动控制面板时通过 <code>--auth</code> 或 <code>SPEC_WORKFLOW_AUTH</code> 开启的，只能通过命令行关闭。",
+    "commands": "恢复为单一密码，或关闭登录"
+  },
+  "tokens": {
+    "intro": "代理使用令牌连接到 <code>/mcp</code>。代理可以借此请求审阅并记录工作，但不能做决定。请为每个代理创建一个。",
+    "new": "新建令牌",
+    "none": "还没有令牌",
+    "agentName": "代理名称",
+    "agentNameHint": "例如：我笔记本电脑上的 Claude Code",
+    "create": "创建令牌",
+    "created": "“{{name}}”的令牌",
+    "copyNow": "请立即复制。之后将不再显示。",
+    "one": "令牌",
+    "claudeCode": "仅适用于 Claude Code：在终端中执行一次此命令。",
+    "otherTools": "对于其他工具，<a>连接</a>页面会显示包含此令牌的设置。",
+    "name": "名称",
+    "createdAt": "创建时间",
+    "lastUsed": "上次使用",
+    "never": "从未",
+    "revoke": "撤销",
+    "revokeOf": "撤销 {{name}}",
+    "revokeTitle": "撤销 {{name}}？",
+    "revokeBody": "使用此令牌的代理将无法再连接。此操作无法撤销。",
+    "revokeFailed": "未撤销：{{name}}",
+    "owner": "人员",
+    "everybody": "作为管理员，你可以看到所有人的令牌。",
+    "listed": "你的令牌只对列表中已有的项目有效。管理员可以添加更多项目。",
+    "confirmHint": "您退出登录后，代理仍可使用该令牌，因此仅有一个打开的标签页是不够的。",
+    "paused": "已暂停，直到 {{name}} 再次登录"
+  },
+  "people": {
+    "intro": "所有可以登录的人员。角色对所有项目有效。",
+    "add": "添加人员",
+    "name": "名称",
+    "nameHint": "此人做出决定的审阅会显示此名称。",
+    "nameMissing": "请输入名称。",
+    "usernameHint": "2 到 30 个字符，不含空格：英文字母、数字、点、连字符和下划线。",
+    "usernameTaken": "此用户名已被使用。请另选一个。",
+    "role": "角色",
+    "roleOf": "{{name}} 的角色",
+    "you": "（你）",
+    "lastSignIn": "上次登录",
+    "linkOpen": "链接尚未使用",
+    "linkOld": "需要新链接",
+    "link": "链接",
+    "sendLink": "将此链接发送给 {{name}}",
+    "linkHint": "此链接用于设置密码，只能使用一次，有效期至 {{time}}。请立即复制，之后不会再显示。如果丢失，可从列表的菜单中新建一个。",
+    "linkLocal": "要邀请使用其他设备的人，请先为控制面板设置公开名称，或通过公开地址打开它，然后重新创建链接。<a>登录帮助</a>",
+    "createLink": "创建链接",
+    "newLink": "新建邀请链接",
+    "newPasswordLink": "用于设置新密码的链接",
+    "linkFor": "为 {{name}} 新建链接？",
+    "linkForAdmin": "任何拥有此链接的人都可以以管理员身份登录。",
+    "makeAdmin": "将 {{name}} 设为管理员？",
+    "makeAdminAction": "设为管理员",
+    "ownPassword": "您的控制面板密码",
+    "ownPasswordHint": "凡是授予他人访问权限或涉及管理员的操作都需要输入。",
+    "remove": "移除",
+    "removeTitle": "移除 {{name}}？",
+    "removeBody": "此人会立即在所有地方退出登录，其代理也无法再连接。此人做出的决定会保留在历史记录中。",
+    "lastAdmin": "必须保留一名有密码的管理员。请先将其他人设为管理员。",
+    "rolesTitle": "各角色的权限",
+    "roles": {
+      "viewer": {
+        "name": "查看者",
+        "what": "可以查看所有内容。"
+      },
+      "reviewer": {
+        "name": "审阅者",
+        "what": "还可以决定审阅、编辑文档、更改任务和归档规范。可以拥有访问令牌。"
+      },
+      "admin": {
+        "name": "管理员",
+        "what": "还可以管理人员、登录、项目和自动化。"
+      }
+    },
+    "linkLocalTitle": "{{name}} 的链接只能在这台电脑上使用",
+    "roleChanged": "{{name}} 的新角色：{{role}}",
+    "demote": "更改 {{name}} 的角色？",
+    "demoteAction": "更改角色",
+    "signsInWith": "登录方式",
+    "chooseRole": "选择角色",
+    "waiting": "等待分配角色",
+    "noGroup": "不在任何有角色的组中",
+    "blocked": "已移除，无法返回",
+    "oldCompany": "以前的公司登录",
+    "removeBodyCompany": "此人会立即在所有地方退出登录，其代理也无法再连接。在管理员允许之前，公司登录不会再让此人进入。此人做出的决定会保留在历史记录中。",
+    "allow": "重新允许",
+    "allowTitle": "允许 {{name}} 再次登录？",
+    "allowBody": "此人会从列表中消失。下次登录时，公司登录会像对待其他人一样决定。以前的访问令牌不会恢复。",
+    "noAccess": "无权访问",
+    "linkForOther": "持有此链接的任何人都可以以此人的身份登录。"
+  },
+  "groups": {
+    "intro": "只有这些组中的人才能进入。属于多个组时，以最高角色为准。",
+    "add": "添加组",
+    "none": "还没有组。请添加一个，或在下方试一试以查看您所在的组。",
+    "column": "提供商处的组",
+    "name": "组 {{number}}",
+    "placeholder": "组的名称",
+    "roleOf": "{{name}} 的角色",
+    "removeOf": "移除 {{name}}",
+    "hint": {
+      "okta": "请完全按照 Okta 显示的内容填写名称，区分大小写。",
+      "keycloak": "请完全按照 Keycloak 中的名称填写。如果映射器发送完整路径，请填写路径，例如 /Product Team。",
+      "entra": "请填写应用角色的值。",
+      "entraIds": "请填写每个组的对象 ID，而不是名称。"
+    }
+  },
+  "company": {
+    "title": "公司登录",
+    "titleConnect": "连接公司登录",
+    "titleRoles": "谁可以登录",
+    "intro": "此后大家在公司登录，而不再使用此控制面板的密码。这些信息可向公司里管理账户的人索取。",
+    "provider": "提供商",
+    "redirect": "重定向 URI",
+    "redirectHint": "请在提供商处原样填写。",
+    "issuer": "提供商的地址（issuer）",
+    "issuerHint": "从提供商处复制，以 https:// 开头。",
+    "issuerEntra": "请将 TENANT-ID 替换为应用注册的目录（租户）ID。",
+    "clientId": "客户端 ID",
+    "secret": "客户端密钥",
+    "secretHint": "以未加密的形式保存在运行控制面板的电脑上。此处无法再次查看。",
+    "secretSaved": "已保存。输入即可替换。",
+    "name": "登录的名称",
+    "nameHint": "显示在登录按钮上。",
+    "domain": "公司的域名",
+    "domainHint": "只有此域名的 Google 账户才能进入。",
+    "claim": "组声明（claim）",
+    "claimHint": "请先在提供商处添加。帮助中有说明。",
+    "claimEntra": "应用角色用“roles”，这是最佳选择。组用“groups”。",
+    "google": "Google 不发送组",
+    "googleHint": "首次登录后，需要等待管理员在“人员”中选择角色。Google 也不会要求重新登录，因此大多数人无法创建访问令牌。此时代理需要使用拥有控制面板密码的人的令牌。",
+    "test": "测试",
+    "testNow": "测试",
+    "testAgain": "再次测试",
+    "notTested": "尚未测试",
+    "next": "下一步：角色",
+    "goBack": "返回",
+    "toConnection": "连接",
+    "checks": {
+      "down": {
+        "ok": "提供商有响应",
+        "bad": "提供商没有响应",
+        "help": "请检查地址。运行控制面板的电脑必须能够访问该地址并信任其证书。"
+      },
+      "issuer": {
+        "ok": "该地址属于提供商",
+        "bad": "这不是提供商的地址",
+        "help": {
+          "entra": "请检查租户 ID。地址形如 https://login.microsoftonline.com/TENANT-ID/v2.0，其中是您自己租户的 ID。",
+          "okta": "请使用您的 Okta 组织的地址，例如 https://acme.okta.com。",
+          "keycloak": "请检查 realm 的名称。地址形如 https://login.example.com/realms/acme。"
+        }
+      },
+      "unsuitable": {
+        "ok": "它提供安全的登录",
+        "bad": "它不提供安全的登录",
+        "help": "控制面板需要支持客户端密钥、PKCE 和签名响应的 OpenID Connect。控制面板的日志会说明缺少什么。"
+      },
+      "secret": "客户端 ID 和密钥：在下一步检查"
+    },
+    "try": "试一试",
+    "tryHint": "用您自己的账户在提供商处登录一次。这不会让任何人在此登录。",
+    "tryNow": "登录试试",
+    "triedIn": "<b>{{name}}</b> 通过 <b>{{group}}</b> 以 <b>{{role}}</b> 身份进入。",
+    "triedOut": "<b>{{name}}</b> 无法登录，因为此人不在这些组中。",
+    "triedByHand": "<b>{{name}}</b> 可以登录，然后等待分配角色。",
+    "noGroups": "提供商没有在“{{claim}}”中发送组。请检查其设置。帮助中说明了如何添加。",
+    "yourGroups": "提供商发送的组：",
+    "noTime": "提供商无法证明刚刚重新登录",
+    "noTimeHint": "使用此登录的人将无法创建访问令牌，其管理员也无法确认更改。帮助中说明了需要的设置。",
+    "confirmHint": "此处的每项更改都需要，这样仅有被盗的会话是不够的。",
+    "confirm": "通过 {{name}} 确认",
+    "confirmed": "已确认。请在 5 分钟内继续。",
+    "turnOn": "开启公司登录",
+    "isOn": "公司登录已开启",
+    "saved": "已保存。新角色立即生效。",
+    "turnOff": "关闭",
+    "turnOffTitle": "关闭公司登录？",
+    "turnOffBody": "无法再用它登录的人数：{{people}}。停止工作的访问令牌数：{{tokens}}。不会移除任何人。重新开启后，一切照旧。",
+    "isOff": "公司登录已关闭",
+    "noAddress": "需要一个固定的 https:// 地址",
+    "noAddressHint": "提供商会把用户送回一个永不改变的地址。启动控制面板时，请将 <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> 设为其公开名称，例如 specs.example.com。快速隧道不可用，因为其名称会变化。",
+    "elsewhere": "请通过公开地址打开控制面板",
+    "elsewhereHint": "提供商会把用户送回此地址，因此只能在那里设置和试用公司登录。",
+    "help": "{{name}} 分步说明",
+    "continue": "使用 {{name}} 继续",
+    "or": "或",
+    "back": "您可以关闭此窗口",
+    "backHint": "请回到原来的窗口继续使用控制面板。",
+    "problem": {
+      "down": "您公司的登录没有响应。请稍后再试。",
+      "issuer": "您公司的登录已更改。请让管理员检查其设置。",
+      "unsuitable": "您公司的登录已更改。请让管理员检查其设置。",
+      "secret": "客户端 ID 或客户端密钥有误，需要管理员更正。",
+      "failed": "无法验证此次登录，因此没有人登录。请重试。如果再次发生，请让管理员查看控制面板的日志。",
+      "cancelled": "登录已取消。",
+      "expired": "时间过长，或已被使用过。请重试。",
+      "too-many-groups": "您所在的组太多，Microsoft 没有发送它们。请让管理员改用应用角色。",
+      "no-access": "您无权访问此控制面板。请联系管理员。",
+      "waiting": "管理员需要先为您选择角色，然后请重新登录。",
+      "not-fresh": "提供商未能证明您刚刚登录。请在那里退出登录，然后重试。有些提供商从不证明这一点，此时请联系管理员。",
+      "other-person": "这是另一个账户。请使用您在此登录的账户。",
+      "moved": "控制面板的地址已更改，因此目前无人能使用公司登录。管理员可以使用控制面板密码登录，“设置 > 登录 > 公司登录”中说明了如何处理。"
+    },
+    "backFailed": "登录未得到确认",
+    "backFailedHint": "请关闭此窗口，然后在控制面板中重试。",
+    "clientIdEntra": "在那里称为“应用程序（客户端）ID”。",
+    "secretEntra": "请复制密钥的“值”，而不是其 ID。它以未加密的形式保存在运行控制面板的电脑上。",
+    "moved": "控制面板的地址已更改",
+    "movedHint": "公司登录仍指向 {{before}}，因此无人能使用它登录。请在提供商处将旧的重定向 URI 替换为新的，然后测试并保存。",
+    "otherKind": "此地址属于另一种提供商。请选择正确的类型；如果已有人在此登录过，请选择与之前相同的类型。"
   }
 }

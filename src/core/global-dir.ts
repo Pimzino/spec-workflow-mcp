@@ -1,4 +1,4 @@
-import { mkdir } from 'fs/promises';
+import { chmod, mkdir, stat } from 'fs/promises';
 import { homedir } from 'os';
 import { join, resolve } from 'path';
 import { hasCode } from './errors.js';
@@ -51,11 +51,21 @@ export function getGlobalDir(): string {
   return getDefaultGlobalDir();
 }
 
+/**
+ * Only the owner needs the default folder. One that others may also write to was opened on purpose, such as
+ * for a container with another user, so it stays as it is.
+ */
+async function keepPrivate(dir: string): Promise<void> {
+  const { mode, uid } = await stat(dir);
+  if (uid === process.getuid?.() && (mode & 0o077) !== 0 && (mode & 0o022) === 0) await chmod(dir, 0o700);
+}
+
 /** Creates the global directory and explains what to do when that is not allowed. */
 export async function ensureGlobalDir(): Promise<void> {
   const dir = getGlobalDir();
   try {
-    await mkdir(dir, { recursive: true });
+    await mkdir(dir, { recursive: true, mode: 0o700 });
+    if (dir === getDefaultGlobalDir()) await keepPrivate(dir);
   } catch (error) {
     if (hasCode(error, 'EACCES', 'EPERM')) console.error(getPermissionErrorHelp('create directory', dir));
     throw error;

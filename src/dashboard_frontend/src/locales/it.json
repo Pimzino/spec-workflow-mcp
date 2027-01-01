@@ -78,7 +78,8 @@
     "body": "Scegli il tuo strumento di IA e copia la sua configurazione. Poi apri il tuo progetto nello strumento e chiedigli di usare Spec Workflow. Il progetto apparirà qui.",
     "connect": "Mostra la configurazione per il mio strumento di IA",
     "address": "Oppure aggiungi tu questo indirizzo, come server MCP di tipo HTTP:",
-    "hint": "Questa pagina si aggiorna da sola."
+    "hint": "Questa pagina si aggiorna da sola.",
+    "askAdmin": "Un amministratore deve connettere il primo progetto. Apparirà qui."
   },
   "connect": {
     "title": "Connetti uno strumento di IA",
@@ -113,6 +114,12 @@
       "off": "Non attivo. I tuoi strumenti di IA perdono Spec Workflow quando chiudi il terminale o riavvii il computer. Per avviare la dashboard a ogni accesso, copia questo comando. Poi premi Ctrl+C nel terminale in cui è in esecuzione la dashboard ed esegui lì il comando.",
       "turnOff": "Per fermare la dashboard e disattivare l'avvio, esegui questo:",
       "unavailable": "Questo sistema non lo offre. Un container Docker si riavvia da solo."
+    },
+    "token": {
+      "needed": "{{name}} ha bisogno di un token, perché questa dashboard richiede l’accesso. Creane uno qui e la configurazione qui sotto lo conterrà. Se ne hai già uno, scrivilo al posto di YOUR_TOKEN.",
+      "added": "La configurazione qui sotto contiene il token «{{name}}».",
+      "another": "Nuovo token",
+      "viewer": "Questa dashboard richiede l’accesso, quindi gli agenti hanno bisogno di un token. I lettori non possono averne. Chiedi un altro ruolo a un amministratore."
     }
   },
   "ui": {
@@ -190,14 +197,20 @@
       "event": "Evento",
       "subject": "Oggetto",
       "detail": "Dettagli",
-      "lines": "Righe"
+      "lines": "Righe",
+      "who": "Chi"
     },
     "types": {
       "task-logged": "Attività registrata",
       "review-requested": "Revisione richiesta",
       "review-decided": "Revisione decisa",
       "document-changed": "Documento modificato"
-    }
+    },
+    "undone": "Decisione annullata",
+    "agentOf": "Agente di {{name}}",
+    "notKnown": "Non noto",
+    "notKnownHint": "Deciso fuori dalla dashboard, o prima di attivare gli account",
+    "notKnownAgent": "Richiesta da un agente senza token, o prima di attivare gli account"
   },
   "reviews": {
     "facts": "{{count}} in attesa, la più vecchia {{age}}",
@@ -301,7 +314,8 @@
     "noComments": "Nessun commento",
     "agentLater": "Nessun agente è connesso. Se ne occuperà alla prossima esecuzione.",
     "changed": "Il documento è cambiato. Leggi la nuova versione prima di decidere.",
-    "commentsLost": "Commenti non inviati: {{count}}. Questa decisione li elimina."
+    "commentsLost": "Commenti non inviati: {{count}}. Questa decisione li elimina.",
+    "readOnly": "Puoi leggere questo documento. Per decidere, chiedi a un amministratore il ruolo {{role}}."
   },
   "diff": {
     "from": "Versione precedente",
@@ -367,7 +381,10 @@
       "general": "Generale",
       "notifications": "Notifiche",
       "appearance": "Aspetto",
-      "about": "Informazioni"
+      "login": "Accesso",
+      "tokens": "Token di accesso",
+      "about": "Informazioni",
+      "people": "Persone"
     },
     "soundHint": "Suona quando arriva una revisione o cambia un’attività.",
     "compactHint": "Mostra più righe in ogni tabella."
@@ -691,5 +708,325 @@
     "report": "Segnala un problema",
     "changelog": "Registro delle modifiche",
     "noNotes": "Nessuna nota per questa versione."
+  },
+  "login": {
+    "signIn": "Accedi",
+    "signOut": "Esci",
+    "password": "Password",
+    "show": "Mostra password",
+    "hide": "Nascondi password",
+    "wrong": "Password errata.",
+    "tooMany": "Troppi tentativi. Riprova tra {{time}}.",
+    "failed": "Non ha funzionato. Controlla che la dashboard sia in esecuzione e riprova.",
+    "forgot": "Hai dimenticato la password?",
+    "forgotHint": "Esegui questo sul computer con la dashboard. Mostra un link per impostarne una nuova.",
+    "withNpx": "Installato con npx",
+    "inDocker": "In Docker",
+    "oneStep": "Manca un passaggio",
+    "oneStepHint": "L’accesso è attivo. Lascia in esecuzione la dashboard. Su quel computer, esegui questo in un nuovo terminale. Poi apri il link mostrato per impostare la tua password.",
+    "whoGetsLink": "Ottiene il link solo chi può eseguire comandi su questo computer. Sono compresi gli agenti che girano con il tuo utente.",
+    "setTitle": "Imposta la tua password",
+    "set": "Imposta password",
+    "passwordHint": "Almeno {{min}} caratteri. Alcune parole a caso vanno bene.",
+    "tooShort": "Usa almeno {{min}} caratteri.",
+    "linkOnce": "Questo link funziona una volta sola, fino al {{time}}.",
+    "linkGone": "Questo link non funziona più",
+    "linkGoneHint": "È già stato usato o è troppo vecchio. Esegui questo sul computer con la dashboard per averne uno nuovo.",
+    "notEncrypted": "Questa connessione non è cifrata",
+    "notEncryptedHint": "Altre persone nella rete potrebbero leggere la tua password. Apri la dashboard con https:// per accedere.",
+    "agents": "Connetti i tuoi agenti",
+    "agentsHint": "Da ora gli agenti che usano <code>/mcp</code> hanno bisogno di un token. Creane uno per ogni agente.",
+    "skip": "Salta per ora",
+    "later": "Lo trovi in seguito in Impostazioni, Token di accesso.",
+    "public": "Questa dashboard è aperta ad altri.",
+    "publicHint": "L’hai aperta a un indirizzo pubblico e non richiede l’accesso. Chiudi il tunnel o il proxy, oppure avvia la dashboard con <code>--auth password</code>.",
+    "empty": "Inserisci la tua password.",
+    "kept": "La tua sessione è terminata. Accedi di nuovo. Il testo non salvato è ancora lì.",
+    "username": "Nome utente",
+    "wrongBoth": "Nome utente o password errati.",
+    "emptyBoth": "Inserisci il tuo nome utente e la tua password.",
+    "askAdmin": "Chiedi un nuovo link a un amministratore. Sei l’unico amministratore? Esegui questo sul computer con la dashboard:",
+    "oneStepTeam": "L’accesso è attivo. Lascia in esecuzione la dashboard. Su quel computer, esegui questo in un nuovo terminale. Poi apri il link mostrato per creare il primo account.",
+    "linkGoneTeam": "È già stato usato o è troppo vecchio. Chiedine uno nuovo a un amministratore. Sei l’unico amministratore? Esegui questo sul computer con la dashboard:",
+    "first": "Crea il primo account",
+    "firstHint": "Sarai amministratore. Potrai aggiungere persone e modificare l’accesso.",
+    "create": "Crea account",
+    "nameHint": "Le revisioni che decidi mostrano questo nome.",
+    "setFor": "Per <b>{{name}}</b>. Il tuo nome utente è <b>{{username}}</b>.",
+    "change": "Cambia password",
+    "changeHint": "Verrai disconnesso ovunque altrove. I tuoi token di accesso continuano a funzionare.",
+    "current": "Password attuale",
+    "new": "Nuova password",
+    "changed": "Password cambiata",
+    "account": "{{name}}, {{role}}. Menu dell’account",
+    "dashboardUsername": "Nome utente della dashboard",
+    "dashboardPassword": "Password della dashboard",
+    "forgotDashboard": "Password della dashboard dimenticata?"
+  },
+  "loginSettings": {
+    "intro": "Scegli chi deve accedere. Per disattivare l’accesso in seguito ti serve la riga di comando di questo computer.",
+    "inUse": "In uso",
+    "modes": {
+      "off": {
+        "name": "Non attivo",
+        "for": "Solo tu, su questo computer",
+        "what": "Nessuno accede con una password. Le richieste dall’esterno vengono rifiutate quando si possono riconoscere. Non è sempre possibile, quindi attiva l’accesso prima di condividere questa dashboard."
+      },
+      "password": {
+        "name": "Password",
+        "for": "Solo tu, da qualsiasi dispositivo",
+        "what": "Una sola password. Adatta a un tunnel, come cloudflared."
+      },
+      "external": {
+        "name": "Accesso a monte",
+        "for": "Cloudflare Access o il tuo proxy",
+        "what": "Un altro programma richiede l’accesso. Questa dashboard non ne ha uno proprio."
+      },
+      "accounts": {
+        "name": "Account",
+        "for": "Per un team",
+        "what": "Ogni persona accede, con una password o con l’accesso della tua azienda, e ha un ruolo. Le revisioni mostrano chi ha deciso."
+      }
+    },
+    "external": "Hai già un accesso a monte, come Cloudflare Access? Allora avvia la dashboard con <code>--auth external</code>. In questo caso il programma non ha un accesso proprio.",
+    "agentsHint": "Dopo, gli agenti che si connettono a <code>/mcp</code> hanno bisogno di un token di accesso. Puoi crearlo subito dopo l’accesso. Per gli agenti che avviano il server da soli non cambia nulla.",
+    "turnOn": "Attiva la password",
+    "fixed": "È stato scelto con <code>--auth</code> o <code>SPEC_WORKFLOW_AUTH</code> all’avvio della dashboard, quindi non si può cambiare qui.",
+    "turnOff": "Per disattivarlo, esegui questo sul computer con la dashboard. Se hai avviato la dashboard in un terminale, premi prima Ctrl+C lì.",
+    "help": "Aiuto sull’accesso",
+    "lock": "La dashboard si blocca subito. Per impostare la password esegui un comando sul computer con la dashboard. Fino ad allora nessuno può usarla.",
+    "introOn": "Accedi con una password. Per disattivare l’accesso ti serve la riga di comando del computer con la dashboard.",
+    "introTeam": "Gli account sono attivi. Scegli come si accede. Per disattivare l’accesso ti serve la riga di comando del computer con la dashboard.",
+    "lockTeam": "La dashboard si blocca subito. Per creare il primo account esegui un comando sul computer con la dashboard. Fino ad allora nessuno può usarla.",
+    "turnOnTeam": "Attiva gli account",
+    "toAccounts": "Per un team, con un account per ogni persona, esegui questo sul computer con la dashboard. La tua password non vale più e scegli un nome e una password nuova. I tuoi token di accesso restano.",
+    "toPassword": "Per tornare a una sola password, esegui questo sul computer con la dashboard. Rimuove tutte le persone tranne un amministratore e tutti i token di accesso.",
+    "on": "Attivo",
+    "off": "Non attivo",
+    "setUp": "Configura",
+    "changeWay": "Modifica",
+    "ways": {
+      "password": {
+        "name": "Password della dashboard",
+        "what": "Sempre attiva. Un amministratore deve averne una, così puoi entrare quando l’accesso della tua azienda non funziona."
+      },
+      "company": {
+        "name": "Accesso aziendale",
+        "what": "Single sign-on con Microsoft Entra ID, Okta, Keycloak o Google Workspace. Può chiedere un secondo fattore."
+      }
+    },
+    "fixedTeam": "Gli account sono stati attivati con <code>--auth</code> o <code>SPEC_WORKFLOW_AUTH</code> all’avvio. Solo la riga di comando può disattivarli.",
+    "commands": "Torna a una sola password o disattiva l’accesso"
+  },
+  "tokens": {
+    "intro": "Un agente usa un token per connettersi a <code>/mcp</code>. Con il token può chiedere una revisione e registrare il suo lavoro, ma mai decidere. Creane uno per ogni agente.",
+    "new": "Nuovo token",
+    "none": "Ancora nessun token",
+    "agentName": "Nome dell’agente",
+    "agentNameHint": "Per esempio Claude Code sul mio portatile",
+    "create": "Crea token",
+    "created": "Token per «{{name}}»",
+    "copyNow": "Copialo adesso. Non lo vedrai più.",
+    "one": "Token",
+    "claudeCode": "Solo per Claude Code: esegui questo una volta in un terminale.",
+    "otherTools": "Per un altro strumento, la pagina <a>Connetti</a> mostra la configurazione con questo token.",
+    "name": "Nome",
+    "createdAt": "Creato",
+    "lastUsed": "Ultimo uso",
+    "never": "Mai",
+    "revoke": "Revoca",
+    "revokeOf": "Revoca {{name}}",
+    "revokeTitle": "Revocare {{name}}?",
+    "revokeBody": "L’agente che usa questo token non potrà più connettersi. L’operazione non si può annullare.",
+    "revokeFailed": "Non revocato: {{name}}",
+    "owner": "Persona",
+    "everybody": "Come amministratore vedi quelli di tutti.",
+    "listed": "I tuoi token funzionano solo per i progetti già nell’elenco. Un amministratore può aggiungerne altri.",
+    "confirmHint": "Un agente può usare il token anche dopo che ti sei disconnesso. Per questo una scheda aperta non basta.",
+    "paused": "In pausa finché {{name}} non accede di nuovo"
+  },
+  "people": {
+    "intro": "Tutte le persone che possono accedere. Un ruolo vale per tutti i progetti.",
+    "add": "Aggiungi persona",
+    "name": "Nome",
+    "nameHint": "Le revisioni che questa persona decide mostrano questo nome.",
+    "nameMissing": "Inserisci un nome.",
+    "usernameHint": "Da 2 a 30 caratteri senza spazi: lettere dalla A alla Z senza accenti, numeri, punti, trattini e trattini bassi.",
+    "usernameTaken": "Qualcuno ha già questo nome utente. Scegline un altro.",
+    "role": "Ruolo",
+    "roleOf": "Ruolo di {{name}}",
+    "you": "(tu)",
+    "lastSignIn": "Ultimo accesso",
+    "linkOpen": "Link non ancora usato",
+    "linkOld": "Serve un nuovo link",
+    "link": "Link",
+    "sendLink": "Invia questo link a {{name}}",
+    "linkHint": "Serve a impostare la password. Funziona una volta sola, fino al {{time}}. Copialo ora, perché non lo vedrai più. Se va perso, creane uno nuovo dal menu dell’elenco.",
+    "linkLocal": "Per invitare persone su altri dispositivi, dai prima un nome pubblico alla dashboard, oppure aprila al suo indirizzo pubblico. Poi crea di nuovo il link. <a>Guida all’accesso</a>",
+    "createLink": "Crea link",
+    "newLink": "Nuovo link di invito",
+    "newPasswordLink": "Link per una nuova password",
+    "linkFor": "Nuovo link per {{name}}?",
+    "linkForAdmin": "Chi ha questo link può accedere come amministratore.",
+    "makeAdmin": "Rendere {{name}} amministratore?",
+    "makeAdminAction": "Rendi amministratore",
+    "ownPassword": "La tua password della dashboard",
+    "ownPasswordHint": "Serve per tutto ciò che dà accesso a qualcuno o riguarda un amministratore.",
+    "remove": "Rimuovi",
+    "removeTitle": "Rimuovere {{name}}?",
+    "removeBody": "Questa persona viene subito disconnessa ovunque e i suoi agenti non possono più connettersi. Le sue decisioni restano nella cronologia.",
+    "lastAdmin": "Deve restare un amministratore con una password. Rendi prima amministratore qualcun altro.",
+    "rolesTitle": "Che cosa può fare ogni ruolo",
+    "roles": {
+      "viewer": {
+        "name": "Lettore",
+        "what": "Legge tutto."
+      },
+      "reviewer": {
+        "name": "Revisore",
+        "what": "Inoltre decide le revisioni, modifica documenti e attività e archivia le spec. Può avere token di accesso."
+      },
+      "admin": {
+        "name": "Amministratore",
+        "what": "Inoltre gestisce persone, accesso, progetti e automazione."
+      }
+    },
+    "linkLocalTitle": "Il link per {{name}} funziona solo su questo computer",
+    "roleChanged": "Nuovo ruolo di {{name}}: {{role}}",
+    "demote": "Cambiare il ruolo di {{name}}?",
+    "demoteAction": "Cambia ruolo",
+    "signsInWith": "Accede con",
+    "chooseRole": "Scegli un ruolo",
+    "waiting": "In attesa di un ruolo",
+    "noGroup": "In nessun gruppo con un ruolo",
+    "blocked": "Rimossa. Non può tornare",
+    "oldCompany": "Accesso aziendale precedente",
+    "removeBodyCompany": "Questa persona viene subito disconnessa ovunque e i suoi agenti non possono più connettersi. L’accesso aziendale non la fa più entrare finché un amministratore non lo consente. Le sue decisioni restano nella cronologia.",
+    "allow": "Consenti di nuovo",
+    "allowTitle": "Consentire a {{name}} di accedere di nuovo?",
+    "allowBody": "La persona sparisce dall’elenco. Al prossimo accesso, l’accesso aziendale decide su di lei come su chiunque altro. I suoi vecchi token di accesso non tornano.",
+    "noAccess": "Nessun accesso",
+    "linkForOther": "Chi ha questo link può accedere come questa persona."
+  },
+  "groups": {
+    "intro": "Entrano solo le persone in questi gruppi. Con più gruppi conta il ruolo più alto.",
+    "add": "Aggiungi gruppo",
+    "none": "Ancora nessun gruppo. Aggiungine uno, o fai una prova qui sotto per vedere i tuoi.",
+    "column": "Gruppo presso il provider",
+    "name": "Gruppo {{number}}",
+    "placeholder": "Nome del gruppo",
+    "roleOf": "Ruolo per {{name}}",
+    "removeOf": "Rimuovi {{name}}",
+    "hint": {
+      "okta": "Scrivi ogni nome esattamente come lo mostra Okta. Maiuscole e minuscole contano.",
+      "keycloak": "Scrivi ogni nome esattamente come in Keycloak. Se il mapper invia il percorso completo, scrivilo, per esempio /Product Team.",
+      "entra": "Scrivi il valore del ruolo dell’app.",
+      "entraIds": "Scrivi l’ID oggetto di ogni gruppo, non il nome."
+    }
+  },
+  "company": {
+    "title": "Accesso aziendale",
+    "titleConnect": "Collega l’accesso aziendale",
+    "titleRoles": "Chi può accedere",
+    "intro": "Le persone accedono così presso la tua azienda e non con una password di questa dashboard. Chi gestisce lì gli account ha questi dati.",
+    "provider": "Provider",
+    "redirect": "URI di reindirizzamento",
+    "redirectHint": "Inseriscilo presso il provider esattamente così.",
+    "issuer": "Indirizzo del provider (issuer)",
+    "issuerHint": "Copialo dal provider. Inizia con https://.",
+    "issuerEntra": "Sostituisci TENANT-ID con l’ID della directory (tenant) della registrazione dell’app.",
+    "clientId": "ID client",
+    "secret": "Segreto client",
+    "secretHint": "Salvato senza cifratura sul computer con la dashboard. Qui nessuno può più leggerlo.",
+    "secretSaved": "Salvato. Scrivi per sostituirlo.",
+    "name": "Nome dell’accesso",
+    "nameHint": "Compare sul pulsante per accedere.",
+    "domain": "Dominio della tua azienda",
+    "domainHint": "Entrano solo gli account Google di questo dominio.",
+    "claim": "Claim dei gruppi",
+    "claimHint": "Aggiungilo prima presso il provider. La guida mostra come.",
+    "claimEntra": "“roles” per i ruoli dell’app, la scelta migliore. “groups” per i gruppi.",
+    "google": "Google non invia gruppi",
+    "googleHint": "Dopo il primo accesso, le persone aspettano che un amministratore scelga un ruolo in Persone. Google inoltre non chiede di accedere di nuovo, quindi la maggior parte non può creare token di accesso. Gli agenti hanno allora bisogno del token di qualcuno con una password della dashboard.",
+    "test": "Test",
+    "testNow": "Prova",
+    "testAgain": "Prova di nuovo",
+    "notTested": "non ancora provato",
+    "next": "Avanti: ruoli",
+    "goBack": "Indietro",
+    "toConnection": "Collegamento",
+    "checks": {
+      "down": {
+        "ok": "Il provider risponde",
+        "bad": "Il provider non risponde",
+        "help": "Controlla l’indirizzo. Il computer con la dashboard deve poterlo raggiungere e fidarsi del suo certificato."
+      },
+      "issuer": {
+        "ok": "L’indirizzo è del provider",
+        "bad": "Questo non è l’indirizzo di un provider",
+        "help": {
+          "entra": "Controlla l’ID del tenant. L’indirizzo è come https://login.microsoftonline.com/TENANT-ID/v2.0, con l’ID del tuo tenant.",
+          "okta": "Usa l’indirizzo della tua organizzazione Okta, per esempio https://acme.okta.com.",
+          "keycloak": "Controlla il nome del realm. L’indirizzo è come https://login.example.com/realms/acme."
+        }
+      },
+      "unsuitable": {
+        "ok": "Offre un accesso sicuro",
+        "bad": "Non offre un accesso sicuro",
+        "help": "La dashboard ha bisogno di OpenID Connect con un segreto client, PKCE e risposte firmate. Il registro della dashboard dice che cosa manca."
+      },
+      "secret": "ID client e segreto client: li verifica il passo successivo"
+    },
+    "try": "Fai una prova",
+    "tryHint": "Accedi una volta presso il provider con il tuo account. Qui non viene connesso nessuno.",
+    "tryNow": "Accedi per provare",
+    "triedIn": "<b>{{name}}</b> entra come <b>{{role}}</b>, grazie a <b>{{group}}</b>.",
+    "triedOut": "<b>{{name}}</b> non può accedere, perché non è in nessuno di questi gruppi.",
+    "triedByHand": "<b>{{name}}</b> può accedere e poi aspetta un ruolo.",
+    "noGroups": "Il provider non ha inviato gruppi in “{{claim}}”. Controlla le sue impostazioni. La guida mostra come aggiungerli.",
+    "yourGroups": "Gruppi inviati dal provider:",
+    "noTime": "Il provider non dimostra un nuovo accesso",
+    "noTimeHint": "Chi accede così non può creare token di accesso, e i suoi amministratori non possono confermare modifiche. La guida mostra che cosa impostare.",
+    "confirmHint": "Serve per ogni modifica qui, così una sessione rubata non basta.",
+    "confirm": "Conferma con {{name}}",
+    "confirmed": "Confermato. Hai 5 minuti per continuare.",
+    "turnOn": "Attiva l’accesso aziendale",
+    "isOn": "L’accesso aziendale è attivo",
+    "saved": "Salvato. I nuovi ruoli valgono subito.",
+    "turnOff": "Disattiva",
+    "turnOffTitle": "Disattivare l’accesso aziendale?",
+    "turnOffBody": "Persone che non possono più accedere così: {{people}}. Token di accesso che smettono di funzionare: {{tokens}}. Nessuno viene rimosso. Se lo riattivi, tutto continua come prima.",
+    "isOff": "L’accesso aziendale non è attivo",
+    "noAddress": "Serve un indirizzo fisso con https://",
+    "noAddressHint": "Il provider rimanda le persone a un indirizzo che non cambia mai. Avvia la dashboard con <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> e il suo nome pubblico, per esempio specs.example.com. Un quick tunnel non va bene, perché il suo nome cambia.",
+    "elsewhere": "Apri la dashboard al suo indirizzo pubblico",
+    "elsewhereHint": "Il provider rimanda le persone a questo indirizzo, quindi solo lì puoi configurare e provare l’accesso aziendale.",
+    "help": "Passo per passo per {{name}}",
+    "continue": "Continua con {{name}}",
+    "or": "oppure",
+    "back": "Puoi chiudere questa finestra",
+    "backHint": "La dashboard continua nella finestra da cui arrivi.",
+    "problem": {
+      "down": "L’accesso della tua azienda non risponde. Riprova più tardi.",
+      "issuer": "L’accesso della tua azienda è cambiato. Chiedi a un amministratore di controllare le impostazioni.",
+      "unsuitable": "L’accesso della tua azienda è cambiato. Chiedi a un amministratore di controllare le impostazioni.",
+      "secret": "L’ID client o il segreto client è sbagliato. Un amministratore deve correggerlo.",
+      "failed": "Non è stato possibile verificare l’accesso, quindi non è entrato nessuno. Riprova. Se succede ancora, chiedi a un amministratore di guardare il registro della dashboard.",
+      "cancelled": "L’accesso è stato annullato.",
+      "expired": "Ci è voluto troppo tempo, o è già stato usato. Riprova.",
+      "too-many-groups": "Sei in così tanti gruppi che Microsoft non li invia. Chiedi a un amministratore di usare i ruoli dell’app.",
+      "no-access": "Non hai accesso a questa dashboard. Chiedi a un amministratore.",
+      "waiting": "Un amministratore deve prima scegliere un ruolo per te. Poi accedi di nuovo.",
+      "not-fresh": "Il provider non ha dimostrato che hai appena effettuato l’accesso. Esci lì e riprova. Alcuni provider non lo dimostrano mai. In quel caso chiedi a un amministratore.",
+      "other-person": "Era un altro account. Usa quello con cui hai effettuato l’accesso qui.",
+      "moved": "La dashboard ha un nuovo indirizzo, quindi ora nessuno può usare l’accesso aziendale. Un amministratore può accedere con una password della dashboard. Impostazioni > Accesso > Accesso aziendale indica che cosa fare."
+    },
+    "backFailed": "L’accesso non è stato confermato",
+    "backFailedHint": "Chiudi questa finestra e riprova dalla dashboard.",
+    "clientIdEntra": "Lì si chiama ID applicazione (client).",
+    "secretEntra": "Copia il Valore del segreto, non il suo ID. Viene salvato senza cifratura sul computer con la dashboard.",
+    "moved": "La dashboard ha un nuovo indirizzo",
+    "movedHint": "L’accesso aziendale porta ancora a {{before}}, quindi nessuno può usarlo. Presso il provider sostituisci il vecchio URI di reindirizzamento con quello nuovo. Poi prova e salva.",
+    "otherKind": "Questo indirizzo è di un altro tipo di provider. Scegli quello giusto, e lo stesso di prima se qualcuno ha già effettuato l’accesso qui."
   }
 }

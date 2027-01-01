@@ -112,7 +112,7 @@ Apri una issue e concorda la modifica prima di scrivere codice. Le pull request 
 
 ## Sicurezza
 
-La dashboard non ha un login ed è raggiungibile solo dal tuo computer. Leggi [accesso dalla rete](docs/CONFIGURATION.md#network-access) prima di cambiarlo. Per segnalare un problema di sicurezza, segui [SECURITY.md](SECURITY.md).
+La dashboard è raggiungibile solo dal tuo computer e all'inizio non ha un login. Prima di aprirla su altri dispositivi, [attivane uno](docs/LOGIN.md). Per segnalare un problema di sicurezza, segui [SECURITY.md](SECURITY.md).
 
 ## Licenza
 

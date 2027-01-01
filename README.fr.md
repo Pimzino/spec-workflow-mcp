@@ -112,7 +112,7 @@ Ouvrez une issue et mettez-vous d'accord sur la modification avant d'écrire du 
 
 ## Sécurité
 
-Le tableau de bord n'a pas de connexion par mot de passe et n'écoute que sur votre propre ordinateur. Lisez [accès réseau](docs/CONFIGURATION.md#network-access) avant de changer cela. Pour signaler un problème de sécurité, suivez [SECURITY.md](SECURITY.md).
+Le tableau de bord n'écoute que sur votre propre ordinateur et n'a pas de connexion par mot de passe au départ. Avant de l'ouvrir sur d'autres appareils, [activez-en une](docs/LOGIN.md). Pour signaler un problème de sécurité, suivez [SECURITY.md](SECURITY.md).
 
 ## Licence
 

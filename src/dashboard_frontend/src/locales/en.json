@@ -77,7 +77,8 @@
     "body": "Choose your AI tool and copy its setup. Then open your project in it and ask it to use Spec Workflow. The project will appear here.",
     "connect": "Show the setup for my AI tool",
     "address": "Or add this address yourself, as an HTTP MCP server:",
-    "hint": "This page updates by itself."
+    "hint": "This page updates by itself.",
+    "askAdmin": "An admin has to connect the first project. It will appear here."
   },
   "connect": {
     "title": "Connect an AI tool",
@@ -112,6 +113,12 @@
       "off": "Off. Your AI tools lose Spec Workflow when you close the terminal or restart the computer. To start the dashboard at every login, copy this command. Then press Ctrl+C in the terminal where the dashboard runs, and run the command there.",
       "turnOff": "To stop the dashboard and turn this off, run this:",
       "unavailable": "This system does not offer it. A Docker container starts again by itself."
+    },
+    "token": {
+      "needed": "{{name}} needs a token, because this dashboard has a login. Create one here and the setup below contains it. If you already have one, write it in place of YOUR_TOKEN.",
+      "added": "The setup below contains the token “{{name}}”.",
+      "another": "New token",
+      "viewer": "This dashboard has a login, so agents need a token. Viewers cannot have one. Ask an admin for another role."
     }
   },
   "ui": {
@@ -189,14 +196,20 @@
       "event": "Event",
       "subject": "Subject",
       "detail": "Details",
-      "lines": "Lines"
+      "lines": "Lines",
+      "who": "Who"
     },
     "types": {
       "task-logged": "Task logged",
       "review-requested": "Review requested",
       "review-decided": "Review decided",
       "document-changed": "Document changed"
-    }
+    },
+    "undone": "Decision undone",
+    "agentOf": "Agent of {{name}}",
+    "notKnown": "Not known",
+    "notKnownHint": "Decided outside the dashboard, or before accounts were on",
+    "notKnownAgent": "Asked by an agent without a token, or before accounts were on"
   },
   "reviews": {
     "facts": "{{count}} pending, oldest {{age}}",
@@ -299,7 +312,8 @@
     "noComments": "No comments",
     "agentLater": "No agent is connected. It picks this up the next time it runs.",
     "changed": "The document has changed. Read the new version before you decide.",
-    "commentsLost": "Unsent comments: {{count}}. This decision discards them."
+    "commentsLost": "Unsent comments: {{count}}. This decision discards them.",
+    "readOnly": "You can read this. To decide, ask an admin for the role {{role}}."
   },
   "diff": {
     "from": "Older version",
@@ -363,7 +377,10 @@
       "general": "General",
       "notifications": "Notifications",
       "appearance": "Appearance",
-      "about": "About"
+      "login": "Login",
+      "tokens": "Access tokens",
+      "about": "About",
+      "people": "People"
     },
     "soundHint": "Plays when a review arrives or a task changes.",
     "compactHint": "Shows more rows in every table."
@@ -683,5 +700,325 @@
     "report": "Report a problem",
     "changelog": "Changelog",
     "noNotes": "No release notes for this version."
+  },
+  "login": {
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "password": "Password",
+    "show": "Show password",
+    "hide": "Hide password",
+    "wrong": "Wrong password.",
+    "tooMany": "Too many tries. Try again in {{time}}.",
+    "failed": "That did not work. Check that the dashboard is running, and try again.",
+    "forgot": "Forgot the password?",
+    "forgotHint": "Run this on the computer with the dashboard. It prints a link to set a new one.",
+    "withNpx": "Installed with npx",
+    "inDocker": "In Docker",
+    "oneStep": "One step left",
+    "oneStepHint": "The login is on. Keep the dashboard running. On that computer, run this in a new terminal. Then open the link it prints to set your password.",
+    "whoGetsLink": "Only someone who can run commands on this computer gets the link. That includes agents that run as you.",
+    "setTitle": "Set your password",
+    "set": "Set password",
+    "passwordHint": "At least {{min}} characters. A few random words work well.",
+    "tooShort": "Use at least {{min}} characters.",
+    "linkOnce": "This link works once, until {{time}}.",
+    "linkGone": "This link no longer works",
+    "linkGoneHint": "It was used already, or it is too old. Run this on the computer with the dashboard to get a new one.",
+    "notEncrypted": "This connection is not encrypted",
+    "notEncryptedHint": "Others in the network could read your password. Open the dashboard with https:// to sign in.",
+    "agents": "Connect your agents",
+    "agentsHint": "Agents that use <code>/mcp</code> need a token from now on. Make one for each agent.",
+    "skip": "Skip for now",
+    "later": "You find this later under Settings, Access tokens.",
+    "public": "This dashboard is open to others.",
+    "publicHint": "You opened it on a public address, and it has no login. Close the tunnel or the proxy, or start the dashboard with <code>--auth password</code>.",
+    "empty": "Enter your password.",
+    "kept": "Your session ended. Sign in again. Your unsaved text is still there.",
+    "username": "Username",
+    "wrongBoth": "Wrong username or password.",
+    "emptyBoth": "Enter your username and password.",
+    "askAdmin": "Ask an admin for a new link. Are you the only admin? Run this on the computer with the dashboard:",
+    "oneStepTeam": "The login is on. Keep the dashboard running. On that computer, run this in a new terminal. Then open the link it prints to create the first account.",
+    "linkGoneTeam": "It was used already, or it is too old. Ask an admin for a new one. Are you the only admin? Run this on the computer with the dashboard:",
+    "first": "Create the first account",
+    "firstHint": "You will be the admin. You can add people and change the login.",
+    "create": "Create account",
+    "nameHint": "Reviews you decide show this name.",
+    "setFor": "For <b>{{name}}</b>. Your username is <b>{{username}}</b>.",
+    "change": "Change password",
+    "changeHint": "This signs you out everywhere else. Your access tokens keep working.",
+    "current": "Current password",
+    "new": "New password",
+    "changed": "Password changed",
+    "account": "{{name}}, {{role}}. Account menu",
+    "dashboardUsername": "Dashboard username",
+    "dashboardPassword": "Dashboard password",
+    "forgotDashboard": "Forgot the dashboard password?"
+  },
+  "loginSettings": {
+    "intro": "Choose who has to sign in. To turn a login off later, you need the command line on this computer.",
+    "inUse": "In use",
+    "modes": {
+      "off": {
+        "name": "Off",
+        "for": "Only you, on this computer",
+        "what": "Nobody signs in. Requests from outside are refused when they can be recognised. That is not always possible, so turn on a login before you share this dashboard."
+      },
+      "password": {
+        "name": "Password",
+        "for": "Only you, from any device",
+        "what": "One password. Good with a tunnel, such as cloudflared."
+      },
+      "external": {
+        "name": "Login in front",
+        "for": "Cloudflare Access or your own proxy",
+        "what": "Another program asks people to sign in. This dashboard has no login of its own."
+      },
+      "accounts": {
+        "name": "Accounts",
+        "for": "For a team",
+        "what": "Each person signs in, with a password or the login of your company, and has a role. Reviews show who decided."
+      }
+    },
+    "external": "Do you already have a login in front, such as Cloudflare Access? Then start the dashboard with <code>--auth external</code>. This program then has no login of its own.",
+    "agentsHint": "Agents that connect to <code>/mcp</code> need an access token afterwards. You can create one right after you sign in. Agents that start the server themselves need no change.",
+    "turnOn": "Turn on the password",
+    "fixed": "This was chosen with <code>--auth</code> or <code>SPEC_WORKFLOW_AUTH</code> when the dashboard started, so it cannot be changed here.",
+    "turnOff": "To turn it off, run this on the computer with the dashboard. If you started the dashboard in a terminal, press Ctrl+C there first.",
+    "help": "Help with the login",
+    "lock": "The dashboard locks right away. To set the password, you run one command on the computer with the dashboard. Until then, nobody can use it.",
+    "introOn": "You sign in with a password. To turn the login off, you need the command line on the computer with the dashboard.",
+    "introTeam": "Accounts are on. Choose how people sign in. To turn the login off, you need the command line on the computer with the dashboard.",
+    "lockTeam": "The dashboard locks right away. To create the first account, you run one command on the computer with the dashboard. Until then, nobody can use it.",
+    "turnOnTeam": "Turn on accounts",
+    "toAccounts": "For a team, with an account for each person, run this on the computer with the dashboard. Your password ends, and you choose a name and a new one. Your access tokens stay.",
+    "toPassword": "For one password again, run this on the computer with the dashboard. It removes all people except one admin, and all access tokens.",
+    "on": "On",
+    "off": "Off",
+    "setUp": "Set up",
+    "changeWay": "Change",
+    "ways": {
+      "password": {
+        "name": "Dashboard password",
+        "what": "Always on. One admin must keep one, so that you get in when the login of your company is down."
+      },
+      "company": {
+        "name": "Company login",
+        "what": "Single sign-on with Microsoft Entra ID, Okta, Keycloak or Google Workspace. It can ask for a second factor."
+      }
+    },
+    "fixedTeam": "Accounts were turned on with <code>--auth</code> or <code>SPEC_WORKFLOW_AUTH</code> when the dashboard started. Only the command line can turn them off.",
+    "commands": "Go back to one password, or turn the login off"
+  },
+  "tokens": {
+    "intro": "An agent uses a token to connect to <code>/mcp</code>. With it, an agent can ask for a review and log its work, but never decide. Make one for each agent.",
+    "new": "New token",
+    "none": "No tokens yet",
+    "agentName": "Name of the agent",
+    "agentNameHint": "Such as Claude Code on my laptop",
+    "create": "Create token",
+    "created": "Token for “{{name}}”",
+    "copyNow": "Copy it now. You will not see it again.",
+    "one": "Token",
+    "claudeCode": "Only for Claude Code: run this once in a terminal.",
+    "otherTools": "For another tool, the <a>Connect</a> page shows the setup with this token.",
+    "name": "Name",
+    "createdAt": "Created",
+    "lastUsed": "Last used",
+    "never": "Never",
+    "revoke": "Revoke",
+    "revokeOf": "Revoke {{name}}",
+    "revokeTitle": "Revoke {{name}}?",
+    "revokeBody": "The agent that uses this token can no longer connect. This cannot be undone.",
+    "revokeFailed": "Not revoked: {{name}}",
+    "owner": "Person",
+    "everybody": "As an admin, you see those of everybody.",
+    "listed": "Your tokens work only for projects that are already in the list. An admin can add more.",
+    "confirmHint": "An agent can use the token after you sign out, so an open tab alone is not enough.",
+    "paused": "Paused until {{name}} signs in again"
+  },
+  "people": {
+    "intro": "Everybody who can sign in. A role counts for all projects.",
+    "add": "Add person",
+    "name": "Name",
+    "nameHint": "Reviews they decide show this name.",
+    "nameMissing": "Enter a name.",
+    "usernameHint": "2 to 30 characters without spaces: letters from A to Z, numbers, dots, hyphens and underscores.",
+    "usernameTaken": "Somebody has this username already. Choose another one.",
+    "role": "Role",
+    "roleOf": "Role of {{name}}",
+    "you": "(you)",
+    "lastSignIn": "Last sign-in",
+    "linkOpen": "Link not used yet",
+    "linkOld": "Needs a new link",
+    "link": "Link",
+    "sendLink": "Send this link to {{name}}",
+    "linkHint": "It sets the password. It works once, until {{time}}. Copy it now, because you will not see it again. If it gets lost, make a new one from the menu in the list.",
+    "linkLocal": "To invite people on other devices, give the dashboard a public name first, or open it on its public address. Then make the link again. <a>Help with the login</a>",
+    "createLink": "Create link",
+    "newLink": "New invitation link",
+    "newPasswordLink": "Link for a new password",
+    "linkFor": "New link for {{name}}?",
+    "linkForAdmin": "Whoever has this link can sign in as an admin.",
+    "makeAdmin": "Make {{name}} an admin?",
+    "makeAdminAction": "Make admin",
+    "ownPassword": "Your dashboard password",
+    "ownPasswordHint": "Needed for everything that lets somebody in or decides about an admin.",
+    "remove": "Remove",
+    "removeTitle": "Remove {{name}}?",
+    "removeBody": "This person is signed out everywhere at once, and their agents can no longer connect. What they decided stays in the history.",
+    "lastAdmin": "One admin with a password must stay. Make somebody else an admin first.",
+    "rolesTitle": "What each role can do",
+    "roles": {
+      "viewer": {
+        "name": "Viewer",
+        "what": "Reads everything."
+      },
+      "reviewer": {
+        "name": "Reviewer",
+        "what": "Also decides reviews, edits documents, changes tasks and archives specs. Can have access tokens."
+      },
+      "admin": {
+        "name": "Admin",
+        "what": "Also manages people, the login, projects and automation."
+      }
+    },
+    "linkLocalTitle": "The link for {{name}} works only on this computer",
+    "roleChanged": "New role of {{name}}: {{role}}",
+    "demote": "Change the role of {{name}}?",
+    "demoteAction": "Change role",
+    "signsInWith": "Signs in with",
+    "chooseRole": "Choose a role",
+    "waiting": "Waits for a role",
+    "noGroup": "In no group with a role",
+    "blocked": "Removed. Cannot come back",
+    "oldCompany": "Earlier company login",
+    "removeBodyCompany": "This person is signed out everywhere at once, and their agents can no longer connect. The company login does not let them in again until an admin allows it. What they decided stays in the history.",
+    "allow": "Allow again",
+    "allowTitle": "Allow {{name}} to sign in again?",
+    "allowBody": "This takes the person off the list. At the next sign-in, the company login decides about them like about anybody else. Their old access tokens do not come back.",
+    "noAccess": "No access",
+    "linkForOther": "Whoever has this link can sign in as this person."
+  },
+  "groups": {
+    "intro": "Only people in these groups get in. In several groups, the highest role counts.",
+    "add": "Add group",
+    "none": "No groups yet. Add one, or try it below to see yours.",
+    "column": "Group at the provider",
+    "name": "Group {{number}}",
+    "placeholder": "Name of the group",
+    "roleOf": "Role for {{name}}",
+    "removeOf": "Remove {{name}}",
+    "hint": {
+      "okta": "Write each name exactly as Okta shows it. Small and large letters are different.",
+      "keycloak": "Write each name exactly as in Keycloak. If the mapper sends the full path, write it, such as /Product Team.",
+      "entra": "Write the value of the app role.",
+      "entraIds": "Write the object ID of each group, not its name."
+    }
+  },
+  "company": {
+    "title": "Company login",
+    "titleConnect": "Connect the company login",
+    "titleRoles": "Who may sign in",
+    "intro": "People then sign in at your company, and not with a password of this dashboard. Whoever manages the accounts there has these details.",
+    "provider": "Provider",
+    "redirect": "Redirect URI",
+    "redirectHint": "Enter this at the provider, exactly like this.",
+    "issuer": "Address of the provider (issuer)",
+    "issuerHint": "Copy it from the provider. It starts with https://.",
+    "issuerEntra": "Replace TENANT-ID with the Directory (tenant) ID of your app registration.",
+    "clientId": "Client ID",
+    "secret": "Client secret",
+    "secretHint": "Stored unencrypted on the computer with the dashboard. Nobody can read it here again.",
+    "secretSaved": "Saved. Type to replace.",
+    "name": "Name of the login",
+    "nameHint": "The sign-in button shows it.",
+    "domain": "Domain of your company",
+    "domainHint": "Only Google accounts of this domain get in.",
+    "claim": "Groups claim",
+    "claimHint": "Add it at the provider first. The help shows how.",
+    "claimEntra": "“roles” for app roles, which is best. “groups” for groups.",
+    "google": "Google sends no groups",
+    "googleHint": "After their first sign-in, people wait until an admin chooses a role under People. Google also does not ask people to sign in again, so most of them cannot create access tokens. Agents then need a token of somebody with a dashboard password.",
+    "test": "Test",
+    "testNow": "Test",
+    "testAgain": "Test again",
+    "notTested": "not tested yet",
+    "next": "Next: roles",
+    "goBack": "Back",
+    "toConnection": "Connection",
+    "checks": {
+      "down": {
+        "ok": "The provider answers",
+        "bad": "The provider does not answer",
+        "help": "Check the address. The computer with the dashboard must be able to reach it and trust its certificate."
+      },
+      "issuer": {
+        "ok": "The address belongs to the provider",
+        "bad": "This is not the address of a provider",
+        "help": {
+          "entra": "Check the tenant ID. The address looks like https://login.microsoftonline.com/TENANT-ID/v2.0, with the ID of your own tenant.",
+          "okta": "Use the address of your Okta organization, such as https://acme.okta.com.",
+          "keycloak": "Check the name of the realm. The address looks like https://login.example.com/realms/acme."
+        }
+      },
+      "unsuitable": {
+        "ok": "It offers a safe sign-in",
+        "bad": "It does not offer a safe sign-in",
+        "help": "The dashboard needs OpenID Connect with a client secret, PKCE and signed answers. The log of the dashboard says what is missing."
+      },
+      "secret": "Client ID and client secret: the next step checks them"
+    },
+    "try": "Try it",
+    "tryHint": "Sign in at the provider once with your own account. This signs nobody in here.",
+    "tryNow": "Sign in to try",
+    "triedIn": "<b>{{name}}</b> gets in as <b>{{role}}</b>, through <b>{{group}}</b>.",
+    "triedOut": "<b>{{name}}</b> cannot sign in, because this person is in none of these groups.",
+    "triedByHand": "<b>{{name}}</b> can sign in, and then waits for a role.",
+    "noGroups": "The provider sent no groups in “{{claim}}”. Check its settings. The help shows how to add them.",
+    "yourGroups": "Groups that the provider sent:",
+    "noTime": "The provider does not prove a new sign-in",
+    "noTimeHint": "People with this login then cannot create access tokens, and its admins cannot confirm changes. The help shows what to set.",
+    "confirmHint": "Needed for every change here, so that a stolen session is not enough.",
+    "confirm": "Confirm with {{name}}",
+    "confirmed": "Confirmed. You can go on within 5 minutes.",
+    "turnOn": "Turn on the company login",
+    "isOn": "The company login is on",
+    "saved": "Saved. New roles count at once.",
+    "turnOff": "Turn off",
+    "turnOffTitle": "Turn off the company login?",
+    "turnOffBody": "People who can no longer sign in with it: {{people}}. Access tokens that stop: {{tokens}}. Nobody is removed. If you turn it on again, they can go on as before.",
+    "isOff": "The company login is off",
+    "noAddress": "This needs a fixed address with https://",
+    "noAddressHint": "The provider sends people back to one address that never changes. Start the dashboard with <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> set to its public name, such as specs.example.com. A quick tunnel does not work, because its name changes.",
+    "elsewhere": "Open the dashboard on its public address",
+    "elsewhereHint": "The provider sends people back to this address, so you can set up and try the company login only there.",
+    "help": "Step by step for {{name}}",
+    "continue": "Continue with {{name}}",
+    "or": "or",
+    "back": "You can close this window",
+    "backHint": "The dashboard goes on in the window that you came from.",
+    "problem": {
+      "down": "The login of your company does not answer. Try again later.",
+      "issuer": "The login of your company has changed. Ask an admin to check its settings.",
+      "unsuitable": "The login of your company has changed. Ask an admin to check its settings.",
+      "secret": "The client ID or the client secret is wrong. An admin has to correct it.",
+      "failed": "The sign-in could not be checked, so nobody was signed in. Try again. If it happens again, ask an admin to look at the log of the dashboard.",
+      "cancelled": "The sign-in was cancelled.",
+      "expired": "That took too long, or it was used already. Try again.",
+      "too-many-groups": "You are in so many groups that Microsoft leaves them out. Ask an admin to use app roles instead.",
+      "no-access": "You have no access to this dashboard. Ask an admin.",
+      "waiting": "An admin has to choose a role for you first. Then sign in again.",
+      "not-fresh": "The provider did not prove that you signed in just now. Sign out there, and try again. Some providers never prove it. Then ask an admin.",
+      "other-person": "That was another account. Use the one that you are signed in with here.",
+      "moved": "The dashboard has a new address, so nobody can sign in with the company login now. An admin can sign in with a dashboard password and open Settings > Login > Company login, which says what to do."
+    },
+    "backFailed": "The sign-in was not confirmed",
+    "backFailedHint": "Close this window and try again from the dashboard.",
+    "clientIdEntra": "Called Application (client) ID there.",
+    "secretEntra": "Copy the Value of the secret, not its Secret ID. It is stored unencrypted on the computer with the dashboard.",
+    "moved": "The dashboard has a new address",
+    "movedHint": "The company login still leads to {{before}}, so nobody can sign in with it. Replace the old redirect URI at the provider with the new one. Then test, and save.",
+    "otherKind": "This address belongs to another kind of provider. Choose the right one, and the same as before if people have signed in here already."
   }
 }

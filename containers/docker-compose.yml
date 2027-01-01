@@ -5,7 +5,8 @@ services:
       dockerfile: containers/Dockerfile
     ports:
       # Security: Only expose to host's localhost by default
-      # To expose to network, only behind a proxy with a login: DASHBOARD_HOST=0.0.0.0 docker compose up
+      # To expose to network, change DASHBOARD_HOST and not this line, or the dashboard does not know about it:
+      # SPEC_WORKFLOW_AUTH=password DASHBOARD_HOST=0.0.0.0 docker compose up
       - "${DASHBOARD_HOST:-127.0.0.1}:${DASHBOARD_PORT:-5000}:${DASHBOARD_PORT:-5000}"
     volumes:
       # Global state directory - shared between host MCP clients and container
@@ -24,9 +25,11 @@ services:
       - SPEC_WORKFLOW_HOST_PATH_PREFIX=${HOST_PROJECT_ROOT:-${HOME}}
       - SPEC_WORKFLOW_CONTAINER_PATH_PREFIX=/projects
       # Docker networking: App binds to 0.0.0.0 inside container (required for port forwarding)
-      # External access is controlled by Docker port mapping above, not these settings
       - SPEC_WORKFLOW_BIND_ADDRESS=0.0.0.0
-      - SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS=true
+      # Security: Where the port above is open. Without a login, it must be this computer only
+      - SPEC_WORKFLOW_PUBLISHED_ADDRESS=${DASHBOARD_HOST:-127.0.0.1}
+      # Security: Who has to sign in: off, password, accounts or external. Empty uses the saved choice
+      - SPEC_WORKFLOW_AUTH=${SPEC_WORKFLOW_AUTH:-}
       # Security: Rate limiting (defaults to enabled)
       - SPEC_WORKFLOW_RATE_LIMIT_ENABLED=${SPEC_WORKFLOW_RATE_LIMIT_ENABLED:-true}
       # Security: Host names the dashboard may be opened on, besides localhost and IP addresses

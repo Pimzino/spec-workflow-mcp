@@ -67,7 +67,9 @@ To try your version in an AI tool over stdio, run `npm run build` and use `node`
 | `npm run check:links` | Checks the links in all Markdown files |
 | `npm run test:release` | Checks the contents of the npm package. Needs `npm run build` first |
 
-`e2e/start-at-login.spec.ts` makes a real login entry on your computer, under a name of its own, and removes it again. CI runs it on Linux, Windows and macOS.
+`e2e/start-at-login.spec.ts` makes a real login entry on your computer, under a name of its own, and removes it again. CI runs it on Linux, Windows and macOS, and `e2e/first-agent.spec.ts` too, because each system reports changed files in its own way.
+
+`e2e/company-login.spec.ts` needs a real [Keycloak](https://www.keycloak.org/downloads), and is skipped without one. Unpack it somewhere outside the repository, install Java 17 or newer and openssl, and set `KEYCLOAK_HOME` to its folder. CI downloads it, see `.github/workflows/ci.yml`. The same file imitates the answers of Entra ID, Okta and Google from their documentation. That does not prove that the real ones work.
 
 The browser tests start their own dashboards with their own projects. Install the browser once with `npx playwright install chromium`, or set `CHROME_PATH` to a Chrome that you have.
 
@@ -111,7 +113,13 @@ Over HTTP, `dashboard/routes/mcp.ts` answers with the same tools and prompts. On
 | --- | --- |
 | `multi-server.ts` | Starts and stops everything |
 | `app.ts` | Puts the HTTP server together: security checks first, then the routes |
-| `routes/` | One file per topic: projects, specs, steering, approvals, jobs, changelog, start at login, and MCP over HTTP |
+| `access.ts` | The role that each route needs, and who asks |
+| `auth-choice.ts`, `auth-folder.ts` | Read and save whether there is a login, and keep its file out of projects |
+| `accounts.ts`, `sign-in-tries.ts` | People, passwords, sessions, links and tokens in `auth.db`, with better-auth. Loaded only with a login. Every change of who may do what goes through `changePeople` |
+| `company-login.ts`, `oidc.ts`, `providers.ts` | The company login: its settings and everything on the way to the provider and back, the OpenID Connect part with the functions of better-auth, and what differs between providers. `accounts.ts` decides who gets in |
+| `group-roles.ts` | Which role the groups of a person give |
+| `review-history.ts` | Who asked for a review and who decided, also in `auth.db` |
+| `routes/` | One file per topic: projects, specs, steering, approvals, jobs, changelog, signing in, start at login, and MCP over HTTP |
 | `project-manager.ts` | Follows the project list and holds the parser, watcher and approvals of each project |
 | `websocket-hub.ts` | Tells open browser tabs what changed |
 | `watcher.ts`, `watch-files.ts` | Notice changed files |
@@ -203,8 +211,9 @@ Use `project.path` to open files. Use `project.agentPath` in answers, because th
    This one answers at `/api/projects/<projectId>/specs/<name>/example`.
 2. Describe the body and the query with a `schema`. Wrong input then gets an answer with the reason.
 3. Throw a `UserError` for everything the user can fix. Other errors are logged and answered with "Internal server error".
-4. Add a test in `src/dashboard/__tests__/routes.test.ts`.
-5. Call it from the UI in `src/dashboard_frontend/src/api`.
+4. Add the route to `src/dashboard/access.ts` with the role it needs, and to the list in `e2e/login.spec.ts`. The dashboard does not start with a route that has no role.
+5. Add a test in `e2e`.
+6. Call it from the UI in `src/dashboard_frontend/src/api`.
 
 ## Add or change a translation
 

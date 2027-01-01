@@ -77,7 +77,8 @@
     "body": "Wähle dein KI-Tool und kopiere seine Einrichtung. Öffne dann dein Projekt darin und bitte es, Spec Workflow zu verwenden. Das Projekt erscheint hier.",
     "connect": "Einrichtung für mein KI-Tool zeigen",
     "address": "Oder trage diese Adresse selbst als HTTP-MCP-Server ein:",
-    "hint": "Diese Seite aktualisiert sich von selbst."
+    "hint": "Diese Seite aktualisiert sich von selbst.",
+    "askAdmin": "Ein Admin muss das erste Projekt verbinden. Es erscheint dann hier."
   },
   "connect": {
     "title": "KI-Tool verbinden",
@@ -112,6 +113,12 @@
       "off": "Aus. Deine KI-Tools verlieren Spec Workflow, wenn du das Terminal schließt oder den Computer neu startest. Damit das Dashboard bei jeder Anmeldung startet, kopiere diesen Befehl. Drücke dann Strg+C in dem Terminal, in dem das Dashboard läuft, und führe den Befehl dort aus.",
       "turnOff": "Um das Dashboard zu beenden und das auszuschalten, führe das aus:",
       "unavailable": "Dieses System bietet das nicht an. Ein Docker-Container startet von selbst wieder."
+    },
+    "token": {
+      "needed": "{{name}} braucht ein Token, weil dieses Dashboard eine Anmeldung hat. Erstelle hier eines, dann steht es in der Einrichtung unten. Wenn du schon eines hast, setze es anstelle von YOUR_TOKEN ein.",
+      "added": "Die Einrichtung unten enthält das Token „{{name}}“.",
+      "another": "Neues Token",
+      "viewer": "Dieses Dashboard hat eine Anmeldung, deshalb brauchen Agenten ein Token. Betrachter können keines haben. Bitte einen Admin um eine andere Rolle."
     }
   },
   "ui": {
@@ -189,14 +196,20 @@
       "event": "Ereignis",
       "subject": "Betreff",
       "detail": "Details",
-      "lines": "Zeilen"
+      "lines": "Zeilen",
+      "who": "Wer"
     },
     "types": {
       "task-logged": "Aufgabe protokolliert",
       "review-requested": "Review angefordert",
       "review-decided": "Review entschieden",
       "document-changed": "Dokument geändert"
-    }
+    },
+    "undone": "Entscheidung zurückgenommen",
+    "agentOf": "Agent von {{name}}",
+    "notKnown": "Nicht bekannt",
+    "notKnownHint": "Außerhalb des Dashboards entschieden, oder bevor es Konten gab",
+    "notKnownAgent": "Von einem Agenten ohne Token angefordert, oder bevor es Konten gab"
   },
   "reviews": {
     "facts": "{{count}} ausstehend, ältestes {{age}}",
@@ -299,7 +312,8 @@
     "noComments": "Keine Kommentare",
     "agentLater": "Kein Agent ist verbunden. Er übernimmt das beim nächsten Start.",
     "changed": "Das Dokument hat sich geändert. Lies die neue Version, bevor du entscheidest.",
-    "commentsLost": "Nicht gesendete Kommentare: {{count}}. Diese Entscheidung verwirft sie."
+    "commentsLost": "Nicht gesendete Kommentare: {{count}}. Diese Entscheidung verwirft sie.",
+    "readOnly": "Du kannst das lesen. Um zu entscheiden, bitte einen Admin um die Rolle {{role}}."
   },
   "diff": {
     "from": "Ältere Version",
@@ -363,7 +377,10 @@
       "general": "Allgemein",
       "notifications": "Benachrichtigungen",
       "appearance": "Darstellung",
-      "about": "Info"
+      "login": "Anmeldung",
+      "tokens": "Zugriffstokens",
+      "about": "Info",
+      "people": "Personen"
     },
     "soundHint": "Ertönt, wenn ein Review eintrifft oder sich eine Aufgabe ändert.",
     "compactHint": "Zeigt in jeder Tabelle mehr Zeilen."
@@ -683,5 +700,325 @@
     "report": "Problem melden",
     "changelog": "Änderungsprotokoll",
     "noNotes": "Keine Versionshinweise zu dieser Version."
+  },
+  "login": {
+    "signIn": "Anmelden",
+    "signOut": "Abmelden",
+    "password": "Passwort",
+    "show": "Passwort anzeigen",
+    "hide": "Passwort verbergen",
+    "wrong": "Falsches Passwort.",
+    "tooMany": "Zu viele Versuche. Wartezeit: {{time}}.",
+    "failed": "Das hat nicht geklappt. Prüfe, ob das Dashboard läuft, und versuche es noch einmal.",
+    "forgot": "Passwort vergessen?",
+    "forgotHint": "Führe das auf dem Computer mit dem Dashboard aus. Es gibt einen Link aus, mit dem du ein neues setzt.",
+    "withNpx": "Mit npx installiert",
+    "inDocker": "In Docker",
+    "oneStep": "Noch ein Schritt",
+    "oneStepHint": "Die Anmeldung ist an. Lass das Dashboard laufen. Führe auf diesem Computer das in einem neuen Terminal aus. Öffne dann den ausgegebenen Link, um dein Passwort festzulegen.",
+    "whoGetsLink": "Den Link bekommt nur, wer auf diesem Computer Befehle ausführen kann. Dazu gehören auch Agenten, die unter deinem Konto laufen.",
+    "setTitle": "Passwort festlegen",
+    "set": "Passwort festlegen",
+    "passwordHint": "Mindestens {{min}} Zeichen. Ein paar zufällige Wörter eignen sich gut.",
+    "tooShort": "Verwende mindestens {{min}} Zeichen.",
+    "linkOnce": "Dieser Link funktioniert einmal, bis {{time}}.",
+    "linkGone": "Dieser Link funktioniert nicht mehr",
+    "linkGoneHint": "Er wurde schon benutzt oder ist zu alt. Führe das auf dem Computer mit dem Dashboard aus, um einen neuen zu bekommen.",
+    "notEncrypted": "Diese Verbindung ist nicht verschlüsselt",
+    "notEncryptedHint": "Andere im Netzwerk könnten dein Passwort lesen. Öffne das Dashboard mit https://, um dich anzumelden.",
+    "agents": "Verbinde deine Agenten",
+    "agentsHint": "Agenten, die <code>/mcp</code> verwenden, brauchen ab jetzt ein Token. Erstelle für jeden Agenten eines.",
+    "skip": "Vorerst überspringen",
+    "later": "Du findest das später unter Einstellungen, Zugriffstokens.",
+    "public": "Dieses Dashboard ist für andere offen.",
+    "publicHint": "Du hast es über eine öffentliche Adresse geöffnet, und es hat keine Anmeldung. Schließe den Tunnel oder den Proxy, oder starte das Dashboard mit <code>--auth password</code>.",
+    "empty": "Gib dein Passwort ein.",
+    "kept": "Deine Sitzung ist zu Ende. Melde dich wieder an. Dein nicht gespeicherter Text ist noch da.",
+    "username": "Benutzername",
+    "wrongBoth": "Falscher Benutzername oder falsches Passwort.",
+    "emptyBoth": "Gib deinen Benutzernamen und dein Passwort ein.",
+    "askAdmin": "Bitte einen Admin um einen neuen Link. Bist du der einzige Admin? Führe das auf dem Computer mit dem Dashboard aus:",
+    "oneStepTeam": "Die Anmeldung ist an. Lass das Dashboard laufen. Führe auf diesem Computer das in einem neuen Terminal aus. Öffne dann den ausgegebenen Link, um das erste Konto zu erstellen.",
+    "linkGoneTeam": "Er wurde schon benutzt oder ist zu alt. Bitte einen Admin um einen neuen. Bist du der einzige Admin? Führe das auf dem Computer mit dem Dashboard aus:",
+    "first": "Erstes Konto erstellen",
+    "firstHint": "Du wirst Admin. Du kannst Personen hinzufügen und die Anmeldung ändern.",
+    "create": "Konto erstellen",
+    "nameHint": "Reviews, die du entscheidest, zeigen diesen Namen.",
+    "setFor": "Für <b>{{name}}</b>. Dein Benutzername ist <b>{{username}}</b>.",
+    "change": "Passwort ändern",
+    "changeHint": "Damit wirst du überall sonst abgemeldet. Deine Zugriffstokens funktionieren weiter.",
+    "current": "Aktuelles Passwort",
+    "new": "Neues Passwort",
+    "changed": "Passwort geändert",
+    "account": "{{name}}, {{role}}. Kontomenü",
+    "dashboardUsername": "Dashboard-Benutzername",
+    "dashboardPassword": "Dashboard-Passwort",
+    "forgotDashboard": "Dashboard-Passwort vergessen?"
+  },
+  "loginSettings": {
+    "intro": "Lege fest, wer sich anmelden muss. Um eine Anmeldung später auszuschalten, brauchst du die Befehlszeile auf diesem Computer.",
+    "inUse": "Aktiv",
+    "modes": {
+      "off": {
+        "name": "Aus",
+        "for": "Nur du, auf diesem Computer",
+        "what": "Niemand meldet sich an. Anfragen von außen werden abgelehnt, wenn sie erkennbar sind. Das ist nicht immer möglich. Schalte deshalb eine Anmeldung ein, bevor du dieses Dashboard teilst."
+      },
+      "password": {
+        "name": "Passwort",
+        "for": "Nur du, von jedem Gerät",
+        "what": "Ein Passwort. Gut mit einem Tunnel wie cloudflared."
+      },
+      "external": {
+        "name": "Anmeldung davor",
+        "for": "Cloudflare Access oder dein eigener Proxy",
+        "what": "Ein anderes Programm verlangt die Anmeldung. Dieses Dashboard hat keine eigene."
+      },
+      "accounts": {
+        "name": "Konten",
+        "for": "Für ein Team",
+        "what": "Jede Person meldet sich an, mit einem Passwort oder der Anmeldung deiner Firma, und hat eine Rolle. Reviews zeigen, wer entschieden hat."
+      }
+    },
+    "external": "Hast du schon eine Anmeldung davor, zum Beispiel Cloudflare Access? Dann starte das Dashboard mit <code>--auth external</code>. Dieses Programm hat dann keine eigene Anmeldung.",
+    "agentsHint": "Agenten, die sich mit <code>/mcp</code> verbinden, brauchen danach ein Zugriffstoken. Du kannst es direkt nach der Anmeldung erstellen. Agenten, die den Server selbst starten, brauchen keine Änderung.",
+    "turnOn": "Passwort einschalten",
+    "fixed": "Das wurde beim Start des Dashboards mit <code>--auth</code> oder <code>SPEC_WORKFLOW_AUTH</code> festgelegt und lässt sich hier nicht ändern.",
+    "turnOff": "Um sie auszuschalten, führe das auf dem Computer mit dem Dashboard aus. Wenn du das Dashboard in einem Terminal gestartet hast, drücke dort zuerst Strg+C.",
+    "help": "Hilfe zur Anmeldung",
+    "lock": "Das Dashboard wird sofort gesperrt. Um das Passwort festzulegen, führst du einen Befehl auf dem Computer mit dem Dashboard aus. Bis dahin kann es niemand benutzen.",
+    "introOn": "Du meldest dich mit einem Passwort an. Um die Anmeldung auszuschalten, brauchst du die Befehlszeile auf dem Computer mit dem Dashboard.",
+    "introTeam": "Konten sind an. Wähle, wie sich die Leute anmelden. Um die Anmeldung auszuschalten, brauchst du die Befehlszeile auf dem Computer mit dem Dashboard.",
+    "lockTeam": "Das Dashboard wird sofort gesperrt. Um das erste Konto zu erstellen, führst du einen Befehl auf dem Computer mit dem Dashboard aus. Bis dahin kann es niemand benutzen.",
+    "turnOnTeam": "Konten einschalten",
+    "toAccounts": "Für ein Team, mit einem Konto für jede Person, führe das auf dem Computer mit dem Dashboard aus. Dein Passwort endet, und du wählst einen Namen und ein neues. Deine Zugriffstokens bleiben.",
+    "toPassword": "Für wieder nur ein Passwort führe das auf dem Computer mit dem Dashboard aus. Es entfernt alle Personen außer einem Admin und alle Zugriffstokens.",
+    "on": "An",
+    "off": "Aus",
+    "setUp": "Einrichten",
+    "changeWay": "Ändern",
+    "ways": {
+      "password": {
+        "name": "Dashboard-Passwort",
+        "what": "Immer an. Ein Admin muss eines behalten, damit du hineinkommst, wenn die Anmeldung deiner Firma ausfällt."
+      },
+      "company": {
+        "name": "Firmenanmeldung",
+        "what": "Single Sign-on mit Microsoft Entra ID, Okta, Keycloak oder Google Workspace. Sie kann einen zweiten Faktor verlangen."
+      }
+    },
+    "fixedTeam": "Konten wurden beim Start mit <code>--auth</code> oder <code>SPEC_WORKFLOW_AUTH</code> eingeschaltet. Nur die Befehlszeile kann sie ausschalten.",
+    "commands": "Zurück zu einem Passwort, oder Anmeldung ausschalten"
+  },
+  "tokens": {
+    "intro": "Ein Agent verbindet sich mit einem Token mit <code>/mcp</code>. Damit kann er um ein Review bitten und seine Arbeit protokollieren, aber nie entscheiden. Erstelle für jeden Agenten eines.",
+    "new": "Neues Token",
+    "none": "Noch keine Tokens",
+    "agentName": "Name des Agenten",
+    "agentNameHint": "Zum Beispiel Claude Code auf meinem Laptop",
+    "create": "Token erstellen",
+    "created": "Token für „{{name}}“",
+    "copyNow": "Kopiere es jetzt. Du siehst es nicht noch einmal.",
+    "one": "Token",
+    "claudeCode": "Nur für Claude Code: Führe das einmal in einem Terminal aus.",
+    "otherTools": "Für ein anderes Tool zeigt die Seite <a>Verbinden</a> die Einrichtung mit diesem Token.",
+    "name": "Name",
+    "createdAt": "Erstellt",
+    "lastUsed": "Zuletzt benutzt",
+    "never": "Nie",
+    "revoke": "Widerrufen",
+    "revokeOf": "{{name}} widerrufen",
+    "revokeTitle": "{{name}} widerrufen?",
+    "revokeBody": "Der Agent mit diesem Token kann sich nicht mehr verbinden. Das lässt sich nicht rückgängig machen.",
+    "revokeFailed": "Nicht widerrufen: {{name}}",
+    "owner": "Person",
+    "everybody": "Als Admin siehst du die von allen.",
+    "listed": "Deine Tokens funktionieren nur für Projekte, die schon in der Liste sind. Ein Admin kann weitere hinzufügen.",
+    "confirmHint": "Ein Agent kann das Token auch nutzen, wenn du abgemeldet bist. Ein offener Tab allein reicht deshalb nicht.",
+    "paused": "Pausiert, bis {{name}} sich wieder anmeldet"
+  },
+  "people": {
+    "intro": "Alle, die sich anmelden können. Eine Rolle gilt für alle Projekte.",
+    "add": "Person hinzufügen",
+    "name": "Name",
+    "nameHint": "Reviews, die diese Person entscheidet, zeigen diesen Namen.",
+    "nameMissing": "Gib einen Namen ein.",
+    "usernameHint": "2 bis 30 Zeichen ohne Leerzeichen: Buchstaben von A bis Z, Ziffern, Punkte, Binde- und Unterstriche.",
+    "usernameTaken": "Diesen Benutzernamen gibt es schon. Wähle einen anderen.",
+    "role": "Rolle",
+    "roleOf": "Rolle von {{name}}",
+    "you": "(du)",
+    "lastSignIn": "Letzte Anmeldung",
+    "linkOpen": "Link noch nicht benutzt",
+    "linkOld": "Braucht einen neuen Link",
+    "link": "Link",
+    "sendLink": "Sende diesen Link an {{name}}",
+    "linkHint": "Damit wird das Passwort festgelegt. Er funktioniert einmal, bis {{time}}. Kopiere ihn jetzt, denn du siehst ihn nicht noch einmal. Geht er verloren, erstelle einen neuen über das Menü in der Liste.",
+    "linkLocal": "Um Personen auf anderen Geräten einzuladen, gib dem Dashboard zuerst einen öffentlichen Namen, oder öffne es unter seiner öffentlichen Adresse. Erstelle dann den Link noch einmal. <a>Hilfe zur Anmeldung</a>",
+    "createLink": "Link erstellen",
+    "newLink": "Neuer Einladungslink",
+    "newPasswordLink": "Link für ein neues Passwort",
+    "linkFor": "Neuer Link für {{name}}?",
+    "linkForAdmin": "Wer diesen Link hat, kann sich als Admin anmelden.",
+    "makeAdmin": "{{name}} zum Admin machen?",
+    "makeAdminAction": "Zum Admin machen",
+    "ownPassword": "Dein Dashboard-Passwort",
+    "ownPasswordHint": "Nötig für alles, was jemanden hereinlässt oder einen Admin betrifft.",
+    "remove": "Entfernen",
+    "removeTitle": "{{name}} entfernen?",
+    "removeBody": "Diese Person wird sofort überall abgemeldet, und ihre Agenten können sich nicht mehr verbinden. Ihre Entscheidungen bleiben im Verlauf.",
+    "lastAdmin": "Ein Admin mit Passwort muss bleiben. Mache zuerst jemand anderen zum Admin.",
+    "rolesTitle": "Was jede Rolle darf",
+    "roles": {
+      "viewer": {
+        "name": "Betrachter",
+        "what": "Liest alles."
+      },
+      "reviewer": {
+        "name": "Reviewer",
+        "what": "Entscheidet außerdem über Reviews, bearbeitet Dokumente, ändert Aufgaben und archiviert Specs. Kann Zugriffstokens haben."
+      },
+      "admin": {
+        "name": "Admin",
+        "what": "Verwaltet außerdem Personen, die Anmeldung, Projekte und Automatisierung."
+      }
+    },
+    "linkLocalTitle": "Der Link für {{name}} funktioniert nur auf diesem Computer",
+    "roleChanged": "Neue Rolle von {{name}}: {{role}}",
+    "demote": "Rolle von {{name}} ändern?",
+    "demoteAction": "Rolle ändern",
+    "signsInWith": "Meldet sich an mit",
+    "chooseRole": "Rolle wählen",
+    "waiting": "Wartet auf eine Rolle",
+    "noGroup": "In keiner Gruppe mit einer Rolle",
+    "blocked": "Entfernt. Kann nicht zurückkommen",
+    "oldCompany": "Frühere Firmenanmeldung",
+    "removeBodyCompany": "Diese Person wird sofort überall abgemeldet, und ihre Agenten können sich nicht mehr verbinden. Die Firmenanmeldung lässt sie erst wieder herein, wenn ein Admin es erlaubt. Ihre Entscheidungen bleiben im Verlauf.",
+    "allow": "Wieder erlauben",
+    "allowTitle": "{{name}} wieder anmelden lassen?",
+    "allowBody": "Damit verschwindet die Person aus der Liste. Bei der nächsten Anmeldung entscheidet die Firmenanmeldung über sie wie über alle anderen. Ihre alten Zugriffstokens kommen nicht zurück.",
+    "noAccess": "Kein Zugang",
+    "linkForOther": "Wer diesen Link hat, kann sich als diese Person anmelden."
+  },
+  "groups": {
+    "intro": "Nur wer in einer dieser Gruppen ist, kommt hinein. Bei mehreren Gruppen zählt die höchste Rolle.",
+    "add": "Gruppe hinzufügen",
+    "none": "Noch keine Gruppen. Füge eine hinzu, oder probiere es unten aus, um deine zu sehen.",
+    "column": "Gruppe beim Anbieter",
+    "name": "Gruppe {{number}}",
+    "placeholder": "Name der Gruppe",
+    "roleOf": "Rolle für {{name}}",
+    "removeOf": "{{name}} entfernen",
+    "hint": {
+      "okta": "Schreibe jeden Namen genau so, wie Okta ihn zeigt. Groß- und Kleinbuchstaben sind verschieden.",
+      "keycloak": "Schreibe jeden Namen genau wie in Keycloak. Wenn der Mapper den ganzen Pfad sendet, schreibe ihn, zum Beispiel /Product Team.",
+      "entra": "Schreibe den Wert der App-Rolle.",
+      "entraIds": "Schreibe die Objekt-ID jeder Gruppe, nicht ihren Namen."
+    }
+  },
+  "company": {
+    "title": "Firmenanmeldung",
+    "titleConnect": "Firmenanmeldung verbinden",
+    "titleRoles": "Wer sich anmelden darf",
+    "intro": "Die Leute melden sich dann bei deiner Firma an und nicht mit einem Passwort dieses Dashboards. Wer dort die Konten verwaltet, hat diese Angaben.",
+    "provider": "Anbieter",
+    "redirect": "Redirect URI",
+    "redirectHint": "Trage sie beim Anbieter genau so ein.",
+    "issuer": "Adresse des Anbieters (Issuer)",
+    "issuerHint": "Kopiere sie vom Anbieter. Sie beginnt mit https://.",
+    "issuerEntra": "Ersetze TENANT-ID durch die Verzeichnis-ID (Mandant) deiner App-Registrierung.",
+    "clientId": "Client-ID",
+    "secret": "Client-Geheimnis",
+    "secretHint": "Liegt unverschlüsselt auf dem Computer mit dem Dashboard. Hier kann es niemand mehr lesen.",
+    "secretSaved": "Gespeichert. Zum Ersetzen tippen.",
+    "name": "Name der Anmeldung",
+    "nameHint": "Steht auf dem Knopf zum Anmelden.",
+    "domain": "Domain deiner Firma",
+    "domainHint": "Nur Google-Konten dieser Domain kommen hinein.",
+    "claim": "Claim mit den Gruppen",
+    "claimHint": "Füge ihn zuerst beim Anbieter hinzu. Die Hilfe zeigt, wie.",
+    "claimEntra": "„roles“ für App-Rollen, das ist am besten. „groups“ für Gruppen.",
+    "google": "Google sendet keine Gruppen",
+    "googleHint": "Nach der ersten Anmeldung warten die Leute, bis ein Admin unter Personen eine Rolle wählt. Google verlangt auch keine erneute Anmeldung, deshalb können die meisten keine Zugriffstokens erstellen. Agenten brauchen dann ein Token von jemandem mit Dashboard-Passwort.",
+    "test": "Test",
+    "testNow": "Testen",
+    "testAgain": "Erneut testen",
+    "notTested": "noch nicht getestet",
+    "next": "Weiter: Rollen",
+    "goBack": "Zurück",
+    "toConnection": "Verbindung",
+    "checks": {
+      "down": {
+        "ok": "Der Anbieter antwortet",
+        "bad": "Der Anbieter antwortet nicht",
+        "help": "Prüfe die Adresse. Der Computer mit dem Dashboard muss sie erreichen und ihrem Zertifikat vertrauen."
+      },
+      "issuer": {
+        "ok": "Die Adresse gehört zum Anbieter",
+        "bad": "Das ist nicht die Adresse eines Anbieters",
+        "help": {
+          "entra": "Prüfe die Mandanten-ID. Die Adresse sieht so aus: https://login.microsoftonline.com/TENANT-ID/v2.0, mit der ID deines eigenen Mandanten.",
+          "okta": "Nimm die Adresse deiner Okta-Organisation, zum Beispiel https://acme.okta.com.",
+          "keycloak": "Prüfe den Namen des Realms. Die Adresse sieht so aus: https://login.example.com/realms/acme."
+        }
+      },
+      "unsuitable": {
+        "ok": "Er bietet eine sichere Anmeldung",
+        "bad": "Er bietet keine sichere Anmeldung",
+        "help": "Das Dashboard braucht OpenID Connect mit Client-Geheimnis, PKCE und signierten Antworten. Im Protokoll des Dashboards steht, was fehlt."
+      },
+      "secret": "Client-ID und Client-Geheimnis: Das prüft der nächste Schritt"
+    },
+    "try": "Ausprobieren",
+    "tryHint": "Melde dich einmal mit deinem eigenen Konto beim Anbieter an. Hier wird dabei niemand angemeldet.",
+    "tryNow": "Zum Ausprobieren anmelden",
+    "triedIn": "<b>{{name}}</b> kommt als <b>{{role}}</b> hinein, durch <b>{{group}}</b>.",
+    "triedOut": "<b>{{name}}</b> kann sich nicht anmelden, denn diese Person ist in keiner dieser Gruppen.",
+    "triedByHand": "<b>{{name}}</b> kann sich anmelden und wartet dann auf eine Rolle.",
+    "noGroups": "Der Anbieter hat in „{{claim}}“ keine Gruppen gesendet. Prüfe seine Einstellungen. Die Hilfe zeigt, wie man sie hinzufügt.",
+    "yourGroups": "Gruppen, die der Anbieter gesendet hat:",
+    "noTime": "Der Anbieter beweist keine neue Anmeldung",
+    "noTimeHint": "Wer sich so anmeldet, kann dann keine Zugriffstokens erstellen, und solche Admins können keine Änderungen bestätigen. Die Hilfe zeigt, was einzustellen ist.",
+    "confirmHint": "Für jede Änderung hier nötig, damit eine gestohlene Sitzung nicht ausreicht.",
+    "confirm": "Mit {{name}} bestätigen",
+    "confirmed": "Bestätigt. Du hast 5 Minuten Zeit.",
+    "turnOn": "Firmenanmeldung einschalten",
+    "isOn": "Die Firmenanmeldung ist an",
+    "saved": "Gespeichert. Neue Rollen gelten sofort.",
+    "turnOff": "Ausschalten",
+    "turnOffTitle": "Firmenanmeldung ausschalten?",
+    "turnOffBody": "Personen, die sich nicht mehr damit anmelden können: {{people}}. Zugriffstokens, die nicht mehr funktionieren: {{tokens}}. Niemand wird entfernt. Wenn du sie wieder einschaltest, geht es für alle weiter wie vorher.",
+    "isOff": "Die Firmenanmeldung ist aus",
+    "noAddress": "Dafür braucht es eine feste Adresse mit https://",
+    "noAddressHint": "Der Anbieter schickt die Leute an eine Adresse zurück, die sich nie ändert. Starte das Dashboard mit <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> und seinem öffentlichen Namen, zum Beispiel specs.example.com. Ein Quick Tunnel geht nicht, weil sich sein Name ändert.",
+    "elsewhere": "Öffne das Dashboard unter seiner öffentlichen Adresse",
+    "elsewhereHint": "Der Anbieter schickt die Leute an diese Adresse zurück. Deshalb kannst du die Firmenanmeldung nur dort einrichten und ausprobieren.",
+    "help": "Schritt für Schritt für {{name}}",
+    "continue": "Weiter mit {{name}}",
+    "or": "oder",
+    "back": "Du kannst dieses Fenster schließen",
+    "backHint": "Das Dashboard macht in dem Fenster weiter, aus dem du kommst.",
+    "problem": {
+      "down": "Die Anmeldung deiner Firma antwortet nicht. Versuche es später noch einmal.",
+      "issuer": "Die Anmeldung deiner Firma hat sich geändert. Bitte einen Admin, die Einstellungen zu prüfen.",
+      "unsuitable": "Die Anmeldung deiner Firma hat sich geändert. Bitte einen Admin, die Einstellungen zu prüfen.",
+      "secret": "Die Client-ID oder das Client-Geheimnis ist falsch. Ein Admin muss das korrigieren.",
+      "failed": "Die Anmeldung ließ sich nicht prüfen, deshalb wurde niemand angemeldet. Versuche es noch einmal. Wenn es wieder passiert, bitte einen Admin, ins Protokoll des Dashboards zu schauen.",
+      "cancelled": "Die Anmeldung wurde abgebrochen.",
+      "expired": "Das hat zu lange gedauert oder wurde schon benutzt. Versuche es noch einmal.",
+      "too-many-groups": "Du bist in so vielen Gruppen, dass Microsoft sie weglässt. Bitte einen Admin, stattdessen App-Rollen zu verwenden.",
+      "no-access": "Du hast keinen Zugang zu diesem Dashboard. Frage einen Admin.",
+      "waiting": "Ein Admin muss zuerst eine Rolle für dich wählen. Melde dich danach noch einmal an.",
+      "not-fresh": "Der Anbieter hat nicht bewiesen, dass du dich gerade angemeldet hast. Melde dich dort ab und versuche es noch einmal. Manche Anbieter beweisen es nie. Frage dann einen Admin.",
+      "other-person": "Das war ein anderes Konto. Nimm das, mit dem du hier angemeldet bist.",
+      "moved": "Das Dashboard hat eine neue Adresse, deshalb kann sich gerade niemand mit der Firmenanmeldung anmelden. Ein Admin kann sich mit einem Dashboard-Passwort anmelden. Unter Einstellungen > Anmeldung > Firmenanmeldung steht, was zu tun ist."
+    },
+    "backFailed": "Die Anmeldung wurde nicht bestätigt",
+    "backFailedHint": "Schließe dieses Fenster und versuche es im Dashboard noch einmal.",
+    "clientIdEntra": "Heißt dort Anwendungs-ID (Client).",
+    "secretEntra": "Kopiere den Wert des Geheimnisses, nicht seine ID. Er liegt unverschlüsselt auf dem Computer mit dem Dashboard.",
+    "moved": "Das Dashboard hat eine neue Adresse",
+    "movedHint": "Die Firmenanmeldung führt noch zu {{before}}, deshalb kann sich niemand damit anmelden. Ersetze beim Anbieter die alte Redirect URI durch die neue. Dann teste und speichere.",
+    "otherKind": "Diese Adresse gehört zu einer anderen Art von Anbieter. Wähle die richtige, und dieselbe wie vorher, wenn sich hier schon Leute angemeldet haben."
   }
 }

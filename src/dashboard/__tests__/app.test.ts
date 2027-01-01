@@ -3,6 +3,7 @@ import { promises as fs } from 'fs';
 import net from 'net';
 import { join } from 'path';
 import { getSecurityConfig } from '../../core/security-utils.js';
+import { Auth } from '../access.js';
 import { buildApp } from '../app.js';
 import { JobScheduler } from '../job-scheduler.js';
 import { ProjectManager } from '../project-manager.js';
@@ -102,7 +103,8 @@ describe('pages of the UI', () => {
     const projects = new ProjectManager();
     const hub = new WebSocketHub(projects);
     const app = await buildApp({
-      projects, hub, publicDir, jobs: new JobScheduler(projects), port: 5000, url: 'http://localhost:5000',
+      projects, hub, publicDir, jobs: new JobScheduler(projects), port: 5000, allowedHosts: [], inContainer: false,
+      auth: await Auth.open({ mode: 'off', fixed: false }, 5000), url: 'http://localhost:5000',
       security: getSecurityConfig({ rateLimitEnabled: false, auditLogEnabled: false })
     });
     const html = { host: 'localhost', accept: 'text/html,application/xhtml+xml' };

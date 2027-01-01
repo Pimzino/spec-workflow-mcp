@@ -33,6 +33,8 @@ The command does one of two jobs:
 | `--dashboard` | off | Starts the dashboard and the MCP server for all projects |
 | `--port <number>` | `5000` | Port of the dashboard, from 1024 to 65535 |
 | `--no-open` | off | Does not open the browser when the dashboard starts |
+| `--auth <off\|password\|accounts\|external>` | the saved choice, at first `off` | Who has to [sign in](LOGIN.md). Use it with `--dashboard` or `--start-at-login on` |
+| `--auth-link [username]` | | Prints a link that [sets the password](LOGIN.md#a-forgotten-password) of the running dashboard. With accounts, it needs the username once there is somebody |
 | `--start-at-login <on\|off\|status>` | | Starts the dashboard [whenever you log in](#start-at-login) |
 | `--no-shared-worktree-specs` | off | Gives a [git worktree](USER-GUIDE.md#git-worktrees) its own specs. With `--dashboard`, it counts for every worktree of agents that connect over HTTP |
 | `--help` | | Prints the options |
@@ -64,7 +66,8 @@ It starts at once, and you see its address when it answers. If something is in t
 
 - **Settings.** It keeps the port, `--no-shared-worktree-specs` and the [environment variables](#environment-variables) from the terminal where you ran `on`. When you run `on` again, settings you do not give stay as they are. To start from the defaults, turn it off first.
 - **Updates.** It stays on the version that you turned on, until you run `on` again. Do that too after you remove the version of Node.js it uses.
-- **If it stops.** On macOS and Linux it starts again after an error, at the latest after 30 seconds. On Windows it starts with the next login.
+- **Login.** A [login](LOGIN.md) that you turn on stays on. To choose it here, add `--auth password` or `--auth accounts` to `on`.
+- **If it stops.** On macOS and Linux it starts again after an error, at the latest after 30 seconds. On Windows it starts with the next login. If it needs a decision from you, such as about the login, it stays off and the log says why.
 
 | System | What it adds for your user, without administrator rights |
 | --- | --- |
@@ -98,10 +101,11 @@ For the dashboard, set them in the terminal before you start it. For an MCP serv
 | --- | --- | --- | --- |
 | `SPEC_WORKFLOW_HOME` | both | `~/.spec-workflow-mcp` | Folder for the [shared state](#shared-state). The dashboard and all MCP servers need the same value |
 | `SPEC_WORKFLOW_SHARED_ROOT` | both | the project, or the main checkout for a git worktree | Folder that holds `.spec-workflow`. Use it to keep the specs outside the project. If you set it for the dashboard, all projects of agents over HTTP share this one folder |
-| `SPEC_WORKFLOW_BIND_ADDRESS` | dashboard | `127.0.0.1` | Network address the dashboard listens on |
-| `SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` | dashboard | `false` | Must be `true` for any address that is not local |
-| `SPEC_WORKFLOW_ALLOWED_HOSTS` | dashboard | empty | Host names you open the dashboard on, separated by commas. `localhost` and IP addresses always work |
-| `SPEC_WORKFLOW_RATE_LIMIT_ENABLED` | dashboard | `true` | Limits each client to 120 requests per minute. The files of the page and the calls of agents do not count |
+| `SPEC_WORKFLOW_AUTH` | dashboard | the saved choice | Who has to [sign in](LOGIN.md), like `--auth` |
+| `SPEC_WORKFLOW_BIND_ADDRESS` | dashboard | `127.0.0.1` | Network address the dashboard listens on. Any address that is not local needs a [login](LOGIN.md) |
+| `SPEC_WORKFLOW_ALLOWED_HOSTS` | dashboard | empty | Host names you open the dashboard on, separated by commas. They need a [login](LOGIN.md). `.example.com` stands for all names below it. `localhost` and IP addresses always work |
+| `SPEC_WORKFLOW_PUBLISHED_ADDRESS` | dashboard | empty | For Docker: address of your computer on which the port is open. The Compose file sets it |
+| `SPEC_WORKFLOW_RATE_LIMIT_ENABLED` | dashboard | `true` | Limits each client to 120 requests per minute. With a login, each signed-in person is a client. The files of the page and the calls of agents do not count |
 | `SPEC_WORKFLOW_CORS_ENABLED` | dashboard | `true` | Sends CORS headers for the dashboard's own address. Other websites cannot read your data or change anything either way |
 | `SPEC_WORKFLOW_HOST_PATH_PREFIX` | both | empty | For Docker: start of the project paths on your computer |
 | `SPEC_WORKFLOW_CONTAINER_PATH_PREFIX` | both | empty | For Docker: the same folder inside the container |
@@ -118,52 +122,17 @@ The dashboard needs Chrome or Edge 114, Firefox 125, Safari 17 or newer. Other b
 
 ## Network access
 
-**The dashboard has no login.** It listens only on your own computer unless you change that.
-
-To use it from another computer, put a [reverse proxy with a login](#reverse-proxy) in front of it. Do not open the dashboard itself to a network. Anybody on that network could then:
+The dashboard listens only on your own computer unless you change that. Without a [login](LOGIN.md), it refuses to start with any other address or host name. Anybody who could reach it could then:
 
 - read your specs, change them and delete them
 - approve requests, and change the tasks and prompts that your agent follows
 - add any folder of your computer as a project, create a `.spec-workflow` folder in it, and read the documents in that folder
 
-The connection is not encrypted either.
-
-`SPEC_WORKFLOW_BIND_ADDRESS` and `SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` exist for containers and proxies that cannot reach `127.0.0.1`. If you set them, make sure that only the proxy can reach the port.
+[Login, and access from other devices](LOGIN.md) shows how to open it safely: with a password or accounts, through a tunnel, behind a proxy and in Docker.
 
 ## Reverse proxy
 
-A reverse proxy adds HTTPS and a login. Leave the dashboard on `127.0.0.1` and tell it the public host name:
-
-```bash
-SPEC_WORKFLOW_ALLOWED_HOSTS=dashboard.example.com npx -y @pimzino/spec-workflow-mcp@latest --dashboard --no-open
-```
-
-The proxy must pass on WebSocket connections, or the page does not update by itself. An example for nginx:
-
-```nginx
-server {
-    listen 443 ssl;
-    server_name dashboard.example.com;
-
-    ssl_certificate /path/to/cert.pem;
-    ssl_certificate_key /path/to/key.pem;
-
-    auth_basic "Dashboard";
-    auth_basic_user_file /etc/nginx/.htpasswd;
-
-    location / {
-        proxy_pass http://127.0.0.1:5000;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-    }
-}
-```
-
-`/mcp` is behind the proxy too. It works on projects of the computer that runs the dashboard, not on those of the visitor.
-
-Behind a proxy, all visitors share one rate limit, because the dashboard sees only the address of the proxy.
+See [Your own proxy](LOGIN.md#your-own-proxy). It has an example for nginx.
 
 ## Where files are stored
 
@@ -192,9 +161,10 @@ These files are in `~/.spec-workflow-mcp`, or in `SPEC_WORKFLOW_HOME` if you set
 | --- | --- |
 | `activeProjects.json` | The list of projects |
 | `activeSession.json` | Address of the running dashboard |
-| `settings.json` | Automation jobs |
+| `settings.json` | Automation jobs, and who has to sign in |
+| `auth.db` | With a [login](LOGIN.md): people, passwords, sessions, access tokens, who decided, and the settings of the company login with its secret. Only your user can read it. Never commit or share it |
 | `job-execution-history.json` | Results of these jobs |
-| `audit.log`, `audit-<date>.log` | Requests to the dashboard, one file per day, kept for 30 days. Requests that were rejected for their host name, their origin or the rate limit are not in it |
+| `audit.log`, `audit-<date>.log` | Requests to the dashboard, one file per day, kept for 30 days. With a login, they name the person and the token, and who was invited, changed or removed. Requests that were rejected for their host name, their origin or the rate limit are not in it |
 | `migration.log` | Conversion of implementation logs from older versions |
 
 Theme, language and sound are saved in your browser.

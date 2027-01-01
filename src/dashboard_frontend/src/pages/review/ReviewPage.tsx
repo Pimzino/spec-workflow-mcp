@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChatBubbleLeftRightIcon, PlusIcon, ViewColumnsIcon } from '@heroicons/react/24/outline';
 import { useApi } from '../../api/ApiProvider';
+import { useMay } from '../../api/AuthProvider';
 import { approvalDoc, waitingReviews } from '../../api/phases';
 import { Page, PageHeader, useDocumentTitle, useItemTitle } from '../../app/Page';
 import { useMedia } from '../../lib/useMedia';
@@ -35,6 +36,7 @@ export default function ReviewPage({ id }: { id: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { approvals, assetUrl, projectId } = useApi();
+  const mayDecide = useMay('reviewer');
   const review = reviewKey(projectId, id);
   const { approval, data, error, ready, reload, isCurrent, changed, acceptChange } = useReview(id);
   const content = data?.content ?? '';
@@ -138,7 +140,7 @@ export default function ReviewPage({ id }: { id: string }) {
             <PageHeader
               title={title}
               // The request can be turned down, whatever happened to its document
-              actions={<DecisionActions rejectOnly review={review} ready commentCount={unsent.length} sending={decision.sending} decide={decision.decide} />}
+              actions={mayDecide && <DecisionActions rejectOnly review={review} ready commentCount={unsent.length} sending={decision.sending} decide={decision.decide} />}
             />
             <ErrorState title={t(error === 'failed' ? 'ui.loadFailed' : `review.${error}`)} detail={path} onRetry={reload} />
           </>
@@ -171,8 +173,8 @@ export default function ReviewPage({ id }: { id: string }) {
   const commentList = (
     <div className="space-y-2">
       {inline.toSorted((a, b) => a.start - b.start).map((card) => <div key={card.id}>{card.node}</div>)}
-      {inline.length === 0 && <p className="text-ink-3">{approval ? t('review.emptyRail') : t('review.noComments')}</p>}
-      {approval && !draft && (
+      {inline.length === 0 && <p className="text-ink-3">{t(approval && mayDecide ? 'review.emptyRail' : 'review.noComments')}</p>}
+      {approval && mayDecide && !draft && (
         <Button size="sm" icon={<PlusIcon className="size-3.5" />} onClick={() => startComment(null)}>
           {t('review.addGeneral')}
         </Button>
@@ -196,7 +198,7 @@ export default function ReviewPage({ id }: { id: string }) {
       comments={commentList}
     />
   );
-  const actions = approval && (
+  const actions = approval && mayDecide && (
     <DecisionActions
       review={review}
       ready={seen}
@@ -255,6 +257,7 @@ export default function ReviewPage({ id }: { id: string }) {
                   </Button>
                 </div>
               )}
+              {ready && approval && !mayDecide && <p className="border-b border-line px-5 py-2.5 text-ink-2">{t('review.readOnly', { role: t('people.roles.reviewer.name') })}</p>}
               {ready && !approval && <p className="border-b border-line px-5 py-2.5 text-ink-2">{t('review.closed')}</p>}
               {!ready && <div className="p-6"><SkeletonRows rows={6} /></div>}
               {ready &&
@@ -268,7 +271,7 @@ export default function ReviewPage({ id }: { id: string }) {
                     view={view}
                     activeId={activeId}
                     assetUrl={spec ? resolveAsset : undefined}
-                    onComment={approval ? startComment : undefined}
+                    onComment={approval && mayDecide ? startComment : undefined}
                     onActivate={showInList}
                   />
                 ))}

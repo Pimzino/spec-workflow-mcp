@@ -1,4 +1,5 @@
 import { join } from 'path';
+import type { AuthMode } from '../core/auth-mode.js';
 import { UserError } from '../core/errors.js';
 import { getGlobalDir } from '../core/global-dir.js';
 import { isRecord, JsonFile } from '../core/json-file.js';
@@ -18,6 +19,14 @@ function parseSettings(raw: unknown): GlobalSettings {
 /** The dashboard settings in settings.json. */
 export class SettingsManager {
   private readonly file = new JsonFile(join(getGlobalDir(), 'settings.json'), parseSettings);
+
+  /** Who has to sign in. auth-choice.ts reads it. */
+  setAuth(mode: AuthMode): Promise<void> {
+    return this.file.update(settings => {
+      settings.auth = mode;
+      settings.lastModified = new Date().toISOString();
+    });
+  }
 
   async getAllJobs(): Promise<AutomationJob[]> {
     return (await this.file.read()).automationJobs;

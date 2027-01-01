@@ -108,10 +108,54 @@ try {
   console.log('ok: an agent over HTTP uses the paths of this computer, also in a worktree');
 
   execFileSync('docker', ['build', '-q', '-f', 'containers/Dockerfile.prebuilt', '-t', PREBUILT, '.'], { cwd: repo, stdio: 'inherit' });
-  const refused = spawnSync('docker', ['run', '--rm', '-e', 'SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS=false', PREBUILT], { encoding: 'utf8', timeout: 60_000 });
-  assert.equal(refused.status, 1);
-  assert.match(refused.stderr, /allowExternalAccess/);
-  console.log('ok: the prebuilt image starts, and refuses network access that nobody allowed');
+  const refused = spawnSync('docker', ['run', '--rm', PREBUILT], { encoding: 'utf8', timeout: 60_000 });
+  assert.equal(refused.status, 78);
+  assert.match(refused.stderr, /It listens on 0\.0\.0\.0/);
+  const packages = Number(execFileSync('docker', ['run', '--rm', '--entrypoint', 'sh', PREBUILT, '-c', 'ls -d /app/node_modules/vite /app/node_modules/react /app/node_modules/vitest 2>/dev/null | wc -l'], { encoding: 'utf8' }));
+  assert.equal(packages, 0, 'development tools are in the image');
+  console.log('ok: the prebuilt image starts, refuses to run without a login, and has no development tools');
+
+  // The same folder, now with a login. The link is in the log of the container.
+  composeEnv.SPEC_WORKFLOW_AUTH = 'password';
+  composeEnv.DASHBOARD_HOST = '0.0.0.0';
+  compose('up', '--detach');
+  await waitFor('nobody gets data before the password is set', async () => (await fetch(`${url}/api/projects/list`)).status === 401);
+  await waitFor('the log has the link', () => /\/setup#/.test(compose('logs')));
+  const link = compose('exec', '-T', 'spec-workflow-mcp', 'sh', '-c', 'node /app/dist/index.js --auth-link 2>&1');
+  const headers = { origin: url, 'content-type': 'application/json' };
+  const code = /setup#([\w-]+)/.exec(link)[1];
+  const signedIn = await fetch(`${url}/api/auth/link`, { method: 'POST', headers, body: JSON.stringify({ code, password: 'a password for docker' }) });
+  assert.equal(signedIn.status, 200);
+  const cookie = signedIn.headers.getSetCookie().map(line => line.split(';')[0]).join('; ');
+  const { token } = await (await fetch(`${url}/api/auth/tokens`, { method: 'POST', headers: { ...headers, cookie }, body: '{"name":"docker","password":"a password for docker"}' })).json();
+  const withToken = new Client({ name: 'docker-test-token', version: '1.0.0' });
+  await withToken.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }));
+  assert.equal((await withToken.listTools()).tools.length, 5);
+  console.log('ok: with a login, the command in the container gives the link, and an agent works with a token');
+
+  // From one password to accounts. The agent goes on, and the command makes a link for one person.
+  composeEnv.SPEC_WORKFLOW_AUTH = 'accounts';
+  composeEnv.SPEC_WORKFLOW_ALLOWED_HOSTS = 'specs.example.com';
+  compose('up', '--detach');
+  const first = await waitFor('the log has the link for the first account', () => /create the first account[\s\S]*?setup#([\w-]+)/.exec(compose('logs'))?.[1]);
+  const account = { code: first, name: 'Priya Shah', username: 'priya', password: 'a password for docker' };
+  const post = async (path, body) => (await fetch(`${url}/api/auth/${path}`, { method: 'POST', headers, body: JSON.stringify(body) })).status;
+  assert.equal(await post('link', account), 200);
+  assert.equal((await withToken.listTools()).tools.length, 5);
+  const again = compose('exec', '-T', 'spec-workflow-mcp', 'sh', '-c', 'node /app/dist/index.js --auth-link priya 2>&1');
+  assert.equal(await post('link/person', { code: /setup#([\w-]+)/.exec(again)[1] }), 200);
+  // The company login, as far as it goes without a provider: its library is in the image, and the address comes from .env
+  const session = (await fetch(`${url}/api/auth/sign-in`, { method: 'POST', headers, body: JSON.stringify({ method: 'local', username: 'priya', password: account.password }) })).headers.getSetCookie().map(line => line.split(';')[0]).join('; ');
+  const provider = { kind: 'keycloak', issuer: 'https://login.acme.invalid/realms/acme', clientId: 'x', secret: 'x', name: 'Acme', claim: 'groups', password: account.password };
+  const tested = await fetch(`${url}/api/auth/sso/settings/test`, { method: 'POST', headers: { ...headers, cookie: session }, body: JSON.stringify(provider) });
+  assert.deepEqual(await tested.json(), { problem: 'down' });
+  console.log('ok: the company login asks its provider from inside the container');
+  await withToken.close();
+  // A choice that was left over in .env does not remove the people
+  composeEnv.SPEC_WORKFLOW_AUTH = 'password';
+  compose('up', '--detach');
+  await waitFor('a password does not replace accounts by accident', () => /this dashboard has accounts for several people/.test(compose('logs')));
+  console.log('ok: with accounts, the container has a first admin, and the command makes a link for one person');
 } catch (error) {
   try { console.error(compose('logs', '--tail', '80')); } catch { /* not started */ }
   throw error;

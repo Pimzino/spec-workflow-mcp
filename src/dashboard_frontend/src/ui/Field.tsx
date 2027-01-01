@@ -24,7 +24,7 @@ export function Field({ label, hint, error, hideLabel, children }: FieldProps) {
       </label>
       {children({ id, 'aria-describedby': note ? `${id}n` : undefined, 'aria-invalid': error ? true : undefined })}
       {note && (
-        <p id={`${id}n`} className={cn('mt-1.5 text-sm', error ? 'text-bad' : 'text-ink-3')}>
+        <p id={`${id}n`} role={error ? 'alert' : undefined} className={cn('mt-1.5 text-sm', error ? 'text-bad' : 'text-ink-3')}>
           {note}
         </p>
       )}

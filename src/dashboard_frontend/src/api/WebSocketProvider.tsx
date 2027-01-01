@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { SIGNED_OUT_EVENT } from './client';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Handler = (data: any) => void;
@@ -10,6 +11,8 @@ interface WsValue {
 }
 
 const WsContext = createContext<WsValue | undefined>(undefined);
+/** The same number as in websocket-hub.ts. */
+const SIGNED_OUT_CODE = 4401;
 const FIRST_RETRY = 1_000;
 const MAX_RETRY = 30_000;
 
@@ -27,14 +30,20 @@ export function WebSocketProvider({ children, projectId }: { children: ReactNode
     const connect = () => {
       const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
       socket = new WebSocket(`${scheme}//${location.host}/ws?projectId=${encodeURIComponent(projectId)}`);
+      let opened = false;
       socket.onopen = () => {
+        opened = true;
         delay = FIRST_RETRY;
         setConnected(true);
       };
       // Always retry. A restarting server closes with a clean code, and that is when we most need to come back.
-      socket.onclose = () => {
+      socket.onclose = ({ code }) => {
         if (stopped) return;
         setConnected(false);
+        const signedOut = () => dispatchEvent(new Event(SIGNED_OUT_EVENT));
+        if (code === SIGNED_OUT_CODE) signedOut();
+        // The browser does not say why it was refused, and the session may have ended while there was no connection
+        else if (!opened) void fetch('/api/auth/session').then(({ status }) => status === 401 && signedOut(), () => undefined);
         timer = window.setTimeout(connect, delay);
         delay = Math.min(delay * 1.5, MAX_RETRY);
       };

@@ -8,7 +8,7 @@ import { useNotifications } from '../../notifications/NotificationProvider';
 
 export const taskKey = (task: Pick<ProjectTask, 'specName' | 'id'>) => `${task.specName}/${task.id}`;
 
-/** All tasks of the project. Live updates carry the new list of a spec, so nothing is asked twice. */
+/** All tasks of the project. Live updates carry the new list of a spec. */
 export function useTasks() {
   const { t } = useTranslation();
   const { projectId, getTasks, updateTaskStatus } = useApi();
@@ -18,16 +18,22 @@ export function useTasks() {
   /** Changes on their way to the server. An update that was sent before must not undo them on screen. */
   const pending = useRef(new Map<string, ProjectTask>());
 
+  const underway = useRef(false);
+
   const load = useCallback(() => {
-    getTasks().then(
+    underway.current = true;
+    void getTasks().then(
       (next) => {
-        setTasks(next);
+        setTasks(next.map((task) => pending.current.get(taskKey(task)) ?? task));
         setError(undefined);
       },
       (e: Error) => setError(e.message),
-    );
+    ).finally(() => (underway.current = false));
   }, [getTasks]);
   useEffect(load, [load]);
+  // Comes after a connection, and when live updates may have been lost. A request that is underway may be waiting
+  // because there were too many, and brings the newest state when it is done.
+  useWsEvent('initial', () => underway.current || load());
 
   useWsEvent<TaskStatusEvent>('task-status-update', ({ specName, taskList }) => {
     const fresh = taskList.map(({ id, description, status, blockedReason, files }) => {

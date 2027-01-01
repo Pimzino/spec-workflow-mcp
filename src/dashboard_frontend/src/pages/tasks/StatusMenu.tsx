@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { ChevronDownIcon } from '@heroicons/react/16/solid';
+import { useMay } from '../../api/AuthProvider';
 import type { ProjectTask, TaskStatus } from '../../api/types';
 import { Menu } from '../../ui/Menu';
 import { StatusBadge, StatusDot } from '../../ui/StatusBadge';
@@ -9,6 +10,7 @@ export const TASK_STATUSES: TaskStatus[] = ['pending', 'in-progress', 'blocked',
 /** The status of a task, and the way to change it. */
 export function StatusMenu({ task, onChange }: { task: ProjectTask; onChange: (status: TaskStatus) => void }) {
   const { t } = useTranslation();
+  if (!useMay('reviewer')) return <StatusBadge status={task.status} />;
   return (
     <Menu
       label={t('tasks.changeStatus')}

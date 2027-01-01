@@ -54,14 +54,20 @@ export function useDescribe(): (event: ActivityEvent) => ActivityText {
     const titles = new Map(specs.map((s) => [s.name, s.displayName]));
     const name = (spec: string) => titles.get(spec) ?? spec;
     const seg = encodeURIComponent;
+    const review = (e: Extract<ActivityEvent, { type: 'review-requested' | 'review-decided' }>) => ({
+      // A file that somebody changed has an entry of its own, with the same time
+      key: `${e.type}${e.approvalId}${e.at}${e.who === null}`,
+      subject: e.title,
+      href: !e.gone ? `/reviews/${seg(e.approvalId)}` : e.specName ? `/specs/${seg(e.specName)}` : '/steering',
+    });
     return (e) => {
       switch (e.type) {
         case 'document-changed':
           return { key: `d${e.specName}${e.document}`, status: 'written', title: t('activity.updated', { doc: t(`phase.${e.document}`) }), subject: name(e.specName), href: `/specs/${seg(e.specName)}/${e.document}` };
         case 'review-requested':
-          return { key: `r${e.approvalId}`, status: e.pending ? 'in-review' : 'written', title: t('activity.requested'), subject: e.title, href: `/reviews/${seg(e.approvalId)}` };
+          return { ...review(e), status: e.pending ? 'in-review' : 'written', title: t('activity.requested') };
         case 'review-decided':
-          return { key: `x${e.approvalId}`, status: e.status === 'needs-revision' ? 'changes-requested' : e.status === 'rejected' ? 'rejected' : 'approved', title: t(`activity.${e.status}`), subject: e.title, href: `/reviews/${seg(e.approvalId)}` };
+          return { ...review(e), status: ({ 'needs-revision': 'changes-requested', rejected: 'rejected', approved: 'approved', pending: 'written', undone: 'written' } as const)[e.status], title: t(`activity.${e.status}`) };
         case 'task-logged':
           return { key: `l${e.logId}`, status: 'completed', title: t('activity.logged', { task: e.taskId }), subject: name(e.specName), href: `/logs?spec=${seg(e.specName)}&log=${seg(e.logId)}` };
       }

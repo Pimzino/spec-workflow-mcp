@@ -120,10 +120,20 @@ export interface ProjectTask {
   files?: string[];
 }
 
+interface ReviewEvent {
+  approvalId: string;
+  title: string;
+  specName?: string;
+  /** Only with accounts. Null when nobody knows. */
+  who?: { person: string; agent: string | null } | null;
+  /** An agent has deleted the review after use. */
+  gone?: boolean;
+}
+
 export type ActivityEvent = { at: string } & (
   | { type: 'document-changed'; specName: string; document: DocName }
-  | { type: 'review-requested'; approvalId: string; title: string; specName?: string; pending: boolean }
-  | { type: 'review-decided'; approvalId: string; title: string; specName?: string; status: Approval['status'] }
+  | (ReviewEvent & { type: 'review-requested'; pending: boolean })
+  | (ReviewEvent & { type: 'review-decided'; status: Approval['status'] | 'undone' })
   | { type: 'task-logged'; logId: string; specName: string; taskId: string; summary: string; linesAdded: number; linesRemoved: number; files: number; discoveries: number; newDiscoveries: number; planChanges: number }
 );
 

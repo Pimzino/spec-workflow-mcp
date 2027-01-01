@@ -57,6 +57,18 @@ export async function validateAndCheckPort(port: number, host: string, skipDashb
   }
 }
 
+/** Where to open a link from Accounts.createLink. The code is behind the #, so it is never sent to a server or a proxy. */
+export function describeLink({ code, purpose }: { code: string; purpose: string }, url: string, allowedHosts: readonly string[]): string {
+  const places = [
+    ['On this computer:', url],
+    ...allowedHosts.map(host => ['Elsewhere:', `https://${host.startsWith('.') ? `<name>${host}` : host}`])
+  ];
+  return [
+    `Open this link to ${purpose}. It works once, for 30 minutes:`,
+    ...places.map(([place, address]) => `  ${place.padEnd(18)} ${address}/setup#${code}`)
+  ].join('\n');
+}
+
 /** An address that a browser can open. A dashboard on all addresses is reachable as localhost. */
 export function toDashboardUrl(bindAddress: string, port: number): string {
   // Other addresses of this computer, such as 127.0.1.1, do not answer on localhost

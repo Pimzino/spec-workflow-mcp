@@ -1,14 +1,15 @@
+import { watch } from 'fs';
+import { stat } from 'fs/promises';
 import chokidar, { type ChokidarOptions, type FSWatcher } from 'chokidar';
 
 export type { FSWatcher };
 
 /**
- * Watches all files with one extension below some folders, which may not exist yet.
- * Resolves when changes are reported from now on. Files that are there already are not reported.
+ * Watches a file, or all files with one extension below a folder. Files that are there already are not reported.
  */
-export async function watchFiles(paths: string | string[], extension: string, options: ChokidarOptions = {}): Promise<FSWatcher> {
-  const watcher = chokidar.watch(paths, {
-    ignored: (path, stats) => stats?.isFile() === true && !path.endsWith(extension),
+export async function watchFiles(path: string, extension: string, options: ChokidarOptions = {}): Promise<FSWatcher> {
+  const watcher = chokidar.watch(path, {
+    ignored: (found, stats) => stats?.isFile() === true && !found.endsWith(extension),
     ignoreInitial: true,
     ignorePermissionErrors: true,
     // Report a file once it is complete
@@ -22,4 +23,49 @@ export async function watchFiles(paths: string | string[], extension: string, op
     watcher.once('error', () => resolve());
   });
   return watcher;
+}
+
+export const isFolder = (path: string) => stat(path).then(stats => stats.isDirectory(), () => false);
+
+/**
+ * Watches all files with one extension below folders that come and go. It never watches for a missing folder:
+ * on macOS that can miss the folder when it appears, and then stay blind for it.
+ */
+export class FolderWatch {
+  private readonly watchers = new Map<string, FSWatcher>();
+
+  constructor(
+    private readonly folders: string[],
+    private readonly extension: string,
+    private readonly report: (path: string, exists: boolean) => void
+  ) {}
+
+  /** Starts with folders that appeared and stops with those that are gone. Says whether there were any. */
+  async update(): Promise<boolean> {
+    let changed = false;
+    for (const folder of this.folders) {
+      const exists = await isFolder(folder);
+      const watcher = this.watchers.get(folder);
+      if (exists === Boolean(watcher)) continue;
+      changed = true;
+      if (watcher) {
+        this.watchers.delete(folder);
+        await watcher.close();
+      } else {
+        const started = await watchFiles(folder, this.extension);
+        this.watchers.set(folder, started);
+        for (const event of ['add', 'change', 'unlink'] as const) started.on(event, path => this.report(path, event !== 'unlink'));
+      }
+    }
+    // On macOS, Node.js starts to listen a moment later, in another thread, and what happens before that is lost.
+    // To close a watch, it waits for that thread, so after this line nothing is missed.
+    if (changed && process.platform === 'darwin') watch('/').close();
+    return changed;
+  }
+
+  async close(): Promise<void> {
+    const watchers = [...this.watchers.values()];
+    this.watchers.clear();
+    await Promise.all(watchers.map(watcher => watcher.close()));
+  }
 }

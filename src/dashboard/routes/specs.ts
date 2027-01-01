@@ -88,7 +88,7 @@ export async function specRoutes(app: FastifyInstance, { hub }: { hub: WebSocket
     reply
       .type(contentType)
       .header('Content-Security-Policy', SPEC_ASSET_CSP)
-      .header('Cache-Control', 'no-cache');
+      .header('Cache-Control', 'private, no-cache');
     return content;
   });
 

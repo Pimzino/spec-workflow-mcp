@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useMay } from '../../api/AuthProvider';
 import type { Discovery, DiscoveryDecision } from '../../types';
 import { Button } from '../../ui/Button';
 import { Facts } from '../../ui/Panel';
@@ -23,7 +24,8 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: Decide }) {
   const change = useRef<HTMLButtonElement>(null);
   const pressed = useRef<HTMLButtonElement>(null);
   const answered = useRef(false);
-  const asking = !decision || changing;
+  const mayDecide = useMay('reviewer');
+  const asking = mayDecide && (!decision || changing);
 
   // The pressed button is gone once the answer is saved, so the keyboard goes on from here
   useEffect(() => {
@@ -67,7 +69,7 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: Decide }) {
         <span id={badge} className="contents">
           {decision ? <StatusBadge status={LOOK[decision]} label={t(`logs.discoveries.decision.${decision}`)} /> : <StatusBadge status="in-review" label={t('logs.discoveries.new')} />}
         </span>
-        {decision && (
+        {decision && mayDecide && (
           <Button ref={change} variant="ghost" size="sm" aria-describedby={badge} disabled={Boolean(saving)} onClick={() => { setChanging(!changing); setOutdated(false); }}>
             {t(changing ? 'ui.cancel' : 'logs.discoveries.change')}
           </Button>

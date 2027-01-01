@@ -7,7 +7,17 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 
 ## [Unreleased]
 
+### Breaking changes
+- **If you open the dashboard through a tunnel, a proxy, an address of your network or a plain `docker run`, it does not start until you choose who has to sign in.** Start it once with `--auth password`, with `--auth accounts` for a team, or with `--auth external` if your proxy has a login. Nothing changes if you use it only on your own computer, also with the Compose file. See [Update from an earlier version](docs/LOGIN.md#update-from-an-earlier-version).
+- `SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` is gone. Use `--auth password` or `--auth accounts` instead.
+
 ### Added
+- **A login for the dashboard.** `--auth password`, or **Settings > Login**, protects it with one password, so that you can open it on a phone or through a tunnel such as cloudflared. A link that works once sets the password, and `--auth-link` makes a new one when you forget it. See [Login, and access from other devices](docs/LOGIN.md).
+- **Accounts for a team.** With `--auth accounts`, or **Settings > Login**, each person signs in with their own password. **Settings > People** invites them with a link and gives them a role: viewers read, reviewers also decide and edit, admins also manage people and projects. **History** and **Activity** show who decided, also after an agent has deleted the review. See [Accounts for a team](docs/LOGIN.md#accounts-for-a-team).
+- **Company login (single sign-on).** People of a team can sign in with Microsoft Entra ID, Okta, Keycloak or Google Workspace, next to passwords. Groups or app roles there decide the role here. **Settings > Login** sets it up, tests it and shows what you would be. Sessions end after 12 hours, and access tokens pause 7 days after the last sign-in of their owner. It needs accounts and a fixed `https://` address. See [Company login](docs/LOGIN.md#company-login).
+- **Access tokens for agents.** With a login, each agent that connects over HTTP needs one. **Connect** creates it and puts it into the setup of your AI tool. You confirm with your password, or with a new sign-in at your company, that it is really you. An agent with a token can ask for a review, but never approve. Agents over stdio and the VS Code extension need no change.
+- `--auth external` for dashboards behind a login of their own, such as Cloudflare Access.
+- `SPEC_WORKFLOW_ALLOWED_HOSTS` accepts `.example.com` for all names below it, such as `.trycloudflare.com`.
 - **MCP over HTTP.** `--dashboard` now also serves the MCP server for all your projects at `http://localhost:5000/mcp`. Start one program, add its address to your AI tool once, and you are done: there is no server per project any more. A project appears in the dashboard with the first call of an agent. The agent gives the path of its project with every call; a path that is missing, relative or not a folder gives an error, and nothing is created. This is the recommended way now, see [Setup per AI tool](docs/CLIENTS.md). Setups where the AI tool starts the server, and the Claude Code plugins, work as before.
 - **Start at login.** `--start-at-login on` starts the dashboard now and whenever you log in, on macOS, Windows and Linux, without a terminal and without administrator rights. `status` shows whether it runs, `off` removes everything again. See [Start at login](docs/CONFIGURATION.md#start-at-login).
 - **Connect** in the dashboard shows how to add the server to each AI tool, with the address you really use, ready to copy. The page is there before the first project too.
@@ -16,11 +26,14 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - **Claude Code plugin for HTTP.** `spec-workflow` connects Claude Code to the dashboard that you started, for all your projects. It has settings for the port and for the access token of a dashboard with a login. The plugins `spec-workflow-mcp` and `spec-workflow-mcp-with-dashboard` still start a server per project and work as before. See [Claude Code](docs/CLIENTS.md#claude-code).
 
 ### Changed
+- **Without a login, the dashboard only answers on your own computer.** It refuses requests that came through a proxy or a tunnel when it can recognise them.
+- The folder for the shared state belongs to your user alone. Entries in the audit log are shorter, and the log has a size limit for each day.
 - Calls of agents over HTTP, and checks whether the dashboard runs (`/api/test`), do not count for the rate limit of the dashboard.
 - Over HTTP, an agent counts as connected for ten minutes after its last call.
 - **Versions are now year, month and number**, such as `2027.1.0`. They no longer show whether an update breaks something. That is at the top of its changelog entry, under **Breaking changes**. If your setup has a range such as `^3.3.0`, change it to `@latest` to get updates.
 
 ### Fixed
+- On macOS, open pages could stop showing new and changed documents and reviews of a project that you added in the dashboard before its first agent started. This lasted until the dashboard restarted. A change in the moment when another project was added or removed could be missed too.
 - The dashboard no longer refuses to start after a restart of the computer because another program has the process ID of the last one.
 - Projects of a Windows computer are available to a dashboard in Docker.
 - A subfolder or a git worktree that you add to a dashboard in Docker is recognised as part of its repository.

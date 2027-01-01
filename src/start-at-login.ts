@@ -7,6 +7,7 @@ import { homedir } from 'os';
 import { basename, dirname, isAbsolute, join } from 'path';
 import { setTimeout as sleep } from 'timers/promises';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { REFUSED_EXIT_CODE } from './core/auth-mode.js';
 import { DashboardSessionManager, howToStop, isDashboardAt } from './core/dashboard-session.js';
 import { getDefaultGlobalDir, getGlobalDir, SPEC_WORKFLOW_HOME_ENV } from './core/global-dir.js';
 import { SPEC_WORKFLOW_SHARED_ROOT_ENV } from './core/git-utils.js';
@@ -125,6 +126,7 @@ StartLimitIntervalSec=0
 [Service]
 ExecStart=:${[program, ...args].map(quote).join(' ')}
 Restart=on-failure
+RestartPreventExitStatus=${REFUSED_EXIT_CODE}
 RestartSec=${RETRY_SECONDS}
 StandardError=append:${noSpecifiers(logFile())}
 
@@ -211,6 +213,8 @@ function readSettings(): LoginSettings | null {
 /** The variables of this terminal that the dashboard reads. At login, they would be missing. */
 function getEnvironment(): Record<string, string> {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name, value]) => name.startsWith('SPEC_WORKFLOW_') && value)) as Record<string, string>;
+  // Saved already. Here, it would undo a later choice
+  delete env.SPEC_WORKFLOW_AUTH;
   // Relative to this folder, but login starts in another one
   env[SPEC_WORKFLOW_HOME_ENV] = getGlobalDir();
   if (env[SPEC_WORKFLOW_SHARED_ROOT_ENV] && !isAbsolute(env[SPEC_WORKFLOW_SHARED_ROOT_ENV])) {
@@ -257,7 +261,7 @@ async function removeAll(entry: LoginEntry): Promise<void> {
 }
 
 /** Also updates and restarts it. What is not given stays as it was. */
-async function turnOn(port: number | undefined, noSharedWorktreeSpecs: boolean): Promise<void> {
+async function turnOn(port: number | undefined, noSharedWorktreeSpecs: boolean, auth?: string): Promise<void> {
   const entry = getEntry();
   const before = readSettings();
   const settings: LoginSettings = {
@@ -272,13 +276,14 @@ async function turnOn(port: number | undefined, noSharedWorktreeSpecs: boolean):
   const script = findScript();
   const command = [findNode(), starterFile()];
   entry.check?.(command);
-  await (await import('./index.js')).createDashboardServer(settings.port, false, settings.noSharedWorktreeSpecs, true);
   const session = await new DashboardSessionManager().getDashboardSession();
   const running = session && await isDashboardAt(session.url) ? session : null;
   if (running && !running.startedAtLogin) {
     throw new Error(`A dashboard is already running at ${running.url}. Stop it first (${howToStop(running)}), then run this again.`);
   }
   if (running?.port !== settings.port) await validateAndCheckPort(settings.port, host);
+  // Last, because it saves who has to sign in
+  await (await import('./index.js')).createDashboardServer(settings.port, false, settings.noSharedWorktreeSpecs, true, auth);
 
   await removeAll(entry);
   try {
@@ -315,10 +320,11 @@ For both, set ${SPEC_WORKFLOW_HOME_ENV} to ${getGlobalDir()}`}`);
   if (!session) process.exitCode = 1;
 }
 
-export async function startAtLogin(action: string, port: number | undefined, noSharedWorktreeSpecs: boolean): Promise<void> {
+export async function startAtLogin(action: string, port: number | undefined, noSharedWorktreeSpecs: boolean, auth?: string): Promise<void> {
   if (!['on', 'off', 'status'].includes(action)) throw new Error(`--start-at-login needs on, off or status, not "${action}"`);
-  if (action === 'on') await turnOn(port, noSharedWorktreeSpecs);
+  if (action === 'on') await turnOn(port, noSharedWorktreeSpecs, auth);
   const entry = getEntry();
   if (action === 'off') await removeAll(entry);
   await printStatus(entry);
+  if (action === 'on') await (await import('./index.js')).printAuthLink(undefined, true);
 }

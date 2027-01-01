@@ -22,10 +22,9 @@ afterEach(async () => {
 
 describe('WebSocket', () => {
   it('sends the projects and the state of the requested project', async () => {
-    const { messages } = await dashboard.connect();
-    await vi.waitFor(() => expect(messages).toHaveLength(2));
-    expect(messages.find(message => message.type === 'projects-update')?.data.projects).toMatchObject([{ projectId: dashboard.projectId }]);
-    expect(messages.find(message => message.type === 'initial')).toMatchObject({
+    const { next } = await dashboard.connect();
+    expect((await next('projects-update')).data.projects).toMatchObject([{ projectId: dashboard.projectId }]);
+    expect(await next('initial')).toMatchObject({
       projectId: dashboard.projectId, data: { specs: [{ name: 'demo' }], approvals: [{ id: 'one' }] }
     });
   });
@@ -53,7 +52,7 @@ describe('WebSocket', () => {
     });
 
     await dashboard.write('steering/tech.md', '# Tech');
-    expect((await next('steering-update')).data).toMatchObject({ exists: true, documents: { tech: true } });
+    expect((await next('steering-update', message => message.data.documents.tech)).data.exists).toBe(true);
 
     await dashboard.writeApproval('two', { categoryName: 'new-one' });
     expect((await next('approval-update', message => message.data.length === 2)).projectId).toBe(dashboard.projectId);
@@ -121,12 +120,12 @@ describe('watching', () => {
   it('is not confused by a folder called specs in the project path', async () => {
     const project = join(dashboard.root, 'specs', 'steering', 'app');
     await fs.mkdir(join(project, '.spec-workflow', 'steering'), { recursive: true });
+    await fs.mkdir(join(project, '.spec-workflow', 'specs', 'demo'), { recursive: true });
     const { body } = await dashboard.send('POST', '/api/projects/add', { projectPath: project });
     const { next } = await dashboard.connect(`?projectId=${body.projectId}`);
     await next('initial');
     await fs.writeFile(join(project, '.spec-workflow', 'steering', 'tech.md'), '# Tech');
-    expect((await next('steering-update')).data.documents.tech).toBe(true);
-    await fs.mkdir(join(project, '.spec-workflow', 'specs', 'demo'), { recursive: true });
+    await next('steering-update', message => message.data.documents.tech);
     await fs.writeFile(join(project, '.spec-workflow', 'specs', 'demo', 'tasks.md'), '- [ ] 1. First\n');
     expect((await next('task-status-update')).data.specName).toBe('demo');
   }, 20000);

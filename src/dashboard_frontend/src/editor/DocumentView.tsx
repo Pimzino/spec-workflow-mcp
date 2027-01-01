@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PencilSquareIcon } from '@heroicons/react/24/outline';
+import { useMay } from '../api/AuthProvider';
 import type { DocumentState, DocumentVersion, Result, StoredDocument } from '../api/types';
 import { useStoredState } from '../lib/useStoredState';
 import { Markdown } from '../markdown/Markdown';
@@ -37,7 +38,9 @@ export function DocumentView({ label, path, document, empty, assetUrl, editing, 
   const { t } = useTranslation();
   const [view, setView] = useStoredState<'document' | 'markdown'>('swm:document:view', 'document');
   const [open, setOpen] = useState(false);
-  const edit = editing && (() => setOpen(true));
+  // An editor that is open stays, so that nobody loses text when the role changes
+  const mayEdit = useMay('reviewer');
+  const edit = editing && mayEdit ? () => setOpen(true) : undefined;
 
   if (document === undefined) return <SkeletonRows rows={6} />;
   if (editing && open) {

@@ -33,6 +33,16 @@ export function Command({ text, className }: { text: string; className?: string 
   );
 }
 
+/** For commands that must be read in full on a phone. */
+export function WrappedCommand({ text, what, label }: { text: string; what: string; label?: string }) {
+  return (
+    <div dir="ltr" className="flex items-start gap-2 rounded-control bg-hover py-1.5 ps-3 pe-1.5">
+      <code className="min-w-0 flex-1 py-1 font-mono text-sm break-words">{text}</code>
+      <CopyButton text={text} what={what} label={label} />
+    </div>
+  );
+}
+
 export function ErrorState({ title, detail, onRetry }: { title: string; detail?: string; onRetry?: () => void }) {
   const { t } = useTranslation();
   return (
