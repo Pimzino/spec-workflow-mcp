@@ -232,32 +232,50 @@ test.describe('trouble with the server', () => {
     [pages[0]!, 'specs/checkout-redesign/tasks.md', 'Send the confirmation email', 'Send the receipt'],
     [pages[1]!, 'specs/checkout-redesign/Implementation Logs/task-1_20260105T1000_11111111.md', 'src/schema.ts', 'src/tables.ts'],
   ] as const) {
-    test(`shows a change that happened while the answer was on its way: ${name}`, async ({ page, dashboard }) => {
+    for (const isLost of [true, false]) test(`shows a change that happened while the answer was on its way, ${isLost ? 'without' : 'with'} its live update: ${name}`, async ({ page, dashboard }) => {
       let states = 0;
-      // The live update is lost. Only the whole state arrives
+      let updates = 0;
+      // When the live update is lost, only the whole state arrives
       await page.routeWebSocket('**/ws?*', (socket) => {
         socket.connectToServer().onMessage((message) => {
-          if (/^{"type":"(task-status|implementation-log)-update"/.test(String(message))) return;
+          const isUpdate = /^{"type":"(task-status|implementation-log)-update"/.test(String(message));
+          if (isUpdate && isLost) return;
           socket.send(message);
           states += Number(String(message).startsWith('{"type":"initial"'));
+          updates += Number(isUpdate);
         });
       });
       let release = () => {};
       const released = new Promise<void>((resolve) => (release = resolve));
-      let answered = 0;
+      let [hold, isHeld] = [isLost, false];
       await page.route(request, async (route) => {
         const response = await route.fetch();
-        if (answered++ === 0) await released;
+        if (hold && !isHeld) {
+          isHeld = true;
+          await released;
+        }
         await route.fulfill({ response });
       });
+      const sendState = async () => {
+        const seen = states;
+        await dashboard.write('other', 'specs/a/requirements.md', '# A\n');
+        await dashboard.addProject('other');
+        await expect.poll(() => states).toBeGreaterThan(seen);
+      };
       await page.goto(path);
-      await expect.poll(() => answered).toBe(1);
+      if (!isLost) {
+        // The page is complete, and loads again with the next state
+        await expect(page.getByText(before).first()).toBeVisible();
+        await page.waitForTimeout(3000);
+        hold = true;
+        await sendState();
+      }
+      await expect.poll(() => isHeld).toBe(true);
       await dashboard.write('shop', file, (await dashboard.read('shop', file)).replace(before, after));
-      const seen = states;
-      await dashboard.write('other', 'specs/a/requirements.md', '# A\n');
-      await dashboard.addProject('other');
-      await expect.poll(() => states).toBeGreaterThan(seen);
+      if (isLost) await sendState();
+      else await expect.poll(() => updates).toBeGreaterThan(0);
       release();
+      await page.waitForTimeout(500);
       await expect(page.getByText(after).first()).toBeVisible();
     });
   }

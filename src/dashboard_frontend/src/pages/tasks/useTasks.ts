@@ -19,7 +19,7 @@ export function useTasks() {
   /** Changes on their way to the server. An update that was sent before must not undo them on screen. */
   const pending = useRef(new Map<string, ProjectTask>());
 
-  const load = useMemo(() => oneAtATime(() =>
+  const { run: load, runAgainIfRunning } = useMemo(() => oneAtATime(() =>
     getTasks().then(
       (next) => {
         setTasks(next.map((task) => pending.current.get(taskKey(task)) ?? task));
@@ -33,6 +33,7 @@ export function useTasks() {
   useWsEvent('initial', load);
 
   useWsEvent<TaskStatusEvent>('task-status-update', ({ specName, taskList }) => {
+    runAgainIfRunning();
     const fresh = taskList.map(({ id, description, status, blockedReason, files }) => {
       const task = { specName, id, description, status, blockedReason, files };
       return pending.current.get(taskKey(task)) ?? task;
