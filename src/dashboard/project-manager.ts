@@ -8,7 +8,7 @@ import { UserError } from '../core/errors.js';
 import { SpecParser } from '../core/parser.js';
 import { SpecWatcher } from './watcher.js';
 import { ApprovalStorage } from './approval-storage.js';
-import { checkNewProject } from './auth-choice.js';
+import { checkNewProject } from './auth-folder.js';
 import { SpecArchiveService } from '../core/archive-service.js';
 import { generateProjectId, isInstanceRunning, ProjectRegistry, ProjectRegistryEntry, ProjectInstance } from '../core/project-registry.js';
 import { PathUtils, validateProjectPath } from '../core/path-utils.js';

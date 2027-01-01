@@ -10,8 +10,16 @@ import { appendFile, mkdir, readdir, rename, rm, stat } from 'fs/promises';
 import { isIP } from 'net';
 import { basename, dirname, extname, join } from 'path';
 import { SecurityConfig } from '../types.js';
+import type { Person } from './auth-mode.js';
 import { hasCode } from './errors.js';
 import { getGlobalDir } from './global-dir.js';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** Who asks. Null for somebody who is not signed in. access.ts finds out. */
+    person: Person & { token?: string } | null;
+  }
+}
 
 // Default port for the dashboard
 export const DEFAULT_DASHBOARD_PORT = 5000;

@@ -161,7 +161,8 @@ function envFlag(name: string): boolean | undefined {
 export async function createDashboardServer(port: number, autoOpen: boolean, noSharedWorktreeSpecs: boolean, startedAtLogin: boolean, authFlag?: string) {
   // Loaded here so MCP servers start without the web server code
   const { MultiProjectDashboardServer } = await import('./dashboard/multi-server.js');
-  const { checkFolder, chooseMode, saveMode } = await import('./dashboard/auth-choice.js');
+  const { chooseMode, saveMode } = await import('./dashboard/auth-choice.js');
+  const { checkFolder } = await import('./dashboard/auth-folder.js');
   const { mode, fixed } = chooseMode(authFlag);
   const rateLimitEnabled = envFlag('SPEC_WORKFLOW_RATE_LIMIT_ENABLED');
   const corsEnabled = envFlag('SPEC_WORKFLOW_CORS_ENABLED');

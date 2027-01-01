@@ -4,7 +4,8 @@ import { type AuthMode, hasLogin, hasRole, type Person, type Role } from '../cor
 import { UserError } from '../core/errors.js';
 import { isLocalHost } from '../core/request-guard.js';
 import type { Accounts } from './accounts.js';
-import { type AuthChoice, checkFolder, saveMode } from './auth-choice.js';
+import { type AuthChoice, saveMode } from './auth-choice.js';
+import { checkFolder } from './auth-folder.js';
 
 /** Who may use a route. "token" is for agents, and tokens open nothing else, so an agent can never approve. */
 type Access = 'public' | 'token' | Role;
@@ -75,10 +76,6 @@ export const ROUTES: Record<Access, string[]> = {
 };
 
 declare module 'fastify' {
-  interface FastifyRequest {
-    /** Who asks. Null for somebody who is not signed in. */
-    person: Person & { token?: string } | null;
-  }
   interface FastifyContextConfig {
     access?: Access;
   }
