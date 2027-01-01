@@ -20,10 +20,17 @@ import type { Discovery, DiscoveryDecision } from '../types';
 /** Fired on window with the number of seconds to wait. */
 export const RATE_LIMIT_EVENT = 'swm:rate-limit';
 
-async function readError(res: Response): Promise<string> {
-  const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
-  return body?.error ?? body?.message ?? `HTTP ${res.status}`;
+/** Fired on window when the server does not know who is asking, such as after the session ended. */
+export const SIGNED_OUT_EVENT = 'swm:signed-out';
+
+interface ErrorBody {
+  error?: string;
+  message?: string;
+  setup?: boolean;
 }
+
+const readBody = (res: Response) => res.json().catch(() => null) as Promise<ErrorBody | null>;
+const messageOf = (res: Response, body: ErrorBody | null) => body?.error ?? body?.message ?? `HTTP ${res.status}`;
 
 const MAX_WAITS = 3;
 
@@ -31,6 +38,7 @@ const MAX_WAITS = 3;
 export async function request(url: string, init?: RequestInit): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(url, init);
+    if (res.status === 401 && !url.startsWith('/api/auth/')) dispatchEvent(new Event(SIGNED_OUT_EVENT));
     if (res.status !== 429 || attempt === MAX_WAITS) return res;
     const seconds = Math.min(60, Number(res.headers.get('Retry-After')) || 5);
     dispatchEvent(new CustomEvent(RATE_LIMIT_EVENT, { detail: seconds }));
@@ -39,14 +47,17 @@ export async function request(url: string, init?: RequestInit): Promise<Response
 }
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly body: ErrorBody | null) {
     super(message);
   }
 }
 
 export async function getJson<T>(url: string): Promise<T> {
   const res = await request(url);
-  if (!res.ok) throw new ApiError(await readError(res), res.status);
+  if (!res.ok) {
+    const body = await readBody(res);
+    throw new ApiError(messageOf(res, body), res.status, body);
+  }
   return (await res.json()) as T;
 }
 
@@ -57,7 +68,7 @@ export async function send<T>(method: 'POST' | 'PUT' | 'DELETE', url: string, bo
       method,
       ...(body !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
     });
-    if (!res.ok) return { ok: false, status: res.status, error: await readError(res) };
+    if (!res.ok) return { ok: false, status: res.status, error: messageOf(res, await readBody(res)) };
     return { ok: true, status: res.status, data: (await res.json()) as T };
   } catch (error) {
     return { ok: false, status: 0, error: error instanceof Error ? error.message : String(error) };

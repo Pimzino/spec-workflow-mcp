@@ -1,11 +1,14 @@
 import { NavLink, Navigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
+import { useAuth, useHasLogin } from '../../api/AuthProvider';
 import { Page, PageHeader } from '../../app/Page';
 import { cn } from '../../lib/cn';
+import { Button } from '../../ui/Button';
 import { CopyButton } from '../../ui/CopyButton';
 import { frame, Panel } from '../../ui/Panel';
-import { TOOLS, withAddress } from './tools';
+import { NewTokenForm } from '../login/NewTokenForm';
+import { TOOLS, withAddress, withToken } from './tools';
 import { START_AT_LOGIN, useStartAtLogin } from './useStartAtLogin';
 
 /** Long lines wrap, so everything can be checked before it is pasted. */
@@ -22,13 +25,36 @@ function Copyable({ caption, text, what }: { caption: string; text: string; what
   );
 }
 
+/** With a login, each agent needs a token. Until there is one, the setup shows where it goes. */
+function TokenStep({ name }: { name: string }) {
+  const { t } = useTranslation();
+  const { newToken } = useAuth();
+  if (newToken) {
+    return (
+      <p role="status" className="rounded-control bg-hover px-3 py-2 wrap-anywhere">
+        {t('connect.token.added', { name: newToken.name })} {t('tokens.copyNow')}
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-3 rounded-control bg-hover px-3 py-3">
+      <p>{t('connect.token.needed', { name })}</p>
+      <NewTokenForm key={name} suggestion={name} />
+    </div>
+  );
+}
+
 function Setup({ tool: { id, name, kind, caption, setup, docs } }: { tool: (typeof TOOLS)[number] }) {
   const { t, i18n } = useTranslation();
+  const { newToken, setNewToken } = useAuth();
+  const needsToken = useHasLogin() && kind !== 'stdio';
+  const text = withAddress(setup);
   const steps = `connect.steps.${id}`;
   const note = `connect.notes.${id}`;
   return (
     <Panel title={name}>
       <div className={cn(frame, 'space-y-3 p-4')}>
+        {needsToken && <TokenStep name={name} />}
         <p>{i18n.exists(steps) ? t(steps) : t(kind === 'command' ? 'connect.command' : 'connect.file')}</p>
         {kind === 'stdio' && (
           <ol className="list-decimal space-y-1 ps-5">
@@ -37,7 +63,12 @@ function Setup({ tool: { id, name, kind, caption, setup, docs } }: { tool: (type
             ))}
           </ol>
         )}
-        <Copyable caption={kind === 'command' ? t('connect.terminal') : caption} text={withAddress(setup)} what={t('connect.setup', { name })} />
+        <Copyable caption={kind === 'command' ? t('connect.terminal') : caption} text={needsToken ? withToken(text, newToken?.token ?? 'YOUR_TOKEN') : text} what={t('connect.setup', { name })} />
+        {needsToken && newToken && (
+          <Button size="sm" variant="ghost" onClick={() => setNewToken(null)}>
+            {t('connect.token.another')}
+          </Button>
+        )}
         {caption.startsWith('~') && id !== 'devin-desktop' && <p>{t('connect.home')}</p>}
         {i18n.exists(note) && <p>{t(note)}</p>}
         {kind !== 'stdio' && <p>{t('connect.after', { name })}</p>}

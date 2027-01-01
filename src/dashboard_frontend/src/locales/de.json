@@ -112,6 +112,11 @@
       "off": "Aus. Deine KI-Tools verlieren Spec Workflow, wenn du das Terminal schließt oder den Computer neu startest. Damit das Dashboard bei jeder Anmeldung startet, kopiere diesen Befehl. Drücke dann Strg+C in dem Terminal, in dem das Dashboard läuft, und führe den Befehl dort aus.",
       "turnOff": "Um das Dashboard zu beenden und das auszuschalten, führe das aus:",
       "unavailable": "Dieses System bietet das nicht an. Ein Docker-Container startet von selbst wieder."
+    },
+    "token": {
+      "needed": "{{name}} braucht ein Token, weil dieses Dashboard eine Anmeldung hat. Erstelle hier eines, dann steht es in der Einrichtung unten. Wenn du schon eines hast, setze es anstelle von YOUR_TOKEN ein.",
+      "added": "Die Einrichtung unten enthält das Token „{{name}}“.",
+      "another": "Neues Token"
     }
   },
   "ui": {
@@ -363,6 +368,8 @@
       "general": "Allgemein",
       "notifications": "Benachrichtigungen",
       "appearance": "Darstellung",
+      "login": "Anmeldung",
+      "tokens": "Zugriffstokens",
       "about": "Info"
     },
     "soundHint": "Ertönt, wenn ein Review eintrifft oder sich eine Aufgabe ändert.",
@@ -683,5 +690,90 @@
     "report": "Problem melden",
     "changelog": "Änderungsprotokoll",
     "noNotes": "Keine Versionshinweise zu dieser Version."
+  },
+  "login": {
+    "signIn": "Anmelden",
+    "signOut": "Abmelden",
+    "password": "Passwort",
+    "show": "Passwort anzeigen",
+    "hide": "Passwort verbergen",
+    "wrong": "Falsches Passwort.",
+    "tooMany": "Zu viele Versuche. Wartezeit: {{time}}.",
+    "failed": "Das hat nicht geklappt. Prüfe, ob das Dashboard läuft, und versuche es noch einmal.",
+    "forgot": "Passwort vergessen?",
+    "forgotHint": "Führe das auf dem Computer mit dem Dashboard aus. Es gibt einen Link aus, mit dem du ein neues setzt.",
+    "withNpx": "Mit npx installiert",
+    "inDocker": "In Docker",
+    "oneStep": "Noch ein Schritt",
+    "oneStepHint": "Die Anmeldung ist an. Lass das Dashboard laufen. Führe auf diesem Computer das in einem neuen Terminal aus. Öffne dann den ausgegebenen Link, um dein Passwort festzulegen.",
+    "whoGetsLink": "Den Link bekommt nur, wer auf diesem Computer Befehle ausführen kann. Dazu gehören auch Agenten, die unter deinem Konto laufen.",
+    "setTitle": "Passwort festlegen",
+    "set": "Passwort festlegen",
+    "passwordHint": "Mindestens {{min}} Zeichen. Ein paar zufällige Wörter eignen sich gut.",
+    "tooShort": "Verwende mindestens {{min}} Zeichen.",
+    "linkOnce": "Dieser Link funktioniert einmal, innerhalb von 30 Minuten.",
+    "linkGone": "Dieser Link funktioniert nicht mehr",
+    "linkGoneHint": "Er wurde schon benutzt oder ist zu alt. Führe das auf dem Computer mit dem Dashboard aus, um einen neuen zu bekommen.",
+    "notEncrypted": "Diese Verbindung ist nicht verschlüsselt",
+    "notEncryptedHint": "Andere im Netzwerk könnten dein Passwort lesen. Öffne das Dashboard mit https://, um dich anzumelden.",
+    "agents": "Verbinde deine Agenten",
+    "agentsHint": "Agenten, die <code>/mcp</code> verwenden, brauchen ab jetzt ein Token. Erstelle für jeden Agenten eines.",
+    "skip": "Vorerst überspringen",
+    "later": "Du findest das später unter Einstellungen, Zugriffstokens.",
+    "public": "Dieses Dashboard ist für andere offen.",
+    "publicHint": "Du hast es über eine öffentliche Adresse geöffnet, und es hat keine Anmeldung. Schließe den Tunnel oder den Proxy, oder starte das Dashboard mit <code>--auth password</code>.",
+    "empty": "Gib dein Passwort ein."
+  },
+  "loginSettings": {
+    "intro": "Lege fest, wer sich anmelden muss. Um eine Anmeldung später auszuschalten, brauchst du die Befehlszeile auf diesem Computer.",
+    "inUse": "Aktiv",
+    "modes": {
+      "off": {
+        "name": "Aus",
+        "for": "Nur du, auf diesem Computer",
+        "what": "Niemand meldet sich an. Anfragen von außen werden abgelehnt, wenn sie erkennbar sind. Das ist nicht immer möglich. Schalte deshalb eine Anmeldung ein, bevor du dieses Dashboard teilst."
+      },
+      "password": {
+        "name": "Passwort",
+        "for": "Nur du, von jedem Gerät",
+        "what": "Ein Passwort. Gut mit einem Tunnel wie cloudflared."
+      },
+      "external": {
+        "name": "Anmeldung davor",
+        "for": "Cloudflare Access oder dein eigener Proxy",
+        "what": "Ein anderes Programm verlangt die Anmeldung. Dieses Dashboard hat keine eigene."
+      }
+    },
+    "external": "Hast du schon eine Anmeldung davor, zum Beispiel Cloudflare Access? Dann starte das Dashboard mit <code>--auth external</code>. Dieses Programm hat dann keine eigene Anmeldung.",
+    "agentsHint": "Agenten, die sich mit <code>/mcp</code> verbinden, brauchen danach ein Zugriffstoken. Du kannst es direkt nach der Anmeldung erstellen. Agenten, die den Server selbst starten, brauchen keine Änderung.",
+    "turnOn": "Passwort einschalten",
+    "fixed": "Das wurde beim Start des Dashboards mit <code>--auth</code> oder <code>SPEC_WORKFLOW_AUTH</code> festgelegt und lässt sich hier nicht ändern.",
+    "turnOff": "Um sie auszuschalten, stoppe das Dashboard. Führe dann das auf dem Computer aus, auf dem es läuft:",
+    "help": "Hilfe zur Anmeldung",
+    "lock": "Das Dashboard wird sofort gesperrt. Um das Passwort festzulegen, führst du einen Befehl auf dem Computer mit dem Dashboard aus. Bis dahin kann es niemand benutzen.",
+    "introOn": "Du meldest dich mit einem Passwort an. Um die Anmeldung auszuschalten, brauchst du die Befehlszeile auf dem Computer mit dem Dashboard.",
+    "change": "Um das Passwort zu ändern, führe das auf dem Computer mit dem Dashboard aus und öffne den ausgegebenen Link. Du wirst damit auch überall sonst abgemeldet."
+  },
+  "tokens": {
+    "intro": "Ein Agent verbindet sich mit einem Token mit <code>/mcp</code>. Damit kann er um ein Review bitten und seine Arbeit protokollieren, aber nie entscheiden. Erstelle für jeden Agenten eines.",
+    "new": "Neues Token",
+    "none": "Noch keine Tokens",
+    "agentName": "Name des Agenten",
+    "agentNameHint": "Zum Beispiel Claude Code auf meinem Laptop",
+    "create": "Token erstellen",
+    "created": "Token für „{{name}}“",
+    "copyNow": "Kopiere es jetzt. Du siehst es nicht noch einmal.",
+    "one": "Token",
+    "claudeCode": "Nur für Claude Code: Führe das einmal in einem Terminal aus.",
+    "otherTools": "Für ein anderes Tool zeigt die Seite <a>Verbinden</a> die Einrichtung mit diesem Token.",
+    "name": "Name",
+    "createdAt": "Erstellt",
+    "lastUsed": "Zuletzt benutzt",
+    "never": "Nie",
+    "revoke": "Widerrufen",
+    "revokeOf": "{{name}} widerrufen",
+    "revokeTitle": "{{name}} widerrufen?",
+    "revokeBody": "Der Agent mit diesem Token kann sich nicht mehr verbinden. Das lässt sich nicht rückgängig machen.",
+    "revokeFailed": "Nicht widerrufen: {{name}}"
   }
 }

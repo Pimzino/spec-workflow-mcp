@@ -40,4 +40,22 @@ export const TOOLS = sections.map((section): Tool => {
   };
 });
 
+/** Puts the token of an agent where each format wants a header. */
+export function withToken(setup: string, token: string): string {
+  const value = `Bearer ${token}`;
+  if (setup.startsWith('{')) {
+    const config = JSON.parse(setup) as object;
+    const addTo = (part: object): void => {
+      if ('url' in part || 'httpUrl' in part) Object.assign(part, { headers: { Authorization: value } });
+      else Object.values(part).filter((inner) => typeof inner === 'object' && inner !== null).forEach(addTo);
+    };
+    addTo(config);
+    return JSON.stringify(config, null, 2);
+  }
+  if (setup.startsWith('claude ')) return `${setup} --header "Authorization: ${value}"`;
+  if (setup.startsWith('[')) return `${setup}\nhttp_headers = { "Authorization" = "${value}" }`;
+  if (setup.startsWith('name:')) return `${setup}\n    requestOptions:\n      headers:\n        Authorization: ${value}`;
+  throw new Error(`No place for a token in: ${setup.slice(0, 80)}`);
+}
+
 export const withAddress = (setup: string) => setup.replace('http://localhost:5000/mcp', `${window.location.origin}/mcp`);

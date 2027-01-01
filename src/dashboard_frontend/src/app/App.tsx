@@ -1,15 +1,18 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { ApiProvider } from '../api/ApiProvider';
+import { AuthProvider } from '../api/AuthProvider';
 import { ProjectProvider, useProjects, type Project as ProjectEntry } from '../api/ProjectProvider';
 import { useWsEvent, WebSocketProvider } from '../api/WebSocketProvider';
 import { NotificationProvider } from '../notifications/NotificationProvider';
+import { LoginGate } from '../pages/login/LoginPages';
 import { OverviewPage } from '../pages/overview/OverviewPage';
 import { Mark } from '../ui/Mark';
 import { SkeletonRows } from '../ui/states';
 import { ErrorBoundary } from './ErrorBoundary';
 import { NoProjects } from './NoProjects';
 import { Page } from './Page';
+import { PublicWarning } from './PublicWarning';
 import { Shell } from './Shell';
 import { ThemeProvider } from './ThemeProvider';
 
@@ -79,6 +82,7 @@ function LiveProjects() {
 function WithoutProject() {
   return (
     <Suspense>
+      <PublicWarning />
       <Routes>
         <Route
           path="/connect/:tool?"
@@ -122,9 +126,13 @@ export function App() {
   return (
     <ThemeProvider>
       <ErrorBoundary>
-        <ProjectProvider>
-          <Project />
-        </ProjectProvider>
+        <AuthProvider>
+          <LoginGate>
+            <ProjectProvider>
+              <Project />
+            </ProjectProvider>
+          </LoginGate>
+        </AuthProvider>
       </ErrorBoundary>
     </ThemeProvider>
   );

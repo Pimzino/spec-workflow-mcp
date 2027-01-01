@@ -49,7 +49,7 @@ describe('texts of the dashboard', () => {
   });
 
   it('has no text that nothing shows', () => {
-    const quoted = new Set([...code.matchAll(/'([\w-]+(?:\.[\w-]+)+)'/g)].map((match) => match[1]!));
+    const quoted = new Set([...code.matchAll(/['"]([\w-]+(?:\.[\w-]+)+)['"]/g)].map((match) => match[1]!));
     // `status.${id}` can stand for any key with that shape
     const patterns = [...code.matchAll(/`([\w-]+\.[^`\s]*\$\{[^`]*)`/g)].map((match) => {
       const parts = match[1]!.split(/\$\{[^}]*\}/).map((part) => part.replaceAll('.', '\\.'));

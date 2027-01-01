@@ -113,6 +113,11 @@
       "off": "Non attivo. I tuoi strumenti di IA perdono Spec Workflow quando chiudi il terminale o riavvii il computer. Per avviare la dashboard a ogni accesso, copia questo comando. Poi premi Ctrl+C nel terminale in cui è in esecuzione la dashboard ed esegui lì il comando.",
       "turnOff": "Per fermare la dashboard e disattivare l'avvio, esegui questo:",
       "unavailable": "Questo sistema non lo offre. Un container Docker si riavvia da solo."
+    },
+    "token": {
+      "needed": "{{name}} ha bisogno di un token, perché questa dashboard richiede l’accesso. Creane uno qui e la configurazione qui sotto lo conterrà. Se ne hai già uno, scrivilo al posto di YOUR_TOKEN.",
+      "added": "La configurazione qui sotto contiene il token «{{name}}».",
+      "another": "Nuovo token"
     }
   },
   "ui": {
@@ -367,6 +372,8 @@
       "general": "Generale",
       "notifications": "Notifiche",
       "appearance": "Aspetto",
+      "login": "Accesso",
+      "tokens": "Token di accesso",
       "about": "Informazioni"
     },
     "soundHint": "Suona quando arriva una revisione o cambia un’attività.",
@@ -691,5 +698,90 @@
     "report": "Segnala un problema",
     "changelog": "Registro delle modifiche",
     "noNotes": "Nessuna nota per questa versione."
+  },
+  "login": {
+    "signIn": "Accedi",
+    "signOut": "Esci",
+    "password": "Password",
+    "show": "Mostra password",
+    "hide": "Nascondi password",
+    "wrong": "Password errata.",
+    "tooMany": "Troppi tentativi. Riprova tra {{time}}.",
+    "failed": "Non ha funzionato. Controlla che la dashboard sia in esecuzione e riprova.",
+    "forgot": "Hai dimenticato la password?",
+    "forgotHint": "Esegui questo sul computer con la dashboard. Mostra un link per impostarne una nuova.",
+    "withNpx": "Installato con npx",
+    "inDocker": "In Docker",
+    "oneStep": "Manca un passaggio",
+    "oneStepHint": "L’accesso è attivo. Lascia in esecuzione la dashboard. Su quel computer, esegui questo in un nuovo terminale. Poi apri il link mostrato per impostare la tua password.",
+    "whoGetsLink": "Ottiene il link solo chi può eseguire comandi su questo computer. Sono compresi gli agenti che girano con il tuo utente.",
+    "setTitle": "Imposta la tua password",
+    "set": "Imposta password",
+    "passwordHint": "Almeno {{min}} caratteri. Alcune parole a caso vanno bene.",
+    "tooShort": "Usa almeno {{min}} caratteri.",
+    "linkOnce": "Questo link funziona una volta sola, entro 30 minuti.",
+    "linkGone": "Questo link non funziona più",
+    "linkGoneHint": "È già stato usato o è troppo vecchio. Esegui questo sul computer con la dashboard per averne uno nuovo.",
+    "notEncrypted": "Questa connessione non è cifrata",
+    "notEncryptedHint": "Altre persone nella rete potrebbero leggere la tua password. Apri la dashboard con https:// per accedere.",
+    "agents": "Connetti i tuoi agenti",
+    "agentsHint": "Da ora gli agenti che usano <code>/mcp</code> hanno bisogno di un token. Creane uno per ogni agente.",
+    "skip": "Salta per ora",
+    "later": "Lo trovi in seguito in Impostazioni, Token di accesso.",
+    "public": "Questa dashboard è aperta ad altri.",
+    "publicHint": "L’hai aperta a un indirizzo pubblico e non richiede l’accesso. Chiudi il tunnel o il proxy, oppure avvia la dashboard con <code>--auth password</code>.",
+    "empty": "Inserisci la tua password."
+  },
+  "loginSettings": {
+    "intro": "Scegli chi deve accedere. Per disattivare l’accesso in seguito ti serve la riga di comando di questo computer.",
+    "inUse": "In uso",
+    "modes": {
+      "off": {
+        "name": "Non attivo",
+        "for": "Solo tu, su questo computer",
+        "what": "Nessuno accede con una password. Le richieste dall’esterno vengono rifiutate quando si possono riconoscere. Non è sempre possibile, quindi attiva l’accesso prima di condividere questa dashboard."
+      },
+      "password": {
+        "name": "Password",
+        "for": "Solo tu, da qualsiasi dispositivo",
+        "what": "Una sola password. Adatta a un tunnel, come cloudflared."
+      },
+      "external": {
+        "name": "Accesso a monte",
+        "for": "Cloudflare Access o il tuo proxy",
+        "what": "Un altro programma richiede l’accesso. Questa dashboard non ne ha uno proprio."
+      }
+    },
+    "external": "Hai già un accesso a monte, come Cloudflare Access? Allora avvia la dashboard con <code>--auth external</code>. In questo caso il programma non ha un accesso proprio.",
+    "agentsHint": "Dopo, gli agenti che si connettono a <code>/mcp</code> hanno bisogno di un token di accesso. Puoi crearlo subito dopo l’accesso. Per gli agenti che avviano il server da soli non cambia nulla.",
+    "turnOn": "Attiva la password",
+    "fixed": "È stato scelto con <code>--auth</code> o <code>SPEC_WORKFLOW_AUTH</code> all’avvio della dashboard, quindi non si può cambiare qui.",
+    "turnOff": "Per disattivarlo, ferma la dashboard. Poi esegui questo sul computer in cui è in esecuzione:",
+    "help": "Aiuto sull’accesso",
+    "lock": "La dashboard si blocca subito. Per impostare la password esegui un comando sul computer con la dashboard. Fino ad allora nessuno può usarla.",
+    "introOn": "Accedi con una password. Per disattivare l’accesso ti serve la riga di comando del computer con la dashboard.",
+    "change": "Per cambiare la password, esegui questo sul computer con la dashboard e apri il link mostrato. Verrai anche disconnesso da tutti gli altri dispositivi."
+  },
+  "tokens": {
+    "intro": "Un agente usa un token per connettersi a <code>/mcp</code>. Con il token può chiedere una revisione e registrare il suo lavoro, ma mai decidere. Creane uno per ogni agente.",
+    "new": "Nuovo token",
+    "none": "Ancora nessun token",
+    "agentName": "Nome dell’agente",
+    "agentNameHint": "Per esempio Claude Code sul mio portatile",
+    "create": "Crea token",
+    "created": "Token per «{{name}}»",
+    "copyNow": "Copialo adesso. Non lo vedrai più.",
+    "one": "Token",
+    "claudeCode": "Solo per Claude Code: esegui questo una volta in un terminale.",
+    "otherTools": "Per un altro strumento, la pagina <a>Connetti</a> mostra la configurazione con questo token.",
+    "name": "Nome",
+    "createdAt": "Creato",
+    "lastUsed": "Ultimo uso",
+    "never": "Mai",
+    "revoke": "Revoca",
+    "revokeOf": "Revoca {{name}}",
+    "revokeTitle": "Revocare {{name}}?",
+    "revokeBody": "L’agente che usa questo token non potrà più connettersi. L’operazione non si può annullare.",
+    "revokeFailed": "Non revocato: {{name}}"
   }
 }

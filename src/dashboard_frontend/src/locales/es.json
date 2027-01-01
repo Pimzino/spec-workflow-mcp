@@ -113,6 +113,11 @@
       "off": "Desactivado. Tus herramientas de IA pierden Spec Workflow cuando cierras la terminal o reinicias el ordenador. Para iniciar el panel cada vez que abras sesión, copia este comando. Después pulsa Ctrl+C en la terminal donde se ejecuta el panel y ejecuta allí el comando.",
       "turnOff": "Para detener el panel y desactivar esto, ejecuta:",
       "unavailable": "Este sistema no lo ofrece. Un contenedor de Docker vuelve a iniciarse solo."
+    },
+    "token": {
+      "needed": "{{name}} necesita un token, porque este panel tiene inicio de sesión. Crea uno aquí y la configuración de abajo lo contendrá. Si ya tienes uno, escríbelo en lugar de YOUR_TOKEN.",
+      "added": "La configuración de abajo contiene el token «{{name}}».",
+      "another": "Nuevo token"
     }
   },
   "ui": {
@@ -367,6 +372,8 @@
       "general": "General",
       "notifications": "Notificaciones",
       "appearance": "Apariencia",
+      "login": "Inicio de sesión",
+      "tokens": "Tokens de acceso",
       "about": "Acerca de"
     },
     "soundHint": "Suena cuando llega una revisión o cambia una tarea.",
@@ -691,5 +698,90 @@
     "report": "Informar de un problema",
     "changelog": "Historial de cambios",
     "noNotes": "No hay notas para esta versión."
+  },
+  "login": {
+    "signIn": "Iniciar sesión",
+    "signOut": "Cerrar sesión",
+    "password": "Contraseña",
+    "show": "Mostrar contraseña",
+    "hide": "Ocultar contraseña",
+    "wrong": "Contraseña incorrecta.",
+    "tooMany": "Demasiados intentos. Vuelve a probar en {{time}}.",
+    "failed": "No ha funcionado. Comprueba que el panel está en marcha e inténtalo de nuevo.",
+    "forgot": "¿Has olvidado la contraseña?",
+    "forgotHint": "Ejecuta esto en el ordenador que tiene el panel. Muestra un enlace para crear una nueva.",
+    "withNpx": "Instalado con npx",
+    "inDocker": "En Docker",
+    "oneStep": "Falta un paso",
+    "oneStepHint": "El inicio de sesión está activado. Deja el panel en marcha. En ese ordenador, ejecuta esto en una terminal nueva. Después abre el enlace que muestra para crear tu contraseña.",
+    "whoGetsLink": "Solo obtiene el enlace quien puede ejecutar comandos en este ordenador. Eso incluye a los agentes que se ejecutan con tu usuario.",
+    "setTitle": "Crea tu contraseña",
+    "set": "Guardar contraseña",
+    "passwordHint": "Al menos {{min}} caracteres. Unas cuantas palabras al azar funcionan bien.",
+    "tooShort": "Usa al menos {{min}} caracteres.",
+    "linkOnce": "Este enlace funciona una vez, durante 30 minutos.",
+    "linkGone": "Este enlace ya no funciona",
+    "linkGoneHint": "Ya se usó o es demasiado antiguo. Ejecuta esto en el ordenador que tiene el panel para obtener uno nuevo.",
+    "notEncrypted": "Esta conexión no está cifrada",
+    "notEncryptedHint": "Otras personas de la red podrían leer tu contraseña. Abre el panel con https:// para iniciar sesión.",
+    "agents": "Conecta tus agentes",
+    "agentsHint": "Los agentes que usan <code>/mcp</code> necesitan un token a partir de ahora. Crea uno para cada agente.",
+    "skip": "Omitir por ahora",
+    "later": "Lo encontrarás más tarde en Configuración, Tokens de acceso.",
+    "public": "Este panel está abierto a otras personas.",
+    "publicHint": "Lo has abierto en una dirección pública y no tiene inicio de sesión. Cierra el túnel o el proxy, o inicia el panel con <code>--auth password</code>.",
+    "empty": "Escribe tu contraseña."
+  },
+  "loginSettings": {
+    "intro": "Elige quién tiene que iniciar sesión. Para desactivarlo más tarde, necesitas la línea de comandos de este ordenador.",
+    "inUse": "En uso",
+    "modes": {
+      "off": {
+        "name": "Desactivado",
+        "for": "Solo tú, en este ordenador",
+        "what": "Nadie inicia sesión. Las peticiones de fuera se rechazan cuando se pueden reconocer. No siempre es posible, así que activa un inicio de sesión antes de compartir este panel."
+      },
+      "password": {
+        "name": "Contraseña",
+        "for": "Solo tú, desde cualquier dispositivo",
+        "what": "Una contraseña. Va bien con un túnel, como cloudflared."
+      },
+      "external": {
+        "name": "Inicio de sesión delante",
+        "for": "Cloudflare Access o tu propio proxy",
+        "what": "Otro programa pide el inicio de sesión. Este panel no tiene uno propio."
+      }
+    },
+    "external": "¿Ya tienes un inicio de sesión delante, como Cloudflare Access? Entonces inicia el panel con <code>--auth external</code>. En ese caso, este programa no tiene inicio de sesión propio.",
+    "agentsHint": "Los agentes que se conectan a <code>/mcp</code> necesitan después un token de acceso. Puedes crearlo justo después de iniciar sesión. Los agentes que inician el servidor por sí mismos no necesitan cambios.",
+    "turnOn": "Activar la contraseña",
+    "fixed": "Esto se eligió con <code>--auth</code> o <code>SPEC_WORKFLOW_AUTH</code> al iniciar el panel, así que no se puede cambiar aquí.",
+    "turnOff": "Para desactivarlo, detén el panel. Después ejecuta esto en el ordenador donde funciona:",
+    "help": "Ayuda sobre el inicio de sesión",
+    "lock": "El panel se bloquea enseguida. Para crear la contraseña, ejecutas un comando en el ordenador que tiene el panel. Hasta entonces, nadie puede usarlo.",
+    "introOn": "Inicias sesión con una contraseña. Para desactivar el inicio de sesión, necesitas la línea de comandos del ordenador que tiene el panel.",
+    "change": "Para cambiar la contraseña, ejecuta esto en el ordenador que tiene el panel y abre el enlace que muestra. También cierra tu sesión en los demás dispositivos."
+  },
+  "tokens": {
+    "intro": "Un agente usa un token para conectarse a <code>/mcp</code>. Con él puede pedir una revisión y registrar su trabajo, pero nunca decidir. Crea uno para cada agente.",
+    "new": "Nuevo token",
+    "none": "Aún no hay tokens",
+    "agentName": "Nombre del agente",
+    "agentNameHint": "Por ejemplo, Claude Code en mi portátil",
+    "create": "Crear token",
+    "created": "Token para «{{name}}»",
+    "copyNow": "Cópialo ahora. No lo volverás a ver.",
+    "one": "Token",
+    "claudeCode": "Solo para Claude Code: ejecuta esto una vez en una terminal.",
+    "otherTools": "Para otra herramienta, la página <a>Conectar</a> muestra la configuración con este token.",
+    "name": "Nombre",
+    "createdAt": "Creado",
+    "lastUsed": "Último uso",
+    "never": "Nunca",
+    "revoke": "Revocar",
+    "revokeOf": "Revocar {{name}}",
+    "revokeTitle": "¿Revocar {{name}}?",
+    "revokeBody": "El agente que usa este token ya no podrá conectarse. No se puede deshacer.",
+    "revokeFailed": "No revocado: {{name}}"
   }
 }

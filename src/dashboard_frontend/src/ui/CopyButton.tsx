@@ -22,7 +22,7 @@ export function CopyButton({ text, label, what, className }: { text: string; lab
           {message}
         </Button>
       ) : (
-        <IconButton size="sm" label={message} onClick={copy} className={className}>
+        <IconButton size="sm" label={what ? `${message}: ${what}` : message} onClick={copy} className={className}>
           {icon}
         </IconButton>
       )}

@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { NavLink, Navigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useHasLogin } from '../../api/AuthProvider';
 import { Page, PageHeader } from '../../app/Page';
 import { useTheme, type Theme } from '../../app/ThemeProvider';
 import { LANGUAGES, setLanguage } from '../../i18n';
@@ -13,8 +14,9 @@ import { Select, Switch } from '../../ui/Field';
 import { frame } from '../../ui/Panel';
 import { SegmentedControl } from '../../ui/Tabs';
 import { About } from './About';
+import { Login } from './Login';
+import { Tokens } from './Tokens';
 
-const SECTIONS = ['general', 'notifications', 'appearance', 'about'] as const;
 
 function Row({ label, hint, htmlFor, children }: { label: string; hint?: string; htmlFor?: string; children: ReactNode }) {
   const Label = htmlFor ? 'label' : 'span';
@@ -83,24 +85,36 @@ function Appearance() {
   );
 }
 
-const CONTENT = { general: General, notifications: Notifications, appearance: Appearance };
+/** Rows in one frame. The other sections bring their own. */
+const ROWS = { general: General, notifications: Notifications, appearance: Appearance };
+const PAGES = { login: Login, tokens: Tokens, about: About };
+type SectionId = keyof typeof ROWS | keyof typeof PAGES;
 
 export default function SettingsPage() {
   const { t } = useTranslation();
   const { section = 'general' } = useParams();
-  const active = SECTIONS.find((id) => id === section);
+  const hasLogin = useHasLogin();
+  const sections: SectionId[] = ['general', 'notifications', 'appearance', 'login', ...(hasLogin ? (['tokens'] as const) : []), 'about'];
+  const active = sections.find((id) => id === section);
+  const tab = useRef<HTMLUListElement>(null);
+  // On a phone, the sections are one row that scrolls
+  useEffect(() => {
+    void tab.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [active]);
   if (!active) return <Navigate to="/settings" replace />;
-  const Content = active === 'about' ? null : CONTENT[active];
+  const Content = active in PAGES ? PAGES[active as keyof typeof PAGES] : null;
+  const Rows = active in ROWS ? ROWS[active as keyof typeof ROWS] : null;
   return (
     <Page>
       <PageHeader title={t('nav.settings')} />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-4 md:grid-cols-[11rem_minmax(0,48rem)]">
         <nav aria-label={t('prefs.sections')}>
-          <ul className="flex gap-1 overflow-x-auto md:block md:space-y-px">
-            {SECTIONS.map((id) => (
+          <ul ref={tab} className="flex gap-1 overflow-x-auto md:block md:space-y-px">
+            {sections.map((id) => (
               <li key={id}>
                 <NavLink
                   to={id === 'general' ? '/settings' : `/settings/${id}`}
+                  end
                   aria-current={id === active ? 'page' : undefined}
                   className={cn('touch flex h-8 items-center rounded-control px-2.5 whitespace-nowrap text-ink-2 hover:bg-hover hover:text-ink', id === active && 'bg-hover font-medium text-ink')}
                 >
@@ -111,13 +125,12 @@ export default function SettingsPage() {
           </ul>
         </nav>
         <section aria-label={t(`prefs.section.${active}`)} className="min-w-0">
-          {Content ? (
+          {Rows && (
             <div className={frame}>
-              <Content />
+              <Rows />
             </div>
-          ) : (
-            <About />
           )}
+          {Content && <Content />}
         </section>
       </div>
     </Page>
