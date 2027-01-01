@@ -462,7 +462,7 @@ Always change the login in `.env`, not only for one command. Otherwise the next 
 
 - **Change `DASHBOARD_HOST`, never the line `ports:`.** The dashboard cannot see who reaches the container. It trusts `DASHBOARD_HOST`.
 - **Use Docker 28 or newer.** In [older versions](https://docs.docker.com/engine/network/port-publishing/), others in your network can reach ports that are only open on your computer.
-- A plain `docker run` does not start until you choose, such as with `-e SPEC_WORKFLOW_AUTH=password`.
+- **A plain `docker run`, or a Compose file of your own,** does not start until you choose, such as with `SPEC_WORKFLOW_AUTH=password`. If the port is open only on your computer, as with `127.0.0.1:5000:5000`, you can set `SPEC_WORKFLOW_PUBLISHED_ADDRESS=127.0.0.1` instead.
 - To turn the login off, set `SPEC_WORKFLOW_AUTH=off`.
 
 ## A forgotten password
@@ -495,6 +495,7 @@ If you use another `SPEC_WORKFLOW_HOME`, set it here as well.
 ## Update from an earlier version
 
 - **Only on your own computer,** also with the Compose file as it is: nothing changes.
-- **With a tunnel, a proxy, an address of your network or a plain `docker run`:** the dashboard does not start until you choose. Use `--auth external` if your proxy has a login, otherwise `--auth password`, or `--auth accounts` for a team.
+- **With a tunnel, a proxy, an address of your network, a plain `docker run` or a Compose file of your own:** choose who has to sign in. Until then, the dashboard does not start, or it starts and refuses requests from elsewhere. Use `--auth external` if your proxy has a login, otherwise `--auth password`, or `--auth accounts` for a team. Your projects, reviews and jobs stay. [Docker](#docker) has its own steps.
 - **`SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` is gone.** `--auth password` replaces it.
-- **Agents over HTTP** need a token once you turn on a login.
+- **Agents over HTTP** need a token once you turn on a login. Setups where the AI tool starts the server work as before.
+- **If you go back to 3.3.0 or older,** the login is not there: those versions do not know it. Close the tunnel or the port first.

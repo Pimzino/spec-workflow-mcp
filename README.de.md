@@ -99,7 +99,8 @@ Die ausführlichen Anleitungen gibt es nur auf Englisch.
 
 - [Benutzeranleitung](docs/USER-GUIDE.md): von der ersten Spec bis zu fertigen Aufgaben
 - [Einrichtung je KI-Tool](docs/CLIENTS.md)
-- [Konfiguration](docs/CONFIGURATION.md): Optionen, Umgebungsvariablen, Netzwerkzugriff, gespeicherte Dateien
+- [Anmeldung](docs/LOGIN.md): ein Passwort, Konten für ein Team, Single Sign-on, Active Directory, Zugriff von anderen Geräten, Cloudflare Tunnel
+- [Konfiguration](docs/CONFIGURATION.md): Optionen, Umgebungsvariablen, gespeicherte Dateien
 - [Tool-Referenz](docs/TOOLS-REFERENCE.md): die MCP-Tools und Prompts
 - [Fehlerbehebung](docs/TROUBLESHOOTING.md)
 - [Docker](containers/README.md)

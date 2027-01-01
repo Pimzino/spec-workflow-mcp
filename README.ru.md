@@ -99,7 +99,8 @@ npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
 
 - [Руководство пользователя](docs/USER-GUIDE.md): от первой спецификации до выполненных задач
 - [Настройка ИИ-инструментов](docs/CLIENTS.md)
-- [Конфигурация](docs/CONFIGURATION.md): параметры, переменные окружения, доступ по сети, хранение файлов
+- [Вход](docs/LOGIN.md): пароль, учётные записи для команды, единый вход, Active Directory, доступ с других устройств, Cloudflare Tunnel
+- [Конфигурация](docs/CONFIGURATION.md): параметры, переменные окружения, хранение файлов
 - [Справочник по инструментам](docs/TOOLS-REFERENCE.md): инструменты и промпты MCP
 - [Решение проблем](docs/TROUBLESHOOTING.md)
 - [Docker](containers/README.md)

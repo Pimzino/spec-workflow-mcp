@@ -156,7 +156,7 @@ A project returns to the list when an agent opens it again. To keep it out, remo
 
 ### "The dashboard did not start. People on other devices may be able to open it"
 
-You set an address or a name that is not your own computer, and the dashboard has no login. Choose one with `--auth`, or remove the setting that the message names. See [login](LOGIN.md#choose-who-has-to-sign-in).
+You set an address or a name that is not your own computer, and the dashboard has no login. Choose one with `--auth`, or remove the setting that the message names. See [login](LOGIN.md#choose-who-has-to-sign-in). In a container, do not remove the setting: [login in Docker](LOGIN.md#docker) says what to do there.
 
 ### "It is not clear whether it has a login"
 

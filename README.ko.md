@@ -99,7 +99,8 @@ VS Code를 사용한다면 [Spec Workflow 확장](https://marketplace.visualstud
 
 - [사용자 가이드](docs/USER-GUIDE.md): 첫 스펙부터 작업 완료까지
 - [AI 도구별 설정](docs/CLIENTS.md)
-- [구성](docs/CONFIGURATION.md): 옵션, 환경 변수, 네트워크 접근, 저장되는 파일
+- [로그인](docs/LOGIN.md): 비밀번호, 팀 계정, 싱글 사인온, Active Directory, 다른 기기에서 접근, Cloudflare Tunnel
+- [구성](docs/CONFIGURATION.md): 옵션, 환경 변수, 저장되는 파일
 - [도구 참조](docs/TOOLS-REFERENCE.md): MCP 도구와 프롬프트
 - [문제 해결](docs/TROUBLESHOOTING.md)
 - [Docker](containers/README.md)
