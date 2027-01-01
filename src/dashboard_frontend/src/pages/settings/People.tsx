@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { EllipsisHorizontalIcon, ExclamationTriangleIcon, PlusIcon } from '@heroicons/react/24/outline';
-import { ROLES, useAuth, type Role } from '../../api/AuthProvider';
+import { useAuth, type Role } from '../../api/AuthProvider';
 import { getJson } from '../../api/client';
 import { isLocal } from '../../lib/address';
 import { cn } from '../../lib/cn';
@@ -14,20 +14,19 @@ import { Dialog } from '../../ui/Dialog';
 import { Field } from '../../ui/Field';
 import { IconButton } from '../../ui/IconButton';
 import { Menu } from '../../ui/Menu';
-import { Facts, frame } from '../../ui/Panel';
 import { ErrorState, SkeletonRows, WrappedCommand } from '../../ui/states';
 import { Time } from '../../ui/Time';
 import { ChangePassword } from '../login/ChangePassword';
 import { Confirm, isGiven, type Proof, useWrongProof } from '../login/Confirm';
 import { isUsername, NameField, Problem, sendOnce, UsernameField, useProblem } from '../login/fields';
 import { Ask, type Question } from './Ask';
-import { RoleSelect } from './RoleSelect';
+import { RoleSelect, WhatRolesDo } from './RoleSelect';
 
 interface Person {
   id: string;
   name: string;
   username: string;
-  method: 'local' | 'sso';
+  method: 'local' | 'sso' | 'ad';
   /** Without a role, somebody cannot get in. */
   role: Role | 'none' | 'blocked';
   roleByHand: boolean;
@@ -179,21 +178,21 @@ function LinkToSend({ link, heading }: { link: Invitation; heading: RefObject<HT
         send: (proof) => sendOnce(`${path(person)}/link`, proof),
       });
     const remove = (person: Person) =>
-      ask({ title: t('people.removeTitle', { name: person.name }), body: t(person.method === 'sso' ? 'people.removeBodyCompany' : 'people.removeBody'), action: t('people.remove'), danger: true, asksProof: person.role === 'admin', send: (proof) => sendOnce(path(person), proof, 'DELETE') });
+      ask({ title: t('people.removeTitle', { name: person.name }), body: t(person.method === 'local' ? 'people.removeBody' : 'people.removeBodyCompany'), action: t('people.remove'), danger: true, asksProof: person.role === 'admin', send: (proof) => sendOnce(path(person), proof, 'DELETE') });
     /** Takes the blocked identity off the list, so the company login decides about this person again. */
     const allowAgain = (person: Person) =>
       ask({ title: t('people.allowTitle', { name: person.name }), body: t('people.allowBody'), action: t('people.allow'), asksProof: true, send: (proof) => sendOnce(`${path(person)}/allow`, proof) });
     const isMe = ({ id }: Person) => id === session!.id;
-    const signsInWith = ({ method, isOld }: Person) => (method === 'local' ? t('login.password') : isOld || !session!.company ? t(isOld ? 'people.oldCompany' : 'company.title') : session!.company);
+    const signsInWith = ({ method, isOld }: Person) => (method === 'local' ? t('login.password') : method === 'ad' ? t(isOld ? 'people.oldDomain' : 'directory.title') : isOld || !session!.company ? t(isOld ? 'people.oldCompany' : 'company.title') : session!.company);
     const lastSignIn = ({ method, hasPassword, lastSignInAt, linkExpiresAt }: Person) =>
-      hasPassword || method === 'sso' ? lastSignInAt ? <Time at={lastSignInAt} /> : '—' : t(linkExpiresAt ? 'people.linkOpen' : 'people.linkOld');
+      hasPassword || method !== 'local' ? lastSignInAt ? <Time at={lastSignInAt} /> : '—' : t(linkExpiresAt ? 'people.linkOpen' : 'people.linkOld');
     const roleOf = (person: Person) => {
-      const { name, role, roleByHand } = person;
+      const { name, role, roleByHand, method } = person;
       if (role === 'blocked' || (role === 'none' && !roleByHand)) {
         return (
           <>
             {t('people.noAccess')}
-            <span className="block w-24 text-xs whitespace-normal text-ink-3 md:w-36">{t(role === 'blocked' ? 'people.blocked' : 'people.noGroup')}</span>
+            <span className="block w-24 text-xs whitespace-normal text-ink-3 md:w-36">{t(role === 'blocked' ? 'people.blocked' : method === 'ad' ? 'people.noDirectory' : 'people.noGroup')}</span>
           </>
         );
       }
@@ -255,7 +254,7 @@ function LinkToSend({ link, heading }: { link: Invitation; heading: RefObject<HT
                 header: t('table.actions'),
                 align: 'end',
                 phone: true,
-                cell: (person) => !(isMe(person) && person.method === 'sso') && (
+                cell: (person) => !(isMe(person) && person.method !== 'local') && (
                   <Menu
                     label={person.name}
                     placement="bottom-end"
@@ -267,7 +266,7 @@ function LinkToSend({ link, heading }: { link: Invitation; heading: RefObject<HT
                     items={
                       person.role === 'blocked'
                         ? [{ id: 'allow', label: t('people.allow'), onSelect: () => void allowAgain(person) }]
-                        : person.method === 'sso'
+                        : person.method !== 'local'
                         ? [{ id: 'remove', label: t('people.remove'), danger: true, onSelect: () => void remove(person) }]
                         : isMe(person)
                         ? [{ id: 'password', label: t('login.change'), onSelect: () => setChanging(true) }]
@@ -282,10 +281,7 @@ function LinkToSend({ link, heading }: { link: Invitation; heading: RefObject<HT
             ]}
           />
         )}
-        <section className={cn(frame, 'px-4 py-3')}>
-          <h3 className="mb-2 font-medium">{t('people.rolesTitle')}</h3>
-          <Facts items={ROLES.map((role) => ({ label: t(`people.roles.${role}.name`), value: t(`people.roles.${role}.what`) }))} />
-        </section>
+        <WhatRolesDo />
       </div>
       <Dialog open={adding} onClose={() => setAdding(false)} title={t('people.add')}>
         {adding && <AddPerson onDone={done} onClose={() => setAdding(false)} />}

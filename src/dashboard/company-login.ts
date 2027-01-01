@@ -249,9 +249,6 @@ export class CompanyLogins {
   }
 }
 
-/** A name that no local account can have, because of the colon. The ID at the end is there when two people have the same. */
-export const toUsername = (login: string, id?: string): string => `sso:${login.toLowerCase()}${id ? `#${id.slice(0, 8)}` : ''}`;
-
 /** With a company login, tokens stop when their owner has not been here for a while, because nobody tells us who has left. */
 const TOKEN_DAYS = 7;
 

@@ -797,6 +797,10 @@
       "company": {
         "name": "公司登录",
         "what": "使用 Microsoft Entra ID、Okta、Keycloak 或 Google Workspace 单点登录。可以要求第二重验证。"
+      },
+      "directory": {
+        "name": "Active Directory",
+        "what": "用于您自己网络中的 Windows 域。此控制面板会接收 Windows 密码，并且没有第二重验证。如果您有公司登录，请使用它。"
       }
     },
     "fixedTeam": "账户是在启动控制面板时通过 <code>--auth</code> 或 <code>SPEC_WORKFLOW_AUTH</code> 开启的，只能通过命令行关闭。",
@@ -827,7 +831,8 @@
     "everybody": "作为管理员，你可以看到所有人的令牌。",
     "listed": "你的令牌只对列表中已有的项目有效。管理员可以添加更多项目。",
     "confirmHint": "您退出登录后，代理仍可使用该令牌，因此仅有一个打开的标签页是不够的。",
-    "paused": "已暂停，直到 {{name}} 再次登录"
+    "paused": "已暂停，直到 {{name}} 再次登录",
+    "pausedDirectory": "已暂停：{{name}} 无权访问，或 Active Directory 没有响应"
   },
   "people": {
     "intro": "所有可以登录的人员。角色对所有项目有效。",
@@ -885,12 +890,14 @@
     "noGroup": "不在任何有角色的组中",
     "blocked": "已移除，无法返回",
     "oldCompany": "以前的公司登录",
-    "removeBodyCompany": "此人会立即在所有地方退出登录，其代理也无法再连接。在管理员允许之前，公司登录不会再让此人进入。此人做出的决定会保留在历史记录中。",
+    "removeBodyCompany": "此人会立即在所有地方退出登录，其代理也无法再连接。在管理员允许之前，此人无法再次登录。此人做出的决定会保留在历史记录中。",
     "allow": "重新允许",
     "allowTitle": "允许 {{name}} 再次登录？",
-    "allowBody": "此人会从列表中消失。下次登录时，公司登录会像对待其他人一样决定。以前的访问令牌不会恢复。",
+    "allowBody": "此人会从列表中消失。下次登录时，会像对待其他人一样由公司的组决定。以前的访问令牌不会恢复。",
     "noAccess": "无权访问",
-    "linkForOther": "持有此链接的任何人都可以以此人的身份登录。"
+    "linkForOther": "持有此链接的任何人都可以以此人的身份登录。",
+    "noDirectory": "在 Active Directory 中无权访问",
+    "oldDomain": "以前的域"
   },
   "groups": {
     "intro": "只有这些组中的人才能进入。属于多个组时，以最高角色为准。",
@@ -979,7 +986,7 @@
     "saved": "已保存。新角色立即生效。",
     "turnOff": "关闭",
     "turnOffTitle": "关闭公司登录？",
-    "turnOffBody": "无法再用它登录的人数：{{people}}。停止工作的访问令牌数：{{tokens}}。不会移除任何人。重新开启后，一切照旧。",
+    "turnOffBody": "无法再用它登录的人数：{{people}}\n停止工作的访问令牌数：{{tokens}}\n不会移除任何人。重新开启后，一切照旧。",
     "isOff": "公司登录已关闭",
     "noAddress": "需要一个固定的 https:// 地址",
     "noAddressHint": "提供商会把用户送回一个永不改变的地址。启动控制面板时，请将 <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> 设为其公开名称，例如 specs.example.com。快速隧道不可用，因为其名称会变化。",
@@ -1012,5 +1019,106 @@
     "moved": "控制面板的地址已更改",
     "movedHint": "公司登录仍指向 {{before}}，因此无人能使用它登录。请在提供商处将旧的重定向 URI 替换为新的，然后测试并保存。",
     "otherKind": "此地址属于另一种提供商。请选择正确的类型；如果已有人在此登录过，请选择与之前相同的类型。"
+  },
+  "directory": {
+    "title": "Active Directory",
+    "titleConnect": "连接 Active Directory",
+    "intro": "这些信息可向您的 IT 团队索取。仅支持加密连接。",
+    "agents": "代理是否与此控制面板使用同一个用户运行？",
+    "agentsHint": "那样它们就可能收集大家输入的 Windows 密码。请先用其他用户或在容器中运行它们。",
+    "servers": "域控制器",
+    "serversHint": "每行一个完整名称。第一个没有响应时会使用下一个。",
+    "account": "服务账户",
+    "accountHint": "请使用只能读取、没有管理员权限的账户。",
+    "secret": "服务账户的密码",
+    "secretHint": "以未加密的形式保存在运行控制面板的电脑上。更改服务器、账户或证书时需要重新输入。",
+    "certificate": "公司的根证书 (CA)",
+    "chooseFile": "选择文件",
+    "noFile": "没有文件。由这台电脑决定信任哪些证书。",
+    "certificateUntil": "{{name}}，有效期至 {{date}}",
+    "certificateHint": "如果测试不信任服务器，就需要它。文件类型为 .pem、.crt 或 .cer。",
+    "badCertificate": "此文件不是根证书。",
+    "step": {
+      "reach": "域控制器",
+      "certificate": "证书",
+      "account": "服务账户",
+      "read": "人员和组",
+      "lock": "锁定规则"
+    },
+    "ok": {
+      "reach": "在端口 636 上有响应：{{servers}}",
+      "certificate": "证书受信任",
+      "account": "服务账户可以登录",
+      "read": "可以读取人员及其所属的组",
+      "domain": "域：{{name}}",
+      "lockNever": "Windows 从不锁定账户",
+      "tries": "此控制面板对每人最多传递 {{tries}} 次，然后等待 {{minutes}} 分钟。",
+      "lock": "Windows 锁定账户前允许的错误密码次数：{{threshold}}"
+    },
+    "bad": {
+      "down": "{{server}} 在端口 636 上没有响应",
+      "no-certificate": "{{server}} 没有证书",
+      "untrusted": "{{server}} 的证书不受信任",
+      "expired": "{{server}} 的证书今天无效",
+      "wrong-name": "{{server}} 的证书使用了其他名称",
+      "not-ad": "{{server}} 不是 Active Directory",
+      "account": "{{server}} 拒绝了服务账户",
+      "unreadable": "服务账户的读取权限不足",
+      "other-domain": "{{server}} 属于另一个域",
+      "locks-at-once": "输错 1 次密码，Windows 就会锁定账户"
+    },
+    "help": {
+      "down": "请检查名称。防火墙必须允许控制面板访问此服务器的端口 636。",
+      "no-certificate": "请求加密连接时它会断开。请让 IT 团队为此服务器安装用于 LDAPS 的证书。",
+      "untrusted": "证书由 {{issuer}} 颁发，而这台电脑不认识该机构。请向 IT 团队索取该机构的根证书（.pem、.crt 或 .cer 文件），在上方选择它，然后重新测试。",
+      "expired": "请向 IT 团队索取新证书，并检查这台电脑的时钟。",
+      "wrong-name": "请输入证书中服务器的完整名称，而不是 IP 地址或域的名称。",
+      "not-ad": "OpenLDAP 等其他目录在此无法使用。请通过 Keycloak 和公司登录来连接。",
+      "account": "请检查名称和密码。账户也可能已被锁定或禁用。被拒绝 2 次后需要等待，以免 Windows 锁定它。",
+      "unreadable": "请让 IT 团队允许它读取人员的账户限制和所属的组。帮助中有说明。",
+      "other-domain": "所有服务器必须属于同一个域。",
+      "locks-at-once": "在这里输错一次就会让人无法使用 Windows，因此不能使用。"
+    },
+    "broken": "目前无人能用 Active Directory 登录",
+    "quickTunnel": "不能与快速隧道一起使用",
+    "quickTunnelHint": "互联网上的任何人都能访问快速隧道，并在那里尝试 Windows 密码。请从 <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> 中删除以 trycloudflare.com 结尾的名称，然后重新启动控制面板。",
+    "rolesIntro": "只有这些组中的人才能进入，也包括组中的组。属于多个组时，以最高角色为准。",
+    "rename": "组改名后，其角色保持不变。",
+    "noGroups": "还没有组。请为每个角色添加一个。",
+    "column": "Active Directory 中的组",
+    "findGroup": "组的名称",
+    "findGroupHint": "输入开头几个字符即可。仅限安全组。",
+    "find": "查找",
+    "nothingFound": "没有以此开头的安全组。",
+    "tries": "每人的错误密码次数",
+    "triesHint": "输错密码达到此次数后，此人必须在这里等待，以免 Windows 锁定账户。如果大家在别处也经常输错，请选择更小的数字。",
+    "try": "试一个人",
+    "tryHint": "不需要密码，也不会让任何人登录。",
+    "check": "检查",
+    "tried": {
+      "unknown": "此域中没有人使用这个用户名。",
+      "disabled": "<b>{{name}}</b> 无法登录。该账户在 Windows 中已被禁用。",
+      "expired": "<b>{{name}}</b> 无法登录。该账户在 Windows 中已过期。",
+      "locked": "<b>{{name}}</b> 现在无法登录。Windows 已锁定该账户。",
+      "blocked": "<b>{{name}}</b> 无法登录。管理员已在此处移除此人。",
+      "no-group": "<b>{{name}}</b> 无法登录。此人不在这些组中。",
+      "own-rule": "<b>{{name}}</b> 无法登录。Windows 对此人有单独的密码规则，而服务账户无权读取。帮助中说明了需要向 IT 提出什么请求。"
+    },
+    "turnOn": "开启 Active Directory",
+    "isOn": "Active Directory 已开启",
+    "isOff": "Active Directory 已关闭",
+    "turnOffTitle": "关闭 Active Directory？",
+    "username": "Windows 用户名",
+    "usernameHint": "只输入名称，例如 tberg，不带 @ 或 \\。",
+    "password": "Windows 密码",
+    "ownPassword": "您的 Windows 密码",
+    "refused": "登录失败。请检查用户名和密码。如果都正确，可能是您的 Windows 账户已被锁定（请联系 IT），或您在此无权访问（请联系控制面板管理员）。",
+    "mustChange": "您的 Windows 密码已过期。请在您的 Windows 电脑上按 Ctrl+Alt+Delete 更改，然后在此登录。如果不行，请联系 IT。",
+    "tooMany": "错误密码次数过多。请在 {{time}}后重试。这有助于避免您的 Windows 账户被锁定。",
+    "down": "公司服务器没有响应。请稍后重试。如果一直如此，请告知 IT 团队。",
+    "useLocal": "改用控制面板密码",
+    "useDirectory": "改用 Windows 账户",
+    "guide": "Windows 域分步说明",
+    "brokenAccount": "为避免 Windows 锁定账户，控制面板不会再次发送此密码。请打开连接，输入服务账户的密码，然后重新测试。"
   }
 }

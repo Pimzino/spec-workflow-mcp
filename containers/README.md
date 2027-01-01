@@ -44,7 +44,7 @@ Set these in the terminal before `docker compose up`, or copy `.env.example` to 
 
 On Windows, set `HOST_PROJECT_ROOT` and `HOME` yourself, for example in `.env`.
 
-Without a login, the dashboard starts only when the port is open on your computer alone. Read [login in Docker](../docs/LOGIN.md#docker) before you change `DASHBOARD_HOST`, and never change the line `ports:`.
+Without a login, the dashboard starts only when the port is open on your computer alone. Read [login in Docker](../docs/LOGIN.md#docker) before you change `DASHBOARD_HOST`, and never change the line `ports:`. To sign in with Windows accounts, the container has to [find your domain controllers](../docs/LOGIN.md#active-directory-in-docker).
 
 The container runs without root rights. It can write to `~/.spec-workflow-mcp` and to everything in `HOST_PROJECT_ROOT`, which is your whole home directory unless you change it. Set it to the folder with your projects.
 

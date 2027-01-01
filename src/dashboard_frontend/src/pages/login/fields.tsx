@@ -1,6 +1,7 @@
 import { useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExclamationTriangleIcon, EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
+import { useAuth } from '../../api/AuthProvider';
 import { Field, Input } from '../../ui/Field';
 import { IconButton } from '../../ui/IconButton';
 
@@ -15,14 +16,17 @@ export const sendOnce = (path: string, body: object, method = 'POST') =>
 
 export const secondsToWait = (res: Response) => Number(res.headers.get('Retry-After'));
 
-/** What went wrong, for answers that every form can get. */
+/** What went wrong, for answers that every form can get. A password for Windows is checked by another server, which can have other reasons. */
 export function useProblem() {
   const { t, i18n } = useTranslation();
-  return (res: Response | null) => {
+  const { session } = useAuth();
+  return (res: Response | null, isWindows = session?.method === 'ad') => {
+    if (res?.status === 428) return t('directory.mustChange');
+    if (res?.status === 503) return t('directory.down');
     if (res?.status !== 429) return t('login.failed');
     const seconds = secondsToWait(res);
     const [value, unit] = seconds < 60 ? [seconds, 'second'] : [Math.ceil(seconds / 60), 'minute'];
-    return t('login.tooMany', { time: new Intl.NumberFormat(i18n.language, { style: 'unit', unit, unitDisplay: 'long' }).format(value) });
+    return t(isWindows ? 'directory.tooMany' : 'login.tooMany', { time: new Intl.NumberFormat(i18n.language, { style: 'unit', unit, unitDisplay: 'long' }).format(value) });
   };
 }
 

@@ -71,6 +71,8 @@ To try your version in an AI tool over stdio, run `npm run build` and use `node`
 
 `e2e/company-login.spec.ts` needs a real [Keycloak](https://www.keycloak.org/downloads), and is skipped without one. Unpack it somewhere outside the repository, install Java 17 or newer and openssl, and set `KEYCLOAK_HOME` to its folder. CI downloads it, see `.github/workflows/ci.yml`. The same file imitates the answers of Entra ID, Okta and Google from their documentation. That does not prove that the real ones work.
 
+`e2e/active-directory.spec.ts` needs a real domain controller, and is skipped without one. With Docker on Linux, `e2e/helpers/start-domain-controller.sh /tmp/domain --publish 127.0.0.1:6360:636` starts a Samba one in a container. Then set `AD_TEST_PORT=6360` and `AD_TEST_CA=/tmp/domain/ca.pem`. Without Docker, run `e2e/helpers/domain-controller.sh` in a virtual machine with Debian 13. A domain controller that runs Windows Server needs a restart during its set-up, which the runners of GitHub do not survive, so CI does not test that.
+
 The browser tests start their own dashboards with their own projects. Install the browser once with `npx playwright install chromium`, or set `CHROME_PATH` to a Chrome that you have.
 
 CI runs these on every pull request, see `.github/workflows/ci.yml`. The unit tests run on Linux, Windows and macOS. CI also [tests the Docker image](../containers/README.md#test-the-image).
@@ -117,6 +119,7 @@ Over HTTP, `dashboard/routes/mcp.ts` answers with the same tools and prompts. On
 | `auth-choice.ts`, `auth-folder.ts` | Read and save whether there is a login, and keep its file out of projects |
 | `accounts.ts`, `sign-in-tries.ts` | People, passwords, sessions, links and tokens in `auth.db`, with better-auth. Loaded only with a login. Every change of who may do what goes through `changePeople` |
 | `company-login.ts`, `oidc.ts`, `providers.ts` | The company login: its settings and everything on the way to the provider and back, the OpenID Connect part with the functions of better-auth, and what differs between providers. `accounts.ts` decides who gets in |
+| `directory-login.ts`, `active-directory.ts` | The login with Active Directory: its settings, limits and regular checks, and the questions to a domain controller over LDAPS, with ldapts. `accounts.ts` decides who gets in |
 | `group-roles.ts` | Which role the groups of a person give |
 | `review-history.ts` | Who asked for a review and who decided, also in `auth.db` |
 | `routes/` | One file per topic: projects, specs, steering, approvals, jobs, changelog, signing in, start at login, and MCP over HTTP |

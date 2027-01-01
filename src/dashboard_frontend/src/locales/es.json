@@ -813,6 +813,10 @@
       "company": {
         "name": "Inicio de sesión de la empresa",
         "what": "Inicio de sesión único con Microsoft Entra ID, Okta, Keycloak o Google Workspace. Puede pedir un segundo factor."
+      },
+      "directory": {
+        "name": "Active Directory",
+        "what": "Para un dominio de Windows en tu propia red. Este panel recibe entonces contraseñas de Windows, y no hay segundo factor. Usa el inicio de sesión de la empresa si lo tienes."
       }
     },
     "fixedTeam": "Las cuentas se activaron con <code>--auth</code> o <code>SPEC_WORKFLOW_AUTH</code> al iniciar el panel. Solo la línea de comandos puede desactivarlas.",
@@ -843,7 +847,8 @@
     "everybody": "Como administrador, ves los de todos.",
     "listed": "Tus tokens solo funcionan con proyectos que ya están en la lista. Un administrador puede añadir más.",
     "confirmHint": "Un agente puede usar el token aunque hayas cerrado la sesión. Por eso no basta con una pestaña abierta.",
-    "paused": "En pausa hasta que {{name}} vuelva a iniciar sesión"
+    "paused": "En pausa hasta que {{name}} vuelva a iniciar sesión",
+    "pausedDirectory": "En pausa: {{name}} no tiene acceso o Active Directory no responde"
   },
   "people": {
     "intro": "Todas las personas que pueden iniciar sesión. Un rol vale para todos los proyectos.",
@@ -901,12 +906,14 @@
     "noGroup": "En ningún grupo con un rol",
     "blocked": "Quitada. No puede volver",
     "oldCompany": "Inicio de sesión de empresa anterior",
-    "removeBodyCompany": "Se cierra enseguida la sesión de esta persona en todas partes, y sus agentes ya no pueden conectarse. El inicio de sesión de la empresa no la deja entrar de nuevo hasta que un administrador lo permita. Sus decisiones quedan en el historial.",
+    "removeBodyCompany": "Se cierra enseguida la sesión de esta persona en todas partes, y sus agentes ya no pueden conectarse. No puede volver a iniciar sesión hasta que un administrador lo permita. Sus decisiones quedan en el historial.",
     "allow": "Permitir de nuevo",
     "allowTitle": "¿Permitir que {{name}} vuelva a iniciar sesión?",
-    "allowBody": "La persona desaparece de la lista. La próxima vez, el inicio de sesión de la empresa decide sobre ella como sobre cualquier otra. Sus tokens de acceso anteriores no vuelven.",
+    "allowBody": "La persona desaparece de la lista. La próxima vez, los grupos de la empresa deciden sobre ella como sobre cualquier otra. Sus tokens de acceso anteriores no vuelven.",
     "noAccess": "Sin acceso",
-    "linkForOther": "Quien tenga este enlace puede iniciar sesión como esta persona."
+    "linkForOther": "Quien tenga este enlace puede iniciar sesión como esta persona.",
+    "noDirectory": "Sin acceso en Active Directory",
+    "oldDomain": "Dominio anterior"
   },
   "groups": {
     "intro": "Solo entran las personas de estos grupos. Con varios grupos, cuenta el rol más alto.",
@@ -995,7 +1002,7 @@
     "saved": "Guardado. Los nuevos roles cuentan enseguida.",
     "turnOff": "Desactivar",
     "turnOffTitle": "¿Desactivar el inicio de sesión de la empresa?",
-    "turnOffBody": "Personas que ya no pueden iniciar sesión así: {{people}}. Tokens de acceso que dejan de funcionar: {{tokens}}. No se quita a nadie. Si lo activas de nuevo, todo sigue como antes.",
+    "turnOffBody": "Personas que ya no pueden iniciar sesión así: {{people}}\nTokens de acceso que dejan de funcionar: {{tokens}}\nNo se quita a nadie. Si lo activas de nuevo, todo sigue como antes.",
     "isOff": "El inicio de sesión de la empresa está desactivado",
     "noAddress": "Hace falta una dirección fija con https://",
     "noAddressHint": "El proveedor devuelve a las personas a una dirección que nunca cambia. Inicia el panel con <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> y su nombre público, por ejemplo specs.example.com. Un túnel rápido no sirve, porque su nombre cambia.",
@@ -1028,5 +1035,106 @@
     "moved": "El panel tiene una dirección nueva",
     "movedHint": "El inicio de sesión de la empresa aún lleva a {{before}}, así que nadie puede usarlo. Sustituye en el proveedor la URI de redirección antigua por la nueva. Después, prueba y guarda.",
     "otherKind": "Esta dirección es de otro tipo de proveedor. Elige el correcto, y el mismo de antes si ya hay personas que han iniciado sesión aquí."
+  },
+  "directory": {
+    "title": "Active Directory",
+    "titleConnect": "Conectar con Active Directory",
+    "intro": "Tu equipo de informática tiene estos datos. Solo son posibles conexiones cifradas.",
+    "agents": "¿Los agentes se ejecutan con el mismo usuario que este panel?",
+    "agentsHint": "Entonces podrían recoger las contraseñas de Windows que escribe la gente. Ejecútalos antes con otro usuario o en un contenedor.",
+    "servers": "Controladores de dominio",
+    "serversHint": "Un nombre completo por línea. Si el primero no responde, se usa el siguiente.",
+    "account": "Cuenta de servicio",
+    "accountHint": "Usa una cuenta que solo pueda leer, sin permisos de administrador.",
+    "secret": "Contraseña de la cuenta de servicio",
+    "secretHint": "Se guarda sin cifrar en el ordenador que tiene el panel. Hace falta de nuevo si cambias un servidor, la cuenta o el certificado.",
+    "certificate": "Certificado raíz de tu empresa (CA)",
+    "chooseFile": "Elegir archivo",
+    "noFile": "Ningún archivo. Este ordenador decide en qué certificados confía.",
+    "certificateUntil": "{{name}}, válido hasta el {{date}}",
+    "certificateHint": "Lo necesitas si la prueba no confía en el servidor. Es un archivo .pem, .crt o .cer.",
+    "badCertificate": "Este archivo no es un certificado raíz.",
+    "step": {
+      "reach": "Controladores de dominio",
+      "certificate": "Certificados",
+      "account": "Cuenta de servicio",
+      "read": "Personas y grupos",
+      "lock": "Regla de bloqueo"
+    },
+    "ok": {
+      "reach": "Responden en el puerto 636: {{servers}}",
+      "certificate": "Los certificados son de confianza",
+      "account": "La cuenta de servicio puede iniciar sesión",
+      "read": "Puede leer las personas y sus grupos",
+      "domain": "Dominio: {{name}}",
+      "lockNever": "Windows nunca bloquea una cuenta",
+      "tries": "Este panel deja pasar como máximo {{tries}} por persona y luego espera {{minutes}} minutos.",
+      "lock": "Contraseñas incorrectas con las que Windows bloquea una cuenta: {{threshold}}"
+    },
+    "bad": {
+      "down": "{{server}} no responde en el puerto 636",
+      "no-certificate": "{{server}} no tiene certificado",
+      "untrusted": "El certificado de {{server}} no es de confianza",
+      "expired": "El certificado de {{server}} no es válido hoy",
+      "wrong-name": "El certificado de {{server}} tiene otro nombre",
+      "not-ad": "{{server}} no es Active Directory",
+      "account": "{{server}} rechaza la cuenta de servicio",
+      "unreadable": "La cuenta de servicio no puede leer lo suficiente",
+      "other-domain": "{{server}} pertenece a otro dominio",
+      "locks-at-once": "Windows bloquea una cuenta tras 1 contraseña incorrecta"
+    },
+    "help": {
+      "down": "Comprueba el nombre. Un cortafuegos debe dejar que el panel llegue al puerto 636 de este servidor.",
+      "no-certificate": "Cuelga cuando se le pide una conexión cifrada. Pide a tu equipo de informática un certificado para LDAPS en este servidor.",
+      "untrusted": "Lo emitió {{issuer}}, que este ordenador no conoce. Pide a tu equipo de informática el certificado raíz de esa entidad, como archivo .pem, .crt o .cer. Elígelo arriba y repite la prueba.",
+      "expired": "Pide uno nuevo a tu equipo de informática y comprueba el reloj de este ordenador.",
+      "wrong-name": "Escribe el nombre completo del servidor como en su certificado, no una dirección IP ni el nombre del dominio.",
+      "not-ad": "Otros directorios, como OpenLDAP, no funcionan aquí. Conéctalos mediante Keycloak, con el inicio de sesión de la empresa.",
+      "account": "Comprueba el nombre y la contraseña. La cuenta también puede estar bloqueada o desactivada. Tras 2 rechazos tienes que esperar, para que Windows no la bloquee.",
+      "unreadable": "Pide a tu equipo de informática que le deje leer las restricciones de cuenta y los grupos de las personas. La ayuda explica cómo.",
+      "other-domain": "Todos los servidores deben pertenecer al mismo dominio.",
+      "locks-at-once": "Un error al teclear aquí dejaría a alguien fuera de Windows, así que no se puede usar."
+    },
+    "broken": "Ahora nadie puede iniciar sesión con Active Directory",
+    "quickTunnel": "Esto no funciona con un túnel rápido",
+    "quickTunnelHint": "Cualquiera en internet puede llegar a un túnel rápido y probar allí contraseñas de Windows. Quita de <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> el nombre que termina en trycloudflare.com y vuelve a iniciar el panel.",
+    "rolesIntro": "Solo entran las personas de estos grupos, también por un grupo dentro de otro. Con varios grupos, cuenta el rol más alto.",
+    "rename": "Si un grupo cambia de nombre, conserva su rol.",
+    "noGroups": "Aún no hay grupos. Añade uno para cada rol.",
+    "column": "Grupo en Active Directory",
+    "findGroup": "Nombre del grupo",
+    "findGroupHint": "Bastan las primeras letras. Solo cuentan los grupos de seguridad.",
+    "find": "Buscar",
+    "nothingFound": "Ningún grupo de seguridad empieza así.",
+    "tries": "Contraseñas incorrectas por persona",
+    "triesHint": "Tras tantas contraseñas incorrectas, la persona tiene que esperar aquí, antes de que Windows bloquee la cuenta. Elige un número menor si la gente también se equivoca a menudo en otros sitios.",
+    "try": "Probar con una persona",
+    "tryHint": "No hace falta contraseña y nadie inicia sesión.",
+    "check": "Comprobar",
+    "tried": {
+      "unknown": "Nadie en este dominio tiene este nombre de usuario.",
+      "disabled": "<b>{{name}}</b> no puede iniciar sesión. La cuenta está desactivada en Windows.",
+      "expired": "<b>{{name}}</b> no puede iniciar sesión. La cuenta ha caducado en Windows.",
+      "locked": "<b>{{name}}</b> no puede iniciar sesión ahora. Windows ha bloqueado la cuenta.",
+      "blocked": "<b>{{name}}</b> no puede iniciar sesión. Un administrador quitó a esta persona aquí.",
+      "no-group": "<b>{{name}}</b> no puede iniciar sesión. Esta persona no está en ninguno de estos grupos.",
+      "own-rule": "<b>{{name}}</b> no puede iniciar sesión. Windows tiene una regla de contraseñas propia para esta persona, y la cuenta de servicio no puede leerla. La ayuda explica qué pedir a informática."
+    },
+    "turnOn": "Activar Active Directory",
+    "isOn": "Active Directory está activado",
+    "isOff": "Active Directory está desactivado",
+    "turnOffTitle": "¿Desactivar Active Directory?",
+    "username": "Nombre de usuario de Windows",
+    "usernameHint": "Solo el nombre, como tberg. Sin @ ni \\.",
+    "password": "Contraseña de Windows",
+    "ownPassword": "Tu contraseña de Windows",
+    "refused": "No se pudo iniciar sesión. Comprueba el nombre de usuario y la contraseña. Si son correctos, puede que tu cuenta de Windows esté bloqueada (pregunta a informática) o que no tengas acceso aquí (pregunta a un administrador del panel).",
+    "mustChange": "Tu contraseña de Windows ha caducado. Cámbiala en tu ordenador con Windows con Ctrl+Alt+Supr y luego inicia sesión aquí. Si no funciona, pregunta a informática.",
+    "tooMany": "Demasiadas contraseñas incorrectas. Vuelve a probar en {{time}}. Así se evita que se bloquee tu cuenta de Windows.",
+    "down": "El servidor de tu empresa no responde. Vuelve a probar más tarde. Si sigue así, avisa a tu equipo de informática.",
+    "useLocal": "Usar una contraseña del panel",
+    "useDirectory": "Usar una cuenta de Windows",
+    "guide": "Paso a paso para un dominio de Windows",
+    "brokenAccount": "El panel no vuelve a enviar esta contraseña, para que Windows no bloquee la cuenta. Abre la conexión, escribe la contraseña de la cuenta de servicio y repite la prueba."
   }
 }

@@ -813,6 +813,10 @@
       "company": {
         "name": "Connexion d’entreprise",
         "what": "Authentification unique avec Microsoft Entra ID, Okta, Keycloak ou Google Workspace. Elle peut demander un second facteur."
+      },
+      "directory": {
+        "name": "Active Directory",
+        "what": "Pour un domaine Windows dans votre propre réseau. Ce tableau de bord reçoit alors des mots de passe Windows, sans second facteur. Utilisez la connexion d’entreprise si vous l’avez."
       }
     },
     "fixedTeam": "Les comptes ont été activés avec <code>--auth</code> ou <code>SPEC_WORKFLOW_AUTH</code> au démarrage. Seule la ligne de commande peut les désactiver.",
@@ -843,7 +847,8 @@
     "everybody": "En tant qu’administrateur, vous voyez ceux de tout le monde.",
     "listed": "Vos jetons ne fonctionnent que pour les projets déjà présents dans la liste. Un administrateur peut en ajouter.",
     "confirmHint": "Un agent peut utiliser le jeton même après votre déconnexion. Un onglet ouvert ne suffit donc pas.",
-    "paused": "En pause jusqu’à la prochaine connexion de {{name}}"
+    "paused": "En pause jusqu’à la prochaine connexion de {{name}}",
+    "pausedDirectory": "En pause : {{name}} n’a pas accès, ou Active Directory ne répond pas"
   },
   "people": {
     "intro": "Toutes les personnes qui peuvent se connecter. Un rôle vaut pour tous les projets.",
@@ -901,12 +906,14 @@
     "noGroup": "Dans aucun groupe ayant un rôle",
     "blocked": "Retiré. Ne peut pas revenir",
     "oldCompany": "Ancienne connexion d’entreprise",
-    "removeBodyCompany": "Cette personne est aussitôt déconnectée partout, et ses agents ne peuvent plus se connecter. La connexion d’entreprise ne la laisse plus entrer tant qu’un administrateur ne l’autorise pas. Ses décisions restent dans l’historique.",
+    "removeBodyCompany": "Cette personne est aussitôt déconnectée partout, et ses agents ne peuvent plus se connecter. Elle ne peut plus se connecter tant qu’un administrateur ne l’autorise pas. Ses décisions restent dans l’historique.",
     "allow": "Autoriser de nouveau",
     "allowTitle": "Autoriser {{name}} à se reconnecter ?",
-    "allowBody": "La personne disparaît de la liste. À sa prochaine connexion, la connexion d’entreprise décide pour elle comme pour tout le monde. Ses anciens jetons d’accès ne reviennent pas.",
+    "allowBody": "La personne disparaît de la liste. À sa prochaine connexion, les groupes de l’entreprise décident pour elle comme pour tout le monde. Ses anciens jetons d’accès ne reviennent pas.",
     "noAccess": "Pas d’accès",
-    "linkForOther": "Quiconque a ce lien peut se connecter à la place de cette personne."
+    "linkForOther": "Quiconque a ce lien peut se connecter à la place de cette personne.",
+    "noDirectory": "Pas d’accès dans Active Directory",
+    "oldDomain": "Ancien domaine"
   },
   "groups": {
     "intro": "Seules les personnes de ces groupes peuvent entrer. Avec plusieurs groupes, le rôle le plus élevé compte.",
@@ -995,7 +1002,7 @@
     "saved": "Enregistré. Les nouveaux rôles comptent aussitôt.",
     "turnOff": "Désactiver",
     "turnOffTitle": "Désactiver la connexion d’entreprise ?",
-    "turnOffBody": "Personnes qui ne peuvent plus se connecter ainsi : {{people}}. Jetons d’accès qui s’arrêtent : {{tokens}}. Personne n’est retiré. Si vous la réactivez, tout continue comme avant.",
+    "turnOffBody": "Personnes qui ne peuvent plus se connecter ainsi : {{people}}\nJetons d’accès qui s’arrêtent : {{tokens}}\nPersonne n’est retiré. Si vous la réactivez, tout continue comme avant.",
     "isOff": "La connexion d’entreprise est désactivée",
     "noAddress": "Il faut une adresse fixe en https://",
     "noAddressHint": "Le fournisseur renvoie les personnes vers une adresse qui ne change jamais. Démarrez le tableau de bord avec <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> et son nom public, par exemple specs.example.com. Un tunnel rapide ne convient pas, car son nom change.",
@@ -1028,5 +1035,106 @@
     "moved": "Le tableau de bord a une nouvelle adresse",
     "movedHint": "La connexion d’entreprise mène encore à {{before}}, donc personne ne peut l’utiliser. Chez le fournisseur, remplacez l’ancienne URI de redirection par la nouvelle. Puis testez et enregistrez.",
     "otherKind": "Cette adresse appartient à un autre type de fournisseur. Choisissez le bon, et le même qu’avant si des personnes se sont déjà connectées ici."
+  },
+  "directory": {
+    "title": "Active Directory",
+    "titleConnect": "Se connecter à Active Directory",
+    "intro": "Votre service informatique a ces informations. Seules les connexions chiffrées sont possibles.",
+    "agents": "Des agents s’exécutent-ils avec le même utilisateur que ce tableau de bord ?",
+    "agentsHint": "Ils pourraient alors récupérer les mots de passe Windows que les gens saisissent. Exécutez-les d’abord avec un autre utilisateur ou dans un conteneur.",
+    "servers": "Contrôleurs de domaine",
+    "serversHint": "Un nom complet par ligne. Le suivant est utilisé quand le premier ne répond pas.",
+    "account": "Compte de service",
+    "accountHint": "Utilisez un compte qui peut seulement lire, sans droits d’administrateur.",
+    "secret": "Mot de passe du compte de service",
+    "secretHint": "Conservé sans chiffrement sur l’ordinateur du tableau de bord. Redemandé si vous changez un serveur, le compte ou le certificat.",
+    "certificate": "Certificat racine de votre entreprise (CA)",
+    "chooseFile": "Choisir un fichier",
+    "noFile": "Aucun fichier. Cet ordinateur décide à quels certificats il fait confiance.",
+    "certificateUntil": "{{name}}, valable jusqu’au {{date}}",
+    "certificateHint": "Nécessaire si le test ne fait pas confiance au serveur. C’est un fichier .pem, .crt ou .cer.",
+    "badCertificate": "Ce fichier n’est pas un certificat racine.",
+    "step": {
+      "reach": "Contrôleurs de domaine",
+      "certificate": "Certificats",
+      "account": "Compte de service",
+      "read": "Personnes et groupes",
+      "lock": "Règle de verrouillage"
+    },
+    "ok": {
+      "reach": "Ils répondent sur le port 636 : {{servers}}",
+      "certificate": "Les certificats sont fiables",
+      "account": "Le compte de service peut se connecter",
+      "read": "Il peut lire les personnes et leurs groupes",
+      "domain": "Domaine : {{name}}",
+      "lockNever": "Windows ne verrouille jamais un compte",
+      "tries": "Ce tableau de bord en transmet au plus {{tries}} par personne, puis attend {{minutes}} minutes.",
+      "lock": "Nombre de mots de passe incorrects avant que Windows verrouille un compte : {{threshold}}"
+    },
+    "bad": {
+      "down": "{{server}} ne répond pas sur le port 636",
+      "no-certificate": "{{server}} n’a pas de certificat",
+      "untrusted": "Le certificat de {{server}} n’est pas fiable",
+      "expired": "Le certificat de {{server}} n’est pas valable aujourd’hui",
+      "wrong-name": "Le certificat de {{server}} porte un autre nom",
+      "not-ad": "{{server}} n’est pas Active Directory",
+      "account": "{{server}} refuse le compte de service",
+      "unreadable": "Le compte de service ne peut pas lire assez de choses",
+      "other-domain": "{{server}} appartient à un autre domaine",
+      "locks-at-once": "Windows verrouille un compte après 1 mot de passe incorrect"
+    },
+    "help": {
+      "down": "Vérifiez le nom. Un pare-feu doit laisser le tableau de bord joindre le port 636 de ce serveur.",
+      "no-certificate": "Il raccroche quand on lui demande une connexion chiffrée. Demandez à votre service informatique un certificat pour LDAPS sur ce serveur.",
+      "untrusted": "Il a été émis par {{issuer}}, que cet ordinateur ne connaît pas. Demandez à votre service informatique le certificat racine de cette autorité, au format .pem, .crt ou .cer. Choisissez-le ci-dessus, puis refaites le test.",
+      "expired": "Demandez-en un nouveau à votre service informatique, et vérifiez l’heure de cet ordinateur.",
+      "wrong-name": "Saisissez le nom complet du serveur comme dans son certificat, et non une adresse IP ou le nom du domaine.",
+      "not-ad": "Les autres annuaires, comme OpenLDAP, ne fonctionnent pas ici. Reliez-les par Keycloak, avec la connexion d’entreprise.",
+      "account": "Vérifiez le nom et le mot de passe. Le compte peut aussi être verrouillé ou désactivé. Après 2 refus, vous devez attendre, pour que Windows ne le verrouille pas.",
+      "unreadable": "Demandez à votre service informatique de le laisser lire les restrictions de compte et les groupes des personnes. L’aide explique comment.",
+      "other-domain": "Tous les serveurs doivent appartenir au même domaine.",
+      "locks-at-once": "Une seule faute de frappe ici bloquerait quelqu’un hors de Windows. Ce domaine ne peut donc pas être utilisé."
+    },
+    "broken": "Personne ne peut se connecter avec Active Directory pour le moment",
+    "quickTunnel": "Cela ne fonctionne pas avec un tunnel rapide",
+    "quickTunnelHint": "N’importe qui sur internet peut atteindre un tunnel rapide et y essayer des mots de passe Windows. Retirez de <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> le nom qui se termine par trycloudflare.com, puis redémarrez le tableau de bord.",
+    "rolesIntro": "Seules les personnes de ces groupes peuvent entrer, aussi par un groupe dans un groupe. Avec plusieurs groupes, le rôle le plus élevé compte.",
+    "rename": "Si un groupe change de nom, son rôle reste.",
+    "noGroups": "Aucun groupe. Ajoutez-en un pour chaque rôle.",
+    "column": "Groupe dans Active Directory",
+    "findGroup": "Nom du groupe",
+    "findGroupHint": "Les premières lettres suffisent. Seuls les groupes de sécurité comptent.",
+    "find": "Chercher",
+    "nothingFound": "Aucun groupe de sécurité ne commence ainsi.",
+    "tries": "Mots de passe incorrects par personne",
+    "triesHint": "Après ce nombre de mots de passe incorrects, la personne doit attendre ici, avant que Windows verrouille le compte. Choisissez un nombre plus petit si les gens se trompent souvent ailleurs aussi.",
+    "try": "Essayer une personne",
+    "tryHint": "Aucun mot de passe n’est nécessaire, et personne n’est connecté.",
+    "check": "Vérifier",
+    "tried": {
+      "unknown": "Personne dans ce domaine n’a ce nom d’utilisateur.",
+      "disabled": "<b>{{name}}</b> ne peut pas se connecter. Le compte est désactivé dans Windows.",
+      "expired": "<b>{{name}}</b> ne peut pas se connecter. Le compte a expiré dans Windows.",
+      "locked": "<b>{{name}}</b> ne peut pas se connecter pour le moment. Windows a verrouillé le compte.",
+      "blocked": "<b>{{name}}</b> ne peut pas se connecter. Un administrateur a retiré cette personne ici.",
+      "no-group": "<b>{{name}}</b> ne peut pas se connecter. Cette personne n’est dans aucun de ces groupes.",
+      "own-rule": "<b>{{name}}</b> ne peut pas se connecter. Windows a une règle de mot de passe propre à cette personne, que le compte de service ne peut pas lire. L’aide dit quoi demander à l’informatique."
+    },
+    "turnOn": "Activer Active Directory",
+    "isOn": "Active Directory est activé",
+    "isOff": "Active Directory est désactivé",
+    "turnOffTitle": "Désactiver Active Directory ?",
+    "username": "Nom d’utilisateur Windows",
+    "usernameHint": "Seulement le nom, comme tberg. Sans @ ni \\.",
+    "password": "Mot de passe Windows",
+    "ownPassword": "Votre mot de passe Windows",
+    "refused": "Échec de la connexion. Vérifiez le nom d’utilisateur et le mot de passe. S’ils sont corrects, votre compte Windows est peut-être verrouillé (demandez à l’informatique), ou vous n’avez pas accès ici (demandez à un administrateur du tableau de bord).",
+    "mustChange": "Votre mot de passe Windows a expiré. Changez-le sur votre ordinateur Windows avec Ctrl+Alt+Suppr, puis connectez-vous ici. Si cela ne marche pas, demandez à l’informatique.",
+    "tooMany": "Trop de mots de passe incorrects. Réessayez dans {{time}}. Cela évite le verrouillage de votre compte Windows.",
+    "down": "Le serveur de votre entreprise ne répond pas. Réessayez plus tard. Si cela continue, prévenez votre service informatique.",
+    "useLocal": "Utiliser plutôt un mot de passe du tableau de bord",
+    "useDirectory": "Utiliser plutôt un compte Windows",
+    "guide": "Pas à pas pour un domaine Windows",
+    "brokenAccount": "Le tableau de bord n’envoie plus ce mot de passe, pour que Windows ne verrouille pas le compte. Ouvrez la connexion, saisissez le mot de passe du compte de service, puis refaites le test."
   }
 }

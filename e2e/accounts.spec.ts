@@ -6,7 +6,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import type { Page } from '@playwright/test';
 import type { Dashboard } from './helpers/dashboard';
-import { accept, call, codeIn, connect, createFirstAdmin, inDatabase, invite, PASSWORD, REFUSED, setPassword, signIn, test, type Member } from './helpers/login';
+import { accept, call, codeIn, connect, createFirstAdmin, inDatabase, invite, makeOlder, PASSWORD, REFUSED, setPassword, signIn, test, type Member } from './helpers/login';
 import { expect } from './helpers/test';
 
 test.use({ args: ['--auth', 'accounts'] });
@@ -542,7 +542,7 @@ test.describe('a login from before there were accounts', () => {
     await dashboard.addProject('shop', headers);
     await dashboard.stop();
     // The database as the first version of the login made it
-    const makeOld = () => inDatabase(dashboard, (db) => db.exec("DROP TABLE sign_in_method; DROP TABLE person_groups; DROP TABLE review; DELETE FROM state WHERE key = 'people'; UPDATE user SET name = 'admin'; ALTER TABLE user DROP COLUMN lastSignInAt; PRAGMA user_version = 1"));
+    const makeOld = () => makeOlder(dashboard, 1);
     makeOld();
     dashboard.env.SPEC_WORKFLOW_AUTH = 'password';
     await dashboard.start([]);
