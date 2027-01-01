@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up to 3.3.0, they followed [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2027.1.0] - 2027-01-01
 
 ### Breaking changes
 - **If others can reach your dashboard, choose who has to sign in.** This concerns a tunnel, a proxy, an address of your network, a plain `docker run` and a Compose file of your own. Until you choose, the dashboard does not start, or it starts and refuses requests from elsewhere. Start it once with one of these, it remembers the choice:
@@ -16,6 +16,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
   Nothing changes if you open it only on your own computer, also with the Compose file of this project. See [Update from an earlier version](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/LOGIN.md#update-from-an-earlier-version).
 - **`SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` has no effect any more.** Remove it, and choose a login as above.
 - **A range such as `^3.3.0` in your setup gets no more updates,** because [versions are now year, month and number](https://github.com/Pimzino/spec-workflow-mcp/blob/main/CONTRIBUTING.md#versions). Change it to `@latest`.
+- **Files whose name starts with a dot, such as `.env` or `.gitignore`, and files in a `.git` folder can no longer be reviewed.** Everybody who may open the dashboard could read them there. Reject reviews of such files that are still open. Source code and files in folders such as `.github` can be reviewed as before.
 
 ### Added
 - **A login for the dashboard.** With `--auth password`, or under **Settings > Login**, one password protects it. So you can open it on a phone or through a tunnel such as cloudflared. See [Login, and access from other devices](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/LOGIN.md).
@@ -26,7 +27,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - **Access tokens for agents.** With a login, each agent that connects over HTTP needs one. **Connect** creates it. An agent with a token can ask for a review, but never approve. Agents over stdio and the VS Code extension need none.
 - **MCP over HTTP, the recommended way now.** `--dashboard` is also the MCP server for all your projects, at `http://localhost:5000/mcp`. Add this address to your AI tool once, and there is no server per project any more. A project appears with the first call of an agent. Setups where the AI tool starts the server work as before. See [Setup per AI tool](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/CLIENTS.md).
 - **Connect** in the dashboard shows the setup of each AI tool with your address, ready to copy.
-- **A Claude Code plugin for HTTP.** `spec-workflow` connects Claude Code to the dashboard that you started, for all your projects. The plugins `spec-workflow-mcp` and `spec-workflow-mcp-with-dashboard` still start a server per project and work as before. See [Claude Code](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/CLIENTS.md#claude-code).
+- **A Claude Code plugin for HTTP.** `spec-workflow` connects Claude Code to the dashboard that you started, for all your projects. It has settings for the port and for an access token. The plugins `spec-workflow-mcp` and `spec-workflow-mcp-with-dashboard` still start a server per project and work as before. See [Claude Code](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/CLIENTS.md#claude-code).
 - **Start at login.** `--start-at-login on` starts the dashboard now and whenever you log in to your computer, on macOS, Windows and Linux. `off` removes everything again. See [Start at login](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/CONFIGURATION.md#start-at-login).
 - The Docker container is the MCP server too, so you no longer need Node.js on your computer for it.
 - `--no-shared-worktree-specs` works together with `--dashboard`, for agents that connect over HTTP.
@@ -49,6 +50,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - Restoring a spec could remove empty folders outside the project when `specs` was such a link.
 - One live connection could keep the dashboard busy or fill its memory with messages. The dashboard does not read them any more, and closes the connection after one of more than 1 KB. Its own pages never sent any.
 - Agents could read and delete archived reviews by using a path as the approval ID.
+- A spec or steering document that is a link opens only if the file behind it ends in `.md`, and an image only if it is one.
 - The task progress of a spec that cannot be read gave an internal error. Now the answer is the same as for a missing spec.
 
 ## [3.3.0] - 2026-12-31

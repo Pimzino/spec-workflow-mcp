@@ -93,7 +93,7 @@ Ask for a review:
 }
 ```
 
-The answer contains `data.approvalId` and, if the dashboard runs, a link to the review. Any Markdown is accepted. The tool refuses only a folder, a Markdown file that does not exist, and a `tasks.md` with a wrong format. It then lists each line to fix.
+The answer contains `data.approvalId` and, if the dashboard runs, a link to the review. Any Markdown is accepted. The tool refuses only a folder, a Markdown file that does not exist, a file whose name starts with a dot or that is in a `.git` folder, and a `tasks.md` with a wrong format. It then lists each line to fix.
 
 Read the answer:
 

@@ -4,13 +4,17 @@ All notable changes to the "spec-workflow-mcp" extension will be documented in t
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
-## [Unreleased]
+## [2027.1.0] - 2027-01-01
+
+### Breaking changes
+- **Files whose name starts with a dot, such as `.env` or `.gitignore`, and files in a `.git` folder can no longer be reviewed.** Reject reviews of such files that are still open.
 
 ### Added
 - **Connect an AI Tool** in the Command Palette, and on the view of a folder without specs. It opens the setup guide for each AI tool.
 
 ### Fixed
 - When `specs` or `archive` was a link to a place outside the project, the view listed the folders there without their documents. Such a folder now counts as missing. To keep specs elsewhere, link the whole `.spec-workflow` folder.
+- A spec or steering document that is a link opens only if the file behind it ends in `.md`.
 
 ## [1.3.0] - 2026-12-31
 

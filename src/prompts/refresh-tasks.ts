@@ -1,6 +1,7 @@
 import type { Prompt, PromptMessage } from '@modelcontextprotocol/server';
 import { PromptDefinition } from './types.js';
 import { ToolContext } from '../types.js';
+import { checkMarkdown } from '../core/document-file.js';
 import { PathUtils } from '../core/path-utils.js';
 import { describeProject } from '../tools/project.js';
 import { join } from 'path';
@@ -31,7 +32,7 @@ async function handler(args: Record<string, string>, context: ToolContext): Prom
     const specDir = PathUtils.getSpecPath(context.projectPath, specName);
     const bases = PathUtils.getProjectBases(context.projectPath);
     documents = (await Promise.all(['requirements.md', 'design.md', 'tasks.md'].map(async name => {
-      const exists = await PathUtils.resolveRealPathWithinBases(join(specDir, name), bases).then(() => true, () => false);
+      const exists = await PathUtils.resolveRealPathWithinBases(join(specDir, name), bases).then(checkMarkdown).then(() => true, () => false);
       return `- ${name} exists: ${exists ? 'Yes' : 'No'}`;
     }))).join('\n');
   } catch {

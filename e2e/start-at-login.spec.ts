@@ -68,10 +68,16 @@ class Computer {
   session = async () => JSON.parse(await readFile(join(this.home, 'activeSession.json'), 'utf8')) as { pid: number; url: string };
   state = () => fetch(`http://localhost:${this.port}/api/start-at-login`).then((reply) => reply.json(), () => 'not running');
 
+  /** The process after this one. The dashboard answers a moment before it writes its session, so the file can be missing. */
+  async nextProcess(before: number): Promise<number> {
+    let pid: number | undefined;
+    await expect.poll(async () => (pid = (await this.session().catch(() => null))?.pid) !== undefined && pid !== before, { timeout: 60_000 }).toBe(true);
+    return pid!;
+  }
+
   async expectRestart(before: number) {
-    await expect.poll(async () => (await this.session().catch(() => null))?.pid, { timeout: 60_000 }).not.toBe(before);
+    const pid = await this.nextProcess(before);
     await expect.poll(this.state, { timeout: 60_000 }).toEqual({ on: true, port: this.port });
-    const { pid } = await this.session();
     this.transcript.push(`Process ${before} is gone, process ${pid} answers\n`);
     return pid;
   }
@@ -210,7 +216,7 @@ test('a login that is turned on later stays on, and a refusal is not repeated', 
   const entry = (await computer.entries()).find((name) => name.includes('.state-'))!;
   const { pid } = await computer.session();
   await logIn(entry, pid, user);
-  await expect.poll(async () => (await computer.session().catch(() => null))?.pid, { timeout: 60_000 }).not.toBe(pid);
+  await computer.nextProcess(pid);
   await expect.poll(status, { timeout: 60_000 }).toBe(401);
 
   // Given with the command, it is saved as the choice and not as a setting of the entry, which would undo a later one
@@ -223,9 +229,9 @@ test('a login that is turned on later stays on, and a refusal is not repeated', 
   // Half of the login is gone: it does not start, says why, and does not try again and again
   const last = await computer.session();
   await logIn(entry, last.pid, user);
-  await expect.poll(async () => (await computer.session().catch(() => null))?.pid, { timeout: 60_000 }).not.toBe(last.pid);
+  const next = await computer.nextProcess(last.pid);
   await expect.poll(status, { timeout: 60_000 }).toBe(401);
-  process.kill((await computer.session()).pid, WINDOWS ? undefined : 'SIGTERM');
+  process.kill(next, WINDOWS ? undefined : 'SIGTERM');
   await expect.poll(status).toBe(0);
   await expect.poll(() => rm(join(home, 'auth.db'), { maxRetries: 10 }).then(() => true, () => false)).toBe(true);
   await logIn(entry, -1, user);

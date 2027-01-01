@@ -38,6 +38,8 @@ export async function readSpecAsset(
       getProjectBases(project)
     );
     const realPath = await PathUtils.resolveRealPathWithinBases(join(specDir, ...segments), [specDir]);
+    // A link can have the name of an image and lead to another kind of file
+    if (!CONTENT_TYPES[extname(realPath).toLowerCase()]) throw new UserError('Unsupported asset type', 415);
     return { content: await readProjectBytes(realPath), contentType };
   } catch {
     throw new UserError('Asset not found', 404);

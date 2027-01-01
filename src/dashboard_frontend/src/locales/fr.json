@@ -259,6 +259,7 @@
     "closed": "Cette relecture est tranchée. Le document est en lecture seule.",
     "unreadable": "Le document ne peut pas être lu pour le moment. Réessayez dans un instant.",
     "missing": "Il n’y a aucun document à cet emplacement. Vous pouvez rejeter la demande.",
+    "refused": "Ce fichier ne peut pas être examiné, car son nom commence par un point ou il se trouve dans un dossier .git. Vous pouvez rejeter la demande.",
     "notFound": "Cette relecture n’existe pas",
     "notFoundHint": "Elle a été tranchée ou retirée, ou le fichier a été supprimé.",
     "backToList": "Retour aux relectures",
