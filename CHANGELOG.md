@@ -8,7 +8,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 ## [2027.1.0] - 2027-01-01
 
 ### Breaking changes
-- **Restart the dashboard after the update.** If your AI tool gets the new version while 3.3.0 still runs, the page of the dashboard only says "This page could not load" and "Not found". Stop the dashboard and start it again. Nothing is lost.
+- **Restart the dashboard after the update.** If your AI tool gets the new version while 3.3.0 still runs, the page of the dashboard only says "The dashboard was updated". Stop the dashboard and start it again. Nothing is lost.
 - **If others can reach your dashboard, choose who has to sign in.** This concerns a tunnel, a proxy, an address of your network, a plain `docker run` and a Compose file of your own. Until you choose, the dashboard does not start, or it starts and refuses requests from elsewhere. Start it once with one of these, it remembers the choice:
   - `--auth password` for one password
   - `--auth accounts` for a team
@@ -16,7 +16,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 
   To sign in from another device, you also need an `https://` address from a tunnel or a proxy, and its name in `SPEC_WORKFLOW_ALLOWED_HOSTS`. Plain `http://` with an address of your network is not enough any more. Nothing changes if you open it only on your own computer, also with the Compose file of this project. See [Update from an earlier version](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/LOGIN.md#update-from-an-earlier-version).
 - **`SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` has no effect any more.** Remove it, and choose a login as above.
-- **A range such as `^3.3.0` in your setup gets no more updates,** because [versions are now year, month and number](https://github.com/Pimzino/spec-workflow-mcp/blob/main/CONTRIBUTING.md#versions). Change it to `@latest`.
+- **A range such as `^3.3.0` in your setup gets no more updates,** because [versions are now year, month and number](https://github.com/Pimzino/spec-workflow-mcp/blob/main/CONTRIBUTING.md#versions). Change it to `@latest`, or [stay on one version](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/CONFIGURATION.md#stay-on-one-version).
 - **Files that can hold secrets can no longer be reviewed:** files whose name starts with a dot, such as `.env` or `.gitignore`, files in a `.git` folder, and the settings `.cursor/mcp.json`, `.vscode/mcp.json` and `.claude/settings.local.json`. Everybody who may open the dashboard could read them there. Reject reviews of such files that are still open. Agents over stdio can ask for reviews of source code and of other files in folders such as `.github` as before. Over HTTP, only specs and steering documents can be reviewed.
 
 ### Added
@@ -35,7 +35,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - `SPEC_WORKFLOW_ALLOWED_HOSTS` accepts `.example.com` for all names below it, such as `.trycloudflare.com`.
 
 ### Changed
-- **The first start with `npx` is much faster.** With an empty npm cache, it takes about 5 seconds on Windows instead of 46, 1 instead of 4 on macOS, and less than 1 instead of 3 on Linux. Our own download from npm, about 3 MB, comes on top. The package now contains everything it needs, and the licences of the packages inside are in `dist/licenses.md`. `npm audit` on your computer does not see those packages any more, so [their fixes come with our versions](https://github.com/Pimzino/spec-workflow-mcp/blob/main/SECURITY.md#supported-versions).
+- **The first start with `npx` is much faster.** On GitHub's machines, with an empty npm cache, it takes about 5 seconds on Windows instead of 46, 1 instead of 4 on macOS, and less than 1 instead of 3 on Linux. Our own download from npm, about 3 MB, comes on top. The package now contains everything it needs, and the licences of the packages inside are in `dist/licenses.md`. `npm audit` on your computer does not see those packages any more, so [their fixes come with our versions](https://github.com/Pimzino/spec-workflow-mcp/blob/main/SECURITY.md#supported-versions).
 - Without a login, the dashboard refuses requests that came through a proxy or a tunnel when it can recognise them.
 - The folder for the shared state belongs to your user alone. Entries in the audit log are shorter, and the log has a size limit for each day.
 - Checks whether the dashboard runs (`/api/test`) do not count for its rate limit.

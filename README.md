@@ -62,6 +62,8 @@ To start it whenever you log in, without a terminal, run this instead. [Start at
 npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
 ```
 
+`@latest` gets every new version by itself. You can also [stay on one version](docs/CONFIGURATION.md#stay-on-one-version).
+
 If you use VS Code, you can review in the [Spec Workflow extension](https://marketplace.visualstudio.com/items?itemName=Pimzino.spec-workflow-mcp) instead.
 
 ### 2. Add the server to your AI tool

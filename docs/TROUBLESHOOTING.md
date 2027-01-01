@@ -27,7 +27,7 @@ Find what you see, then do what it says. In the examples, replace `/path/to/your
 - ["Too many requests"](#too-many-requests)
 - [The page does not update](#the-page-does-not-update)
 - [The page stays empty](#the-page-stays-empty)
-- ["This page could not load" and "Not found"](#this-page-could-not-load-and-not-found)
+- ["The dashboard was updated"](#the-dashboard-was-updated)
 
 **Reviews and tasks**
 
@@ -207,7 +207,7 @@ The page says "Not connected" when it lost the dashboard. Check that the dashboa
 
 Your browser may be too old. See [supported browsers](CONFIGURATION.md#browsers).
 
-### "This page could not load" and "Not found"
+### "The dashboard was updated"
 
 The dashboard still runs in an older version than its page, because `npx` has replaced its files with an update. Stop the dashboard and start it again. Nothing is lost.
 
