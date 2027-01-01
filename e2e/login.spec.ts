@@ -663,8 +663,12 @@ test('unsaved text survives the end of the session, and signing out asks first',
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Your unsaved text is still there.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
+  // Once the focus has left the dialog, the browser closes it with Escape and asks nobody
+  for (let i = 0; i < 10 && !(await page.evaluate(() => document.activeElement === document.body)); i++) await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Escape');
+  await expect(page.locator('dialog:modal').getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('session-ended.png') });
   await signInHere();
   await expect(field).toBeVisible();

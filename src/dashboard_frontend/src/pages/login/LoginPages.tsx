@@ -230,6 +230,7 @@ function Cover({ children }: { children: ReactNode }) {
     <dialog
       ref={dialog}
       onCancel={(e) => e.preventDefault()}
+      onClose={() => dialog.current?.showModal()} // Browsers let Escape close it all the same after a while
       onKeyDown={(e) => e.key === 'Escape' && e.preventDefault()}
       className="fixed inset-0 h-dvh max-h-none w-dvw max-w-none overflow-y-auto bg-canvas text-ink"
     >
