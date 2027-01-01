@@ -54,8 +54,8 @@ jobs:
       - name: Pack
         run: |
           mkdir packed && npm pack --ignore-scripts --pack-destination packed
-          tar -xzf packed/*.tgz -C "$RUNNER_TEMP"
-          node -p "'PACKAGE_DIR=' + path.join(process.env.RUNNER_TEMP, 'package')" >> "$GITHUB_ENV"
+          tar -xzf packed/*.tgz -C ..
+          node -p "'PACKAGE_DIR=' + path.resolve('../package')" >> "$GITHUB_ENV"
       - name: Check package contents
         if: runner.os == 'Linux'
         run: node scripts/release/check-contents.mjs packed/*.tgz
