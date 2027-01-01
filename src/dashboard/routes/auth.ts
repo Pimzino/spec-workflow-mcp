@@ -1,15 +1,19 @@
 import assert from 'assert';
 import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { AUTH_MODES, hasLogin, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type Person } from '../../core/auth-mode.js';
+import { AUTH_MODES, hasLogin, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type Person, type Role, ROLES, USERNAME } from '../../core/auth-mode.js';
 import { UserError } from '../../core/errors.js';
 import { isLocalHost } from '../../core/request-guard.js';
 import type { Auth } from '../access.js';
-import type { Accounts, SignInMethod } from '../accounts.js';
+import type { Accounts, Identity, SignInMethod } from '../accounts.js';
 import type { WebSocketHub } from '../websocket-hub.js';
 import { describeLink } from '../utils.js';
 
 const text = (maxLength: number, minLength = 1) => ({ type: 'string', minLength, maxLength });
-const body = (properties: Record<string, object>) => ({ body: { type: 'object', required: Object.keys(properties), properties } });
+const body = (properties: Record<string, object>, optional: Record<string, object> = {}) => ({ body: { type: 'object', required: Object.keys(properties), properties: { ...properties, ...optional } } });
+const password = text(MAX_PASSWORD_LENGTH);
+const newPassword = text(MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH);
+const identity = { name: { ...text(100), pattern: '\\S' }, username: { type: 'string', pattern: USERNAME.source } };
+const role = { enum: ROLES };
 
 /** Signing in and out, links that set a password, and the tokens of agents. The roles are in access.ts. */
 export async function authRoutes(app: FastifyInstance, { auth, hub, url, allowedHosts }: { auth: Auth; hub: WebSocketHub; url: string; allowedHosts: readonly string[] }) {
@@ -18,6 +22,10 @@ export async function authRoutes(app: FastifyInstance, { auth, hub, url, allowed
     if (!auth.accounts) throw new UserError('This dashboard has no login.', 409);
     return auth.accounts;
   };
+  const team = (): Accounts => {
+    if (auth.mode !== 'accounts') throw new UserError('This dashboard has no accounts.', 409);
+    return accounts();
+  };
   /** A password must not cross a network in clear text. */
   const isSecure = ({ headers: { origin } }: FastifyRequest): boolean => {
     assert(origin, 'The request guard requires it');
@@ -25,22 +33,37 @@ export async function authRoutes(app: FastifyInstance, { auth, hub, url, allowed
     if (protocol !== 'https:' && !isLocalHost(host)) throw new UserError('This connection is not encrypted. Open the dashboard with https:// to sign in.', 426);
     return protocol === 'https:';
   };
+  /** Where the person who gets a link can open it. Somebody at this computer may see it on localhost, but others cannot. */
+  const toUrl = (origin: string, code: string): string => {
+    const publicName = isLocalHost(new URL(origin).host) && allowedHosts.find(host => !host.startsWith('.'));
+    return `${publicName ? `https://${publicName}` : origin}/setup#${code}`;
+  };
   const welcome = (request: FastifyRequest, reply: FastifyReply, { person, cookies }: { person: Person; cookies: string[] }) => {
     request.person = person; // For the log
     void hub.checkAccess();
     return reply.header('set-cookie', cookies).send({ success: true });
   };
 
-  app.get('/session', async ({ person }) => ({ mode: auth.mode, fixed: auth.fixed, name: person!.name, role: person!.role }));
+  app.get('/session', async ({ person }) => ({ mode: auth.mode, fixed: auth.fixed, ...person! }));
 
-  app.post<{ Body: { method: SignInMethod; password: string } }>('/sign-in', { schema: body({ method: { enum: ['local'] satisfies SignInMethod[] }, password: text(MAX_PASSWORD_LENGTH) }) }, async (request, reply) => {
-    const { password } = request.body;
-    return welcome(request, reply, await accounts().signIn(password, request.headers.cookie, isSecure(request)));
+  app.post<{ Body: { method: SignInMethod; username?: string; password: string } }>('/sign-in', {
+    schema: body({ method: { enum: ['local'] satisfies SignInMethod[] }, password }, { username: text(100) })
+  }, async (request, reply) => {
+    const { username, password } = request.body;
+    request.about = accounts().listPeople().find(person => person.username === username?.toLowerCase())?.username;
+    return welcome(request, reply, await accounts().signIn(username, password, request.headers.cookie, isSecure(request)));
   });
 
-  app.post<{ Body: { code: string; password: string } }>('/link', { schema: body({ code: text(100), password: text(MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH) }) }, async (request, reply) => {
-    const { code, password } = request.body;
-    return welcome(request, reply, await accounts().useLink(code, password, isSecure(request)));
+  app.post<{ Body: { code: string } }>('/link/person', { schema: body({ code: text(100) }) }, async ({ body: { code } }) => accounts().describeLink(code));
+
+  app.post<{ Body: { code: string; password: string } & Partial<Identity> }>('/link', { schema: body({ code: text(100), password: newPassword }, identity) }, async (request, reply) => {
+    const { code, password, name, username } = request.body;
+    return welcome(request, reply, await accounts().useLink(code, password, isSecure(request), name && username ? { name: name.trim(), username } : undefined));
+  });
+
+  app.post<{ Body: { current: string; password: string } }>('/password', { schema: body({ current: password, password: newPassword }) }, async (request, reply) => {
+    const { body: { current, password }, headers, person } = request;
+    return welcome(request, reply, await accounts().changePassword(person!.id, current, password, headers.cookie, isSecure(request)));
   });
 
   app.post('/sign-out', async ({ headers }, reply) => {
@@ -56,12 +79,45 @@ export async function authRoutes(app: FastifyInstance, { auth, hub, url, allowed
     return { success: true };
   });
 
-  app.get('/tokens', async ({ person }) => accounts().listTokens(person!.id));
+  app.get('/people', async () => team().listPeople());
 
-  app.post<{ Body: { name: string } }>('/tokens', { schema: body({ name: text(100) }) }, async ({ body: { name }, person }) => accounts().createToken(person!.id, name));
+  app.post<{ Body: Identity & { role: Role; password?: string } }>('/people', { schema: body({ ...identity, role }, { password }) }, async request => {
+    const { body: { name, username, role, password }, headers, person } = request;
+    request.about = `${username}: ${role}`;
+    const { code, ...invited } = await team().invite(person!.id, { name: name.trim(), username }, role, password, headers.cookie);
+    return { ...invited, url: toUrl(headers.origin!, code) };
+  });
 
-  app.delete<{ Params: { id: string } }>('/tokens/:id', async ({ params, person }) => {
-    accounts().deleteToken(person!.id, params.id);
+  app.post<{ Params: { id: string }; Body: { password?: string } }>('/people/:id/link', { schema: body({}, { password }) }, async request => {
+    const { params, body: { password }, headers, person } = request;
+    const { code, ...invited } = await team().inviteAgain(person!.id, params.id, password, headers.cookie);
+    request.about = invited.username;
+    return { ...invited, url: toUrl(headers.origin!, code) };
+  });
+
+  app.put<{ Params: { id: string }; Body: { role: Role; password?: string } }>('/people/:id', { schema: body({ role }, { password }) }, async request => {
+    const { params, body: { role, password }, headers, person } = request;
+    const { username } = await team().setRole(person!.id, params.id, role, password, headers.cookie);
+    request.about = `${username}: ${role}`;
+    void hub.checkAccess();
+    return { success: true };
+  });
+
+  app.delete<{ Params: { id: string } }>('/people/:id', async request => {
+    request.about = (await team().remove(request.person!.id, request.params.id)).username;
+    void hub.checkAccess();
+    return { success: true };
+  });
+
+  app.get('/tokens', async ({ person }) => accounts().listTokens(person!));
+
+  app.post<{ Body: { name: string } }>('/tokens', { schema: body({ name: text(100) }) }, async request => {
+    request.about = request.body.name;
+    return accounts().createToken(request.person!, request.body.name);
+  });
+
+  app.delete<{ Params: { id: string } }>('/tokens/:id', async request => {
+    request.about = accounts().deleteToken(request.person!, request.params.id);
     return { success: true };
   });
 }

@@ -1,7 +1,7 @@
 import { NavLink, Navigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
-import { useAuth, useHasLogin } from '../../api/AuthProvider';
+import { useAuth, useHasLogin, useMay } from '../../api/AuthProvider';
 import { Page, PageHeader } from '../../app/Page';
 import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
@@ -29,6 +29,8 @@ function Copyable({ caption, text, what }: { caption: string; text: string; what
 function TokenStep({ name }: { name: string }) {
   const { t } = useTranslation();
   const { newToken } = useAuth();
+  const isAdmin = useMay('admin');
+  if (!useMay('reviewer')) return <p className="rounded-control bg-hover px-3 py-2">{t('connect.token.viewer')}</p>;
   if (newToken) {
     return (
       <p role="status" className="rounded-control bg-hover px-3 py-2 wrap-anywhere">
@@ -38,7 +40,7 @@ function TokenStep({ name }: { name: string }) {
   }
   return (
     <div className="space-y-3 rounded-control bg-hover px-3 py-3">
-      <p>{t('connect.token.needed', { name })}</p>
+      <p>{t('connect.token.needed', { name })} {!isAdmin && t('tokens.listed')}</p>
       <NewTokenForm key={name} suggestion={name} />
     </div>
   );
@@ -105,6 +107,7 @@ function StartAtLogin() {
 /** How to add this server to each AI tool, with the address it really has. */
 export default function ConnectPage() {
   const { t } = useTranslation();
+  const isAdmin = useMay('admin');
   const { tool: id = TOOLS[0]!.id } = useParams();
   const active = TOOLS.find((tool) => tool.id === id);
   if (!active) return <Navigate to="/connect" replace />;
@@ -129,7 +132,7 @@ export default function ConnectPage() {
         </nav>
         <div className="min-w-0 space-y-5">
           <Setup key={active.id} tool={active} />
-          <StartAtLogin />
+          {isAdmin && <StartAtLogin />}
         </div>
       </div>
     </Page>

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApi } from '../../api/ApiProvider';
+import { useIsTeam } from '../../api/AuthProvider';
 import type { ActivityEvent } from '../../api/types';
 import { DataTable, FILL } from '../../table/DataTable';
 import { RowLink } from '../../table/RowLink';
@@ -12,11 +13,28 @@ import { useDescribe } from './useActivity';
 
 const TYPES: ActivityEvent['type'][] = ['task-logged', 'review-requested', 'review-decided', 'document-changed'];
 
+const whoOf = (e: ActivityEvent) => ('who' in e ? e.who : undefined);
+
+/** Who asked for a review or decided. Only the dashboard knows, and only since there are accounts. */
+function Who({ event }: { event: ActivityEvent }) {
+  const { t } = useTranslation();
+  const who = whoOf(event);
+  if (who === undefined) return null;
+  const [name, detail] = who ? [who.agent ? t('activity.agentOf', { name: who.person }) : who.person, who.agent] : [t('activity.notKnown'), event.type === 'review-decided' && t('activity.notKnownHint')];
+  return (
+    <>
+      <bdi className="block">{name}</bdi>
+      {detail && <bdi className="block text-xs text-ink-3">{detail}</bdi>}
+    </>
+  );
+}
+
 /** Everything that happened, newest first. `ofSpec` leaves out what is the same in every row. */
 export function ActivityTable({ events, ofSpec }: { events: ActivityEvent[]; ofSpec?: boolean }) {
   const { t } = useTranslation();
   const { projectId, specs } = useApi();
   const describe = useDescribe();
+  const isTeam = useIsTeam();
   const columns = useMemo<Column<ActivityEvent>[]>(
     () => [
       { id: 'at', header: t('activity.columns.time'), sort: (e) => e.at, cell: (e) => <Time at={e.at} absolute />, className: 'tabular whitespace-nowrap text-ink-2' },
@@ -33,8 +51,14 @@ export function ActivityTable({ events, ofSpec }: { events: ActivityEvent[]; ofS
         phone: true,
         className: FILL,
         sort: (e) => describe(e).subject,
-        cell: (e) => <RowLink to={describe(e).href}>{ofSpec && e.type === 'task-logged' ? e.summary : describe(e).subject}</RowLink>,
+        cell: (e) => (
+          <>
+            <RowLink to={describe(e).href}>{ofSpec && e.type === 'task-logged' ? e.summary : describe(e).subject}</RowLink>
+            {isTeam && <span className="block text-xs text-ink-2 md:hidden"><Who event={e} /></span>}
+          </>
+        ),
       },
+      ...(isTeam ? [{ id: 'who', header: t('activity.columns.who'), className: 'max-w-72 py-1.5 wrap-anywhere', sort: (e: ActivityEvent) => whoOf(e)?.person ?? '', cell: (e: ActivityEvent) => <Who event={e} /> }] : []),
       ...(ofSpec
         ? []
         : [{ id: 'detail', room: 'wide' as const, header: t('activity.columns.detail'), optional: true, className: 'max-w-xs truncate text-ink-2', cell: (e: ActivityEvent) => (e.type === 'task-logged' ? e.summary : '') }]),
@@ -53,7 +77,7 @@ export function ActivityTable({ events, ofSpec }: { events: ActivityEvent[]; ofS
           ),
       },
     ],
-    [t, describe, ofSpec],
+    [t, describe, ofSpec, isTeam],
   );
   const filters = useMemo<Filter<ActivityEvent>[]>(
     () => [
@@ -69,7 +93,7 @@ export function ActivityTable({ events, ofSpec }: { events: ActivityEvent[]; ofS
     rowId: (e) => describe(e).key,
     columns,
     filters,
-    search: (e) => `${describe(e).title} ${describe(e).subject} ${e.type === 'task-logged' ? e.summary : ''}`,
+    search: (e) => `${describe(e).title} ${describe(e).subject} ${whoOf(e)?.person ?? ''} ${e.type === 'task-logged' ? e.summary : ''}`,
     defaultSort: '-at',
   });
   return (

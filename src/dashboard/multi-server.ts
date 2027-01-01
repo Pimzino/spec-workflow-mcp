@@ -82,7 +82,7 @@ export class MultiProjectDashboardServer {
     await this.session.unregisterDashboard().catch(() => {});
   }
 
-  /** Lines that say how to get in, while nobody has a password. */
+  /** Lines that say how to get in, while nobody can sign in. */
   describeSetup(): string | undefined {
     const accounts = this.auth?.accounts;
     return accounts?.needsSetup() ? describeLink(accounts.createLink(), this.getUrl(), this.allowedHosts) : undefined;

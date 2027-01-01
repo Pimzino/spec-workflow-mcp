@@ -57,14 +57,14 @@ export async function validateAndCheckPort(port: number, host: string, skipDashb
   }
 }
 
-/** Where to open a link that sets the password. The code is behind the #, so it is never sent to a server or a proxy. */
-export function describeLink(code: string, url: string, allowedHosts: readonly string[]): string {
+/** Where to open a link from Accounts.createLink. The code is behind the #, so it is never sent to a server or a proxy. */
+export function describeLink({ code, purpose }: { code: string; purpose: string }, url: string, allowedHosts: readonly string[]): string {
   const places = [
     ['On this computer:', url],
     ...allowedHosts.map(host => ['Elsewhere:', `https://${host.startsWith('.') ? `<name>${host}` : host}`])
   ];
   return [
-    'Open this link to set the password. It works once, for 30 minutes:',
+    `Open this link to ${purpose}. It works once, for 30 minutes:`,
     ...places.map(([place, address]) => `  ${place.padEnd(18)} ${address}/setup#${code}`)
   ].join('\n');
 }

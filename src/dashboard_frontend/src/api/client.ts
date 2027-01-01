@@ -23,10 +23,17 @@ export const RATE_LIMIT_EVENT = 'swm:rate-limit';
 /** Fired on window when the server does not know who is asking, such as after the session ended. */
 export const SIGNED_OUT_EVENT = 'swm:signed-out';
 
+/** A way to sign in, and what it asks for. */
+export interface SignInMethod {
+  method: 'local';
+  asksUsername: boolean;
+}
+
 interface ErrorBody {
   error?: string;
   message?: string;
   setup?: boolean;
+  methods?: SignInMethod[];
 }
 
 const readBody = (res: Response) => res.json().catch(() => null) as Promise<ErrorBody | null>;

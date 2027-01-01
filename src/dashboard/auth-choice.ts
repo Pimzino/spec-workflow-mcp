@@ -21,7 +21,7 @@ export function openDatabase(): DatabaseSync {
   return new DatabaseSync(databasePath(), { timeout: 5000 });
 }
 
-export function readState(db: DatabaseSync, key: 'mode' | 'secret'): string {
+export function readState(db: DatabaseSync, key: 'mode' | 'secret' | 'people'): string {
   const row = db.prepare('SELECT value FROM state WHERE key = ?').get(key);
   assert(row, `auth.db has no ${key}`);
   return String(row.value);
@@ -52,6 +52,8 @@ export function chooseMode(flag?: string): AuthChoice {
   const settings = attempt('settings.json', readSettings);
   const database = attempt('auth.db', readDatabase);
   const mode = chosen === undefined ? settings.mode : parseMode(chosen);
+  // A damaged file must not turn accounts into a password, which would remove people
+  const known = [settings.mode, database.mode].find(saved => saved && hasLogin(saved)) ?? 'password';
   const problem = settings.problem ?? database.problem
     ?? (hasLogin(settings.mode!) === hasLogin(database.mode!) ? undefined : `${hasLogin(settings.mode!) ? 'auth.db' : 'settings.json'} does not know about the login`);
   // Setting up a login again gives out no data, so that is the one way on
@@ -61,7 +63,7 @@ export function chooseMode(flag?: string): AuthChoice {
 Reason: ${problem}
 Folder: ${getGlobalDir()}
 
-Bring the file back from a backup, or start once with --auth password to set up the login again.${existsSync(databasePath()) || !settings.problem ? '' : '\nIf you never had a login, delete settings.json. It has only your cleanup jobs then.'}
+Bring the file back from a backup, or start once with --auth ${known} to set up the login again.${existsSync(databasePath()) || !settings.problem ? '' : '\nIf you never had a login, delete settings.json. It has only your cleanup jobs then.'}
 Help: ${LOGIN_HELP}`);
   }
   return { mode: mode!, fixed: chosen !== undefined };

@@ -1,10 +1,10 @@
 import { isLocalhostAddress } from './security-utils.js';
 
-export const AUTH_MODES = ['off', 'password', 'external'] as const;
+export const AUTH_MODES = ['off', 'password', 'accounts', 'external'] as const;
 export type AuthMode = typeof AUTH_MODES[number];
 
 /** With "external", a proxy in front has the login. This program has none then. */
-export const hasLogin = (mode: AuthMode): boolean => mode === 'password';
+export const hasLogin = (mode: AuthMode): boolean => mode === 'password' || mode === 'accounts';
 
 /** From least to most. Each one may also do what the ones before it may. */
 export const ROLES = ['viewer', 'reviewer', 'admin'] as const;
@@ -13,12 +13,17 @@ export const hasRole = (person: { role: Role }, needed: Role): boolean => ROLES.
 
 export interface Person {
   id: string;
+  /** What others see. Empty while there is only a password. */
   name: string;
+  /** Unique, and the one in the audit log. */
+  username: string;
   role: Role;
 }
 
 export const MIN_PASSWORD_LENGTH = 12;
 export const MAX_PASSWORD_LENGTH = 128;
+/** Small and large letters are the same when somebody signs in. */
+export const USERNAME = /^[A-Za-z0-9._-]{2,30}$/;
 
 export const LOGIN_HELP = 'https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/LOGIN.md';
 
@@ -66,6 +71,7 @@ Reason: ${reason}
 Start it again with one of these. The choice is remembered.
 
   --auth password   One password. For one person, for example with a tunnel.
+  --auth accounts   Each person signs in and has a role. For teams.
   --auth external   You already have a login in front, such as Cloudflare Access.
                     This program then has no login of its own.
 

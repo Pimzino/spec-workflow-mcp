@@ -78,7 +78,8 @@
     "body": "Scegli il tuo strumento di IA e copia la sua configurazione. Poi apri il tuo progetto nello strumento e chiedigli di usare Spec Workflow. Il progetto apparirà qui.",
     "connect": "Mostra la configurazione per il mio strumento di IA",
     "address": "Oppure aggiungi tu questo indirizzo, come server MCP di tipo HTTP:",
-    "hint": "Questa pagina si aggiorna da sola."
+    "hint": "Questa pagina si aggiorna da sola.",
+    "askAdmin": "Un amministratore deve connettere il primo progetto. Apparirà qui."
   },
   "connect": {
     "title": "Connetti uno strumento di IA",
@@ -117,7 +118,8 @@
     "token": {
       "needed": "{{name}} ha bisogno di un token, perché questa dashboard richiede l’accesso. Creane uno qui e la configurazione qui sotto lo conterrà. Se ne hai già uno, scrivilo al posto di YOUR_TOKEN.",
       "added": "La configurazione qui sotto contiene il token «{{name}}».",
-      "another": "Nuovo token"
+      "another": "Nuovo token",
+      "viewer": "Questa dashboard richiede l’accesso, quindi gli agenti hanno bisogno di un token. I lettori non possono averne. Chiedi un altro ruolo a un amministratore."
     }
   },
   "ui": {
@@ -195,14 +197,19 @@
       "event": "Evento",
       "subject": "Oggetto",
       "detail": "Dettagli",
-      "lines": "Righe"
+      "lines": "Righe",
+      "who": "Chi"
     },
     "types": {
       "task-logged": "Attività registrata",
       "review-requested": "Revisione richiesta",
       "review-decided": "Revisione decisa",
       "document-changed": "Documento modificato"
-    }
+    },
+    "undone": "Decisione annullata",
+    "agentOf": "Agente di {{name}}",
+    "notKnown": "Non noto",
+    "notKnownHint": "Deciso fuori dalla dashboard, o prima di attivare gli account"
   },
   "reviews": {
     "facts": "{{count}} in attesa, la più vecchia {{age}}",
@@ -374,7 +381,8 @@
       "appearance": "Aspetto",
       "login": "Accesso",
       "tokens": "Token di accesso",
-      "about": "Informazioni"
+      "about": "Informazioni",
+      "people": "Persone"
     },
     "soundHint": "Suona quando arriva una revisione o cambia un’attività.",
     "compactHint": "Mostra più righe in ogni tabella."
@@ -731,7 +739,24 @@
     "public": "Questa dashboard è aperta ad altri.",
     "publicHint": "L’hai aperta a un indirizzo pubblico e non richiede l’accesso. Chiudi il tunnel o il proxy, oppure avvia la dashboard con <code>--auth password</code>.",
     "empty": "Inserisci la tua password.",
-    "kept": "La tua sessione è terminata. Accedi di nuovo. Il testo non salvato è ancora lì."
+    "kept": "La tua sessione è terminata. Accedi di nuovo. Il testo non salvato è ancora lì.",
+    "username": "Nome utente",
+    "wrongBoth": "Nome utente o password errati.",
+    "emptyBoth": "Inserisci il tuo nome utente e la tua password.",
+    "askAdmin": "Chiedi un nuovo link a un amministratore. Sei l’unico amministratore? Esegui questo sul computer con la dashboard:",
+    "oneStepTeam": "L’accesso è attivo. Lascia in esecuzione la dashboard. Su quel computer, esegui questo in un nuovo terminale. Poi apri il link mostrato per creare il primo account.",
+    "linkGoneTeam": "È già stato usato o è troppo vecchio. Chiedine uno nuovo a un amministratore. Sei l’unico amministratore? Esegui questo sul computer con la dashboard:",
+    "first": "Crea il primo account",
+    "firstHint": "Sarai amministratore. Potrai aggiungere persone e modificare l’accesso.",
+    "create": "Crea account",
+    "nameHint": "Le revisioni che decidi mostrano questo nome.",
+    "setFor": "Per <b>{{name}}</b>. Il tuo nome utente è <b>{{username}}</b>.",
+    "change": "Cambia password",
+    "changeHint": "Verrai disconnesso ovunque altrove. I tuoi token di accesso continuano a funzionare.",
+    "current": "Password attuale",
+    "new": "Nuova password",
+    "changed": "Password cambiata",
+    "account": "{{name}}, {{role}}. Menu dell’account"
   },
   "loginSettings": {
     "intro": "Scegli chi deve accedere. Per disattivare l’accesso in seguito ti serve la riga di comando di questo computer.",
@@ -751,6 +776,11 @@
         "name": "Accesso a monte",
         "for": "Cloudflare Access o il tuo proxy",
         "what": "Un altro programma richiede l’accesso. Questa dashboard non ne ha uno proprio."
+      },
+      "accounts": {
+        "name": "Account",
+        "for": "Per un team",
+        "what": "Ogni persona accede con la propria password e ha un ruolo. Le revisioni mostrano chi ha deciso."
       }
     },
     "external": "Hai già un accesso a monte, come Cloudflare Access? Allora avvia la dashboard con <code>--auth external</code>. In questo caso il programma non ha un accesso proprio.",
@@ -761,7 +791,11 @@
     "help": "Aiuto sull’accesso",
     "lock": "La dashboard si blocca subito. Per impostare la password esegui un comando sul computer con la dashboard. Fino ad allora nessuno può usarla.",
     "introOn": "Accedi con una password. Per disattivare l’accesso ti serve la riga di comando del computer con la dashboard.",
-    "change": "Per cambiare la password, esegui questo sul computer con la dashboard e apri il link mostrato. Verrai anche disconnesso da tutti gli altri dispositivi."
+    "introTeam": "Ogni persona accede e ha un ruolo. Per disattivare l’accesso ti serve la riga di comando del computer con la dashboard.",
+    "lockTeam": "La dashboard si blocca subito. Per creare il primo account esegui un comando sul computer con la dashboard. Fino ad allora nessuno può usarla.",
+    "turnOnTeam": "Attiva gli account",
+    "toAccounts": "Per un team, con un account per ogni persona, esegui questo sul computer con la dashboard. La tua password non vale più e scegli un nome e una password nuova. I tuoi token di accesso restano.",
+    "toPassword": "Per tornare a una sola password, esegui questo sul computer con la dashboard. Rimuove tutte le persone tranne un amministratore e tutti i token di accesso."
   },
   "tokens": {
     "intro": "Un agente usa un token per connettersi a <code>/mcp</code>. Con il token può chiedere una revisione e registrare il suo lavoro, ma mai decidere. Creane uno per ogni agente.",
@@ -783,6 +817,56 @@
     "revokeOf": "Revoca {{name}}",
     "revokeTitle": "Revocare {{name}}?",
     "revokeBody": "L’agente che usa questo token non potrà più connettersi. L’operazione non si può annullare.",
-    "revokeFailed": "Non revocato: {{name}}"
+    "revokeFailed": "Non revocato: {{name}}",
+    "owner": "Persona",
+    "everybody": "Come amministratore vedi quelli di tutti.",
+    "listed": "I tuoi token funzionano solo per i progetti già nell’elenco. Un amministratore può aggiungerne altri."
+  },
+  "people": {
+    "intro": "Tutte le persone che possono accedere. Un ruolo vale per tutti i progetti.",
+    "add": "Aggiungi persona",
+    "name": "Nome",
+    "nameHint": "Le revisioni che questa persona decide mostrano questo nome.",
+    "nameMissing": "Inserisci un nome.",
+    "usernameHint": "Da 2 a 30 caratteri: lettere dalla A alla Z senza accenti, numeri, punti, trattini e trattini bassi.",
+    "usernameTaken": "Qualcuno ha già questo nome utente. Scegline un altro.",
+    "role": "Ruolo",
+    "roleOf": "Ruolo di {{name}}",
+    "you": "(tu)",
+    "lastSignIn": "Ultimo accesso",
+    "linkOpen": "Link non ancora usato",
+    "linkOld": "Serve un nuovo link",
+    "link": "Link",
+    "sendLink": "Invia questo link a {{name}}",
+    "linkHint": "Serve a impostare la password. Funziona una volta sola, fino al {{time}}. Copialo ora, perché non lo vedrai più. Se va perso, creane uno nuovo dal menu dell’elenco.",
+    "linkLocal": "Questo link funziona solo su questo computer. Per altre persone, dai prima un nome pubblico alla dashboard, oppure aprila lì e crea di nuovo il link. La guida all’accesso spiega come.",
+    "createLink": "Crea link",
+    "newLink": "Nuovo link di invito",
+    "newPasswordLink": "Link per una nuova password",
+    "linkFor": "Nuovo link per {{name}}?",
+    "linkForAdmin": "Chi ha questo link può accedere come amministratore.",
+    "makeAdmin": "Rendere {{name}} amministratore?",
+    "makeAdminAction": "Rendi amministratore",
+    "ownPassword": "La tua password",
+    "ownPasswordHint": "Serve perché gli amministratori possono fare tutto.",
+    "remove": "Rimuovi",
+    "removeTitle": "Rimuovere {{name}}?",
+    "removeBody": "Questa persona viene subito disconnessa ovunque e i suoi agenti non possono più connettersi. Le sue decisioni restano nella cronologia.",
+    "lastAdmin": "Deve restare un amministratore con una password. Rendi prima amministratore qualcun altro.",
+    "rolesTitle": "Che cosa può fare ogni ruolo",
+    "roles": {
+      "viewer": {
+        "name": "Lettore",
+        "what": "Legge tutto."
+      },
+      "reviewer": {
+        "name": "Revisore",
+        "what": "Inoltre decide le revisioni, modifica documenti e attività e archivia le spec. Può avere token di accesso."
+      },
+      "admin": {
+        "name": "Amministratore",
+        "what": "Inoltre gestisce persone, accesso, progetti e automazione."
+      }
+    }
   }
 }

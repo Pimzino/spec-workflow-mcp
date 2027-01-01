@@ -6,9 +6,10 @@ import { parseCookies } from 'better-auth/cookies';
 import { getMigrations } from 'better-auth/db/migration';
 import { username } from 'better-auth/plugins/username';
 import { runExclusive } from '../core/atomic-file.js';
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type Person, ROLES } from '../core/auth-mode.js';
+import { type AuthMode, hasRole, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type Person, type Role, ROLES, USERNAME } from '../core/auth-mode.js';
 import { UserError } from '../core/errors.js';
 import { openDatabase, readState } from './auth-choice.js';
+import { ReviewHistory } from './review-history.js';
 import { SignInTries, type TryRule } from './sign-in-tries.js';
 
 export interface Token {
@@ -18,6 +19,31 @@ export interface Token {
   hint: string;
   createdAt: string;
   lastUsedAt: string | null;
+  /** Whose agent uses it. */
+  owner: string;
+}
+
+/** Somebody in the list of people. */
+export interface Account {
+  id: string;
+  name: string;
+  username: string;
+  role: Role;
+  lastSignInAt: string | null;
+  hasPassword: boolean;
+  /** Of the newest link that nobody has used. */
+  linkExpiresAt: string | null;
+}
+
+/** What the first admin chooses together with the password. */
+export interface Identity {
+  name: string;
+  username: string;
+}
+
+interface SignedIn {
+  person: Person;
+  cookies: string[];
 }
 
 /** How somebody signed in. The session keeps it, and it decides how long the session lasts. */
@@ -27,11 +53,13 @@ export const SIGN_IN_METHODS = Object.keys(SESSION_SECONDS) as SignInMethod[];
 /** Browsers keep a cookie for 400 days at most. */
 const DEVICE_SECONDS = 400 * 24 * 60 * 60;
 const LINK_MS = 30 * 60 * 1000;
+/** The other person may read the message tomorrow. */
+const INVITATION_MS = 24 * 60 * 60 * 1000;
 /** For passwords that are checked here. */
 const LOCAL_TRIES: TryRule = { free: 5, firstWaitSeconds: 10, maxWaitSeconds: 5 * 60 };
 
-/** With a password only, there is one person. The name is never shown or asked for. */
-const ONLY_USERNAME = 'admin';
+/** The first person, until they have chosen a name. With a password only, nobody is ever asked for one. */
+const FIRST_USERNAME = 'admin';
 
 const hashOf = (code: string) => createHash('sha256').update(code).digest('hex');
 const newCode = () => randomBytes(32).toString('base64url');
@@ -42,7 +70,13 @@ const STEPS = [
    CREATE TABLE link (hash TEXT PRIMARY KEY, userId TEXT NOT NULL REFERENCES user (id) ON DELETE CASCADE, expiresAt INTEGER NOT NULL);
    CREATE TABLE token (id TEXT PRIMARY KEY, hash TEXT NOT NULL UNIQUE, hint TEXT NOT NULL, userId TEXT NOT NULL REFERENCES user (id) ON DELETE CASCADE,
      name TEXT NOT NULL, createdAt TEXT NOT NULL, lastUsedAt TEXT);
-   CREATE TABLE try (key TEXT PRIMARY KEY, count INTEGER NOT NULL, until INTEGER NOT NULL);`
+   CREATE TABLE try (key TEXT PRIMARY KEY, count INTEGER NOT NULL, until INTEGER NOT NULL);`,
+  // An empty name is one that nobody has chosen yet. Without a reference to the person, because records stay when people leave.
+  `UPDATE user SET name = '';
+   INSERT INTO state (key, value) VALUES ('people', 'password');
+   CREATE TABLE review (id INTEGER PRIMARY KEY, project TEXT NOT NULL, approvalId TEXT NOT NULL, action TEXT NOT NULL, at TEXT NOT NULL, version TEXT, title TEXT NOT NULL,
+     filePath TEXT NOT NULL, category TEXT NOT NULL, categoryName TEXT NOT NULL, userId TEXT NOT NULL, person TEXT NOT NULL, agent TEXT);
+   CREATE INDEX review_project ON review (project);`
 ];
 
 function runSteps(db: DatabaseSync): void {
@@ -71,12 +105,18 @@ function createLibrary(database: DatabaseSync, secret: string, cookie: string, s
     databaseHooks: { session: { create: { before: async session => ({ data: { ...session, method: 'local' satisfies SignInMethod } }) } } },
     // People who sign in in different ways are different people, also with the same name or address
     account: { accountLinking: { enabled: false } },
-    user: { additionalFields: { role: { type: [...ROLES], input: false }, method: { type: SIGN_IN_METHODS, input: false, required: true } } },
+    user: {
+      additionalFields: {
+        role: { type: [...ROLES], input: false },
+        method: { type: SIGN_IN_METHODS, input: false, required: true },
+        lastSignInAt: { type: 'date', input: false, required: false }
+      }
+    },
     // Behind a tunnel all visitors have one address, so one stranger could block everybody. SignInTries counts instead.
     rateLimit: { enabled: false },
     // Without useSecureCookies, which would put another prefix before the name
     advanced: { useSecureCookies: false, cookies: { session_token: { name: cookie, attributes: { secure, sameSite: 'strict' } } } },
-    plugins: [username()]
+    plugins: [username({ minUsernameLength: 2, usernameValidator: name => USERNAME.test(name) })]
   } satisfies BetterAuthOptions);
 }
 type Library = ReturnType<typeof createLibrary>;
@@ -88,6 +128,7 @@ interface Device {
 
 /** The people who may use the dashboard, with their passwords, sessions, links and tokens, in auth.db. */
 export class Accounts {
+  readonly history: ReviewHistory;
   private readonly tries: SignInTries;
   private readonly secret: string;
   /** Cookies count for all ports of a computer, so the name has the port. Browsers accept __Host- only over HTTPS. */
@@ -95,33 +136,55 @@ export class Accounts {
   private readonly local: Library;
   private readonly secure: Library;
 
-  private constructor(private readonly db: DatabaseSync, port: number) {
+  private constructor(private readonly db: DatabaseSync, port: number, private readonly mode: AuthMode) {
     this.secret = readState(db, 'secret');
+    this.history = new ReviewHistory(db);
     this.tries = new SignInTries(db);
     this.cookies = { local: `swm-${port}`, secure: `__Host-swm-${port}` };
     this.local = createLibrary(db, this.secret, this.cookies.local, false);
     this.secure = createLibrary(db, this.secret, this.cookies.secure, true);
   }
 
-  static async open(port: number): Promise<Accounts> {
-    const accounts = new Accounts(openDatabase(), port);
+  static async open(port: number, mode: AuthMode): Promise<Accounts> {
+    const accounts = new Accounts(openDatabase(), port, mode);
     await (await getMigrations(accounts.local.options)).runMigrations();
     runSteps(accounts.db);
-    // One statement, because --auth-link can do this at the same moment. The library wants an email address, and names below .invalid never exist.
-    const now = new Date().toISOString();
-    accounts.db.prepare(`INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt, username, displayUsername, role, method)
-      VALUES (?, ?, ?, 0, ?, ?, ?, ?, 'admin', 'local') ON CONFLICT DO NOTHING`).run(randomUUID(), ONLY_USERNAME, `${ONLY_USERNAME}@local.invalid`, now, now, ONLY_USERNAME, ONLY_USERNAME);
+    accounts.arrangePeople();
     return accounts;
+  }
+
+  /** There is always somebody. After Accounts, a password alone is for one admin, and nothing of the others may stay. */
+  private arrangePeople(): void {
+    this.transaction(() => {
+      if (this.db.prepare('SELECT 1 FROM user LIMIT 1').get() === undefined) this.addPerson({ name: '', username: FIRST_USERNAME }, 'admin');
+      const before = readState(this.db, 'people');
+      // Somebody without a name cannot use an account, so the link asks for both again
+      if (this.mode === 'accounts' && before === 'password') this.db.exec("DELETE FROM account WHERE userId IN (SELECT id FROM user WHERE name = '')");
+      if (this.mode === 'password' && before === 'accounts') {
+        const { id, name } = this.db.prepare(`SELECT user.id, user.name FROM user LEFT JOIN account ON account.userId = user.id
+          WHERE role = 'admin' ORDER BY password IS NULL, user.createdAt LIMIT 1`).get()!;
+        const { changes } = this.db.prepare('DELETE FROM user WHERE id <> ?').run(id);
+        this.db.exec('DELETE FROM session; DELETE FROM link; DELETE FROM token');
+        console.error(`Login: one password from now on${name ? `, the one of ${name}` : ''}. ${changes} other people were removed, and all access tokens.`);
+      }
+      this.db.prepare("UPDATE state SET value = ? WHERE key = 'people'").run(this.mode);
+    });
+  }
+
+  private transaction<T>(task: () => T): T {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = task();
+      this.db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
   }
 
   close(): void {
     this.db.close();
-  }
-
-  private getOnlyUser(): { id: string } {
-    const user = this.db.prepare("SELECT id FROM user WHERE username = ? AND method = 'local'").get(ONLY_USERNAME);
-    assert(user, 'auth.db has no person');
-    return { id: String(user.id) };
   }
 
   /** With the secret, so a change of the mode ends links too. */
@@ -133,28 +196,74 @@ export class Accounts {
     return createHmac('sha256', this.secret).update(text).digest('base64url');
   }
 
-  /** Nobody has a password yet, so only a link gets somebody in. */
+  /** Nobody can sign in yet, so only a link gets somebody in. */
   needsSetup(): boolean {
     return this.db.prepare('SELECT 1 FROM account WHERE password IS NOT NULL LIMIT 1').get() === undefined;
   }
 
-  /** The code of a link that sets the password. It works once. Only its hash is stored. */
-  createLink(): string {
+  /** The sign-in page shows these, and asks for what they need. */
+  getMethods(): { method: SignInMethod; asksUsername: boolean }[] {
+    return [{ method: 'local', asksUsername: this.mode === 'accounts' }];
+  }
+
+  /** The code of a link that sets the password. It works once, and only the newest one of a person. Only its hash is stored. */
+  private addLink(userId: string, lifetime: number): { code: string; expiresAt: string } {
     const code = newCode();
-    this.db.prepare('DELETE FROM link WHERE expiresAt <= ?').run(Date.now());
-    this.db.prepare('INSERT INTO link (hash, userId, expiresAt) VALUES (?, ?, ?)').run(this.hashLink(code), this.getOnlyUser().id, Date.now() + LINK_MS);
-    return code;
+    const expiresAt = Date.now() + lifetime;
+    this.db.prepare('DELETE FROM link WHERE userId = ? OR expiresAt <= ?').run(userId, Date.now());
+    this.db.prepare('INSERT INTO link (hash, userId, expiresAt) VALUES (?, ?, ?)').run(this.hashLink(code), userId, expiresAt);
+    return { code, expiresAt: new Date(expiresAt).toISOString() };
+  }
+
+  /** For somebody at this computer: the first admin, or a person who cannot sign in. */
+  createLink(username?: string): { code: string; purpose: string } {
+    const people = this.listPeople();
+    const only = this.mode === 'password' || this.needsSetup() ? people[0]! : undefined;
+    if (only && username) throw new Error(`There is only one person, so leave out the name "${username}".`);
+    const person = only ?? people.find(known => known.username === username?.toLowerCase());
+    if (!person) throw new Error(`Say whose password it is: --auth-link <username>. The usernames are: ${people.map(known => known.username).join(', ')}`);
+    const purpose = this.mode === 'password' ? 'set the password' : only ? 'create the first account' : `set the password of ${person.username}`;
+    return { code: this.addLink(person.id, LINK_MS).code, purpose };
+  }
+
+  private findLink(code: string): { userId: string; name: string; username: string } {
+    const link = this.db.prepare(`SELECT user.id AS userId, user.name, user.username FROM link JOIN user ON user.id = link.userId
+      WHERE hash = ? AND expiresAt > ?`).get(this.hashLink(code), Date.now());
+    if (!link) throw new UserError('This link no longer works. It was used already, or it is too old.', 410);
+    return link as unknown as { userId: string; name: string; username: string };
+  }
+
+  /** Whose password the link sets. Null while that person has to choose a name. */
+  describeLink(code: string): { person: Partial<Identity> | null } {
+    const { name, username } = this.findLink(code);
+    if (this.mode === 'password') return { person: {} };
+    return { person: name ? { name, username } : null };
   }
 
   /** Sets the password and signs in. Returns the cookies. */
-  async useLink(code: string, password: string, isSecure: boolean): Promise<{ person: Person; cookies: string[] }> {
+  async useLink(code: string, password: string, isSecure: boolean, identity?: Identity): Promise<SignedIn> {
+    // Hashing a password takes a while, so nobody gets it for free
+    if (!this.describeLink(code).person && !identity) throw new UserError('Choose a name and a username.');
+    const hash = await this.hashPassword(password);
+    return this.exclusive(async () => {
+      // Another browser can have used the link in the meantime
+      const { userId, name } = this.findLink(code);
+      if (!name && this.mode === 'accounts') this.db.prepare('UPDATE user SET name = ?, username = ?, displayUsername = ? WHERE id = ?').run(identity!.name, identity!.username.toLowerCase(), identity!.username, userId);
+      return this.setPassword(userId, password, hash, isSecure);
+    });
+  }
+
+  async changePassword(userId: string, current: string, password: string, cookieHeader: string | undefined, isSecure: boolean): Promise<SignedIn> {
+    return this.exclusive(async () => {
+      await this.confirm(userId, current, cookieHeader);
+      return this.setPassword(userId, password, await this.hashPassword(password), isSecure);
+    });
+  }
+
+  private async hashPassword(password: string): Promise<string> {
     // The library counts like this, and would refuse the password when it is too late
     if (password.length > MAX_PASSWORD_LENGTH) throw new UserError('This password is too long.');
-    const gone = new UserError('This link no longer works. It was used already, or it is too old.', 410);
-    // Hashing a password takes a while, so nobody gets it for free
-    if (!this.db.prepare('SELECT 1 FROM link WHERE hash = ? AND expiresAt > ?').get(this.hashLink(code), Date.now())) throw gone;
-    const hash = await (await this.local.$context).password.hash(password);
-    return this.exclusive(() => this.setPassword(code, password, hash, isSecure, gone));
+    return (await this.local.$context).password.hash(password);
   }
 
   /** One after another. A sign-in that has checked the old password must not get a session after the others have ended. */
@@ -162,49 +271,66 @@ export class Accounts {
     return runExclusive('sign-in', task);
   }
 
-  private async setPassword(code: string, password: string, hash: string, isSecure: boolean, gone: UserError): Promise<{ person: Person; cookies: string[] }> {
+  /** Ends the sessions, links and waits of that person, and signs in here. */
+  private async setPassword(userId: string, password: string, hash: string, isSecure: boolean): Promise<SignedIn> {
     const { internalAdapter } = await this.local.$context;
-    // One statement, so of two browsers only one gets the row
-    const link = this.db.prepare('DELETE FROM link WHERE hash = ? AND expiresAt > ? RETURNING userId').get(this.hashLink(code), Date.now());
-    if (!link) throw gone;
-    const userId = String(link.userId);
+    const username = this.getPerson(userId).username;
     this.db.prepare('DELETE FROM link WHERE userId = ?').run(userId);
     if (await internalAdapter.findCredentialAccount(userId)) await internalAdapter.updatePassword(userId, hash);
     else await internalAdapter.linkAccount({ userId, providerId: 'credential', accountId: userId, password: hash });
     await internalAdapter.deleteUserSessions(userId);
-    this.tries.forget(`local ${userId}`);
-    const session = await this.startSession(password, isSecure);
+    this.tries.forget(`local ${username}`);
+    const session = await this.startSession(username, password, isSecure);
     assert(session, 'The password was just set');
     return session;
   }
 
-  async signIn(password: string, cookieHeader: string | undefined, isSecure: boolean): Promise<{ person: Person; cookies: string[] }> {
-    const { id } = this.getOnlyUser();
-    // A stranger who guesses must not lock out a browser that this person signed in with before
-    const device = this.findDevice(cookieHeader);
-    const key = `local ${id}${device?.userId === id ? ` on ${device.id}` : ''}`;
-    const session = await this.tries.run(key, LOCAL_TRIES, () => this.exclusive(() => this.startSession(password, isSecure)));
-    if (!session) throw new UserError('Wrong password.', 401);
+  /** `username` is missing when only a password is asked for. */
+  async signIn(username: string | undefined, password: string, cookieHeader: string | undefined, isSecure: boolean): Promise<SignedIn> {
+    const name = this.mode === 'password' ? this.listPeople()[0]!.username : username?.toLowerCase();
+    if (!name) throw new UserError('The username is missing.');
+    // The same words, count and work for a name that nobody has, so that nobody can find out which ones exist
+    const session = await this.tries.run(this.toTryKey(name, cookieHeader), LOCAL_TRIES, () => this.exclusive(() => this.startSession(name, password, isSecure)));
+    if (!session) throw new UserError('Wrong username or password.', 401);
     return session;
   }
 
+  /** A stranger who guesses must not lock out a browser that this person signed in with before. */
+  private toTryKey(username: string, cookieHeader: string | undefined): string {
+    const device = this.findDevice(cookieHeader);
+    const isKnown = device && this.db.prepare('SELECT 1 FROM user WHERE id = ? AND username = ?').get(device.userId, username) !== undefined;
+    return `local ${username}${isKnown ? ` on ${device.id}` : ''}`;
+  }
+
+  /** Somebody may have found an open tab. Counts like a sign-in. */
+  private async confirm(userId: string, password: string, cookieHeader: string | undefined): Promise<void> {
+    const { username } = this.getPerson(userId);
+    const isRight = await this.tries.run(this.toTryKey(username, cookieHeader), LOCAL_TRIES, async () => await this.isPassword(username, password) || null);
+    if (!isRight) throw new UserError('Wrong password.', 401);
+  }
+
+  /** Takes equally long without an account or a password, which the library does not. */
+  private async isPassword(username: string, password: string): Promise<boolean> {
+    const library = await this.local.$context;
+    const account = this.db.prepare("SELECT password FROM account JOIN user ON user.id = account.userId WHERE username = ? AND user.method = 'local' AND password IS NOT NULL").get(username);
+    if (account) return library.password.verify({ hash: String(account.password), password });
+    await library.password.hash(password);
+    return false;
+  }
+
   /** Null for a wrong password. */
-  private async startSession(password: string, isSecure: boolean): Promise<{ person: Person; cookies: string[] } | null> {
-    const result = await (isSecure ? this.secure : this.local).api.signInUsername({
-      body: { username: ONLY_USERNAME, password }, returnHeaders: true
-    }).catch((error: { statusCode?: number }) => {
-      if (error.statusCode === 401) return null;
-      throw error;
-    });
-    if (!result) return null;
-    assert(result.response, 'Signing in gives a session');
-    const userId = result.response.user.id;
-    const user = this.db.prepare('SELECT id, name, role FROM user WHERE id = ?').get(userId);
+  private async startSession(username: string, password: string, isSecure: boolean): Promise<SignedIn | null> {
+    if (!await this.isPassword(username, password)) return null;
+    const { headers, response } = await (isSecure ? this.secure : this.local).api.signInUsername({ body: { username, password }, returnHeaders: true });
+    assert(response, 'The password was just checked');
+    const userId = response.user.id;
+    this.db.prepare('UPDATE user SET lastSignInAt = ? WHERE id = ?').run(new Date().toISOString(), userId);
+    const user = this.db.prepare('SELECT id, name, username, role FROM user WHERE id = ?').get(userId);
     const device = `${randomUUID()}.${userId}`;
     return {
       person: this.toPerson(user as unknown as Person),
       cookies: [
-        ...result.headers.getSetCookie(),
+        ...headers.getSetCookie(),
         `${this.deviceCookie(isSecure)}=${device}.${this.signDevice(device, userId)}; Max-Age=${DEVICE_SECONDS}; Path=/; HttpOnly; SameSite=Strict${isSecure ? '; Secure' : ''}`
       ]
     };
@@ -234,7 +360,7 @@ export class Accounts {
   async findPerson(cookieHeader: string | undefined, isLocal: boolean): Promise<Person | null> {
     const library = this.findLibrary(cookieHeader, isLocal);
     const session = await library?.api.getSession({ headers: new Headers({ cookie: cookieHeader! }) });
-    return session ? this.toPerson(session.user) : null;
+    return session ? this.toPerson(session.user as typeof session.user & { username: string }) : null;
   }
 
   private findLibrary(cookieHeader: string | undefined, isLocal: boolean): Library | undefined {
@@ -243,10 +369,10 @@ export class Accounts {
     return isLocal && cookies.has(this.cookies.local) ? this.local : undefined;
   }
 
-  private toPerson({ id, name, role }: { id: string; name: string; role: string }): Person {
+  private toPerson({ id, name, username, role }: Omit<Person, 'role'> & { role: string }): Person {
     const known = ROLES.find(known => known === role);
     assert(known, `auth.db has an unknown role: ${role}`);
-    return { id, name, role: known };
+    return { id, name, username, role: known };
   }
 
   /** Returns the cookies that delete those of the session. */
@@ -256,28 +382,110 @@ export class Accounts {
     return (await library.api.signOut({ headers: new Headers({ cookie: cookieHeader! }), returnHeaders: true })).headers.getSetCookie();
   }
 
-  listTokens(userId: string): Token[] {
-    return this.db.prepare('SELECT id, name, hint, createdAt, lastUsedAt FROM token WHERE userId = ? ORDER BY createdAt DESC').all(userId) as unknown as Token[];
+  listPeople(): Account[] {
+    const people = this.db.prepare(`SELECT user.id, user.name, username, role, lastSignInAt, password IS NOT NULL AS hasPassword,
+      (SELECT MAX(expiresAt) FROM link WHERE link.userId = user.id AND expiresAt > ?) AS linkExpiresAt
+      FROM user LEFT JOIN account ON account.userId = user.id ORDER BY user.createdAt`).all(Date.now()) as unknown as (Omit<Account, 'hasPassword' | 'linkExpiresAt'> & { hasPassword: number; linkExpiresAt: number | null })[];
+    return people.map(({ hasPassword, linkExpiresAt, ...person }) => ({ ...person, hasPassword: hasPassword === 1, linkExpiresAt: linkExpiresAt === null ? null : new Date(linkExpiresAt).toISOString() }));
+  }
+
+  private addPerson({ name, username }: Identity, role: Role): string {
+    const id = randomUUID();
+    const now = new Date().toISOString();
+    // The library wants an email address, and names below .invalid never exist
+    const { changes } = this.db.prepare(`INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt, username, displayUsername, role, method)
+      VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, 'local') ON CONFLICT DO NOTHING`).run(id, name, `${id}@local.invalid`, now, now, username.toLowerCase(), username, role);
+    if (changes === 0) throw new UserError('Somebody has this username already.', 409);
+    return id;
+  }
+
+  /**
+   * Every change of who may do what goes through here, in one transaction, so that two admins cannot remove each
+   * other. One admin with a password always stays, or nobody could get in when another way to sign in breaks.
+   */
+  private changePeople<T>(adminId: string, change: () => T): Promise<T> {
+    return this.exclusive(async () => this.transaction(() => {
+      const admin = this.db.prepare("SELECT 1 FROM user WHERE id = ? AND role = 'admin'").get(adminId);
+      if (!admin) throw new UserError('Your role does not allow this.', 403);
+      const result = change();
+      const stays = this.db.prepare("SELECT 1 FROM user JOIN account ON account.userId = user.id WHERE role = 'admin' AND user.method = 'local' AND password IS NOT NULL LIMIT 1").get();
+      if (!stays) throw new UserError('One admin with a password must stay.', 409);
+      return result;
+    }));
+  }
+
+  /** Making an admin, or a link that gets somebody in as one, needs the password again. A session alone could be stolen. */
+  private async confirmFor(needed: boolean, adminId: string, password: string | undefined, cookieHeader: string | undefined): Promise<void> {
+    if (!needed) return;
+    if (!password) throw new UserError('Enter your own password for this.', 401);
+    await this.confirm(adminId, password, cookieHeader);
+  }
+
+  private getPerson(id: string): Identity & { role: Role } {
+    const person = this.db.prepare('SELECT name, username, role FROM user WHERE id = ?').get(id);
+    if (!person) throw new UserError('This person was removed.', 404);
+    return person as unknown as Identity & { role: Role };
+  }
+
+  async invite(adminId: string, identity: Identity, role: Role, password: string | undefined, cookieHeader: string | undefined): Promise<Identity & { code: string; expiresAt: string }> {
+    await this.confirmFor(role === 'admin', adminId, password, cookieHeader);
+    return this.changePeople(adminId, () => ({ ...identity, ...this.addLink(this.addPerson(identity, role), INVITATION_MS) }));
+  }
+
+  /** For somebody who lost the invitation or forgot the password. */
+  async inviteAgain(adminId: string, id: string, password: string | undefined, cookieHeader: string | undefined): Promise<Identity & { code: string; expiresAt: string }> {
+    const isConfirmed = this.getPerson(id).role === 'admin';
+    await this.confirmFor(isConfirmed, adminId, password, cookieHeader);
+    return this.changePeople(adminId, () => {
+      const { name, username, role } = this.getPerson(id);
+      if (role === 'admin' && !isConfirmed) throw new UserError('This person is an admin now. Try again.', 409);
+      return { name, username, ...this.addLink(id, INVITATION_MS) };
+    });
+  }
+
+  async setRole(adminId: string, id: string, role: Role, password: string | undefined, cookieHeader: string | undefined): Promise<Identity> {
+    await this.confirmFor(role === 'admin', adminId, password, cookieHeader);
+    return this.changePeople(adminId, () => {
+      this.db.prepare('UPDATE user SET role = ? WHERE id = ?').run(role, id);
+      return this.getPerson(id);
+    });
+  }
+
+  /** Sessions, tokens and links go with the person. What they decided stays. */
+  remove(adminId: string, id: string): Promise<Identity> {
+    return this.changePeople(adminId, () => {
+      const person = this.getPerson(id);
+      this.db.prepare('DELETE FROM user WHERE id = ?').run(id);
+      return person;
+    });
+  }
+
+  /** An admin sees those of everybody. */
+  listTokens(person: Person): Token[] {
+    return this.db.prepare(`SELECT token.id, token.name, hint, token.createdAt, lastUsedAt, user.name AS owner FROM token JOIN user ON user.id = token.userId
+      WHERE user.id = ? OR ? ORDER BY token.createdAt DESC`).all(person.id, Number(hasRole(person, 'admin'))) as unknown as Token[];
   }
 
   /** The only time that the token itself is known. */
-  createToken(userId: string, name: string): { token: string } & Token {
+  createToken(person: Person, name: string): { token: string } & Token {
     const token = `swm_${newCode()}`;
-    const entry: Token = { id: randomUUID(), name, hint: token.slice(-4), createdAt: new Date().toISOString(), lastUsedAt: null };
+    const entry: Token = { id: randomUUID(), name, hint: token.slice(-4), createdAt: new Date().toISOString(), lastUsedAt: null, owner: person.name };
     this.db.prepare('INSERT INTO token (id, hash, hint, userId, name, createdAt) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(entry.id, hashOf(token), entry.hint, userId, name, entry.createdAt);
+      .run(entry.id, hashOf(token), entry.hint, person.id, name, entry.createdAt);
     return { token, ...entry };
   }
 
-  deleteToken(userId: string, id: string): void {
-    const { changes } = this.db.prepare('DELETE FROM token WHERE id = ? AND userId = ?').run(id, userId);
-    if (changes === 0) throw new UserError('Token not found', 404);
+  /** Returns its name. An admin can revoke those of everybody. */
+  deleteToken(person: Person, id: string): string {
+    const token = this.db.prepare('DELETE FROM token WHERE id = ? AND (userId = ? OR ?) RETURNING name').get(id, person.id, Number(hasRole(person, 'admin')));
+    if (!token) throw new UserError('Token not found', 404);
+    return String(token.name);
   }
 
   /** The person behind the token of an agent, with the role they have now. */
   findTokenOwner(authorization: string | undefined): Person & { token: string } | null {
     const token = /^Bearer (swm_[\w-]+)$/i.exec(authorization ?? '')?.[1];
-    const row = token && this.db.prepare(`SELECT token.id AS tokenId, token.name AS token, token.lastUsedAt, user.id, user.name, user.role
+    const row = token && this.db.prepare(`SELECT token.id AS tokenId, token.name AS token, token.lastUsedAt, user.id, user.name, user.username, user.role
       FROM token JOIN user ON user.id = token.userId WHERE token.hash = ?`).get(hashOf(token));
     if (!row) return null;
     const now = new Date().toISOString();

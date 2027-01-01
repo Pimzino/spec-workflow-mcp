@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { NavLink, Navigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useHasLogin } from '../../api/AuthProvider';
+import { useHasLogin, useIsTeam, useMay } from '../../api/AuthProvider';
 import { Page, PageHeader } from '../../app/Page';
 import { useTheme, type Theme } from '../../app/ThemeProvider';
 import { LANGUAGES, setLanguage } from '../../i18n';
@@ -15,6 +15,7 @@ import { frame } from '../../ui/Panel';
 import { SegmentedControl } from '../../ui/Tabs';
 import { About } from './About';
 import { Login } from './Login';
+import { People } from './People';
 import { Tokens } from './Tokens';
 
 
@@ -87,14 +88,17 @@ function Appearance() {
 
 /** Rows in one frame. The other sections bring their own. */
 const ROWS = { general: General, notifications: Notifications, appearance: Appearance };
-const PAGES = { login: Login, tokens: Tokens, about: About };
+const PAGES = { login: Login, people: People, tokens: Tokens, about: About };
 type SectionId = keyof typeof ROWS | keyof typeof PAGES;
 
 export default function SettingsPage() {
   const { t } = useTranslation();
   const { section = 'general' } = useParams();
+  const isAdmin = useMay('admin');
+  const isTeam = useIsTeam();
   const hasLogin = useHasLogin();
-  const sections: SectionId[] = ['general', 'notifications', 'appearance', 'login', ...(hasLogin ? (['tokens'] as const) : []), 'about'];
+  const hasTokens = useMay('reviewer') && hasLogin;
+  const sections: SectionId[] = ['general', 'notifications', 'appearance', ...(isAdmin ? (['login'] as const) : []), ...(isAdmin && isTeam ? (['people'] as const) : []), ...(hasTokens ? (['tokens'] as const) : []), 'about'];
   const active = sections.find((id) => id === section);
   const tab = useRef<HTMLUListElement>(null);
   // On a phone, the sections are one row that scrolls

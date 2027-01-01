@@ -253,7 +253,7 @@ async function handleRequestApproval(
       args.categoryName,
       args.type
     );
-
+    context.onReviewRequested?.((await storage.getApproval(approvalId))!);
 
     // Build deeplink URL that navigates directly to this specific approval
     const deeplink = context.dashboardUrl

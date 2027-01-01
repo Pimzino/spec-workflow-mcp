@@ -78,7 +78,8 @@
     "body": "Elige tu herramienta de IA y copia su configuración. Después abre tu proyecto en ella y pídele que use Spec Workflow. El proyecto aparecerá aquí.",
     "connect": "Ver la configuración para mi herramienta de IA",
     "address": "O añade tú mismo esta dirección, como servidor MCP de tipo HTTP:",
-    "hint": "Esta página se actualiza sola."
+    "hint": "Esta página se actualiza sola.",
+    "askAdmin": "Un administrador tiene que conectar el primer proyecto. Aparecerá aquí."
   },
   "connect": {
     "title": "Conectar una herramienta de IA",
@@ -117,7 +118,8 @@
     "token": {
       "needed": "{{name}} necesita un token, porque este panel tiene inicio de sesión. Crea uno aquí y la configuración de abajo lo contendrá. Si ya tienes uno, escríbelo en lugar de YOUR_TOKEN.",
       "added": "La configuración de abajo contiene el token «{{name}}».",
-      "another": "Nuevo token"
+      "another": "Nuevo token",
+      "viewer": "Este panel tiene inicio de sesión, así que los agentes necesitan un token. Los lectores no pueden tener uno. Pide otro rol a un administrador."
     }
   },
   "ui": {
@@ -195,14 +197,19 @@
       "event": "Evento",
       "subject": "Asunto",
       "detail": "Detalles",
-      "lines": "Líneas"
+      "lines": "Líneas",
+      "who": "Quién"
     },
     "types": {
       "task-logged": "Tarea registrada",
       "review-requested": "Revisión solicitada",
       "review-decided": "Revisión decidida",
       "document-changed": "Documento modificado"
-    }
+    },
+    "undone": "Decisión deshecha",
+    "agentOf": "Agente de {{name}}",
+    "notKnown": "No se sabe",
+    "notKnownHint": "Decidido fuera del panel, o antes de activar las cuentas"
   },
   "reviews": {
     "facts": "Pendientes: {{count}}, la más antigua {{age}}",
@@ -374,7 +381,8 @@
       "appearance": "Apariencia",
       "login": "Inicio de sesión",
       "tokens": "Tokens de acceso",
-      "about": "Acerca de"
+      "about": "Acerca de",
+      "people": "Personas"
     },
     "soundHint": "Suena cuando llega una revisión o cambia una tarea.",
     "compactHint": "Muestra más filas en todas las tablas."
@@ -731,7 +739,24 @@
     "public": "Este panel está abierto a otras personas.",
     "publicHint": "Lo has abierto en una dirección pública y no tiene inicio de sesión. Cierra el túnel o el proxy, o inicia el panel con <code>--auth password</code>.",
     "empty": "Escribe tu contraseña.",
-    "kept": "Tu sesión ha terminado. Vuelve a iniciar sesión. Tu texto sin guardar sigue ahí."
+    "kept": "Tu sesión ha terminado. Vuelve a iniciar sesión. Tu texto sin guardar sigue ahí.",
+    "username": "Nombre de usuario",
+    "wrongBoth": "Nombre de usuario o contraseña incorrectos.",
+    "emptyBoth": "Escribe tu nombre de usuario y tu contraseña.",
+    "askAdmin": "Pide un enlace nuevo a un administrador. ¿No hay otro administrador que tú? Ejecuta esto en el ordenador que tiene el panel:",
+    "oneStepTeam": "El inicio de sesión está activado. Deja el panel en marcha. En ese ordenador, ejecuta esto en una terminal nueva. Después abre el enlace que muestra para crear la primera cuenta.",
+    "linkGoneTeam": "Ya se usó o es demasiado antiguo. Pide uno nuevo a un administrador. ¿No hay otro administrador que tú? Ejecuta esto en el ordenador que tiene el panel:",
+    "first": "Crea la primera cuenta",
+    "firstHint": "Serás administrador. Podrás añadir personas y cambiar el inicio de sesión.",
+    "create": "Crear cuenta",
+    "nameHint": "Las revisiones que decides muestran este nombre.",
+    "setFor": "Para <b>{{name}}</b>. Tu nombre de usuario es <b>{{username}}</b>.",
+    "change": "Cambiar contraseña",
+    "changeHint": "Esto cierra tu sesión en todos los demás sitios. Tus tokens de acceso siguen funcionando.",
+    "current": "Contraseña actual",
+    "new": "Contraseña nueva",
+    "changed": "Contraseña cambiada",
+    "account": "{{name}}, {{role}}. Menú de la cuenta"
   },
   "loginSettings": {
     "intro": "Elige quién tiene que iniciar sesión. Para desactivarlo más tarde, necesitas la línea de comandos de este ordenador.",
@@ -751,6 +776,11 @@
         "name": "Inicio de sesión delante",
         "for": "Cloudflare Access o tu propio proxy",
         "what": "Otro programa pide el inicio de sesión. Este panel no tiene uno propio."
+      },
+      "accounts": {
+        "name": "Cuentas",
+        "for": "Para un equipo",
+        "what": "Cada persona inicia sesión con su propia contraseña y tiene un rol. Las revisiones muestran quién decidió."
       }
     },
     "external": "¿Ya tienes un inicio de sesión delante, como Cloudflare Access? Entonces inicia el panel con <code>--auth external</code>. En ese caso, este programa no tiene inicio de sesión propio.",
@@ -761,7 +791,11 @@
     "help": "Ayuda sobre el inicio de sesión",
     "lock": "El panel se bloquea enseguida. Para crear la contraseña, ejecutas un comando en el ordenador que tiene el panel. Hasta entonces, nadie puede usarlo.",
     "introOn": "Inicias sesión con una contraseña. Para desactivar el inicio de sesión, necesitas la línea de comandos del ordenador que tiene el panel.",
-    "change": "Para cambiar la contraseña, ejecuta esto en el ordenador que tiene el panel y abre el enlace que muestra. También cierra tu sesión en los demás dispositivos."
+    "introTeam": "Cada persona inicia sesión y tiene un rol. Para desactivar el inicio de sesión, necesitas la línea de comandos del ordenador que tiene el panel.",
+    "lockTeam": "El panel se bloquea enseguida. Para crear la primera cuenta, ejecutas un comando en el ordenador que tiene el panel. Hasta entonces, nadie puede usarlo.",
+    "turnOnTeam": "Activar las cuentas",
+    "toAccounts": "Para un equipo, con una cuenta para cada persona, ejecuta esto en el ordenador que tiene el panel. Tu contraseña deja de valer, y eliges un nombre y una nueva. Tus tokens de acceso se conservan.",
+    "toPassword": "Para volver a una sola contraseña, ejecuta esto en el ordenador que tiene el panel. Quita a todas las personas salvo un administrador, y todos los tokens de acceso."
   },
   "tokens": {
     "intro": "Un agente usa un token para conectarse a <code>/mcp</code>. Con él puede pedir una revisión y registrar su trabajo, pero nunca decidir. Crea uno para cada agente.",
@@ -783,6 +817,56 @@
     "revokeOf": "Revocar {{name}}",
     "revokeTitle": "¿Revocar {{name}}?",
     "revokeBody": "El agente que usa este token ya no podrá conectarse. No se puede deshacer.",
-    "revokeFailed": "No revocado: {{name}}"
+    "revokeFailed": "No revocado: {{name}}",
+    "owner": "Persona",
+    "everybody": "Como administrador, ves los de todos.",
+    "listed": "Tus tokens solo funcionan con proyectos que ya están en la lista. Un administrador puede añadir más."
+  },
+  "people": {
+    "intro": "Todas las personas que pueden iniciar sesión. Un rol vale para todos los proyectos.",
+    "add": "Añadir persona",
+    "name": "Nombre",
+    "nameHint": "Las revisiones que decide esta persona muestran este nombre.",
+    "nameMissing": "Escribe un nombre.",
+    "usernameHint": "De 2 a 30 caracteres: letras de la A a la Z sin acentos, números, puntos, guiones y guiones bajos.",
+    "usernameTaken": "Alguien ya tiene este nombre de usuario. Elige otro.",
+    "role": "Rol",
+    "roleOf": "Rol de {{name}}",
+    "you": "(tú)",
+    "lastSignIn": "Último inicio de sesión",
+    "linkOpen": "Enlace aún sin usar",
+    "linkOld": "Necesita un enlace nuevo",
+    "link": "Enlace",
+    "sendLink": "Envía este enlace a {{name}}",
+    "linkHint": "Sirve para crear la contraseña. Funciona una vez, hasta {{time}}. Cópialo ahora, porque no volverás a verlo. Si se pierde, crea otro desde el menú de la lista.",
+    "linkLocal": "Este enlace solo funciona en este ordenador. Para otras personas, da primero al panel un nombre público, o ábrelo allí y crea el enlace de nuevo. La ayuda sobre el inicio de sesión explica cómo.",
+    "createLink": "Crear enlace",
+    "newLink": "Nuevo enlace de invitación",
+    "newPasswordLink": "Enlace para una contraseña nueva",
+    "linkFor": "¿Nuevo enlace para {{name}}?",
+    "linkForAdmin": "Quien tenga este enlace puede entrar como administrador.",
+    "makeAdmin": "¿Hacer administrador a {{name}}?",
+    "makeAdminAction": "Hacer administrador",
+    "ownPassword": "Tu propia contraseña",
+    "ownPasswordHint": "Hace falta porque los administradores pueden hacerlo todo.",
+    "remove": "Quitar",
+    "removeTitle": "¿Quitar a {{name}}?",
+    "removeBody": "Se cierra enseguida la sesión de esta persona en todas partes, y sus agentes ya no pueden conectarse. Sus decisiones quedan en el historial.",
+    "lastAdmin": "Debe quedar un administrador con contraseña. Haz antes administrador a otra persona.",
+    "rolesTitle": "Qué puede hacer cada rol",
+    "roles": {
+      "viewer": {
+        "name": "Lector",
+        "what": "Lee todo."
+      },
+      "reviewer": {
+        "name": "Revisor",
+        "what": "Además decide revisiones, edita documentos, cambia tareas y archiva specs. Puede tener tokens de acceso."
+      },
+      "admin": {
+        "name": "Administrador",
+        "what": "Además gestiona personas, el inicio de sesión, proyectos y automatización."
+      }
+    }
   }
 }

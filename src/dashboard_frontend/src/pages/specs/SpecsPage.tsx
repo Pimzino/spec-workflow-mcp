@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
 import { useApi } from '../../api/ApiProvider';
+import { useMay } from '../../api/AuthProvider';
 import { specStatus } from '../../api/phases';
 import type { SpecSummary } from '../../api/types';
 import { Page, PageHeader } from '../../app/Page';
@@ -26,6 +27,7 @@ function SpecTable({ specs, archived }: { specs: SpecSummary[]; archived: boolea
   const { t } = useTranslation();
   const { projectId, approvals } = useApi();
   const { archive, restore } = useArchive();
+  const mayArchive = useMay('reviewer');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const c = useSpecColumns(archived);
   const columns = useMemo(() => [c.name!, c.phases!, { ...c.current!, room: 'short' as const }, c.status!, c.requirements!, c.design!, c.tasks!, c.progress!, c.changed!, c.slug!], [c]);
@@ -61,8 +63,8 @@ function SpecTable({ specs, archived }: { specs: SpecSummary[]; archived: boolea
         rowId={rowId}
         rowHref={(s) => specHref(s, archived)}
         testId={(s) => `spec-row-${s.name}`}
-        selection={{ ids: new Set(selected.map(rowId)), change: setPicked, label: (id) => t('table.select', { name: id }) }}
-        rowMenu={(s) => (
+        selection={mayArchive ? { ids: new Set(selected.map(rowId)), change: setPicked, label: (id) => t('table.select', { name: id }) } : undefined}
+        rowMenu={mayArchive ? (s) => (
           <Menu
             label={s.displayName}
             placement="bottom-end"
@@ -73,7 +75,7 @@ function SpecTable({ specs, archived }: { specs: SpecSummary[]; archived: boolea
             )}
             items={[{ id: 'archive', label: action, onSelect: () => void act([s]) }]}
           />
-        )}
+        ) : undefined}
         sort={table.sort}
         onSort={table.setSort}
         compact={table.compact}

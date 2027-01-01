@@ -77,7 +77,8 @@
     "body": "Wähle dein KI-Tool und kopiere seine Einrichtung. Öffne dann dein Projekt darin und bitte es, Spec Workflow zu verwenden. Das Projekt erscheint hier.",
     "connect": "Einrichtung für mein KI-Tool zeigen",
     "address": "Oder trage diese Adresse selbst als HTTP-MCP-Server ein:",
-    "hint": "Diese Seite aktualisiert sich von selbst."
+    "hint": "Diese Seite aktualisiert sich von selbst.",
+    "askAdmin": "Ein Admin muss das erste Projekt verbinden. Es erscheint dann hier."
   },
   "connect": {
     "title": "KI-Tool verbinden",
@@ -116,7 +117,8 @@
     "token": {
       "needed": "{{name}} braucht ein Token, weil dieses Dashboard eine Anmeldung hat. Erstelle hier eines, dann steht es in der Einrichtung unten. Wenn du schon eines hast, setze es anstelle von YOUR_TOKEN ein.",
       "added": "Die Einrichtung unten enthält das Token „{{name}}“.",
-      "another": "Neues Token"
+      "another": "Neues Token",
+      "viewer": "Dieses Dashboard hat eine Anmeldung, deshalb brauchen Agenten ein Token. Betrachter können keines haben. Bitte einen Admin um eine andere Rolle."
     }
   },
   "ui": {
@@ -194,14 +196,19 @@
       "event": "Ereignis",
       "subject": "Betreff",
       "detail": "Details",
-      "lines": "Zeilen"
+      "lines": "Zeilen",
+      "who": "Wer"
     },
     "types": {
       "task-logged": "Aufgabe protokolliert",
       "review-requested": "Review angefordert",
       "review-decided": "Review entschieden",
       "document-changed": "Dokument geändert"
-    }
+    },
+    "undone": "Entscheidung zurückgenommen",
+    "agentOf": "Agent von {{name}}",
+    "notKnown": "Nicht bekannt",
+    "notKnownHint": "Außerhalb des Dashboards entschieden, oder bevor es Konten gab"
   },
   "reviews": {
     "facts": "{{count}} ausstehend, ältestes {{age}}",
@@ -370,7 +377,8 @@
       "appearance": "Darstellung",
       "login": "Anmeldung",
       "tokens": "Zugriffstokens",
-      "about": "Info"
+      "about": "Info",
+      "people": "Personen"
     },
     "soundHint": "Ertönt, wenn ein Review eintrifft oder sich eine Aufgabe ändert.",
     "compactHint": "Zeigt in jeder Tabelle mehr Zeilen."
@@ -723,7 +731,24 @@
     "public": "Dieses Dashboard ist für andere offen.",
     "publicHint": "Du hast es über eine öffentliche Adresse geöffnet, und es hat keine Anmeldung. Schließe den Tunnel oder den Proxy, oder starte das Dashboard mit <code>--auth password</code>.",
     "empty": "Gib dein Passwort ein.",
-    "kept": "Deine Sitzung ist zu Ende. Melde dich wieder an. Dein nicht gespeicherter Text ist noch da."
+    "kept": "Deine Sitzung ist zu Ende. Melde dich wieder an. Dein nicht gespeicherter Text ist noch da.",
+    "username": "Benutzername",
+    "wrongBoth": "Falscher Benutzername oder falsches Passwort.",
+    "emptyBoth": "Gib deinen Benutzernamen und dein Passwort ein.",
+    "askAdmin": "Bitte einen Admin um einen neuen Link. Bist du der einzige Admin? Führe das auf dem Computer mit dem Dashboard aus:",
+    "oneStepTeam": "Die Anmeldung ist an. Lass das Dashboard laufen. Führe auf diesem Computer das in einem neuen Terminal aus. Öffne dann den ausgegebenen Link, um das erste Konto zu erstellen.",
+    "linkGoneTeam": "Er wurde schon benutzt oder ist zu alt. Bitte einen Admin um einen neuen. Bist du der einzige Admin? Führe das auf dem Computer mit dem Dashboard aus:",
+    "first": "Erstes Konto erstellen",
+    "firstHint": "Du wirst Admin. Du kannst Personen hinzufügen und die Anmeldung ändern.",
+    "create": "Konto erstellen",
+    "nameHint": "Reviews, die du entscheidest, zeigen diesen Namen.",
+    "setFor": "Für <b>{{name}}</b>. Dein Benutzername ist <b>{{username}}</b>.",
+    "change": "Passwort ändern",
+    "changeHint": "Damit wirst du überall sonst abgemeldet. Deine Zugriffstokens funktionieren weiter.",
+    "current": "Aktuelles Passwort",
+    "new": "Neues Passwort",
+    "changed": "Passwort geändert",
+    "account": "{{name}}, {{role}}. Kontomenü"
   },
   "loginSettings": {
     "intro": "Lege fest, wer sich anmelden muss. Um eine Anmeldung später auszuschalten, brauchst du die Befehlszeile auf diesem Computer.",
@@ -743,6 +768,11 @@
         "name": "Anmeldung davor",
         "for": "Cloudflare Access oder dein eigener Proxy",
         "what": "Ein anderes Programm verlangt die Anmeldung. Dieses Dashboard hat keine eigene."
+      },
+      "accounts": {
+        "name": "Konten",
+        "for": "Für ein Team",
+        "what": "Jede Person meldet sich mit ihrem eigenen Passwort an und hat eine Rolle. Reviews zeigen, wer entschieden hat."
       }
     },
     "external": "Hast du schon eine Anmeldung davor, zum Beispiel Cloudflare Access? Dann starte das Dashboard mit <code>--auth external</code>. Dieses Programm hat dann keine eigene Anmeldung.",
@@ -753,7 +783,11 @@
     "help": "Hilfe zur Anmeldung",
     "lock": "Das Dashboard wird sofort gesperrt. Um das Passwort festzulegen, führst du einen Befehl auf dem Computer mit dem Dashboard aus. Bis dahin kann es niemand benutzen.",
     "introOn": "Du meldest dich mit einem Passwort an. Um die Anmeldung auszuschalten, brauchst du die Befehlszeile auf dem Computer mit dem Dashboard.",
-    "change": "Um das Passwort zu ändern, führe das auf dem Computer mit dem Dashboard aus und öffne den ausgegebenen Link. Du wirst damit auch überall sonst abgemeldet."
+    "introTeam": "Jede Person meldet sich an und hat eine Rolle. Um die Anmeldung auszuschalten, brauchst du die Befehlszeile auf dem Computer mit dem Dashboard.",
+    "lockTeam": "Das Dashboard wird sofort gesperrt. Um das erste Konto zu erstellen, führst du einen Befehl auf dem Computer mit dem Dashboard aus. Bis dahin kann es niemand benutzen.",
+    "turnOnTeam": "Konten einschalten",
+    "toAccounts": "Für ein Team, mit einem Konto für jede Person, führe das auf dem Computer mit dem Dashboard aus. Dein Passwort endet, und du wählst einen Namen und ein neues. Deine Zugriffstokens bleiben.",
+    "toPassword": "Für wieder nur ein Passwort führe das auf dem Computer mit dem Dashboard aus. Es entfernt alle Personen außer einem Admin und alle Zugriffstokens."
   },
   "tokens": {
     "intro": "Ein Agent verbindet sich mit einem Token mit <code>/mcp</code>. Damit kann er um ein Review bitten und seine Arbeit protokollieren, aber nie entscheiden. Erstelle für jeden Agenten eines.",
@@ -775,6 +809,56 @@
     "revokeOf": "{{name}} widerrufen",
     "revokeTitle": "{{name}} widerrufen?",
     "revokeBody": "Der Agent mit diesem Token kann sich nicht mehr verbinden. Das lässt sich nicht rückgängig machen.",
-    "revokeFailed": "Nicht widerrufen: {{name}}"
+    "revokeFailed": "Nicht widerrufen: {{name}}",
+    "owner": "Person",
+    "everybody": "Als Admin siehst du die von allen.",
+    "listed": "Deine Tokens funktionieren nur für Projekte, die schon in der Liste sind. Ein Admin kann weitere hinzufügen."
+  },
+  "people": {
+    "intro": "Alle, die sich anmelden können. Eine Rolle gilt für alle Projekte.",
+    "add": "Person hinzufügen",
+    "name": "Name",
+    "nameHint": "Reviews, die diese Person entscheidet, zeigen diesen Namen.",
+    "nameMissing": "Gib einen Namen ein.",
+    "usernameHint": "2 bis 30 Zeichen: Buchstaben von A bis Z, Ziffern, Punkte, Binde- und Unterstriche.",
+    "usernameTaken": "Diesen Benutzernamen gibt es schon. Wähle einen anderen.",
+    "role": "Rolle",
+    "roleOf": "Rolle von {{name}}",
+    "you": "(du)",
+    "lastSignIn": "Letzte Anmeldung",
+    "linkOpen": "Link noch nicht benutzt",
+    "linkOld": "Braucht einen neuen Link",
+    "link": "Link",
+    "sendLink": "Sende diesen Link an {{name}}",
+    "linkHint": "Damit wird das Passwort festgelegt. Er funktioniert einmal, bis {{time}}. Kopiere ihn jetzt, denn du siehst ihn nicht noch einmal. Geht er verloren, erstelle einen neuen über das Menü in der Liste.",
+    "linkLocal": "Dieser Link funktioniert nur auf diesem Computer. Für andere gib dem Dashboard zuerst einen öffentlichen Namen, oder öffne es dort und erstelle den Link noch einmal. Die Hilfe zur Anmeldung beschreibt, wie.",
+    "createLink": "Link erstellen",
+    "newLink": "Neuer Einladungslink",
+    "newPasswordLink": "Link für ein neues Passwort",
+    "linkFor": "Neuer Link für {{name}}?",
+    "linkForAdmin": "Wer diesen Link hat, kann sich als Admin anmelden.",
+    "makeAdmin": "{{name}} zum Admin machen?",
+    "makeAdminAction": "Zum Admin machen",
+    "ownPassword": "Dein eigenes Passwort",
+    "ownPasswordHint": "Nötig, weil Admins alles dürfen.",
+    "remove": "Entfernen",
+    "removeTitle": "{{name}} entfernen?",
+    "removeBody": "Diese Person wird sofort überall abgemeldet, und ihre Agenten können sich nicht mehr verbinden. Ihre Entscheidungen bleiben im Verlauf.",
+    "lastAdmin": "Ein Admin mit Passwort muss bleiben. Mache zuerst jemand anderen zum Admin.",
+    "rolesTitle": "Was jede Rolle darf",
+    "roles": {
+      "viewer": {
+        "name": "Betrachter",
+        "what": "Liest alles."
+      },
+      "reviewer": {
+        "name": "Reviewer",
+        "what": "Entscheidet außerdem über Reviews, bearbeitet Dokumente, ändert Aufgaben und archiviert Specs. Kann Zugriffstokens haben."
+      },
+      "admin": {
+        "name": "Admin",
+        "what": "Verwaltet außerdem Personen, die Anmeldung, Projekte und Automatisierung."
+      }
+    }
   }
 }

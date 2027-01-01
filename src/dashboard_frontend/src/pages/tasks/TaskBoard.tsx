@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { useTranslation } from 'react-i18next';
+import { useMay } from '../../api/AuthProvider';
 import type { ProjectTask, TaskStatus } from '../../api/types';
 import { cn } from '../../lib/cn';
 import { RowLink } from '../../table/RowLink';
@@ -40,10 +41,11 @@ function CardBody({ task, specTitle, href, onStatus }: Omit<Props, 'tasks' | 'ac
 const card = 'rounded-control border border-line bg-raised p-2.5';
 
 function Card({ active, ...props }: Omit<Props, 'tasks' | 'activeKey'> & { task: ProjectTask; active: boolean }) {
-  const { listeners, setNodeRef, isDragging } = useDraggable({ id: taskKey(props.task), data: { task: props.task } });
+  const mayMove = useMay('reviewer');
+  const { listeners, setNodeRef, isDragging } = useDraggable({ id: taskKey(props.task), data: { task: props.task }, disabled: !mayMove });
   // Dragging is for the mouse and for touch. The status menu on the card does the same with the keyboard.
   return (
-    <li ref={setNodeRef} {...listeners} data-testid={`task-card-${props.task.id}`} className={cn(card, 'cursor-grab', active && 'border-ink', isDragging && 'opacity-40')}>
+    <li ref={setNodeRef} {...listeners} data-testid={`task-card-${props.task.id}`} className={cn(card, mayMove && 'cursor-grab', active && 'border-ink', isDragging && 'opacity-40')}>
       <CardBody {...props} />
     </li>
   );

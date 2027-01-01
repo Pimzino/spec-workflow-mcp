@@ -282,13 +282,14 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   }
 
   /** Changes one approval while no other request can */
-  private changeApproval(id: string, change: (approval: ApprovalRequest) => Promise<void>): Promise<void> {
+  private changeApproval(id: string, change: (approval: ApprovalRequest) => Promise<void>): Promise<ApprovalRequest> {
     return runExclusive(this.approvalsDir, async () => {
       const path = await this.findApprovalPath(id);
       const approval = path && await this.readApproval(path);
       if (!approval) throw new UserError(`Approval ${id} not found`, 404);
       await change(approval);
       await this.writeJson(path, approval);
+      return approval;
     });
   }
 
@@ -303,8 +304,8 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     annotations?: string,
     comments?: ApprovalComment[],
     version?: string
-  ): Promise<void> {
-    await this.changeApproval(id, async approval => {
+  ): Promise<ApprovalRequest> {
+    return this.changeApproval(id, async approval => {
       const document = await this.readForDecision(approval, status, version);
       try {
         if (status === 'rejected') await this.revokeSnapshots(approval);
@@ -353,8 +354,8 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
    * Revert an approval back to pending status, clearing response and timestamp
    * Used for undo operations after batch approvals/rejections
    */
-  async revertToPending(id: string): Promise<void> {
-    await this.changeApproval(id, async approval => {
+  async revertToPending(id: string): Promise<ApprovalRequest> {
+    return this.changeApproval(id, async approval => {
       await this.revokeSnapshots(approval, id);
       approval.status = 'pending';
       delete approval.response;

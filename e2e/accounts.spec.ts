@@ -1,0 +1,555 @@
+import { readFile, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { Client } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import type { Page } from '@playwright/test';
+import type { Dashboard } from './helpers/dashboard';
+import { accept, call, codeIn, connect, createFirstAdmin, inDatabase, invite, PASSWORD, REFUSED, setPassword, signIn, test, type Member } from './helpers/login';
+import { expect } from './helpers/test';
+
+test.use({ args: ['--auth', 'accounts'] });
+
+const TOM = 'the password of tom';
+const LENA = 'the password of lena';
+
+/** Sends a request as a person. */
+const as = async (member: Member, dashboard: Dashboard, method: string, path: string, body?: unknown) => call(dashboard.url, method, path, await member.headers(), body);
+const people = async (admin: Member, dashboard: Dashboard) =>
+  JSON.parse((await as(admin, dashboard, 'GET', '/api/auth/people')).body) as { id: string; username: string; role: string; hasPassword: boolean }[];
+const idOf = async (admin: Member, dashboard: Dashboard, username: string) => (await people(admin, dashboard)).find((person) => person.username === username)!.id;
+
+async function createToken(member: Member, dashboard: Dashboard, name: string): Promise<string> {
+  const reply = await as(member, dashboard, 'POST', '/api/auth/tokens', { name });
+  expect(reply.status, reply.body).toBe(200);
+  return (JSON.parse(reply.body) as { token: string }).token;
+}
+
+const signInOn = async (page: Page, username: string, password: string) => {
+  await page.getByLabel('Username').fill(username);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+};
+
+test.describe('a team', () => {
+  test.use({ args: [] });
+
+  test('from no login to accounts: the first admin, a reviewer and a viewer', async ({ page, dashboard, browser }, testInfo) => {
+    test.slow();
+    const shot = (of: Page, name: string) => of.screenshot({ path: testInfo.outputPath(`${name}.png`) });
+    await dashboard.addProject('shop');
+    await page.goto('/settings/login');
+    await page.getByRole('radio', { name: 'Accounts' }).check();
+    await shot(page, '01-choose');
+    await page.getByRole('button', { name: 'Turn on accounts' }).click();
+    await expect(page.getByText('to create the first account')).toBeVisible();
+    await shot(page, '02-get-the-link');
+    // Nobody gets data, and there is nobody to sign in as
+    expect((await call(dashboard.url, 'GET', '/api/projects/list')).status).toBe(401);
+    expect((await signIn(dashboard, PASSWORD, {}, 'admin')).status).toBe(401);
+    expect(dashboard.log).toContain('Open this link to create the first account.');
+
+    const command = dashboard.run(['--auth-link']);
+    expect(command.text).toContain('create the first account');
+    // Names have rules, and a mistake does not use up the link
+    await page.goto(`/setup#${codeIn(command.text)}`);
+    await page.getByLabel('Name', { exact: true }).fill('Priya Shah');
+    await page.getByLabel('Username').fill('priya shah');
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alert')).toContainText('2 to 30 characters');
+    await shot(page, '03-first-admin');
+    await page.goto('about:blank');
+    const admin = await createFirstAdmin(browser, dashboard, command.text);
+    await expect(admin.page.getByText('Connected', { exact: true })).toBeVisible();
+
+    const toTom = await invite(admin, 'Tom Berg', 'tom', 'Reviewer');
+    await expect(admin.page.getByText('works only on this computer')).toBeVisible();
+    await shot(admin.page, '04-invitation');
+    await expect(admin.page.getByRole('row', { name: /Tom Berg/ })).toContainText('Link not used yet');
+    const toLena = await invite(admin, 'Lena Novak', 'lena', 'Viewer');
+    // A name that exists, in another spelling
+    await admin.page.getByRole('button', { name: 'Add person' }).click();
+    const dialog = admin.page.getByRole('dialog');
+    await dialog.getByLabel('Name', { exact: true }).fill('Another Tom');
+    await dialog.getByLabel('Username').fill('TOM');
+    await dialog.getByRole('button', { name: 'Create link' }).click();
+    await expect(dialog.getByText('Somebody has this username already.')).toBeVisible();
+    await shot(admin.page, '04-add-person');
+    await admin.page.keyboard.press('Escape');
+
+    const tom = await accept(browser, dashboard, toTom, TOM);
+    const lena = await accept(browser, dashboard, toLena, LENA);
+    await admin.page.goto(toTom);
+    await expect(admin.page.getByRole('heading', { name: 'This link no longer works' })).toBeVisible();
+
+    // A viewer reads everything and is offered nothing else
+    const offers = async ({ page }: Member) => {
+      const seen: Record<string, number> = {};
+      const count = async (path: string, ready: RegExp | string, names: RegExp[]) => {
+        await page.goto(path);
+        await expect(page.getByText(ready).first()).toBeVisible();
+        for (const name of names) seen[`${path} ${name.source}`] = await page.getByRole('button', { name }).or(page.getByRole('checkbox', { name })).count();
+      };
+      const { id } = await dashboard.approval('shop', 'order-tracking');
+      await count(`/reviews/${id}`, 'to trust', [/^Approve$/, /^Reject$/, /^Request changes$/, /^General comment$/]);
+      await count('/reviews', 'Gift cards design', [/^Select /]);
+      await count('/specs', 'Gift cards', [/^Actions for/, /^Select /]);
+      await count('/specs/gift-cards/requirements', 'to trust', [/^Edit$/, /^Actions for/]);
+      await count('/steering/tech', 'There is no', [/^(Write|Create|New)/]);
+      await count('/tasks', 'Build the payment form', [/^Status of task/]);
+      await count('/projects', 'shop', [/^Actions for/]);
+      await count('/automation', 'cleanup', [/^New/]);
+      return seen;
+    };
+    const [ofAdmin, ofTom, ofLena] = [await offers(admin), await offers(tom), await offers(lena)];
+    await writeFile(testInfo.outputPath('offers.json'), JSON.stringify({ admin: ofAdmin, reviewer: ofTom, viewer: ofLena }, null, 1));
+    expect(Object.entries(ofAdmin).filter(([, count]) => count === 0)).toEqual([]);
+    expect(Object.entries(ofLena).filter(([, count]) => count > 0)).toEqual([]);
+    expect(Object.entries(ofTom).filter(([, count]) => count === 0).map(([name]) => name)).toEqual(['/projects ^Actions for', '/automation ^New']);
+
+    // Settings: what is not for a role is not there, also with the address
+    for (const [member, sections] of [[admin, ['Login', 'People', 'Access tokens']], [tom, ['Access tokens']], [lena, []]] as const) {
+      await member.page.goto('/settings');
+      await expect(member.page.getByRole('link', { name: 'Appearance' })).toBeVisible();
+      for (const name of ['Login', 'People', 'Access tokens']) await expect(member.page.getByRole('link', { name, exact: true })).toHaveCount((sections as readonly string[]).includes(name) ? 1 : 0);
+      if (member === admin) continue;
+      await member.page.goto('/settings/people');
+      await expect(member.page).toHaveURL(/\/settings$/);
+    }
+    await lena.page.goto('/connect');
+    await expect(lena.page.getByText('Viewers cannot have one.')).toBeVisible();
+
+    // The reviewer decides with the keyboard. The history says who.
+    const { id } = await dashboard.approval('shop', 'order-tracking');
+    await tom.page.goto(`/reviews/${id}`);
+    await expect(tom.page.getByRole('button', { name: 'Approve' })).toBeEnabled();
+    await shot(tom.page, '05-reviewer');
+    await tom.page.keyboard.press('a');
+    await expect.poll(async () => (await dashboard.approval('shop', 'order-tracking')).status).toBe('approved');
+    await lena.page.goto('/reviews');
+    await lena.page.getByRole('link', { name: 'Gift cards design' }).click();
+    await expect(lena.page.locator('.doc')).toBeVisible();
+    await shot(lena.page, '06-viewer');
+    await lena.page.keyboard.press('a');
+    await lena.page.keyboard.press('x');
+    await expect(lena.page.locator('dialog[open]')).toHaveCount(0);
+    expect((await dashboard.approval('shop', 'gift-cards')).status).toBe('pending');
+    await admin.page.goto('/specs/order-tracking/history');
+    await expect(admin.page.getByRole('row', { name: /Approved/ })).toContainText('Tom Berg');
+    await shot(admin.page, '07-history');
+
+    await admin.page.goto('/settings/people');
+    await expect(admin.page.getByRole('row', { name: /Tom Berg/ })).toBeVisible();
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await admin.page.emulateMedia({ colorScheme });
+      await shot(admin.page, `08-people-${colorScheme}`);
+      await admin.page.setViewportSize({ width: 390, height: 844 });
+      await shot(admin.page, `08-people-phone-${colorScheme}`);
+      await admin.page.setViewportSize({ width: 1440, height: 900 });
+    }
+    // The account menu, with the keyboard alone
+    await tom.page.goto('/');
+    const menu = tom.page.getByRole('button', { name: 'Tom Berg, Reviewer. Account menu' });
+    await menu.focus();
+    await tom.page.keyboard.press('Enter');
+    await expect(tom.page.getByRole('menuitem', { name: 'Change password' })).toBeFocused();
+    await shot(tom.page, '09-account-menu');
+    await tom.page.keyboard.press('ArrowDown');
+    await tom.page.keyboard.press('Enter');
+    await expect(tom.page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    await expect(tom.page.getByLabel('Username')).toBeFocused();
+    await shot(tom.page, '10-sign-in');
+    await signInOn(tom.page, 'Tom', TOM);
+    await expect(menu).toBeVisible();
+    const log = await readFile(join(dashboard.home, 'audit.log'), 'utf8');
+    expect(log).toMatch(/"person":"tom","action":"POST \/api\/projects\/[^"]+\/approve"/);
+    expect(log).toMatch(/"person":"priya","action":"POST \/api\/auth\/people".*"about":"tom: reviewer"/);
+    for (const secret of [PASSWORD, TOM, LENA, toTom.split('#')[1]!]) expect(log + dashboard.log).not.toContain(secret);
+  });
+});
+
+test('wrong names and passwords look the same, and the password for a new admin counts like a sign-in', async ({ dashboard, browser, page }, testInfo) => {
+  test.slow();
+  const admin = await createFirstAdmin(browser, dashboard);
+  await dashboard.addProject('shop', await admin.headers());
+  await invite(admin, 'Tom Berg', 'tom', 'Reviewer'); // Has no password yet
+  const answers: Record<string, string[]> = {};
+  const times: Record<string, number[]> = {};
+  for (const username of ['priya', 'tom', 'nobody', 'x y']) {
+    answers[username] = [];
+    times[username] = [];
+    for (let i = 0; i < 6; i++) {
+      const start = performance.now();
+      const { status, body } = await signIn(dashboard, 'not the password', {}, username);
+      times[username].push(Math.round(performance.now() - start));
+      answers[username].push(`${status} ${body.replace(/\d+ seconds/, 'n seconds')}`);
+    }
+  }
+  await writeFile(testInfo.outputPath('answers.json'), JSON.stringify({ answers, times }, null, 1));
+  for (const username of ['tom', 'nobody', 'x y']) expect(answers[username]).toEqual(answers.priya);
+  expect(answers.priya![4]).toContain('401');
+  expect(answers.priya![5]).toContain('429');
+  // Without that work, a name that nobody has would answer in about a millisecond
+  const fastest = (username: string) => Math.min(...times[username]!.slice(0, 5));
+  for (const username of ['tom', 'nobody', 'x y']) expect(fastest(username)).toBeGreaterThan(fastest('priya') / 3);
+
+  await page.goto('/');
+  await signInOn(page, 'priya', 'not the password');
+  await expect(page.getByRole('alert')).toContainText('Too many tries.');
+  await page.screenshot({ path: testInfo.outputPath('too-many.png') });
+
+  // The browser of the admin has its own count. Wrong passwords for a new admin use it up.
+  const tom = await idOf(admin, dashboard, 'tom');
+  const promote = (password?: string) => as(admin, dashboard, 'PUT', `/api/auth/people/${tom}`, { role: 'admin', password });
+  expect((await promote()).status).toBe(401);
+  for (let i = 0; i < 2; i++) expect((await promote('not the password')).status).toBe(401);
+  expect((await as(admin, dashboard, 'POST', '/api/auth/people', { name: 'Eve', username: 'eve', role: 'admin', password: 'wrong' })).status).toBe(401);
+  expect((await as(admin, dashboard, 'POST', '/api/auth/password', { current: 'wrong', password: 'something entirely new' })).status).toBe(401);
+  expect((await promote('not the password')).status).toBe(401);
+  expect((await promote(PASSWORD)).status).toBe(429);
+  expect((await signIn(dashboard, PASSWORD, await admin.headers(), 'priya')).status).toBe(429);
+  expect((await people(admin, dashboard)).map(({ username, role }) => [username, role])).toEqual([['priya', 'admin'], ['tom', 'reviewer']]);
+
+  // On the page
+  inDatabase(dashboard, (db) => db.exec('DELETE FROM try'));
+  await admin.page.goto('/settings/people');
+  await admin.page.getByLabel('Role of Tom Berg').selectOption('Admin');
+  const dialog = admin.page.getByRole('dialog');
+  await dialog.getByLabel('Your own password').fill('wrong');
+  await admin.page.keyboard.press('Enter');
+  await expect(dialog.getByText('Wrong password.')).toBeVisible();
+  await admin.page.screenshot({ path: testInfo.outputPath('make-admin.png') });
+  await dialog.getByLabel('Your own password').fill(PASSWORD);
+  await admin.page.keyboard.press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await expect(admin.page.getByLabel('Role of Tom Berg')).toHaveValue('admin');
+  // Now a link for Tom is one that gets somebody in as an admin
+  expect((await as(admin, dashboard, 'POST', `/api/auth/people/${tom}/link`, {})).status).toBe(401);
+  expect((await as(admin, dashboard, 'POST', `/api/auth/people/${tom}/link`, { password: PASSWORD })).status).toBe(200);
+});
+
+test('a removed person and a changed role count at once, in open tabs and for agents', async ({ dashboard, browser }, testInfo) => {
+  test.slow();
+  const admin = await createFirstAdmin(browser, dashboard);
+  const projectId = await dashboard.addProject('shop', await admin.headers());
+  const tom = await accept(browser, dashboard, await invite(admin, 'Tom Berg', 'tom', 'Reviewer'), TOM);
+  const lena = await accept(browser, dashboard, await invite(admin, 'Lena Novak', 'lena', 'Reviewer'), LENA);
+  const ofTom = await connect(dashboard.url, await createToken(tom, dashboard, 'Agent of Tom'));
+  const ofLena = await connect(dashboard.url, await createToken(lena, dashboard, 'Agent of Lena'));
+  const guide = { name: 'spec-workflow-guide', arguments: { projectPath: join(dashboard.root, 'shop') } };
+  for (const client of [ofTom, ofLena]) expect((await client.callTool(guide)).isError).toBeFalsy();
+
+  // An admin sees everybody's tokens, and the others only their own
+  await admin.page.goto('/settings/tokens');
+  await expect(admin.page.getByRole('row', { name: /Agent of Tom/ })).toContainText('Tom Berg');
+  await expect(admin.page.getByRole('row', { name: /Agent of Lena/ })).toContainText('Lena Novak');
+  await admin.page.screenshot({ path: testInfo.outputPath('tokens-of-everybody.png') });
+  const tokens = JSON.parse((await as(admin, dashboard, 'GET', '/api/auth/tokens')).body) as { id: string; owner: string }[];
+  expect(JSON.parse((await as(tom, dashboard, 'GET', '/api/auth/tokens')).body)).toHaveLength(1);
+  expect((await as(tom, dashboard, 'DELETE', `/api/auth/tokens/${tokens.find(({ owner }) => owner === 'Lena Novak')!.id}`)).status).toBe(404);
+
+  // Lena writes while her role changes. The text stays, but she cannot save it any more.
+  await lena.page.goto('/specs/gift-cards/requirements');
+  await lena.page.getByRole('button', { name: 'Edit' }).click();
+  const field = lena.page.getByRole('textbox', { name: 'Markdown of Requirements' });
+  await field.press('ControlOrMeta+a');
+  await field.pressSequentially('My own words');
+  await admin.page.goto('/settings/people');
+  await admin.page.getByLabel('Role of Lena Novak').selectOption('Viewer');
+  await expect(lena.page.getByRole('button', { name: 'Lena Novak, Viewer. Account menu' })).toBeVisible();
+  await expect(field).toHaveValue('My own words');
+  await lena.page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(lena.page.getByText('Your role does not allow this.')).toBeVisible();
+  expect(await dashboard.read('shop', 'specs/gift-cards/requirements.md')).not.toContain('My own words');
+  await expect(lena.page.getByText('Connected', { exact: true })).toBeVisible();
+  await expect(ofLena.callTool(guide)).rejects.toThrow(/403|viewer/);
+  expect((await as(lena, dashboard, 'POST', '/api/auth/tokens', { name: 'again' })).status).toBe(403);
+
+  // Tom is removed while his tab is open
+  await tom.page.goto('/');
+  await expect(tom.page.getByText('Connected', { exact: true })).toBeVisible();
+  const headers = await tom.headers();
+  await admin.page.getByRole('button', { name: 'Actions for Tom Berg' }).click();
+  await admin.page.getByRole('menuitem', { name: 'Remove' }).click();
+  await expect(admin.page.getByText('What they decided stays in the history.')).toBeVisible();
+  await admin.page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
+  await expect(tom.page.getByRole('heading', { name: 'Sign in' })).toBeVisible({ timeout: 5_000 });
+  await expect(admin.page.getByRole('row', { name: /Tom Berg/ })).toHaveCount(0);
+  expect((await call(dashboard.url, 'GET', `/api/projects/${projectId}/specs`, headers)).status).toBe(401);
+  await expect(ofTom.callTool(guide)).rejects.toThrow(/401|needs a token/);
+  expect((await signIn(dashboard, TOM, {}, 'tom')).status).toBe(401);
+  expect(inDatabase(dashboard, (db) => ['session', 'token', 'account', 'link'].map((table) => db.prepare(`SELECT COUNT(*) AS n FROM ${table} LEFT JOIN user ON user.id = userId WHERE user.id IS NULL`).get()!.n))).toEqual([0, 0, 0, 0]);
+  for (const client of [ofTom, ofLena]) await client.close();
+});
+
+test('one admin with a password always stays, also when two remove each other at the same moment', async ({ dashboard, browser }, testInfo) => {
+  test.slow();
+  const admin = await createFirstAdmin(browser, dashboard);
+  await dashboard.addProject('shop', await admin.headers());
+  const remove = async (member: Member, id: string) => (await as(member, dashboard, 'DELETE', `/api/auth/people/${id}`)).status;
+  const demote = async (member: Member, id: string) => (await as(member, dashboard, 'PUT', `/api/auth/people/${id}`, { role: 'viewer' })).status;
+  // Alone, and with a second admin who has no password yet
+  const me = await idOf(admin, dashboard, 'priya');
+  expect([await remove(admin, me), await demote(admin, me)]).toEqual([409, 409]);
+  let link = await invite(admin, 'Tom Berg', 'tom', 'Admin');
+  expect([await remove(admin, me), await demote(admin, me)]).toEqual([409, 409]);
+
+  const rounds: Record<string, unknown>[] = [];
+  let first = { member: admin, username: 'priya' };
+  for (const [round, act] of [remove, demote, remove, demote].entries()) {
+    const username = round === 0 ? 'tom' : `admin${round}`;
+    if (round > 0) link = await invite(first.member, `Admin ${round}`, username, 'Admin');
+    const second = { member: await accept(browser, dashboard, link, PASSWORD), username };
+    const [a, b] = [await idOf(first.member, dashboard, first.username), await idOf(first.member, dashboard, username)];
+    const statuses = await Promise.all([act(first.member, b), act(second.member, a)]);
+    const left = inDatabase(dashboard, (db) => db.prepare("SELECT username FROM user WHERE role = 'admin'").all());
+    rounds.push({ act: act === remove ? 'remove' : 'demote', statuses, left });
+    expect(statuses.filter((status) => status === 200)).toHaveLength(1);
+    expect(left).toHaveLength(1);
+    const [winner, loser] = statuses[0] === 200 ? [first, second] : [second, first];
+    await loser.member.context.close();
+    first = winner;
+  }
+  await writeFile(testInfo.outputPath('rounds.json'), JSON.stringify(rounds, null, 1));
+});
+
+test('a new password, by oneself and with the command, ends the other sessions', async ({ dashboard, browser, page }, testInfo) => {
+  const admin = await createFirstAdmin(browser, dashboard);
+  await dashboard.addProject('shop', await admin.headers());
+  const link = await invite(admin, 'Tom Berg', 'tom', 'Reviewer');
+  // A newer invitation replaces the one that got lost
+  await admin.page.getByRole('button', { name: 'Actions for Tom Berg' }).click();
+  await admin.page.getByRole('menuitem', { name: 'New invitation link' }).click();
+  await expect(admin.page.getByText('/setup#')).not.toHaveText(link);
+  const newer = await admin.page.getByText('/setup#').innerText();
+  const origin = { origin: dashboard.url };
+  expect((await call(dashboard.url, 'POST', '/api/auth/link/person', origin, { code: link.split('#')[1] })).status).toBe(410);
+  const tom = await accept(browser, dashboard, newer, TOM);
+
+  await page.goto('/');
+  await signInOn(page, 'tom', TOM);
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  await tom.page.getByRole('button', { name: /Account menu/ }).click();
+  await tom.page.getByRole('menuitem', { name: 'Change password' }).click();
+  const dialog = tom.page.getByRole('dialog');
+  await dialog.getByLabel('Current password').fill('wrong');
+  await dialog.getByLabel('New password').fill('short');
+  await tom.page.keyboard.press('Enter');
+  await expect(dialog.getByText('Use at least 12 characters.')).toBeVisible();
+  await dialog.getByLabel('New password').fill('a better password of tom');
+  await tom.page.keyboard.press('Enter');
+  await expect(dialog.getByText('Wrong password.')).toBeVisible();
+  await tom.page.screenshot({ path: testInfo.outputPath('change-password.png') });
+  await dialog.getByLabel('Current password').fill(TOM);
+  await tom.page.keyboard.press('Enter');
+  await expect(tom.page.getByText('Password changed')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await tom.page.reload();
+  await expect(tom.page.getByText('Connected', { exact: true })).toBeVisible();
+
+  // The command needs to know whose password it is
+  expect(dashboard.run(['--auth-link'])).toMatchObject({ code: 1, text: expect.stringContaining('The usernames are: priya, tom') });
+  expect(dashboard.run(['--auth-link', 'nobody']).code).toBe(1);
+  const { code, text } = dashboard.run(['--auth-link', 'Priya']);
+  expect(code).toBe(0);
+  expect(text).toContain('set the password of priya');
+  await page.goto(`/setup#${codeIn(text)}`);
+  await expect(page.getByText('For Priya Shah. Your username is priya.')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('new-password.png') });
+  await page.getByLabel('Password', { exact: true }).fill('a better password of priya');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Priya Shah, Admin. Account menu' })).toBeVisible();
+  await expect(admin.page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+});
+
+test('between a password and accounts, nobody gets in who should not', async ({ dashboard, browser }, testInfo) => {
+  test.slow();
+  const transcript: string[] = [];
+  const restart = async (mode: string) => {
+    await dashboard.stop();
+    await dashboard.start(['--auth', mode]);
+    transcript.push(`--auth ${mode}\n${dashboard.log}`);
+  };
+  const status = async (headers: Record<string, string>) => (await call(dashboard.url, 'GET', '/api/auth/session', { origin: dashboard.url, ...headers })).status;
+  const mcp = async (token: string) => (await call(dashboard.url, 'POST', '/mcp', { authorization: `Bearer ${token}`, accept: 'application/json, text/event-stream' }, { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })).status;
+
+  // Password to accounts: the one person chooses a name, and the agents go on
+  await restart('password');
+  const before = { cookie: await setPassword(dashboard), origin: dashboard.url };
+  await dashboard.addProject('shop', before);
+  const { token } = JSON.parse((await call(dashboard.url, 'POST', '/api/auth/tokens', before, { name: 'agent' })).body) as { token: string };
+  await restart('accounts');
+  expect(await status(before)).toBe(401);
+  expect((await signIn(dashboard, PASSWORD, {}, 'admin')).status).toBe(401);
+  expect(await mcp(token)).toBe(200);
+  const admin = await createFirstAdmin(browser, dashboard);
+  const tom = await accept(browser, dashboard, await invite(admin, 'Tom Berg', 'tom', 'Admin'), TOM);
+  const ofTom = await createToken(tom, dashboard, 'Agent of Tom');
+  const open = await invite(admin, 'Lena Novak', 'lena', 'Viewer');
+  await admin.page.goto('/settings/login');
+  await expect(admin.page.getByText('--dashboard --auth password')).toBeVisible();
+  await expect(admin.page.getByText('It removes all people except one admin')).toBeVisible();
+  await admin.page.screenshot({ path: testInfo.outputPath('login-settings.png') });
+
+  // Whoever follows the advice after a damaged file does not lose the people
+  await dashboard.stop();
+  const settings = join(dashboard.home, 'settings.json');
+  const saved = await readFile(settings);
+  await rm(settings);
+  const refused = dashboard.run(['--dashboard', '--no-open', '--port', new URL(dashboard.url).port]);
+  expect(refused).toMatchObject({ code: REFUSED, text: expect.stringContaining('start once with --auth accounts') });
+  await writeFile(settings, saved);
+
+  // Off and on again keeps the people, but not their sessions
+  await restart('off');
+  await restart('accounts');
+  expect(await status(await admin.headers())).toBe(401);
+  expect((await signIn(dashboard, TOM, {}, 'tom')).status).toBe(200);
+  expect(await mcp(ofTom)).toBe(200);
+  expect((await call(dashboard.url, 'POST', '/api/auth/link/person', { origin: dashboard.url }, { code: open.split('#')[1] })).status).toBe(410);
+
+  // Accounts to password, also with a stop in between: one admin stays, and nothing of the others
+  const cookie = ((await signIn(dashboard, TOM, {}, 'tom')).headers['set-cookie'] as string[]).map((part) => part.split(';')[0]).join('; ');
+  await restart('off');
+  await restart('password');
+  expect(dashboard.log).toContain('the one of Priya Shah. 2 other people were removed');
+  expect(dashboard.log).not.toContain('/setup#');
+  expect(await status({ cookie })).toBe(401);
+  expect([await mcp(token), await mcp(ofTom)]).toEqual([401, 401]);
+  expect((await signIn(dashboard, TOM)).status).toBe(401);
+  expect((await signIn(dashboard, PASSWORD)).status).toBe(200);
+  expect(dashboard.run(['--auth-link', 'priya'])).toMatchObject({ code: 1, text: expect.stringContaining('There is only one person') });
+
+  // And back: Priya still has a name and a password, and nobody else returns
+  await restart('accounts');
+  expect(dashboard.log).not.toContain('/setup#');
+  expect((await signIn(dashboard, TOM, {}, 'tom')).status).toBe(401);
+  expect((await signIn(dashboard, PASSWORD, {}, 'priya')).status).toBe(200);
+  expect(inDatabase(dashboard, (db) => db.prepare('SELECT username FROM user').all())).toHaveLength(1);
+  await writeFile(testInfo.outputPath('transcript.txt'), transcript.join('\n'));
+});
+
+test('the history keeps who decided when an agent deletes or changes the review', async ({ dashboard, browser }, testInfo) => {
+  test.slow();
+  const admin = await createFirstAdmin(browser, dashboard);
+  await dashboard.addProject('shop', await admin.headers());
+  const tom = await accept(browser, dashboard, await invite(admin, 'Tom Berg', 'tom', 'Reviewer'), TOM);
+  const shop = join(dashboard.root, 'shop');
+  const agent = await connect(dashboard.url, await createToken(tom, dashboard, 'Claude Code on my laptop'));
+  const approvals = async (args: Record<string, string>) => {
+    const { content, isError } = await agent.callTool({ name: 'approvals', arguments: { projectPath: shop, ...args } });
+    expect(isError, JSON.stringify(content)).toBeFalsy();
+    return (JSON.parse((content as { text: string }[])[0]!.text) as { data: { approvalId: string } }).data;
+  };
+  const about = { filePath: '.spec-workflow/specs/saved-addresses/requirements.md', type: 'document', category: 'spec', categoryName: 'saved-addresses' };
+  const request = (title: string) => approvals({ action: 'request', title, ...about });
+  const file = (id: string) => dashboard.path('shop', 'approvals', 'saved-addresses', `${id}.json`);
+  const change = async (id: string, next: Record<string, unknown>) => writeFile(file(id), JSON.stringify({ ...JSON.parse(await readFile(file(id), 'utf8')), ...next }));
+  const decide = async (id: string, button: 'Approve' | 'Reject') => {
+    await tom.page.goto(`/reviews/${id}`);
+    await expect(tom.page.getByRole('button', { name: 'Approve' })).toBeEnabled();
+    await tom.page.getByRole('button', { name: button }).click();
+    if (button === 'Reject') {
+      await tom.page.getByRole('dialog').getByLabel('Reason').fill('Not like this');
+      await tom.page.getByRole('dialog').getByRole('button', { name: 'Reject' }).click();
+    }
+    await expect.poll(async () => JSON.parse(await readFile(file(id), 'utf8')).status).not.toBe('pending');
+  };
+
+  // Used as intended: approved, then deleted by the agent
+  const { approvalId: used } = await request('Used and deleted');
+  await decide(used, 'Approve');
+  await approvals({ action: 'delete', approvalId: used });
+  // An agent turns a rejection into an approval
+  const { approvalId: forged } = await request('Rejected, then changed');
+  await decide(forged, 'Reject');
+  await change(forged, { status: 'approved' });
+  // Or keeps the decision, but for something else
+  const { approvalId: moved } = await request('Small change');
+  await decide(moved, 'Approve');
+  await change(moved, { title: 'Delete everything' });
+  const { approvalId: other } = await request('One version');
+  await decide(other, 'Approve');
+  await change(other, { documentVersion: 'another' });
+  // Or decides by itself
+  const { approvalId: alone } = await request('Nobody looked');
+  await change(alone, { status: 'approved', respondedAt: new Date().toISOString() });
+  // The extension writes the same files with the same code, without the dashboard
+  const { ApprovalStorage } = (await import(pathToFileURL(join(import.meta.dirname, '..', 'dist', 'dashboard', 'approval-storage.js')).href)) as { ApprovalStorage: new (path: string) => { updateApproval(id: string, status: string, response: string): Promise<unknown> } };
+  const { approvalId: extension } = await request('Decided in VS Code');
+  await new ApprovalStorage(shop).updateApproval(extension, 'approved', 'Approved');
+  // An agent over stdio has no token, so nobody knows whose it is
+  const stdio = new Client({ name: 'e2e', version: '1.0.0' });
+  await stdio.connect(new StdioClientTransport({ command: process.execPath, args: [join(import.meta.dirname, '..', 'dist', 'cli.js'), shop], env: { ...process.env, SPEC_WORKFLOW_HOME: dashboard.home } as Record<string, string>, stderr: 'ignore' }));
+  await stdio.callTool({ name: 'approvals', arguments: { action: 'request', title: 'Asked over stdio', ...about } });
+  await stdio.close();
+
+  // Undone in the list
+  await admin.page.goto('/reviews');
+  await admin.page.getByRole('checkbox', { name: 'Select Gift cards design' }).check();
+  await admin.page.getByRole('button', { name: 'Approve' }).click();
+  await admin.page.getByRole('dialog').getByRole('button', { name: 'Approve' }).click();
+  await admin.page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(async () => (await dashboard.approval('shop', 'gift-cards')).status).toBe('pending');
+
+  await admin.page.goto('/specs/saved-addresses/history');
+  const row = (event: string, subject: string) => admin.page.getByRole('row').filter({ hasText: subject }).filter({ has: admin.page.getByText(event, { exact: true }) });
+  const unknown = 'Decided outside the dashboard, or before accounts were on';
+  const whoIs = async (event: string, subject: string) => {
+    await expect(row(event, subject).first()).toBeVisible();
+    return (await row(event, subject).getByRole('cell').nth(3).allInnerTexts()).map((text) => text.replaceAll(/\s*\n\s*/g, ' | ')).sort();
+  };
+  const notKnown = `Not known | ${unknown}`;
+  const table = {
+    used: [await whoIs('Review requested', 'Used and deleted'), await whoIs('Approved', 'Used and deleted')],
+    forged: [await whoIs('Rejected', 'Rejected, then changed'), await whoIs('Approved', 'Rejected, then changed')],
+    moved: [await whoIs('Approved', 'Small change'), await whoIs('Approved', 'Delete everything')],
+    other: await whoIs('Approved', 'One version'),
+    alone: await whoIs('Approved', 'Nobody looked'),
+    extension: await whoIs('Approved', 'Decided in VS Code'),
+    stdio: await whoIs('Review requested', 'Asked over stdio'),
+  };
+  await writeFile(testInfo.outputPath('who.json'), JSON.stringify(table, null, 1));
+  await admin.page.screenshot({ path: testInfo.outputPath('history.png') });
+  expect(table).toEqual({
+    used: [['Agent of Tom Berg | Claude Code on my laptop'], ['Tom Berg']],
+    forged: [['Tom Berg'], [notKnown]],
+    moved: [['Tom Berg'], [notKnown]],
+    other: [notKnown, 'Tom Berg'],
+    alone: [notKnown],
+    extension: [notKnown],
+    stdio: ['Not known'],
+  });
+  await admin.page.goto('/specs/gift-cards/history');
+  expect([await whoIs('Approved', 'Gift cards design'), await whoIs('Decision undone', 'Gift cards design')]).toEqual([['Priya Shah'], ['Priya Shah']]);
+  await admin.page.setViewportSize({ width: 390, height: 844 });
+  await expect(admin.page.getByText('Priya Shah').filter({ visible: true }).first()).toBeVisible();
+  await admin.page.screenshot({ path: testInfo.outputPath('history-phone.png') });
+
+  // The name stays after the person has left, and the review that is gone leads to its spec
+  await admin.page.setViewportSize({ width: 1440, height: 900 });
+  expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${await idOf(admin, dashboard, 'tom')}`)).status).toBe(200);
+  await admin.page.goto('/specs/saved-addresses/history');
+  expect(await whoIs('Approved', 'Used and deleted')).toEqual(['Tom Berg']);
+  await row('Approved', 'Used and deleted').getByRole('link').click();
+  await expect(admin.page).toHaveURL(/\/specs\/saved-addresses$/);
+  await agent.close();
+});
+
+test.describe('with a public name', () => {
+  test.use({ env: { SPEC_WORKFLOW_ALLOWED_HOSTS: '.trycloudflare.com,specs.example.com' } });
+
+  test('an invitation has an address that the other person can open', async ({ dashboard, browser }) => {
+    const admin = await createFirstAdmin(browser, dashboard);
+    await dashboard.addProject('shop', await admin.headers());
+    expect(await invite(admin, 'Tom Berg', 'tom', 'Reviewer')).toMatch(/^https:\/\/specs\.example\.com\/setup#[\w-]{43}$/);
+    await expect(admin.page.getByText('works only on this computer')).toHaveCount(0);
+    // One that is made through a tunnel has the address of the tunnel
+    const host = 'made-for-this-test.trycloudflare.com';
+    const headers = { origin: `https://${host}`, host };
+    const session = (await call(dashboard.url, 'POST', '/api/auth/sign-in', headers, { method: 'local', username: 'priya', password: PASSWORD })).headers['set-cookie'] as string[];
+    const made = await call(dashboard.url, 'POST', '/api/auth/people', { ...headers, cookie: session.map((part) => part.split(';')[0]).join('; ') }, { name: 'Lena', username: 'lena', role: 'viewer' });
+    expect((JSON.parse(made.body) as { url: string }).url).toContain(`https://${host}/setup#`);
+  });
+});

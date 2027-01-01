@@ -1,12 +1,16 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { useMay } from '../api/AuthProvider';
 import { useShortcuts } from '../lib/useShortcuts';
 import { Dialog } from '../ui/Dialog';
 import { Kbd } from '../ui/Kbd';
 
 const HelpContext = createContext<() => void>(() => undefined);
 export const useShortcutHelp = () => useContext(HelpContext);
+
+/** Only for people who may decide. */
+const DECISIONS = ['shortcuts.comment', 'review.approve', 'review.requestChanges', 'review.reject'];
 
 const SHEET: { title: string; rows: [keys: string, label: string][] }[] = [
   {
@@ -39,6 +43,7 @@ const SHEET: { title: string; rows: [keys: string, label: string][] }[] = [
 export function ShortcutsProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const mayDecide = useMay('reviewer');
   const [open, setOpen] = useState(false);
   useShortcuts({
     'g o': () => navigate('/'),
@@ -58,7 +63,7 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
             <section key={group.title}>
               <h3 className="mb-2 text-sm text-ink-3">{t(group.title)}</h3>
               <dl className="space-y-2">
-                {group.rows.map(([keys, label]) => (
+                {group.rows.filter(([, label]) => mayDecide || !DECISIONS.includes(label)).map(([keys, label]) => (
                   <div key={keys} className="flex items-center justify-between gap-4">
                     <dt>{t(label)}</dt>
                     <dd className="flex gap-1">

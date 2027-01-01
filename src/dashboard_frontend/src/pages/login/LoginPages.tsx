@@ -1,19 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
-import { ExclamationTriangleIcon, EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
-import { useAuth } from '../../api/AuthProvider';
+import { useAuth, useHasLogin, useIsTeam } from '../../api/AuthProvider';
 import { isLocal } from '../../lib/address';
 import { AUTH_LINK, AUTH_LINK_DOCKER } from '../../lib/links';
 import { useUnsaved } from '../../lib/unsaved';
 import { Button } from '../../ui/Button';
-import { Field, Input } from '../../ui/Field';
-import { IconButton } from '../../ui/IconButton';
 import { Mark } from '../../ui/Mark';
 import { ErrorState, WrappedCommand } from '../../ui/states';
+import { HiddenUsername, isUsername, MIN_PASSWORD_LENGTH, NameField, PasswordField, Problem, secondsToWait, sendOnce, UsernameField, useProblem } from './fields';
 import { NewTokenForm } from './NewTokenForm';
-
-const MIN_PASSWORD_LENGTH = 12;
 
 /** One narrow column, for pages before the dashboard itself. */
 function Frame({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
@@ -35,8 +31,8 @@ function Frame({ title, intro, children }: { title: string; intro?: ReactNode; c
 
 const card = 'rounded-panel border border-line bg-paper p-5';
 
-/** How to get a link that sets the password. */
-export function Commands() {
+/** How somebody at the computer gets a link. Once there are accounts, the command has to say for whom. */
+function Commands({ forSomebody }: { forSomebody?: boolean }) {
   const { t } = useTranslation();
   return (
     <>
@@ -46,65 +42,33 @@ export function Commands() {
       ].map(([label, command]) => (
         <div key={command}>
           <p className="mb-1 text-ink-3">{label}</p>
-          <WrappedCommand text={command!} what={label!} />
+          <WrappedCommand text={forSomebody ? `${command} <${t('login.username').toLowerCase()}>` : command!} what={label!} />
         </div>
       ))}
     </>
   );
 }
 
-/** The password can be looked at, because people type long ones on phones. */
-function PasswordForm({ label, hint, submit, error, waiting, isNew, onSubmit }: { label: string; hint?: string; submit: string; error?: string; waiting?: boolean; isNew?: boolean; onSubmit: (password: string) => Promise<void> }) {
-  const { t } = useTranslation();
-  const [password, setPassword] = useState('');
-  const [shown, setShown] = useState(false);
+/** The first empty field gets the focus, at the start and after a mistake. Without one, it is the password. */
+function CardForm({ error, submit, waiting, children, onSubmit }: { error?: string; submit: string; waiting?: boolean; children: ReactNode; onSubmit: () => Promise<void> | void }) {
   const [busy, setBusy] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => input.current?.focus(), []);
+  const form = useRef<HTMLFormElement>(null);
+  const focus = () => {
+    const fields = [...(form.current?.querySelectorAll<HTMLInputElement>('input:not([hidden])') ?? [])];
+    (fields.find(({ value }) => !value) ?? fields.at(-1))?.focus();
+  };
+  useEffect(focus, []);
   const send = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    await onSubmit(password);
+    await onSubmit();
     setBusy(false);
-    input.current?.focus();
+    focus();
   };
   return (
-    <form noValidate onSubmit={(e) => void send(e)} className={`${card} space-y-4`}>
-      {error && (
-        <p role="alert" className="flex items-start gap-2 text-bad">
-          <ExclamationTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {error}
-        </p>
-      )}
-      {/* Lets password managers keep this apart from other logins. The server knows the only person. */}
-      <input type="text" name="username" autoComplete="username" value="admin" readOnly hidden />
-      <Field label={label} hint={hint}>
-        {(props) => (
-          <span className="relative block">
-            <Input
-              {...props}
-              ref={input}
-              type={shown ? 'text' : 'password'}
-              name="password"
-              autoComplete={isNew ? 'new-password' : 'current-password'}
-              autoCapitalize="none"
-              spellCheck={false}
-              dir="ltr"
-              required
-              aria-invalid={error ? true : undefined}
-              value={password}
-              maxLength={128}
-              onChange={(e) => setPassword(e.target.value)}
-              className="pe-10"
-            />
-            <span className="absolute inset-y-0 end-0 flex items-center">
-              <IconButton label={t(shown ? 'login.hide' : 'login.show')} aria-pressed={shown} onClick={() => setShown(!shown)} className="aria-pressed:bg-transparent">
-                {shown ? <EyeSlashIcon /> : <EyeIcon />}
-              </IconButton>
-            </span>
-          </span>
-        )}
-      </Field>
+    <form ref={form} noValidate onSubmit={(e) => void send(e)} className={`${card} space-y-4`}>
+      <Problem text={error} />
+      {children}
       <Button type="submit" variant="primary" loading={busy} disabled={waiting} className="w-full">
         {submit}
       </Button>
@@ -112,35 +76,21 @@ function PasswordForm({ label, hint, submit, error, waiting, isNew, onSubmit }: 
   );
 }
 
-/** Not through the client: it would wait and try again by itself when there were too many tries. */
-const post = (path: string, body: object) =>
-  fetch(`/api/auth/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
-
-const secondsToWait = (res: Response) => Number(res.headers.get('Retry-After'));
-
-/** What went wrong, for answers that every form can get. */
-function useProblem() {
-  const { t, i18n } = useTranslation();
-  return (res: Response | null) => {
-    if (res?.status !== 429) return t('login.failed');
-    const seconds = secondsToWait(res);
-    const [value, unit] = seconds < 60 ? [seconds, 'second'] : [Math.ceil(seconds / 60), 'minute'];
-    return t('login.tooMany', { time: new Intl.NumberFormat(i18n.language, { style: 'unit', unit, unitDisplay: 'long' }).format(value) });
-  };
-}
-
 function SignIn() {
   const { t } = useTranslation();
-  const { reload } = useAuth();
+  const { reload, methods } = useAuth();
   const unsaved = useUnsaved();
   const problem = useProblem();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string>();
   const [waiting, setWaiting] = useState(false);
-  const signIn = async (password: string) => {
-    if (!password) return setError(t('login.empty'));
-    const res = await post('sign-in', { method: 'local', password });
+  const { method, asksUsername } = methods[0]!;
+  const signIn = async () => {
+    if (!password || (asksUsername && !username)) return setError(t(asksUsername ? 'login.emptyBoth' : 'login.empty'));
+    const res = await sendOnce('sign-in', { method, password, ...(asksUsername && { username: username.trim() }) });
     if (res?.ok) return reload();
-    setError(res?.status === 401 ? t('login.wrong') : problem(res));
+    setError(res?.status === 401 ? t(asksUsername ? 'login.wrongBoth' : 'login.wrong') : problem(res));
     if (res?.status !== 429) return;
     setWaiting(true);
     setTimeout(() => {
@@ -148,53 +98,97 @@ function SignIn() {
       setError(undefined);
     }, secondsToWait(res) * 1000);
   };
+  const invalid = error ? true : undefined;
   return (
     <Frame title={t('login.signIn')} intro={unsaved && t('login.kept')}>
-      <PasswordForm label={t('login.password')} submit={t('login.signIn')} error={error} waiting={waiting} onSubmit={signIn} />
+      <CardForm submit={t('login.signIn')} error={error} waiting={waiting} onSubmit={signIn}>
+        {/* The server knows the only person */}
+        {asksUsername ? <UsernameField value={username} onChange={setUsername} invalid={invalid} /> : <HiddenUsername />}
+        <PasswordField label={t('login.password')} value={password} onChange={setPassword} invalid={invalid} />
+      </CardForm>
       <details>
         <summary className="touch flex w-fit items-center gap-1.5 text-ink-3 before:content-['▸'] hover:text-ink in-open:before:content-['▾'] rtl:before:content-['◂'] rtl:in-open:before:content-['▾']">{t('login.forgot')}</summary>
         <div className="mt-2 space-y-3">
-          <p className="text-ink-2">{t('login.forgotHint')}</p>
-          <Commands />
+          <p className="text-ink-2">{t(asksUsername ? 'login.askAdmin' : 'login.forgotHint')}</p>
+          <Commands forSomebody={asksUsername} />
         </div>
       </details>
     </Frame>
   );
 }
 
-/** The login is on, but only somebody at the computer can say what the password is. */
+/** The login is on, but only somebody at the computer can create the first account or say what the password is. */
 function GetTheLink() {
   const { t } = useTranslation();
+  const isTeam = useIsTeam();
   return (
-    <Frame title={t('login.oneStep')} intro={t('login.oneStepHint')}>
+    <Frame title={t('login.oneStep')} intro={t(isTeam ? 'login.oneStepTeam' : 'login.oneStepHint')}>
       <Commands />
       <p className="text-ink-3">{t('login.whoGetsLink')}</p>
     </Frame>
   );
 }
 
-function SetPassword({ code, onDone }: { code: string; onDone: () => Promise<void> }) {
+interface Identity {
+  name?: string;
+  username?: string;
+}
+
+/** A link sets the password of one person. For the first account, that person also chooses a name. */
+function OpenLink({ code, onDone }: { code: string; onDone: () => Promise<void> }) {
   const { t } = useTranslation();
+  const { setup } = useAuth();
+  const isTeam = useIsTeam();
   const problem = useProblem();
+  /** Null for the first account, and missing until the server has answered. */
+  const [person, setPerson] = useState<Identity | null>();
+  const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string>();
   const [gone, setGone] = useState(false);
-  const save = async (password: string) => {
+  const refused = (res: Response | null) => (res?.status === 410 ? setGone(true) : setError(problem(res)));
+  useEffect(() => {
+    void sendOnce('link/person', { code }).then(async (res) => {
+      if (res?.ok) setPerson(((await res.json()) as { person: Identity | null }).person);
+      else refused(res);
+    });
+    // Only once for each link
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
+
+  const save = async () => {
+    if (!person && !name.trim()) return setError(t('people.nameMissing'));
+    if (!person && !isUsername(username)) return setError(t('people.usernameHint'));
     if (password.length < MIN_PASSWORD_LENGTH) return setError(t('login.tooShort', { min: MIN_PASSWORD_LENGTH }));
-    const res = await post('link', { code, password });
+    const res = await sendOnce('link', { code, password, ...(!person && { name, username }) });
     if (res?.ok) await onDone();
-    else if (res?.status === 410) setGone(true);
-    else setError(problem(res));
+    else refused(res);
   };
   if (gone) {
     return (
-      <Frame title={t('login.linkGone')} intro={t('login.linkGoneHint')}>
-        <Commands />
+      <Frame title={t('login.linkGone')} intro={t(isTeam && !setup ? 'login.linkGoneTeam' : 'login.linkGoneHint')}>
+        <Commands forSomebody={isTeam && !setup} />
       </Frame>
     );
   }
+  if (person === undefined) return error ? <Frame title="Spec Workflow"><Problem text={error} /></Frame> : null;
   return (
-    <Frame title={t('login.setTitle')}>
-      <PasswordForm label={t('login.password')} hint={t('login.passwordHint', { min: MIN_PASSWORD_LENGTH })} submit={t('login.set')} error={error} isNew onSubmit={save} />
+    <Frame
+      title={t(person ? 'login.setTitle' : 'login.first')}
+      intro={person ? person.username && <Trans i18nKey="login.setFor" values={person} components={{ b: <bdi className="font-medium text-ink" /> }} /> : t('login.firstHint')}
+    >
+      <CardForm submit={t(person ? 'login.set' : 'login.create')} error={error} onSubmit={save}>
+        {person ? (
+          <HiddenUsername value={person.username} />
+        ) : (
+          <>
+            <NameField value={name} onChange={setName} hint={t('login.nameHint')} />
+            <UsernameField value={username} onChange={setUsername} hint={t('people.usernameHint')} />
+          </>
+        )}
+        <PasswordField isNew label={t('login.password')} hint={t('login.passwordHint', { min: MIN_PASSWORD_LENGTH })} value={password} onChange={setPassword} invalid={error ? true : undefined} />
+      </CardForm>
       <p className="text-ink-3">{t('login.linkOnce')}</p>
     </Frame>
   );
@@ -260,6 +254,7 @@ function useLoginScreen(): ReactNode {
   const { session, setup, error, reload } = useAuth();
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
+  const isSignedInWithLogin = useHasLogin();
   const [welcome, setWelcome] = useState(false);
   const code = pathname === '/setup' ? hash.slice(1) : '';
 
@@ -270,7 +265,7 @@ function useLoginScreen(): ReactNode {
       </Frame>
     );
   }
-  const hasLogin = !session || session.mode === 'password';
+  const hasLogin = !session || isSignedInWithLogin;
   if (hasLogin && location.protocol !== 'https:' && !isLocal(location.hostname)) {
     return (
       <Frame title={t('login.notEncrypted')} intro={t('login.notEncryptedHint')}>
@@ -281,7 +276,8 @@ function useLoginScreen(): ReactNode {
   if (hasLogin && code) {
     const isFirst = setup;
     return (
-      <SetPassword
+      <OpenLink
+        key={code}
         code={code}
         onDone={async () => {
           setWelcome(isFirst);

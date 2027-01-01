@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApi } from '../../api/ApiProvider';
+import { useMay } from '../../api/AuthProvider';
 import { waitingReviews } from '../../api/phases';
 import type { Approval } from '../../api/types';
 import { Page, PageHeader } from '../../app/Page';
@@ -18,6 +19,7 @@ const rowId = (a: Approval) => a.id;
 export default function ReviewsPage() {
   const { t } = useTranslation();
   const { projectId, approvals, loaded, error, reloadAll } = useApi();
+  const mayDecide = useMay('reviewer');
   const time = useTime();
   const names = useReviewNames();
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
@@ -67,7 +69,7 @@ export default function ReviewsPage() {
             rowId={rowId}
             rowHref={reviewHref}
             testId={(a) => `approval-item-${a.id}`}
-            selection={{ ids: new Set(selected.map(rowId)), change: setPicked, label: (id) => t('table.select', { name: waiting.find((a) => a.id === id)?.title }) }}
+            selection={mayDecide ? { ids: new Set(selected.map(rowId)), change: setPicked, label: (id) => t('table.select', { name: waiting.find((a) => a.id === id)?.title }) } : undefined}
             sort={table.sort}
             onSort={table.setSort}
             compact={table.compact}

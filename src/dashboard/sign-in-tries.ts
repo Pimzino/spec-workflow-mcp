@@ -8,6 +8,9 @@ export interface TryRule {
   maxWaitSeconds: number;
 }
 
+/** After the last try. */
+const FORGET_MS = 24 * 60 * 60 * 1000;
+
 /** Waits after wrong passwords, longer each time, also after a restart. A key names the way to sign in and the person. */
 export class SignInTries {
   constructor(private readonly db: DatabaseSync) {}
@@ -21,13 +24,15 @@ export class SignInTries {
     const next = count < rule.free ? 0 : Math.min(rule.maxWaitSeconds, rule.firstWaitSeconds * 2 ** (count - rule.free));
     this.db.prepare('INSERT INTO try (key, count, until) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET count = excluded.count, until = excluded.until')
       .run(key, count, Date.now() + next * 1000);
+    // Strangers can try names without an end
+    this.db.prepare('DELETE FROM try WHERE until < ?').run(Date.now() - FORGET_MS);
     try {
       const result = await check();
       if (result !== null) this.forget(key);
       return result;
     } catch (error) {
       // Nobody knows whether the password was right, so it does not count
-      this.db.prepare('UPDATE try SET count = count - 1, until = 0 WHERE key = ?').run(key);
+      this.db.prepare('UPDATE try SET count = count - 1, until = ? WHERE key = ?').run(Date.now(), key);
       this.db.prepare('DELETE FROM try WHERE key = ? AND count = 0').run(key);
       throw error;
     }

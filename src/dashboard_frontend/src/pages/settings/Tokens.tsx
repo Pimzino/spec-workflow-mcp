@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { PlusIcon } from '@heroicons/react/24/outline';
-import { useAuth } from '../../api/AuthProvider';
+import { useAuth, useIsTeam, useMay } from '../../api/AuthProvider';
 import { getJson, send } from '../../api/client';
 import { cn } from '../../lib/cn';
 import { useNotifications } from '../../notifications/NotificationProvider';
@@ -20,6 +20,7 @@ interface Token {
   hint: string;
   createdAt: string;
   lastUsedAt: string | null;
+  owner: string;
 }
 
 const code = { code: <code className="font-mono text-sm" /> };
@@ -50,6 +51,8 @@ export function Tokens() {
   const { t } = useTranslation();
   const { toast } = useNotifications();
   const { newToken, setNewToken } = useAuth();
+  const isAdmin = useMay('admin');
+  const isTeam = useIsTeam();
   const [tokens, setTokens] = useState<Token[]>();
   const [error, setError] = useState<string>();
   const [creating, setCreating] = useState(false);
@@ -89,7 +92,7 @@ export function Tokens() {
           <div className="max-w-[32rem]">
             <h2 className="text-lg font-medium">{t('prefs.section.tokens')}</h2>
             <p className="mt-0.5 text-ink-2">
-              <Trans i18nKey="tokens.intro" components={code} />
+              <Trans i18nKey="tokens.intro" components={code} /> {isTeam && t(isAdmin ? 'tokens.everybody' : 'tokens.listed')}
             </p>
           </div>
           <Button variant="primary" icon={<PlusIcon className="size-4" />} onClick={() => setCreating(true)}>
@@ -118,6 +121,7 @@ export function Tokens() {
                   </span>
                 ),
               },
+              ...(isAdmin && isTeam ? [{ id: 'owner', header: t('tokens.owner'), phone: true, className: 'max-w-48 truncate text-ink-2 max-md:whitespace-normal', cell: (token: Token) => <bdi>{token.owner}</bdi> }] : []),
               { id: 'created', header: t('tokens.createdAt'), className: 'text-ink-2', cell: (token) => <Time at={token.createdAt} /> },
               { id: 'used', header: t('tokens.lastUsed'), phone: true, className: 'text-ink-2', cell: (token) => (token.lastUsedAt ? <Time at={token.lastUsedAt} /> : t('tokens.never')) },
               {

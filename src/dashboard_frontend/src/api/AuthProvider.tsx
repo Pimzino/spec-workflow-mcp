@@ -1,10 +1,18 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ApiError, getJson, SIGNED_OUT_EVENT } from './client';
+import { ApiError, getJson, SIGNED_OUT_EVENT, type SignInMethod } from './client';
+
+/** From least to most, as in auth-mode.ts on the server. */
+export const ROLES = ['viewer', 'reviewer', 'admin'] as const;
+export type Role = (typeof ROLES)[number];
 
 export interface Session {
-  mode: 'off' | 'password' | 'external';
+  mode: 'off' | 'password' | 'accounts' | 'external';
   /** Chosen with the command, so the page cannot change it. */
   fixed: boolean;
+  id: string;
+  name: string;
+  username: string;
+  role: Role;
 }
 
 export interface NewToken {
@@ -15,8 +23,10 @@ export interface NewToken {
 interface AuthValue {
   /** Null for somebody who is not signed in. */
   session: Session | null;
-  /** Nobody has a password yet. */
+  /** Nobody can sign in yet. */
   setup: boolean;
+  /** How people can sign in. The server says so to somebody who is not signed in. */
+  methods: SignInMethod[];
   /** The person chose to sign out. Otherwise the session ended by itself, maybe in the middle of a sentence. */
   left: boolean;
   /** Asks the server again who is signed in. */
@@ -30,16 +40,16 @@ interface AuthValue {
 const AuthContext = createContext<AuthValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<Pick<AuthValue, 'session' | 'setup' | 'left' | 'error'>>();
+  const [state, setState] = useState<Pick<AuthValue, 'session' | 'setup' | 'methods' | 'left' | 'error'>>();
   const [newToken, setNewToken] = useState<NewToken | null>(null);
 
   const reload = useCallback(async (left = false) => {
     try {
       const session = await getJson<Session>('/api/auth/session');
-      setState({ session, setup: false, left: false });
+      setState({ session, setup: false, methods: [], left: false });
     } catch (error) {
       const signedOut = error instanceof ApiError && error.status === 401;
-      setState((before) => ({ session: null, left: left || before?.left === true, setup: signedOut && error.body?.setup === true, error: signedOut ? undefined : String(error) }));
+      setState((before) => ({ session: null, left: left || before?.left === true, setup: signedOut && error.body?.setup === true, methods: (signedOut && error.body?.methods) || [], error: signedOut ? undefined : String(error) }));
       if (signedOut) setNewToken(null);
     }
   }, []);
@@ -70,4 +80,16 @@ export function useAuth(): AuthValue {
 }
 
 /** Whether agents and people need to prove who they are. */
-export const useHasLogin = () => useAuth().session?.mode === 'password';
+export const useHasLogin = () => ['password', 'accounts'].includes(useAuth().session?.mode ?? '');
+
+/** Whether several people use this dashboard, each with a name. Also known before somebody signs in. */
+export function useIsTeam(): boolean {
+  const { session, methods } = useAuth();
+  return session ? session.mode === 'accounts' : methods.some(({ asksUsername }) => asksUsername);
+}
+
+/** Whether this person has the role, or one that may do more. The server checks it again. */
+export function useMay(role: Role): boolean {
+  const { session } = useAuth();
+  return session !== null && ROLES.indexOf(session.role) >= ROLES.indexOf(role);
+}

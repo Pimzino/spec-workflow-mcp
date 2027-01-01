@@ -77,7 +77,8 @@
     "body": "Choose your AI tool and copy its setup. Then open your project in it and ask it to use Spec Workflow. The project will appear here.",
     "connect": "Show the setup for my AI tool",
     "address": "Or add this address yourself, as an HTTP MCP server:",
-    "hint": "This page updates by itself."
+    "hint": "This page updates by itself.",
+    "askAdmin": "An admin has to connect the first project. It will appear here."
   },
   "connect": {
     "title": "Connect an AI tool",
@@ -116,7 +117,8 @@
     "token": {
       "needed": "{{name}} needs a token, because this dashboard has a login. Create one here and the setup below contains it. If you already have one, write it in place of YOUR_TOKEN.",
       "added": "The setup below contains the token “{{name}}”.",
-      "another": "New token"
+      "another": "New token",
+      "viewer": "This dashboard has a login, so agents need a token. Viewers cannot have one. Ask an admin for another role."
     }
   },
   "ui": {
@@ -194,14 +196,19 @@
       "event": "Event",
       "subject": "Subject",
       "detail": "Details",
-      "lines": "Lines"
+      "lines": "Lines",
+      "who": "Who"
     },
     "types": {
       "task-logged": "Task logged",
       "review-requested": "Review requested",
       "review-decided": "Review decided",
       "document-changed": "Document changed"
-    }
+    },
+    "undone": "Decision undone",
+    "agentOf": "Agent of {{name}}",
+    "notKnown": "Not known",
+    "notKnownHint": "Decided outside the dashboard, or before accounts were on"
   },
   "reviews": {
     "facts": "{{count}} pending, oldest {{age}}",
@@ -370,7 +377,8 @@
       "appearance": "Appearance",
       "login": "Login",
       "tokens": "Access tokens",
-      "about": "About"
+      "about": "About",
+      "people": "People"
     },
     "soundHint": "Plays when a review arrives or a task changes.",
     "compactHint": "Shows more rows in every table."
@@ -723,7 +731,24 @@
     "public": "This dashboard is open to others.",
     "publicHint": "You opened it on a public address, and it has no login. Close the tunnel or the proxy, or start the dashboard with <code>--auth password</code>.",
     "empty": "Enter your password.",
-    "kept": "Your session ended. Sign in again. Your unsaved text is still there."
+    "kept": "Your session ended. Sign in again. Your unsaved text is still there.",
+    "username": "Username",
+    "wrongBoth": "Wrong username or password.",
+    "emptyBoth": "Enter your username and password.",
+    "askAdmin": "Ask an admin for a new link. Are you the only admin? Run this on the computer with the dashboard:",
+    "oneStepTeam": "The login is on. Keep the dashboard running. On that computer, run this in a new terminal. Then open the link it prints to create the first account.",
+    "linkGoneTeam": "It was used already, or it is too old. Ask an admin for a new one. Are you the only admin? Run this on the computer with the dashboard:",
+    "first": "Create the first account",
+    "firstHint": "You will be the admin. You can add people and change the login.",
+    "create": "Create account",
+    "nameHint": "Reviews you decide show this name.",
+    "setFor": "For <b>{{name}}</b>. Your username is <b>{{username}}</b>.",
+    "change": "Change password",
+    "changeHint": "This signs you out everywhere else. Your access tokens keep working.",
+    "current": "Current password",
+    "new": "New password",
+    "changed": "Password changed",
+    "account": "{{name}}, {{role}}. Account menu"
   },
   "loginSettings": {
     "intro": "Choose who has to sign in. To turn a login off later, you need the command line on this computer.",
@@ -743,6 +768,11 @@
         "name": "Login in front",
         "for": "Cloudflare Access or your own proxy",
         "what": "Another program asks people to sign in. This dashboard has no login of its own."
+      },
+      "accounts": {
+        "name": "Accounts",
+        "for": "For a team",
+        "what": "Each person signs in with their own password and has a role. Reviews show who decided."
       }
     },
     "external": "Do you already have a login in front, such as Cloudflare Access? Then start the dashboard with <code>--auth external</code>. This program then has no login of its own.",
@@ -753,7 +783,11 @@
     "help": "Help with the login",
     "lock": "The dashboard locks right away. To set the password, you run one command on the computer with the dashboard. Until then, nobody can use it.",
     "introOn": "You sign in with a password. To turn the login off, you need the command line on the computer with the dashboard.",
-    "change": "To change the password, run this on the computer with the dashboard and open the link it prints. It also signs you out everywhere else."
+    "introTeam": "Each person signs in and has a role. To turn the login off, you need the command line on the computer with the dashboard.",
+    "lockTeam": "The dashboard locks right away. To create the first account, you run one command on the computer with the dashboard. Until then, nobody can use it.",
+    "turnOnTeam": "Turn on accounts",
+    "toAccounts": "For a team, with an account for each person, run this on the computer with the dashboard. Your password ends, and you choose a name and a new one. Your access tokens stay.",
+    "toPassword": "For one password again, run this on the computer with the dashboard. It removes all people except one admin, and all access tokens."
   },
   "tokens": {
     "intro": "An agent uses a token to connect to <code>/mcp</code>. With it, an agent can ask for a review and log its work, but never decide. Make one for each agent.",
@@ -775,6 +809,56 @@
     "revokeOf": "Revoke {{name}}",
     "revokeTitle": "Revoke {{name}}?",
     "revokeBody": "The agent that uses this token can no longer connect. This cannot be undone.",
-    "revokeFailed": "Not revoked: {{name}}"
+    "revokeFailed": "Not revoked: {{name}}",
+    "owner": "Person",
+    "everybody": "As an admin, you see those of everybody.",
+    "listed": "Your tokens work only for projects that are already in the list. An admin can add more."
+  },
+  "people": {
+    "intro": "Everybody who can sign in. A role counts for all projects.",
+    "add": "Add person",
+    "name": "Name",
+    "nameHint": "Reviews they decide show this name.",
+    "nameMissing": "Enter a name.",
+    "usernameHint": "2 to 30 characters: letters from A to Z, numbers, dots, hyphens and underscores.",
+    "usernameTaken": "Somebody has this username already. Choose another one.",
+    "role": "Role",
+    "roleOf": "Role of {{name}}",
+    "you": "(you)",
+    "lastSignIn": "Last sign-in",
+    "linkOpen": "Link not used yet",
+    "linkOld": "Needs a new link",
+    "link": "Link",
+    "sendLink": "Send this link to {{name}}",
+    "linkHint": "It sets the password. It works once, until {{time}}. Copy it now, because you will not see it again. If it gets lost, make a new one from the menu in the list.",
+    "linkLocal": "This link works only on this computer. For other people, give the dashboard a public name first, or open it there and make the link again. The login help says how.",
+    "createLink": "Create link",
+    "newLink": "New invitation link",
+    "newPasswordLink": "Link for a new password",
+    "linkFor": "New link for {{name}}?",
+    "linkForAdmin": "Whoever has this link can sign in as an admin.",
+    "makeAdmin": "Make {{name}} an admin?",
+    "makeAdminAction": "Make admin",
+    "ownPassword": "Your own password",
+    "ownPasswordHint": "Needed because admins can do everything.",
+    "remove": "Remove",
+    "removeTitle": "Remove {{name}}?",
+    "removeBody": "This person is signed out everywhere at once, and their agents can no longer connect. What they decided stays in the history.",
+    "lastAdmin": "One admin with a password must stay. Make somebody else an admin first.",
+    "rolesTitle": "What each role can do",
+    "roles": {
+      "viewer": {
+        "name": "Viewer",
+        "what": "Reads everything."
+      },
+      "reviewer": {
+        "name": "Reviewer",
+        "what": "Also decides reviews, edits documents, changes tasks and archives specs. Can have access tokens."
+      },
+      "admin": {
+        "name": "Admin",
+        "what": "Also manages people, the login, projects and automation."
+      }
+    }
   }
 }

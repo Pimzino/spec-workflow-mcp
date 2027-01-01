@@ -1,6 +1,8 @@
-import { FastifyInstance } from 'fastify';
+import { FastifyInstance, FastifyRequest } from 'fastify';
 import { UserError } from '../../core/errors.js';
-import type { ApprovalComment } from '../approval-storage.js';
+import type { Auth } from '../access.js';
+import type { ApprovalComment, ApprovalRequest } from '../approval-storage.js';
+import type { ReviewRecord } from '../review-history.js';
 import type { WebSocketHub } from '../websocket-hub.js';
 
 const STATUS_BY_ACTION = { approve: 'approved', reject: 'rejected', 'needs-revision': 'needs-revision' } as const;
@@ -61,7 +63,11 @@ async function runBatch(ids: string[], change: (id: string) => Promise<void>) {
 }
 
 /** Review requests with their decisions and document versions. */
-export async function approvalRoutes(app: FastifyInstance, { hub }: { hub: WebSocketHub }) {
+export async function approvalRoutes(app: FastifyInstance, { hub, auth }: { hub: WebSocketHub; auth: Auth }) {
+  /** Remembers who did it. */
+  const record = ({ project, person }: Pick<FastifyRequest, 'project' | 'person'>, action: ReviewRecord['action'], approval: ApprovalRequest) =>
+    auth.history?.add(project.approvalStorage.projectPath, action, approval, person!);
+
   app.get('/approvals', async ({ project }) => project.approvalStorage.getAllPendingApprovals());
 
   app.get<ApprovalRoute>('/approvals/:id/content', async ({ project, params }) => {
@@ -75,16 +81,19 @@ export async function approvalRoutes(app: FastifyInstance, { hub }: { hub: WebSo
   app.post<{ Params: { id: string; action: Action }; Body?: { response?: string; annotations?: string; comments?: ApprovalComment[]; version?: string } }>(
     '/approvals/:id/:action', {
       schema: { params: { type: 'object', properties: { action: { enum: Object.keys(STATUS_BY_ACTION) } } }, body: decisionBody }
-    }, async ({ project, params, body }) => {
+    }, async request => {
+      const { project, params: { id, action }, body } = request;
       const { response, annotations, comments, version } = body ?? {};
-      await project.approvalStorage.updateApproval(params.id, STATUS_BY_ACTION[params.action], response, annotations, comments, version);
+      const status = STATUS_BY_ACTION[action];
+      record(request, status, await project.approvalStorage.updateApproval(id, status, response, annotations, comments, version));
       return { success: true };
     });
 
   app.post<{ Body: { ids: string[] } }>('/approvals/batch/undo', {
     schema: { body: { type: 'object', required: ['ids'], properties: { ids } } }
-  }, async ({ project, body }) => {
-    const result = await runBatch(body.ids, id => project.approvalStorage.revertToPending(id));
+  }, async request => {
+    const { project, body } = request;
+    const result = await runBatch(body.ids, async id => record(request, 'undone', await project.approvalStorage.revertToPending(id)));
     const { succeeded } = result;
     if (succeeded.length > 0) {
       hub.sendToProject(project.projectId, { type: 'batch-approval-undo', ids: succeeded, count: succeeded.length });
@@ -97,13 +106,14 @@ export async function approvalRoutes(app: FastifyInstance, { hub }: { hub: WebSo
       params: { type: 'object', properties: { action: { enum: ['approve', 'reject'] } } },
       body: { type: 'object', required: ['ids'], properties: { ids, response: { type: 'string' }, versions: { type: 'object', additionalProperties: { type: 'string' } } } }
     }
-  }, async ({ project, params: { action }, body }) => {
+  }, async request => {
+    const { project, params: { action }, body } = request;
     const response = body.response || `Batch ${action}d`;
     const versions = new Map(Object.entries(body.versions ?? {}));
     const result = await runBatch(body.ids, async id => {
       // Whoever names versions has read something. Then a document without one was not seen.
       if (action === 'approve' && body.versions && !versions.has(id)) throw new UserError('The version of this document is unknown. Open the review to decide.', 428);
-      await project.approvalStorage.updateApproval(id, STATUS_BY_ACTION[action], response, undefined, undefined, versions.get(id));
+      record(request, STATUS_BY_ACTION[action], await project.approvalStorage.updateApproval(id, STATUS_BY_ACTION[action], response, undefined, undefined, versions.get(id)));
     });
     const { succeeded } = result;
     if (succeeded.length > 0) {

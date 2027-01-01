@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { EllipsisHorizontalIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { useMay } from '../../api/AuthProvider';
 import { PageHeader } from '../../app/Page';
 import { useNotifications } from '../../notifications/NotificationProvider';
 import { DataTable, FILL } from '../../table/DataTable';
@@ -24,6 +25,7 @@ import { outcomeOf, useJobs } from './jobs';
 export default function AutomationPage() {
   const { t } = useTranslation();
   const { toast } = useNotifications();
+  const isAdmin = useMay('admin');
   const { jobs, error, load, create, update, remove, run } = useJobs();
   const [params, setParams] = useSearchParams();
   const [form, setForm] = useState<AutomationJob | 'new' | null>(null);
@@ -60,7 +62,7 @@ export default function AutomationPage() {
     const result = await update(job.id, { enabled });
     if (!result.ok) failed(t('automation.saveFailed', { name: job.name }), result.error);
   };
-  const add = (
+  const add = isAdmin && (
     <Button variant="primary" icon={<PlusIcon className="size-4" />} onClick={() => setForm('new')}>
       {t('automation.new')}
     </Button>
@@ -106,10 +108,10 @@ export default function AutomationPage() {
                 header: t('automation.enabled'),
                 align: 'end',
                 phone: true,
-                cell: (job) => <Switch className="align-middle" aria-label={t('automation.enabledOf', { name: job.name })} checked={job.enabled} onChange={(e) => void toggle(job, e.target.checked)} />,
+                cell: (job) => <Switch className="align-middle" aria-label={t('automation.enabledOf', { name: job.name })} checked={job.enabled} disabled={!isAdmin} onChange={(e) => void toggle(job, e.target.checked)} />,
               },
             ]}
-            rowMenu={(job) => (
+            rowMenu={isAdmin ? (job) => (
               <Menu
                 label={job.name}
                 placement="bottom-end"
@@ -124,7 +126,7 @@ export default function AutomationPage() {
                   { id: 'remove', label: t('automation.remove'), danger: true, onSelect: () => setAsking({ job, action: 'remove' }) },
                 ]}
               />
-            )}
+            ) : undefined}
           />
         )}
       </div>

@@ -78,7 +78,8 @@
     "body": "Choisissez votre outil d’IA et copiez sa configuration. Ouvrez ensuite votre projet dans l’outil et demandez-lui d’utiliser Spec Workflow. Le projet apparaîtra ici.",
     "connect": "Voir la configuration pour mon outil d’IA",
     "address": "Ou ajoutez vous-même cette adresse, comme serveur MCP de type HTTP :",
-    "hint": "Cette page se met à jour toute seule."
+    "hint": "Cette page se met à jour toute seule.",
+    "askAdmin": "Un administrateur doit connecter le premier projet. Il apparaîtra ici."
   },
   "connect": {
     "title": "Connecter un outil d’IA",
@@ -117,7 +118,8 @@
     "token": {
       "needed": "{{name}} a besoin d’un jeton, car ce tableau de bord demande une connexion. Créez-en un ici et la configuration ci-dessous le contiendra. Si vous en avez déjà un, mettez-le à la place de YOUR_TOKEN.",
       "added": "La configuration ci-dessous contient le jeton « {{name}} ».",
-      "another": "Nouveau jeton"
+      "another": "Nouveau jeton",
+      "viewer": "Ce tableau de bord a une connexion, les agents ont donc besoin d’un jeton. Les lecteurs ne peuvent pas en avoir. Demandez un autre rôle à un administrateur."
     }
   },
   "ui": {
@@ -195,14 +197,19 @@
       "event": "Événement",
       "subject": "Objet",
       "detail": "Détails",
-      "lines": "Lignes"
+      "lines": "Lignes",
+      "who": "Qui"
     },
     "types": {
       "task-logged": "Tâche consignée",
       "review-requested": "Relecture demandée",
       "review-decided": "Relecture tranchée",
       "document-changed": "Document modifié"
-    }
+    },
+    "undone": "Décision annulée",
+    "agentOf": "Agent de {{name}}",
+    "notKnown": "Inconnu",
+    "notKnownHint": "Décidé hors du tableau de bord, ou avant l’activation des comptes"
   },
   "reviews": {
     "facts": "En attente : {{count}}, la plus ancienne {{age}}",
@@ -374,7 +381,8 @@
       "appearance": "Apparence",
       "login": "Connexion",
       "tokens": "Jetons d’accès",
-      "about": "À propos"
+      "about": "À propos",
+      "people": "Personnes"
     },
     "soundHint": "Retentit quand une relecture arrive ou qu’une tâche change.",
     "compactHint": "Affiche plus de lignes dans chaque tableau."
@@ -731,7 +739,24 @@
     "public": "Ce tableau de bord est ouvert à d’autres personnes.",
     "publicHint": "Vous l’avez ouvert à une adresse publique, et il n’a pas de connexion. Fermez le tunnel ou le proxy, ou démarrez le tableau de bord avec <code>--auth password</code>.",
     "empty": "Saisissez votre mot de passe.",
-    "kept": "Votre session est terminée. Reconnectez-vous. Votre texte non enregistré est toujours là."
+    "kept": "Votre session est terminée. Reconnectez-vous. Votre texte non enregistré est toujours là.",
+    "username": "Nom d’utilisateur",
+    "wrongBoth": "Nom d’utilisateur ou mot de passe incorrect.",
+    "emptyBoth": "Saisissez votre nom d’utilisateur et votre mot de passe.",
+    "askAdmin": "Demandez un nouveau lien à un administrateur. Vous êtes le seul administrateur ? Exécutez ceci sur l’ordinateur où se trouve le tableau de bord :",
+    "oneStepTeam": "La connexion est activée. Laissez le tableau de bord en marche. Sur cet ordinateur, exécutez ceci dans un nouveau terminal. Ouvrez ensuite le lien affiché pour créer le premier compte.",
+    "linkGoneTeam": "Il a déjà servi ou il est trop ancien. Demandez-en un nouveau à un administrateur. Vous êtes le seul administrateur ? Exécutez ceci sur l’ordinateur où se trouve le tableau de bord :",
+    "first": "Créez le premier compte",
+    "firstHint": "Vous serez administrateur. Vous pourrez ajouter des personnes et modifier la connexion.",
+    "create": "Créer le compte",
+    "nameHint": "Les relectures que vous décidez affichent ce nom.",
+    "setFor": "Pour <b>{{name}}</b>. Votre nom d’utilisateur est <b>{{username}}</b>.",
+    "change": "Changer le mot de passe",
+    "changeHint": "Vous serez déconnecté partout ailleurs. Vos jetons d’accès restent valables.",
+    "current": "Mot de passe actuel",
+    "new": "Nouveau mot de passe",
+    "changed": "Mot de passe changé",
+    "account": "{{name}}, {{role}}. Menu du compte"
   },
   "loginSettings": {
     "intro": "Choisissez qui doit se connecter. Pour désactiver la connexion plus tard, il vous faut la ligne de commande de cet ordinateur.",
@@ -751,6 +776,11 @@
         "name": "Connexion en amont",
         "for": "Cloudflare Access ou votre propre proxy",
         "what": "Un autre programme demande la connexion. Ce tableau de bord n’en a pas."
+      },
+      "accounts": {
+        "name": "Comptes",
+        "for": "Pour une équipe",
+        "what": "Chaque personne se connecte avec son propre mot de passe et a un rôle. Les relectures indiquent qui a décidé."
       }
     },
     "external": "Avez-vous déjà une connexion en amont, comme Cloudflare Access ? Démarrez alors le tableau de bord avec <code>--auth external</code>. Ce programme n’a alors pas sa propre connexion.",
@@ -761,7 +791,11 @@
     "help": "Aide sur la connexion",
     "lock": "Le tableau de bord se verrouille aussitôt. Pour choisir le mot de passe, vous exécutez une commande sur l’ordinateur où il se trouve. D’ici là, personne ne peut l’utiliser.",
     "introOn": "Vous vous connectez avec un mot de passe. Pour désactiver la connexion, il vous faut la ligne de commande de l’ordinateur où se trouve le tableau de bord.",
-    "change": "Pour changer le mot de passe, exécutez ceci sur l’ordinateur où se trouve le tableau de bord, puis ouvrez le lien affiché. Vous serez aussi déconnecté partout ailleurs."
+    "introTeam": "Chaque personne se connecte et a un rôle. Pour désactiver la connexion, il vous faut la ligne de commande de l’ordinateur où se trouve le tableau de bord.",
+    "lockTeam": "Le tableau de bord se verrouille aussitôt. Pour créer le premier compte, vous exécutez une commande sur l’ordinateur où il se trouve. D’ici là, personne ne peut l’utiliser.",
+    "turnOnTeam": "Activer les comptes",
+    "toAccounts": "Pour une équipe, avec un compte pour chaque personne, exécutez ceci sur l’ordinateur où se trouve le tableau de bord. Votre mot de passe ne sera plus valable : vous choisirez un nom et un nouveau mot de passe. Vos jetons d’accès restent.",
+    "toPassword": "Pour revenir à un seul mot de passe, exécutez ceci sur l’ordinateur où se trouve le tableau de bord. Cela retire toutes les personnes sauf un administrateur, et tous les jetons d’accès."
   },
   "tokens": {
     "intro": "Un agent utilise un jeton pour se connecter à <code>/mcp</code>. Il peut ainsi demander une relecture et consigner son travail, mais jamais décider. Créez-en un pour chaque agent.",
@@ -783,6 +817,56 @@
     "revokeOf": "Révoquer {{name}}",
     "revokeTitle": "Révoquer {{name}} ?",
     "revokeBody": "L’agent qui utilise ce jeton ne pourra plus se connecter. Cette action est irréversible.",
-    "revokeFailed": "Non révoqué : {{name}}"
+    "revokeFailed": "Non révoqué : {{name}}",
+    "owner": "Personne",
+    "everybody": "En tant qu’administrateur, vous voyez ceux de tout le monde.",
+    "listed": "Vos jetons ne fonctionnent que pour les projets déjà présents dans la liste. Un administrateur peut en ajouter."
+  },
+  "people": {
+    "intro": "Toutes les personnes qui peuvent se connecter. Un rôle vaut pour tous les projets.",
+    "add": "Ajouter une personne",
+    "name": "Nom",
+    "nameHint": "Les relectures que cette personne décide affichent ce nom.",
+    "nameMissing": "Saisissez un nom.",
+    "usernameHint": "De 2 à 30 caractères : lettres de A à Z sans accent, chiffres, points, tirets et tirets bas.",
+    "usernameTaken": "Ce nom d’utilisateur est déjà pris. Choisissez-en un autre.",
+    "role": "Rôle",
+    "roleOf": "Rôle de {{name}}",
+    "you": "(vous)",
+    "lastSignIn": "Dernière connexion",
+    "linkOpen": "Lien pas encore utilisé",
+    "linkOld": "Il faut un nouveau lien",
+    "link": "Lien",
+    "sendLink": "Envoyez ce lien à {{name}}",
+    "linkHint": "Il sert à choisir le mot de passe. Il fonctionne une seule fois, jusqu’au {{time}}. Copiez-le maintenant, car vous ne le reverrez pas. S’il se perd, créez-en un nouveau depuis le menu de la liste.",
+    "linkLocal": "Ce lien ne fonctionne que sur cet ordinateur. Pour d’autres personnes, donnez d’abord un nom public au tableau de bord, ou ouvrez-le à cette adresse et recréez le lien. L’aide sur la connexion explique comment.",
+    "createLink": "Créer le lien",
+    "newLink": "Nouveau lien d’invitation",
+    "newPasswordLink": "Lien pour un nouveau mot de passe",
+    "linkFor": "Nouveau lien pour {{name}} ?",
+    "linkForAdmin": "Toute personne qui a ce lien peut se connecter comme administrateur.",
+    "makeAdmin": "Nommer {{name}} administrateur ?",
+    "makeAdminAction": "Nommer administrateur",
+    "ownPassword": "Votre propre mot de passe",
+    "ownPasswordHint": "Nécessaire, car les administrateurs peuvent tout faire.",
+    "remove": "Retirer",
+    "removeTitle": "Retirer {{name}} ?",
+    "removeBody": "Cette personne est aussitôt déconnectée partout, et ses agents ne peuvent plus se connecter. Ses décisions restent dans l’historique.",
+    "lastAdmin": "Il doit rester un administrateur avec un mot de passe. Nommez d’abord un autre administrateur.",
+    "rolesTitle": "Ce que peut faire chaque rôle",
+    "roles": {
+      "viewer": {
+        "name": "Lecteur",
+        "what": "Lit tout."
+      },
+      "reviewer": {
+        "name": "Relecteur",
+        "what": "Décide aussi des relectures, modifie les documents et les tâches, et archive les specs. Peut avoir des jetons d’accès."
+      },
+      "admin": {
+        "name": "Administrateur",
+        "what": "Gère aussi les personnes, la connexion, les projets et l’automatisation."
+      }
+    }
   }
 }

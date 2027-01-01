@@ -2,7 +2,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookOpenIcon, ChevronDoubleLeftIcon, HeartIcon, TagIcon } from '@heroicons/react/24/outline';
 import { useApi } from '../api/ApiProvider';
-import { useHasLogin } from '../api/AuthProvider';
+import { useHasLogin, useIsTeam } from '../api/AuthProvider';
 import { cn } from '../lib/cn';
 import { DOCS_URL, SUPPORT_URL } from '../lib/links';
 import { isNewer } from '../lib/version';
@@ -12,7 +12,7 @@ import { StatusDot } from '../ui/StatusBadge';
 import { Tooltip } from '../ui/Tooltip';
 import { NAVIGATION, type Section } from './navigation';
 import { ProjectSwitcher } from './ProjectSwitcher';
-import { SignOut } from './SignOut';
+import { AccountMenu, SignOut } from './SignOut';
 
 const row = 'touch flex h-7.5 items-center gap-2.5 rounded-control px-2 text-ink-2 transition-colors duration-150 hover:bg-hover hover:text-ink [&>svg]:size-4 [&>svg]:shrink-0';
 
@@ -61,6 +61,7 @@ export function Sidebar({ collapsed, onCollapse }: { collapsed?: boolean; onColl
   const { approvals } = useApi();
   const pending = approvals.filter((a) => a.status === 'pending').length;
   const hasLogin = useHasLogin();
+  const Account = useIsTeam() ? AccountMenu : SignOut;
   const discoveries = useActivity(1).data?.newDiscoveries ?? 0;
   const counts: Record<string, { value: number; label: string }> = {
     '/reviews': { value: pending, label: `${pending} ${t('nav.pending')}` },
@@ -88,7 +89,7 @@ export function Sidebar({ collapsed, onCollapse }: { collapsed?: boolean; onColl
           <ul className="min-w-0 flex-1 space-y-px">
             {hasLogin && (
               <li>
-                <SignOut className={cn(row, 'w-full')} />
+                <Account className={cn(row, 'w-full')} />
               </li>
             )}
             <Version />

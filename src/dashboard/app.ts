@@ -46,7 +46,7 @@ export interface AppOptions {
   publicDir?: string;
 }
 
-const UNLIMITED = ['/*', '/mcp', '/api/test', '/api/auth/session', '/api/auth/link'];
+const UNLIMITED = ['/*', '/mcp', '/api/test', '/api/auth/session', '/api/auth/link', '/api/auth/link/person'];
 const isUnlimited = (request: FastifyRequest) => UNLIMITED.includes(request.routeOptions.url ?? '');
 
 /** Puts the HTTP server together. It does not listen yet. */
@@ -77,6 +77,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     if (request.routeOptions.url?.startsWith('/api/')) reply.header('Cache-Control', 'private, no-store');
   });
   app.decorateRequest('person', null);
+  app.decorateRequest('about');
   app.addHook('onRequest', identify(auth));
   if (security.rateLimitEnabled) {
     const rateLimiter = new RateLimiter(security);
@@ -108,21 +109,24 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.get<{ Querystring: { projectId?: string } }>('/ws', {
     websocket: true,
     schema: { querystring: { type: 'object', properties: { projectId: { type: 'string' } } } }
-  }, (socket, request) => hub.connect(socket, request.query.projectId, async () => await auth.findPerson(request) !== null));
+  }, (socket, request) => hub.connect(socket, request.query.projectId, async () => {
+    const person = await auth.findPerson(request);
+    return person?.id === request.person!.id && person.role === request.person!.role;
+  }));
 
   app.get('/api/test', async () => ({ message: DASHBOARD_TEST_MESSAGE }));
   await app.register(authRoutes, { prefix: '/api/auth', auth, hub, url, allowedHosts });
-  await app.register(mcpRoutes, { projects, url });
+  await app.register(mcpRoutes, { projects, url, auth });
   await app.register(startAtLoginRoutes, { port });
   await app.register(jobRoutes, { prefix: '/api/jobs', jobs });
   await app.register(changelogRoutes);
   await app.register(projectRoutes, { prefix: '/api/projects', projects });
-  await app.register(async scope => registerProjectScope(scope, projects, hub), { prefix: '/api/projects/:projectId' });
+  await app.register(async scope => registerProjectScope(scope, projects, hub, auth), { prefix: '/api/projects/:projectId' });
   return app;
 }
 
 /** Routes about one project. They find it in request.project; an unknown project never gets that far. */
-async function registerProjectScope(scope: FastifyInstance, projects: ProjectManager, hub: WebSocketHub): Promise<void> {
+async function registerProjectScope(scope: FastifyInstance, projects: ProjectManager, hub: WebSocketHub, auth: Auth): Promise<void> {
   scope.decorateRequest('project');
   scope.addHook<{ Params: { projectId: string } }>('preValidation', async request => {
     const project = projects.getProject(request.params.projectId);
@@ -149,7 +153,7 @@ async function registerProjectScope(scope: FastifyInstance, projects: ProjectMan
   scope.get<{ Querystring: { limit?: string } }>('/activity', {
     schema: { querystring: { type: 'object', properties: { limit: { type: 'string', pattern: '^\\d{1,4}$' } } } }
   }, async ({ project, query }) => {
-    const events = await getActivity(project);
+    const events = await getActivity(project, auth.history);
     const newDiscoveries = events.reduce((sum, event) => sum + (event.type === 'task-logged' ? event.newDiscoveries : 0), 0);
     return { total: events.length, newDiscoveries, events: events.slice(0, Number(query.limit ?? 1000)) };
   });
@@ -157,5 +161,5 @@ async function registerProjectScope(scope: FastifyInstance, projects: ProjectMan
 
   await scope.register(specRoutes, { hub });
   await scope.register(steeringRoutes);
-  await scope.register(approvalRoutes, { hub });
+  await scope.register(approvalRoutes, { hub, auth });
 }

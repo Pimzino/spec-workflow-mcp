@@ -6,18 +6,20 @@ import { isLocalHost } from '../core/request-guard.js';
 import type { Accounts } from './accounts.js';
 import { type AuthChoice, saveMode } from './auth-choice.js';
 import { checkFolder } from './auth-folder.js';
+import type { ReviewHistory } from './review-history.js';
 
 /** Who may use a route. "token" is for agents, and tokens open nothing else, so an agent can never approve. */
 type Access = 'public' | 'token' | Role;
 
 /** Every route of the dashboard. It does not start with one that is not here. */
 export const ROUTES: Record<Access, string[]> = {
-  public: ['OPTIONS *', 'POST /register', 'GET /*', 'GET /favicon.ico', 'GET /api/test', 'POST /api/auth/sign-in', 'POST /api/auth/link'],
+  public: ['OPTIONS *', 'POST /register', 'GET /*', 'GET /favicon.ico', 'GET /api/test', 'POST /api/auth/sign-in', 'POST /api/auth/link', 'POST /api/auth/link/person'],
   token: ['GET /mcp', 'POST /mcp', 'DELETE /mcp'],
   viewer: [
     'GET /ws',
     'GET /api/auth/session',
     'POST /api/auth/sign-out',
+    'POST /api/auth/password',
     'GET /api/start-at-login',
     'GET /api/changelog/:version',
     'GET /api/jobs',
@@ -66,6 +68,11 @@ export const ROUTES: Record<Access, string[]> = {
   ],
   admin: [
     'POST /api/auth/mode',
+    'GET /api/auth/people',
+    'POST /api/auth/people',
+    'PUT /api/auth/people/:id',
+    'DELETE /api/auth/people/:id',
+    'POST /api/auth/people/:id/link',
     'POST /api/jobs',
     'PUT /api/jobs/:jobId',
     'DELETE /api/jobs/:jobId',
@@ -85,14 +92,19 @@ declare module 'fastify' {
 export const TOKEN_NEEDED = 'This dashboard has a login, so an agent needs a token. Create one in the dashboard under Settings > Access tokens, and add it as the header "Authorization: Bearer <token>".';
 
 /** Without a login, everybody who gets through is the owner of this computer. */
-const OWNER: Person = { id: '', name: '', role: 'admin' };
+const OWNER: Person = { id: '', name: '', username: '', role: 'admin' };
 
 /** Whether the dashboard has a login, and who can sign in. Only the command line can turn a login off. */
 export class Auth {
   private constructor(public mode: AuthMode, readonly fixed: boolean, private readonly port: number, public accounts?: Accounts) {}
 
   static async open({ mode, fixed }: AuthChoice, port: number): Promise<Auth> {
-    return new Auth(mode, fixed, port, hasLogin(mode) ? await openAccounts(port) : undefined);
+    return new Auth(mode, fixed, port, hasLogin(mode) ? await openAccounts(port, mode) : undefined);
+  }
+
+  /** Who decided. Only with accounts, because otherwise everybody is the same person. */
+  get history(): ReviewHistory | undefined {
+    return this.mode === 'accounts' ? this.accounts!.history : undefined;
   }
 
   async turnOn(mode: AuthMode): Promise<Accounts> {
@@ -101,7 +113,7 @@ export class Auth {
     if (this.mode !== 'off') throw new UserError('The login is already on.', 409);
     await checkFolder().catch((error: Error) => { throw new UserError(error.message, 409); });
     await saveMode(mode);
-    this.accounts = await openAccounts(this.port);
+    this.accounts = await openAccounts(this.port, mode);
     this.mode = mode;
     return this.accounts;
   }
@@ -112,9 +124,9 @@ export class Auth {
 }
 
 /** Loaded here, because most people have no login and the library is large. */
-async function openAccounts(port: number): Promise<Accounts> {
+async function openAccounts(port: number, mode: AuthMode): Promise<Accounts> {
   const { Accounts } = await import('./accounts.js');
-  return Accounts.open(port);
+  return Accounts.open(port, mode);
 }
 
 /** Gives every route its role. Call it before the first route. */
@@ -147,10 +159,10 @@ export function authorize(auth: Auth) {
       if (access === 'token') {
         return reply.code(401).header('WWW-Authenticate', 'Bearer').send({ error: TOKEN_NEEDED });
       }
-      return reply.code(401).send({ error: 'Sign in first.', setup: auth.accounts!.needsSetup() });
+      return reply.code(401).send({ error: 'Sign in first.', setup: auth.accounts!.needsSetup(), methods: auth.accounts!.getMethods() });
     }
     if (!hasRole(person, access === 'token' ? 'reviewer' : access)) {
-      return reply.code(403).send({ error: 'Your role does not allow this.' });
+      return reply.code(403).send({ error: access === 'token' ? 'The person who made this token is a viewer now, and viewers cannot use agents here.' : 'Your role does not allow this.' });
     }
   };
 }

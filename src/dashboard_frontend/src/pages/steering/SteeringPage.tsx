@@ -40,7 +40,7 @@ function SteeringDocument({ doc, exists }: { doc: SteeringDoc; exists: boolean }
           title={t('spec.missing', { doc: t(`steering.${doc}.title`) })}
           command={t('steering.prompt')}
           action={
-            <Button icon={<PlusIcon className="size-4" />} onClick={create}>
+            create && <Button icon={<PlusIcon className="size-4" />} onClick={create}>
               {t('steering.create')}
             </Button>
           }
