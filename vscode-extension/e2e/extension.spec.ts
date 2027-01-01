@@ -463,6 +463,15 @@ test('writes messages of the shared server code to its log', async ({ editor: { 
   await expect.poll(log).toMatch(/\[warning\] Failed to record the snapshot for approval approval_2_gift: .*Error: E[A-Z]+/);
 });
 
+test('says why a file whose name starts with a dot cannot be reviewed', async ({ editor: { page, view }, workspace }) => {
+  await writeFile(join(workspace.folder, '.env'), 'TOKEN=x');
+  await workspace.review('approval_9_env', 'gift-cards', '', 'Settings', 1, { filePath: '.env' });
+  await view.getByRole('tab', { name: 'Reviews: 4' }).click();
+  await view.getByRole('listitem').filter({ hasText: 'Settings' }).getByRole('button').first().click();
+  await expect(page.locator('.notification-list-item').filter({ hasText: 'its name starts with a dot' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /\.env/ })).toHaveCount(0);
+});
+
 test('follows a shared folder behind a link, and only announces what is new there', async ({ editor: { page, view, configure }, workspace }) => {
   const outside = join(workspace.folder, '..');
   const shared = new Workspace(join(outside, 'shared'));

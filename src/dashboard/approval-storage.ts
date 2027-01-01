@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events';
 import { promises as fs } from 'fs';
-import { join, isAbsolute, resolve, basename } from 'path';
+import { join, isAbsolute, resolve, basename, sep } from 'path';
 import { diffLines, Change } from 'diff';
 import { areComments, FileSnapshotMetadata, hasKnownStatus, isApprovalRecord, readSnapshotMetadata } from '../core/approval-files.js';
 import { runExclusive, writeFileAtomic } from '../core/atomic-file.js';
@@ -102,6 +102,14 @@ interface ListedVersion {
   unknown?: 'too-large' | 'unreadable';
 }
 
+/** Secrets and settings of tools are often in such files, and everybody who may read the dashboard sees a review. */
+function checkReviewable(realPath: string): string {
+  if (basename(realPath).startsWith('.') || realPath.toLowerCase().split(sep).includes('.git')) {
+    throw new UserError('This file cannot be reviewed, because its name starts with a dot or it is in a .git folder.', 415);
+  }
+  return realPath;
+}
+
 export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   public projectPath: string; // Workflow root path (.spec-workflow location)
   public originalProjectPath: string; // Original workflow root path for display/registry
@@ -195,6 +203,11 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     }
 
     PathUtils.validateSimplePathSegment(categoryName, 'categoryName');
+
+    for (const path of this.getReviewPaths(filePath)) {
+      // A request can be about a file that is not there yet, or that cannot be read now
+      await this.resolveReviewed(path).catch(error => { if (error instanceof UserError) throw error; });
+    }
 
     const id = this.generateId();
     const approval: ApprovalRequest = {
@@ -370,7 +383,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   private async getListedVersion(filePath: string): Promise<ListedVersion> {
     for (const candidate of this.getReviewPaths(filePath)) {
       try {
-        const realPath = await PathUtils.outsideAsMissing(PathUtils.resolveRealPathWithinBases(candidate, this.bases));
+        const realPath = await this.resolveReviewed(candidate);
         const stats = await fs.stat(realPath);
         if (!stats.isFile()) continue;
         if (stats.size > MAX_LISTED_SIZE) return { version: null, unknown: 'too-large' };
@@ -585,11 +598,16 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     return new Set(isAbsolute(filePath) ? [filePath] : this.bases.map(base => resolve(base, filePath)));
   }
 
+  private resolveReviewed(path: string): Promise<string> {
+    return PathUtils.outsideAsMissing(PathUtils.resolveRealPathWithinBases(path, this.bases)).then(checkReviewable);
+  }
+
   private async readCandidate(path: string): Promise<DocumentFile | null> {
     for (let attempt = 1; ; attempt++) {
       try {
-        return await readDocumentFile(await PathUtils.outsideAsMissing(PathUtils.resolveRealPathWithinBases(path, this.bases)));
+        return await readDocumentFile(await this.resolveReviewed(path));
       } catch (error) {
+        if (error instanceof UserError) throw error;
         if (hasCode(error, 'ENOENT', 'ENOTDIR')) return null;
         // On Windows, a file that is being written is locked for a moment
         if (attempt === READ_ATTEMPTS || !hasCode(error, 'EBUSY', 'EPERM', 'EACCES')) {

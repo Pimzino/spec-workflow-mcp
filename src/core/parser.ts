@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs';
 import { join } from 'path';
 import { PathUtils } from './path-utils.js';
-import { type DocumentFile, readDocumentFile } from './document-file.js';
+import { checkMarkdown, type DocumentFile, readDocumentFile } from './document-file.js';
 import { getReviewStatus, readApprovals } from './approval-files.js';
 import { parseTaskProgress } from './task-parser.js';
 import { PhaseStatus, SpecData, SteeringStatus } from '../types.js';
@@ -42,7 +42,7 @@ export class SpecParser {
 
   async getProjectSteeringStatus(): Promise<SteeringStatus> {
     const steeringPath = PathUtils.getSteeringPath(this.projectPath);
-    const has = (file: string) => this.resolve(join(steeringPath, file)).then(() => true, () => false);
+    const has = (file: string) => this.resolve(join(steeringPath, file)).then(checkMarkdown).then(() => true, () => false);
     const stats = await this.resolve(steeringPath).then(path => fs.stat(path)).catch(() => null);
     return {
       exists: stats?.isDirectory() ?? false,
@@ -106,7 +106,7 @@ export class SpecParser {
 
   private async readDocument(path: string): Promise<DocumentFile | null> {
     try {
-      return await readDocumentFile(await this.resolve(path));
+      return await readDocumentFile(checkMarkdown(await this.resolve(path)));
     } catch {
       return null;
     }

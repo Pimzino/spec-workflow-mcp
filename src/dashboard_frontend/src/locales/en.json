@@ -258,6 +258,7 @@
     "closed": "This review is decided. The document is read-only.",
     "unreadable": "The document cannot be read right now. Try again in a moment.",
     "missing": "There is no document at this path. You can reject the review.",
+    "refused": "This file cannot be reviewed, because its name starts with a dot or it is in a .git folder. You can reject the review.",
     "notFound": "This review does not exist",
     "notFoundHint": "It was decided or removed, or the file was deleted.",
     "backToList": "Back to reviews",
