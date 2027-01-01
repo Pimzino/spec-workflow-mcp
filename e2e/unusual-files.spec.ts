@@ -68,6 +68,13 @@ test('a log shows only what it has', async ({ page, dashboard }) => {
   await expect(panel).not.toContainText('Private');
 });
 
+test('the logs of a spec with a name that JavaScript knows too', async ({ page, dashboard }) => {
+  await dashboard.write('shop', 'specs/constructor/Implementation Logs/task-9.md', '# Implementation Log: Task 9\n\n**Summary:** Named like that\n\n**Timestamp:** 2026-01-06T10:00:00.000Z\n**Log ID:** 99\n\n## Files Created\n- src/odd.ts\n');
+  await page.goto('/specs/constructor/logs');
+  await page.getByRole('link', { name: 'Named like that' }).click();
+  await expect(page.getByRole('complementary', { name: 'Log of task 9' })).toContainText('src/odd.ts');
+});
+
 test('a log with 3,000 files opens at once', async ({ page, dashboard }) => {
   const files = Array.from({ length: 3000 }, (_, i) => `- src/generated/file-${i}.ts`).join('\n');
   await dashboard.write('shop', 'specs/checkout-redesign/Implementation Logs/task-9.md', `# Implementation Log: Task 9\n\n**Summary:** Generated code\n\n**Timestamp:** 2026-01-06T10:00:00.000Z\n**Log ID:** 99\n\n## Files Created\n${files}\n`);
