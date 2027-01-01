@@ -1,3 +1,4 @@
+import { watch } from 'fs';
 import chokidar, { type ChokidarOptions, type FSWatcher } from 'chokidar';
 
 export type { FSWatcher };
@@ -21,5 +22,8 @@ export async function watchFiles(paths: string | string[], extension: string, op
     watcher.once('ready', resolve);
     watcher.once('error', () => resolve());
   });
+  // On macOS, Node.js starts to listen a moment later, in another thread, and what happens before that is lost.
+  // To close a watch, it waits for that thread, so after this line nothing is missed.
+  if (process.platform === 'darwin') watch(import.meta.dirname).close();
   return watcher;
 }

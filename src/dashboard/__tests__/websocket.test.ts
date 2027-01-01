@@ -53,7 +53,7 @@ describe('WebSocket', () => {
     });
 
     await dashboard.write('steering/tech.md', '# Tech');
-    expect((await next('steering-update')).data).toMatchObject({ exists: true, documents: { tech: true } });
+    expect((await next('steering-update', message => message.data.documents.tech)).data.exists).toBe(true);
 
     await dashboard.writeApproval('two', { categoryName: 'new-one' });
     expect((await next('approval-update', message => message.data.length === 2)).projectId).toBe(dashboard.projectId);
@@ -125,7 +125,7 @@ describe('watching', () => {
     const { next } = await dashboard.connect(`?projectId=${body.projectId}`);
     await next('initial');
     await fs.writeFile(join(project, '.spec-workflow', 'steering', 'tech.md'), '# Tech');
-    expect((await next('steering-update')).data.documents.tech).toBe(true);
+    await next('steering-update', message => message.data.documents.tech);
     await fs.mkdir(join(project, '.spec-workflow', 'specs', 'demo'), { recursive: true });
     await fs.writeFile(join(project, '.spec-workflow', 'specs', 'demo', 'tasks.md'), '- [ ] 1. First\n');
     expect((await next('task-status-update')).data.specName).toBe('demo');

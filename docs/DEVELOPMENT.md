@@ -67,7 +67,7 @@ To try your version in an AI tool over stdio, run `npm run build` and use `node`
 | `npm run check:links` | Checks the links in all Markdown files |
 | `npm run test:release` | Checks the contents of the npm package. Needs `npm run build` first |
 
-`e2e/start-at-login.spec.ts` makes a real login entry on your computer, under a name of its own, and removes it again. CI runs it on Linux, Windows and macOS.
+`e2e/start-at-login.spec.ts` makes a real login entry on your computer, under a name of its own, and removes it again. CI runs it on Linux, Windows and macOS, and `e2e/first-agent.spec.ts` too, because each system reports changed files in its own way.
 
 The browser tests start their own dashboards with their own projects. Install the browser once with `npx playwright install chromium`, or set `CHROME_PATH` to a Chrome that you have.
 
