@@ -28,8 +28,8 @@ export class SpecArchiveService {
 
   private async archive(specName: string): Promise<string> {
     const source = PathUtils.getSpecPath(this.projectPath, specName);
-    if (!(await exists(source))) throw new UserError(`Spec '${specName}' not found in active specs`);
-    if ((await fs.lstat(source)).isSymbolicLink()) {
+    if (!(await this.isThere(source))) throw new UserError(`Spec '${specName}' not found in active specs`);
+    if (await isLink(source)) {
       throw new UserError(`Spec '${specName}' is a link to another folder. Archiving would take that folder away from others who use it.`);
     }
 
@@ -46,8 +46,11 @@ export class SpecArchiveService {
   private async unarchive(specName: string): Promise<void> {
     const source = PathUtils.getArchiveSpecPath(this.projectPath, specName);
     const target = PathUtils.getSpecPath(this.projectPath, specName);
-    if (!(await exists(source))) throw new UserError(`Spec '${specName}' not found in archive`);
-    if (await containsFiles(target)) {
+    if (!(await this.isThere(source))) throw new UserError(`Spec '${specName}' not found in archive`);
+    await PathUtils.outsideAsMissing(PathUtils.ensureDirWithinBases(dirname(target), this.bases)).catch(error => {
+      throw hasCode(error, 'ENOENT') ? new UserError(`Spec '${specName}' cannot be restored, because the folder of the active specs is missing or outside the project.`) : error;
+    });
+    if (await isLink(target) || await containsFiles(target)) {
       throw new UserError(`Spec '${specName}' already exists in active specs. Archive or rename that one first.`);
     }
 
@@ -65,11 +68,16 @@ export class SpecArchiveService {
     return 'not-found';
   }
 
+  /** A link is there, wherever it leads. What is in a folder outside the project is not. */
+  private isThere(path: string): Promise<boolean> {
+    return PathUtils.resolveRealPathWithinBases(dirname(path), this.bases).then(parent => exists(join(parent, basename(path))), () => false);
+  }
+
   private async findFreeArchiveName(specName: string): Promise<string> {
     for (let number = 1; ; number++) {
       const name = number === 1 ? specName : `${specName}-${number}`;
-      const taken = await exists(PathUtils.getArchiveSpecPath(this.projectPath, name)) ||
-        await exists(PathUtils.getArchiveApprovalPath(this.projectPath, name));
+      const taken = await this.isThere(PathUtils.getArchiveSpecPath(this.projectPath, name)) ||
+        await this.isThere(PathUtils.getArchiveApprovalPath(this.projectPath, name));
       if (!taken) return name;
     }
   }
@@ -150,6 +158,10 @@ export class SpecArchiveService {
 
 async function exists(path: string): Promise<boolean> {
   return fs.lstat(path).then(() => true, () => false);
+}
+
+async function isLink(path: string): Promise<boolean> {
+  return fs.lstat(path).then(stats => stats.isSymbolicLink(), () => false);
 }
 
 /** Fails when the folder cannot be read, because then it may well contain files. */

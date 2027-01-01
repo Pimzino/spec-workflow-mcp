@@ -1,6 +1,6 @@
 import { WebSocket } from 'ws';
 import { ImplementationLogManager } from './implementation-log-manager.js';
-import type { ProjectManager } from './project-manager.js';
+import type { ProjectContext, ProjectManager } from './project-manager.js';
 import { readTasks } from './tasks.js';
 import { PathUtils } from '../core/path-utils.js';
 import { hasCode } from '../core/errors.js';
@@ -38,7 +38,7 @@ export class WebSocketHub {
   constructor(private readonly projects: ProjectManager) {
     this.heartbeat = setInterval(() => this.checkConnections(), HEARTBEAT_MS).unref();
     projects.on('projects-update', list => this.sendToAll({ type: 'projects-update', data: { projects: list } }));
-    projects.on('project-changed', projectId => this.sendInitialStateToAll(projectId));
+    projects.on('project-changed', projectId => this.report('initial', projectId, readState));
     projects.on('spec-change', projectId => this.documentsChanged(projectId));
     projects.on('task-update', (projectId, specName) => this.tasksChanged(projectId, specName));
     projects.on('log-update', (projectId, specName) => this.logsChanged(projectId, specName));
@@ -49,27 +49,20 @@ export class WebSocketHub {
     projects.on('approval-change', projectId => this.approvalsChanged(projectId));
   }
 
+  /** Pages only listen: the address they open names the project, and what they send is not read. */
   connect(socket: WebSocket, projectId: string | undefined, mayStay: Client['mayStay']): void {
     const client: Client = { socket, projectId, isAlive: true, mayStay };
     this.clients.add(client);
     socket.on('pong', () => { client.isAlive = true; });
     socket.on('close', () => this.clients.delete(client));
     socket.on('error', () => this.clients.delete(client));
-    socket.on('message', data => {
-      const requested = parseSubscription(data.toString());
-      if (!requested) return;
-      client.projectId = requested;
-      void this.sendInitialState(client);
-    });
 
-    this.send(client, { type: 'projects-update', data: { projects: this.projects.getProjectsList() } });
+    sendTo([client], { type: 'projects-update', data: { projects: this.projects.getProjectsList() } });
     void this.sendInitialState(client);
   }
 
   sendToProject(projectId: string, message: DashboardMessage): void {
-    for (const client of this.clients) {
-      if (client.projectId === projectId) this.send(client, { ...message, projectId });
-    }
+    sendTo([...this.clients].filter(client => client.projectId === projectId), { ...message, projectId });
   }
 
   /** Several files often change together, so this waits until things are quiet. Reviews carry the version of their document. */
@@ -127,7 +120,7 @@ export class WebSocketHub {
   private async report(
     type: string,
     projectId: string,
-    load: (project: NonNullable<ReturnType<ProjectManager['getProject']>>) => Promise<unknown>
+    load: (project: ProjectContext) => Promise<unknown>
   ): Promise<void> {
     const project = this.projects.getProject(projectId);
     if (!project || ![...this.clients].some(client => client.projectId === projectId)) return;
@@ -139,34 +132,19 @@ export class WebSocketHub {
     }
   }
 
-  private sendInitialStateToAll(projectId: string): void {
-    for (const client of this.clients) {
-      if (client.projectId === projectId) void this.sendInitialState(client);
-    }
-  }
-
   private async sendInitialState(client: Client): Promise<void> {
     const { projectId } = client;
     const project = projectId && this.projects.getProject(projectId);
     if (!project) return;
     try {
-      const [specs, archivedSpecs, approvals] = await Promise.all([
-        project.parser.getAllSpecs(),
-        project.parser.getAllArchivedSpecs(),
-        project.approvalStorage.getAllPendingApprovals()
-      ]);
-      this.send(client, { type: 'initial', projectId, data: { specs, archivedSpecs, approvals } });
+      sendTo([client], { type: 'initial', projectId, data: await readState(project) });
     } catch (error) {
       console.error('Could not send the state of a project:', error);
     }
   }
 
   private sendToAll(message: DashboardMessage): void {
-    for (const client of this.clients) this.send(client, message);
-  }
-
-  private send({ socket }: Client, message: DashboardMessage): void {
-    if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+    sendTo([...this.clients], message);
   }
 
   /** Closes the connections of people who signed out, were removed or have another role now. */
@@ -190,11 +168,15 @@ export class WebSocketHub {
   }
 }
 
-function parseSubscription(text: string): string | null {
-  try {
-    const message = JSON.parse(text) as { type?: unknown; projectId?: unknown } | null;
-    return message?.type === 'subscribe' && typeof message.projectId === 'string' ? message.projectId : null;
-  } catch {
-    return null;
-  }
+async function readState({ parser, approvalStorage }: ProjectContext) {
+  const [specs, archivedSpecs, approvals] = await Promise.all([
+    parser.getAllSpecs(), parser.getAllArchivedSpecs(), approvalStorage.getAllPendingApprovals()
+  ]);
+  return { specs, archivedSpecs, approvals };
+}
+
+/** The text is made once, however many pages are open. */
+function sendTo(clients: Client[], message: DashboardMessage): void {
+  const text = JSON.stringify(message);
+  for (const { socket } of clients) if (socket.readyState === WebSocket.OPEN) socket.send(text);
 }

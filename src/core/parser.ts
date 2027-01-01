@@ -42,8 +42,8 @@ export class SpecParser {
 
   async getProjectSteeringStatus(): Promise<SteeringStatus> {
     const steeringPath = PathUtils.getSteeringPath(this.projectPath);
-    const has = (file: string) => fs.access(join(steeringPath, file)).then(() => true, () => false);
-    const stats = await fs.stat(steeringPath).catch(() => null);
+    const has = (file: string) => this.resolve(join(steeringPath, file)).then(() => true, () => false);
+    const stats = await this.resolve(steeringPath).then(path => fs.stat(path)).catch(() => null);
     return {
       exists: stats?.isDirectory() ?? false,
       documents: { product: await has('product.md'), tech: await has('tech.md'), structure: await has('structure.md') },
@@ -52,7 +52,7 @@ export class SpecParser {
   }
 
   private async readSpecs(dir: string, read: (name: string) => Promise<ParsedSpec | null>): Promise<ParsedSpec[]> {
-    const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
+    const entries = await this.resolve(dir).then(path => fs.readdir(path, { withFileTypes: true })).catch(() => []);
     const specs: ParsedSpec[] = [];
     for (const entry of entries) {
       const spec = entry.isDirectory() ? await read(entry.name) : null;
@@ -65,7 +65,7 @@ export class SpecParser {
     try {
       const specDir = archived ? PathUtils.getArchiveSpecPath(this.projectPath, name) : PathUtils.getSpecPath(this.projectPath, name);
       const approvalsDir = archived ? PathUtils.getArchiveApprovalPath(this.projectPath, name) : PathUtils.getSpecApprovalPath(this.projectPath, name);
-      const stats = await fs.stat(specDir);
+      const stats = await fs.stat(await this.resolve(specDir));
       if (!stats.isDirectory()) return null;
 
       const approvals = await readApprovals(approvalsDir, this.bases);
@@ -106,10 +106,14 @@ export class SpecParser {
 
   private async readDocument(path: string): Promise<DocumentFile | null> {
     try {
-      const realPath = await PathUtils.resolveRealPathWithinBases(path, this.bases);
-      return await readDocumentFile(realPath);
+      return await readDocumentFile(await this.resolve(path));
     } catch {
       return null;
     }
+  }
+
+  /** Every file and folder is looked at through this. It refuses links that lead out of the project. */
+  private resolve(path: string): Promise<string> {
+    return PathUtils.resolveRealPathWithinBases(path, this.bases);
   }
 }

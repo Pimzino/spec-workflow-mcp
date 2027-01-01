@@ -21,7 +21,7 @@ export function getProjectBases(project: ProjectFolders): string[] {
 
 /** Read a project document. Refuses symlinks that lead out of the project. */
 export async function readProjectFile(project: ProjectFolders, filePath: string): Promise<{ content: string } & DocumentState> {
-  const realPath = await PathUtils.resolveRealPathWithinBases(filePath, getProjectBases(project));
+  const realPath = await PathUtils.outsideAsMissing(PathUtils.resolveRealPathWithinBases(filePath, getProjectBases(project)));
   const { content, modifiedAt, version } = await readDocumentFile(realPath);
   return { content, lastModified: modifiedAt.toISOString(), version };
 }
@@ -37,7 +37,7 @@ export async function writeProjectFile(
   content: string,
   { mustExist, ...expected }: Partial<DocumentState> & { mustExist?: boolean } = {}
 ): Promise<DocumentState> {
-  const realPath = await PathUtils.resolveWritePathWithinBases(filePath, getProjectBases(project));
+  const realPath = await PathUtils.outsideAsMissing(PathUtils.resolveWritePathWithinBases(filePath, getProjectBases(project)));
   const modifiedAt = await writeFileAtomic(realPath, content, async () => {
     if (expected.version === undefined && expected.lastModified === undefined) return;
     // The file that is replaced, also when a link on the way to it moved in the meantime
@@ -65,7 +65,7 @@ export async function writeProjectFile(
  */
 export function changeProjectFile<T>(project: ProjectFolders, filePath: string, attempt: () => Promise<T>): Promise<T> {
   // The lock is a file next to it, and nothing is written outside the project
-  const checkFolder = () => PathUtils.resolveRealPathWithinBases(dirname(filePath), getProjectBases(project));
+  const checkFolder = () => PathUtils.outsideAsMissing(PathUtils.resolveRealPathWithinBases(dirname(filePath), getProjectBases(project)));
   return withFileLock(filePath, async () => {
     for (let left = 5; ; left--) {
       try {

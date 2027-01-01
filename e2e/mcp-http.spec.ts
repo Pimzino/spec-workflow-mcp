@@ -159,16 +159,42 @@ test('a folder that was deleted while the dashboard runs comes back with the nex
   expect(await dashboard.exists('shop', 'templates/design-template.md')).toBe(true);
 });
 
-test('a review can only be about a file in .spec-workflow', async ({ dashboard, agent }) => {
+test('a review can only be about a document in specs or steering', async ({ dashboard, agent }) => {
   const home = join(dashboard.root, 'home');
   await writeLogin(dashboard, 'home');
   await mkdir(join(home, '.ssh'));
   await writeFile(join(home, '.ssh', 'key'), 'secret');
   await symlink(join(home, '.ssh', 'key'), dashboard.path('home', 'specs', 'login', 'design.md'));
-  for (const filePath of ['.ssh/key', join(home, '.ssh', 'key'), '.ssh/new', '.spec-workflow/specs/login/design.md']) {
-    expect((await agent.call('approvals', { ...review(home), filePath })).message, filePath).toContain('must be inside .spec-workflow');
+  await dashboard.write('home', 'notes.md', '# Notes');
+  await dashboard.write('home', 'steering/tech.md', '# Tech');
+  for (const filePath of ['.spec-workflow/notes.md', '.spec-workflow/templates/design-template.md', '.ssh/key', join(home, '.ssh', 'key'), '.ssh/new', '.spec-workflow/specs/login/design.md']) {
+    expect((await agent.call('approvals', { ...review(home), filePath })).message, filePath).toContain('must name a document in .spec-workflow/specs or .spec-workflow/steering');
   }
   expect((await agent.call('approvals', review(home))).success).toBe(true);
+  const steering = { ...review(home), category: 'steering', categoryName: 'steering', filePath: '.spec-workflow/steering/tech.md' };
+  expect((await agent.call('approvals', steering)).success).toBe(true);
+
+  // The same with a shared .spec-workflow
+  await dashboard.write('team', 'specs/login/requirements.md', '# Login of the team');
+  await mkdir(join(dashboard.root, 'shared'));
+  await symlink(dashboard.path('team'), dashboard.path('shared'), 'junction');
+  await dashboard.write('team', 'notes.md', '# Notes');
+  const shared = join(dashboard.root, 'shared');
+  expect((await agent.call('approvals', { ...review(shared), filePath: '.spec-workflow/notes.md' })).message).toContain('must name a document in');
+  expect((await agent.call('approvals', review(shared))).success).toBe(true);
+});
+
+test('an approval id names a review that is open, not a path to another file', async ({ dashboard, agent }) => {
+  await writeLogin(dashboard, 'shop');
+  const projectPath = join(dashboard.root, 'shop');
+  const { data } = await agent.call('approvals', review(projectPath));
+  const approval = { ...(await dashboard.approval('shop', 'login')), id: 'old', status: 'approved' };
+  await dashboard.write('shop', 'archive/approvals/login/old.json', JSON.stringify(approval));
+  for (const action of ['status', 'delete']) {
+    expect((await agent.call('approvals', { projectPath, action, approvalId: '../../archive/approvals/login/old' })).message).toContain('not found');
+  }
+  expect(await dashboard.exists('shop', 'archive/approvals/login/old.json')).toBe(true);
+  expect((await agent.call('approvals', { projectPath, action: 'status', approvalId: data.approvalId })).data.status).toBe('pending');
 });
 
 test('a worktree and a subfolder use the specs of the main checkout', async ({ dashboard, agent }) => {

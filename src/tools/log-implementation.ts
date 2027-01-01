@@ -356,9 +356,8 @@ export async function logImplementationHandler(
     const agentTasksFile = `${project.agentWorkflowRoot}/specs/${specName}/tasks.md`;
 
     try {
-      const tasksFile = await PathUtils.resolveRealPathWithinBases(
-        join(specPath, 'tasks.md'),
-        PathUtils.getProjectBases(project.path)
+      const tasksFile = await PathUtils.outsideAsMissing(
+        PathUtils.resolveRealPathWithinBases(join(specPath, 'tasks.md'), PathUtils.getProjectBases(project.path))
       );
       const tasksContent = await readProjectText(tasksFile);
       const parseResult = parseTasksFromMarkdown(tasksContent);
@@ -377,7 +376,7 @@ export async function logImplementationHandler(
     } catch (parseError) {
       return {
         success: false,
-        message: `Failed to validate task: ${parseError instanceof Error ? parseError.message : String(parseError)}`,
+        message: 'Failed to validate task: tasks.md was not found, or it cannot be read',
         nextSteps: [
           `Check that ${agentTasksFile} exists`,
           'Verify the tasks file is valid markdown',

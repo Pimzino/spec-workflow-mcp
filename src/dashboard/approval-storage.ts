@@ -102,11 +102,6 @@ interface ListedVersion {
   unknown?: 'too-large' | 'unreadable';
 }
 
-/** An error without a code means that the path leads out of the project, where there is nothing to review. */
-function isMissing(error: unknown): boolean {
-  return !(error as NodeJS.ErrnoException).code || hasCode(error, 'ENOENT', 'ENOTDIR');
-}
-
 export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   public projectPath: string; // Workflow root path (.spec-workflow location)
   public originalProjectPath: string; // Original workflow root path for display/registry
@@ -114,7 +109,6 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   private approvalsDir: string;
   private bases: string[]; // Every read and write must stay inside these, workspace first
   private readonly watch: FolderWatch;
-  private refused = false;
   private readonly listedVersions = new Map<string, { state: string; version: Promise<string> }>();
   private pendingEmit: NodeJS.Timeout | null = null;
   private readonly DEBOUNCE_MS = 200;
@@ -149,22 +143,11 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     this.fileResolutionPath = resolve(options.fileResolutionPath ?? translatedPath);
     this.approvalsDir = PathUtils.getApprovalsPath(resolvedPath);
     this.bases = [this.fileResolutionPath, ...PathUtils.getProjectBases(resolvedPath)];
-    this.watch = new FolderWatch([this.approvalsDir], '.json', () => this.scheduleApprovalChangeEmit());
+    this.watch = new FolderWatch([this.approvalsDir], this.bases, '.json', () => this.scheduleApprovalChangeEmit());
   }
 
   /** Also call it later, for a folder that appeared or went away. Says whether it did. */
-  async start(): Promise<boolean> {
-    try {
-      await PathUtils.resolveRealPathWithinBases(this.approvalsDir, this.bases);
-    } catch (error) {
-      if (!hasCode(error, 'ENOENT')) {
-        // The rest of the project still works without approvals
-        if (!this.refused) console.error(PathUtils.describeRefusedFolder(this.approvalsDir, error));
-        this.refused = true;
-        return false;
-      }
-    }
-    this.refused = false;
+  start(): Promise<boolean> {
     return this.watch.update();
   }
 
@@ -228,7 +211,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
 
     // Create category directory if it doesn't exist
     const categoryDir = PathUtils.safeJoin(this.approvalsDir, categoryName);
-    await PathUtils.ensureDirWithinBases(categoryDir, this.bases);
+    await PathUtils.outsideAsMissing(PathUtils.ensureDirWithinBases(categoryDir, this.bases));
 
     await this.writeJson(join(categoryDir, `${id}.json`), approval);
 
@@ -270,10 +253,11 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   }
 
   private async findApprovalPath(id: string): Promise<string | null> {
+    PathUtils.validateSimplePathSegment(id, 'approval id');
     for (const dir of await this.getCategoryDirs()) {
       const approvalPath = join(dir, `${id}.json`);
       try {
-        await PathUtils.resolveRealPathWithinBases(approvalPath, this.bases);
+        await PathUtils.outsideAsMissing(PathUtils.resolveRealPathWithinBases(approvalPath, this.bases));
         return approvalPath;
       } catch (error) {
         if (!hasCode(error, 'ENOENT')) throw error;
@@ -386,7 +370,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   private async getListedVersion(filePath: string): Promise<ListedVersion> {
     for (const candidate of this.getReviewPaths(filePath)) {
       try {
-        const realPath = await PathUtils.resolveRealPathWithinBases(candidate, this.bases);
+        const realPath = await PathUtils.outsideAsMissing(PathUtils.resolveRealPathWithinBases(candidate, this.bases));
         const stats = await fs.stat(realPath);
         if (!stats.isFile()) continue;
         if (stats.size > MAX_LISTED_SIZE) return { version: null, unknown: 'too-large' };
@@ -400,7 +384,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
         }
         return { version: await known.version };
       } catch (error) {
-        if (!isMissing(error)) return { version: null, unknown: 'unreadable' };
+        if (!hasCode(error, 'ENOENT', 'ENOTDIR')) return { version: null, unknown: 'unreadable' };
       }
     }
     return { version: '' };
@@ -604,9 +588,9 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   private async readCandidate(path: string): Promise<DocumentFile | null> {
     for (let attempt = 1; ; attempt++) {
       try {
-        return await readDocumentFile(await PathUtils.resolveRealPathWithinBases(path, this.bases));
+        return await readDocumentFile(await PathUtils.outsideAsMissing(PathUtils.resolveRealPathWithinBases(path, this.bases)));
       } catch (error) {
-        if (isMissing(error)) return null;
+        if (hasCode(error, 'ENOENT', 'ENOTDIR')) return null;
         // On Windows, a file that is being written is locked for a moment
         if (attempt === READ_ATTEMPTS || !hasCode(error, 'EBUSY', 'EPERM', 'EACCES')) {
           console.error(`Cannot read ${path}:`, error);

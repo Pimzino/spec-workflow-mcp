@@ -38,6 +38,11 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - Projects of a Windows computer are available to a dashboard in Docker.
 - A subfolder or a git worktree that you add to a dashboard in Docker is recognised as part of its repository.
 - Git and the program that opens your browser are only looked up in the absolute folders of `PATH`, without `node_modules` folders.
+- When `specs`, `archive` or `steering` was a link to a place outside the project, the dashboard showed the names and dates of the folders there, and watched them. The contents were not shown. Such a folder now counts as missing, as the [documentation](docs/CONFIGURATION.md#in-your-project) says. Linking the whole `.spec-workflow` folder works as before.
+- A link in a spec to a very large folder outside the project could slow down or stop the dashboard.
+- Restoring a spec could remove empty folders outside the project when `specs` was such a link.
+- One live connection could keep the dashboard busy or fill its memory with messages. The dashboard does not read them any more, and closes the connection after one of more than 1 KB. Its own pages never sent any.
+- Agents could read and delete archived reviews by using a path as the approval ID.
 
 ## [3.3.0] - 2026-12-31
 

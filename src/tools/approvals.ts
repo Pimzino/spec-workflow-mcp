@@ -196,9 +196,12 @@ async function handleRequestApproval(
     }
     PathUtils.validateSimplePathSegment(args.categoryName, 'categoryName');
     if (context.onlyWorkflowFiles) {
-      await PathUtils.resolveWritePathWithinBases(PathUtils.safeJoin(path, filePath), [PathUtils.getWorkflowRoot(path)]).catch(() => {
-        throw new Error(`filePath must be inside .spec-workflow, in a folder that exists, but this is not: "${args.filePath}"`);
-      });
+      // .spec-workflow can be a link to a folder that holds more than documents
+      await PathUtils.resolveWritePathWithinBases(PathUtils.safeJoin(path, filePath), [PathUtils.getWorkflowRoot(path)])
+        .then(file => PathUtils.resolveWritePathWithinBases(file, [PathUtils.getSpecPath(path, ''), PathUtils.getSteeringPath(path)]))
+        .catch(() => {
+          throw new Error(`filePath must name a document in .spec-workflow/specs or .spec-workflow/steering, in a folder that exists, but this does not: "${args.filePath}"`);
+        });
     }
 
     // A request may be about a file that is not there yet, but nobody can review a folder

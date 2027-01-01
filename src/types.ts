@@ -63,7 +63,7 @@ export interface ToolContext {
   projectPath: string; // Folder that holds .spec-workflow. The main repository when the server runs in a git worktree
   workspacePath?: string; // Folder the server was started for. Differs from projectPath in a git worktree
   dashboardUrl?: string;
-  onlyWorkflowFiles?: boolean; // Reviews can only be about files in .spec-workflow
+  onlyWorkflowFiles?: boolean; // Reviews can only be about documents in specs and steering
   onReviewRequested?: (approval: ApprovalRequest) => void; // The dashboard remembers whose agent asked
 }
 

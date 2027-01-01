@@ -1,6 +1,7 @@
 import { basename, dirname, join, normalize, sep, resolve, posix, win32 } from 'path';
 import { access, lstat, stat, mkdir, realpath } from 'fs/promises';
-import { constants } from 'fs';
+import { constants, realpathSync } from 'fs';
+import { NotAFileError } from './document-file.js';
 
 export class PathUtils {
   /** macOS and Windows are case-insensitive filesystems */
@@ -179,13 +180,7 @@ export class PathUtils {
    * Throws if the path escapes all bases.
    */
   static validatePathWithinBases(resolvedPath: string, basePaths: string[]): void {
-    const normalizedResolved = resolve(resolvedPath);
-    for (const base of basePaths) {
-      const normalizedBase = resolve(base);
-      if (normalizedResolved === normalizedBase || normalizedResolved.startsWith(normalizedBase + sep)) {
-        return;
-      }
-    }
+    if (basePaths.some(base => this.isWithin(resolve(resolvedPath), resolve(base)))) return;
     throw new Error(`Path traversal detected: path escapes allowed directories`);
   }
 
@@ -198,6 +193,35 @@ export class PathUtils {
     const realBases = await Promise.all(basePaths.map(base => realpath(base).catch(() => null)));
     this.validatePathWithinBases(realTarget, realBases.filter((base): base is string => base !== null));
     return realTarget;
+  }
+
+  /**
+   * For answers to people and agents: what is outside the project counts as missing, and the answer is the same.
+   * Cleanup jobs need the difference, so they do without this.
+   */
+  static outsideAsMissing<T>(found: Promise<T>): Promise<T> {
+    return found.catch(error => {
+      // Only the error about the bases has no code
+      const isMissing = !error.code || ['ENOENT', 'ENOTDIR', 'ELOOP'].includes(error.code);
+      throw isMissing ? new NotAFileError('Not found in the project', { cause: error }) : error;
+    });
+  }
+
+  /** For file watchers, which cannot wait. A path that does not exist leads nowhere. */
+  static leadsOutside(path: string, basePaths: string[]): boolean {
+    const real = (target: string) => {
+      try {
+        return realpathSync.native(target);
+      } catch {
+        return null;
+      }
+    };
+    const target = real(path);
+    return target !== null && !basePaths.map(real).some(base => base !== null && this.isWithin(target, base));
+  }
+
+  private static isWithin(path: string, base: string): boolean {
+    return path === base || path.startsWith(base + sep);
   }
 
   /**

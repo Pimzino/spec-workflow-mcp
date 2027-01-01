@@ -36,7 +36,7 @@ export class ImplementationLogManager {
    * Ensure the Implementation Logs directory exists
    */
   private async ensureLogsDir(): Promise<void> {
-    await PathUtils.ensureDirWithinBases(this.logsDir, this.bases);
+    await PathUtils.outsideAsMissing(PathUtils.ensureDirWithinBases(this.logsDir, this.bases));
   }
 
   /**

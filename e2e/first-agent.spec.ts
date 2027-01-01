@@ -72,9 +72,9 @@ test('removing a project does not hide a change in another one', async ({}, test
     let specs = 0;
     socket.onmessage = ({ data }) => (specs = (JSON.parse(data as string) as Message).data.specs?.length ?? specs);
     // The folders behind a link are closed one by one. That takes long enough to change something meanwhile
-    await Promise.all(Array.from({ length: 300 }, (_, index) => mkdir(join(dashboard.root, 'linked', `spec-${index}`), { recursive: true })));
+    await Promise.all(Array.from({ length: 300 }, (_, index) => mkdir(join(dashboard.root, 'removed', 'docs', `spec-${index}`), { recursive: true })));
     await mkdir(join(dashboard.root, 'removed', '.spec-workflow'), { recursive: true });
-    await symlink(join(dashboard.root, 'linked'), dashboard.path('removed', 'specs'), 'junction');
+    await symlink(join(dashboard.root, 'removed', 'docs'), dashboard.path('removed', 'specs'), 'junction');
     for (let round = 1; round <= 3; round++) {
       const id = await dashboard.addProject('removed');
       await new Promise((resolve) => setTimeout(resolve, 3000));
