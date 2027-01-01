@@ -10,7 +10,7 @@ import { runExclusive } from '../core/atomic-file.js';
 import { setTimeout as sleep } from 'timers/promises';
 import { type AuthMode, hasRole, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type Person, type Role, ROLES, USERNAME } from '../core/auth-mode.js';
 import { UserError } from '../core/errors.js';
-import { DirectoryError, type DirectoryGroup, type DirectoryPerson, type DomainController } from './active-directory.js';
+import { DirectoryError, type DirectoryGroup, type DirectoryPerson, type DomainController, type LockRule } from './active-directory.js';
 import { openDatabase, readState } from './auth-choice.js';
 import { CompanyLogins, isPaused, providerId, type Returned, type Start } from './company-login.js';
 import { describeCertificate, directoryId, DirectoryLogins, type DirectoryRole, readCertificate, type Settings as DirectorySettings, toRule } from './directory-login.js';
@@ -173,6 +173,12 @@ function createLibrary(database: DatabaseSync, secret: string, cookie: string, s
   } satisfies BetterAuthOptions);
 }
 type Library = ReturnType<typeof createLibrary>;
+
+/** Somebody, as their domain described them. */
+interface FromDirectory {
+  provider: string;
+  person: DirectoryPerson;
+}
 
 interface Device {
   id: string;
@@ -517,7 +523,9 @@ export class Accounts {
     if (!password) throw new UserError('Enter your own password for this.', 401);
     if (method === 'ad') {
       const { accountId } = this.db.prepare('SELECT accountId FROM account WHERE userId = ?').get(userId)!;
-      await this.askDirectory(async () => String(accountId), '', password, cookieHeader);
+      const found = await this.askDirectory({ id: String(accountId) }, password, cookieHeader);
+      // The role can have changed since the last check
+      await this.exclusive(async () => this.changeNow(() => this.updateFromDirectory(found)));
       return;
     }
     await this.confirm(userId, password, cookieHeader);
@@ -734,31 +742,32 @@ export class Accounts {
   }
 
   /** Who it is in the Active Directory that is on, after their password was checked there and nowhere else. */
-  private async askDirectory(find: (controller: DomainController) => Promise<string | undefined>, typed: string, password: string, cookieHeader: string | undefined): Promise<DirectoryPerson> {
+  private async askDirectory(who: { id: string } | { login: string }, password: string, cookieHeader: string | undefined): Promise<FromDirectory> {
     const began = Date.now();
     try {
       const login = this.directory.current;
       if (!login) throw new UserError('Active Directory is off.', 409);
+      const provider = directoryId(login.settings);
       const device = this.findDevice(cookieHeader);
-      const known = device && this.db.prepare('SELECT accountId FROM account WHERE userId = ? AND providerId = ?').get(device.userId, directoryId(login.settings))?.accountId;
+      const known = device && this.db.prepare("SELECT accountId FROM account JOIN user ON user.id = account.userId WHERE userId = ? AND providerId = ? AND role NOT IN ('none', 'blocked')").get(device.userId, provider)?.accountId;
       return await this.directory.limitStrangers(!known, () => this.directory.report(() => this.directory.use(login, async controller => {
-        const id = await find(controller);
-        const person = id && await controller.readPerson(id) || undefined;
-        const lock = person ? await controller.readLockRule(person) : controller.domain.lock;
-        const tries = Math.min(lock.tries, login.settings.maxTries ?? lock.tries);
-        const key = `ad ${person?.id ?? `? ${typed.toLowerCase()}`}`;
+        const { person, lock } = await this.findInDirectory(controller, who);
+        const { tries, quietSeconds } = lock && lock.tries > 0 ? lock : controller.domain.lock;
+        const most = Math.min(tries, login.settings.maxTries ?? tries);
+        const key = `ad ${person?.id ?? `? ${JSON.stringify(who).toLowerCase()}`}`;
         // The same words, count and time for everybody who cannot get in, also for names that nobody has
-        const answer = tries === 0 ? null : await this.tries.run({
-          [key]: toRule(tries, lock),
-          ...(known !== person?.id || !person ? { [`${key} new`]: toRule(Math.ceil(tries / 2), lock) } : {})
+        const answer = await this.tries.run({
+          [key]: toRule(most, { quietSeconds }),
+          ...(known !== person?.id || !person ? { [`${key} new`]: toRule(Math.ceil(most / 2), { quietSeconds }) } : {})
         }, async () => {
-          if (!person || password.includes('\0') || this.toDirectoryRole(login.settings, person) === 'none' || this.findFromDirectory(login.settings, person.id)?.role === 'blocked') return null;
-          const answer = await controller.checkPassword(person, password);
+          const mayTry = person && lock && lock.tries > 0 && !password.includes('\0') && this.toDirectoryRole(login.settings, person) !== 'none' && this.findFromDirectory(login.settings, person.id)?.role !== 'blocked';
+          const answer = mayTry ? await controller.checkPassword(person, password) : 'wrong';
           return answer === 'wrong' ? null : answer;
-        });
+        // Windows forgets its own count only when somebody gets in
+        }, answer => answer === 'right' ? 'forget' : 'undo');
         if (!answer) throw new UserError('Wrong username or password, or no access.', 401);
         if (answer === 'must-change') throw new UserError('This Windows password has expired. Change it in Windows first.', 428);
-        return person!;
+        return { provider, person: person! };
       })));
     } catch (error) {
       await sleep(Math.max(0, began + REFUSAL_MS - Date.now()));
@@ -766,11 +775,26 @@ export class Accounts {
     }
   }
 
+  /** Somebody whom the service account may not read looks like nobody, so that strangers learn nothing about special accounts. */
+  private async findInDirectory(controller: DomainController, who: { id: string } | { login: string }): Promise<{ person?: DirectoryPerson; lock?: LockRule }> {
+    try {
+      const id = 'id' in who ? who.id : await controller.findPerson(who.login);
+      const person = id && await controller.readPerson(id);
+      // Windows also finds other spellings of a name, such as with a space at the end
+      if (!person || 'login' in who && person.login.toLowerCase() !== who.login.toLowerCase()) return { lock: controller.domain.lock };
+      return { person, lock: await controller.readLockRule(person) };
+    } catch (error) {
+      if (!(error instanceof DirectoryError && error.problem === 'unreadable')) throw error;
+      console.error(`Active Directory: somebody cannot sign in. ${error.message}`);
+      return { lock: controller.domain.lock };
+    }
+  }
+
   async signInWithDirectory(username: string, password: string, cookieHeader: string | undefined, isSecure: boolean): Promise<SignedIn> {
     if (/[@\\]/.test(username)) throw new UserError('Enter only the Windows username, without @ or \\.');
-    const person = await this.askDirectory(controller => controller.findPerson(username), username, password, cookieHeader);
+    const found = await this.askDirectory({ login: username }, password, cookieHeader);
     return this.exclusive(async () => {
-      const userId = this.changeNow(() => this.updateFromDirectory(person));
+      const userId = this.changeNow(() => this.updateFromDirectory(found));
       if (!userId) throw new UserError('Active Directory was changed in the meantime. Try again.', 401);
       return this.openOnDevice(userId, isSecure);
     });
@@ -788,13 +812,14 @@ export class Accounts {
    * What Active Directory says about somebody now. Without access, or after a new password, everything from before ends.
    * Returns who may come in. Only inside `changeNow`.
    */
-  private updateFromDirectory(person: DirectoryPerson): string | undefined {
+  private updateFromDirectory({ provider, person }: FromDirectory): string | undefined {
     const settings = this.directory.current?.settings;
-    if (!settings) return undefined;
+    // Another domain can have been set up since somebody asked
+    if (!settings || directoryId(settings) !== provider) return undefined;
     const known = this.findFromDirectory(settings, person.id);
     const role = this.toDirectoryRole(settings, person);
     if (known ? known.role === 'blocked' : role === 'none') return undefined;
-    const id = this.savePerson('ad', directoryId(settings), { ...person, subject: person.id }, role, known?.id);
+    const id = this.savePerson('ad', provider, { ...person, subject: person.id }, role, known?.id);
     const before = this.db.prepare('SELECT passwordSetAt FROM directory_person WHERE userId = ?').get(id)?.passwordSetAt;
     if (role === 'none' || before !== person.passwordSetAt) this.endAccess(id);
     this.db.prepare('INSERT INTO directory_person (userId, passwordSetAt, checkedAt) VALUES (?, ?, ?) ON CONFLICT (userId) DO UPDATE SET passwordSetAt = excluded.passwordSetAt, checkedAt = excluded.checkedAt').run(id, person.passwordSetAt, Date.now());
@@ -818,6 +843,7 @@ export class Accounts {
   private async checkDirectory(): Promise<void> {
     const login = this.directory.current!;
     await this.directory.use(login, async controller => {
+      await controller.checkReading();
       const names = await controller.readGroups(login.settings.roles.map(({ group }) => group));
       const people = this.db.prepare(`SELECT user.id, accountId FROM user JOIN account ON account.userId = user.id WHERE providerId = ?
         AND (EXISTS (SELECT 1 FROM session WHERE userId = user.id) OR EXISTS (SELECT 1 FROM token WHERE userId = user.id))`).all(directoryId(login.settings)) as { id: string; accountId: string }[];
@@ -826,7 +852,7 @@ export class Accounts {
         try {
           const person = await controller.readPerson(accountId);
           await this.exclusive(async () => this.changeNow(() => {
-            if (person) return this.updateFromDirectory(person);
+            if (person) return this.updateFromDirectory({ provider: directoryId(login.settings), person });
             this.setCompanyRole(id, 'none');
             this.endAccess(id);
           }));
@@ -900,12 +926,17 @@ export class Accounts {
     const login = this.directory.choose(adminId, tested);
     return this.directory.report(() => this.directory.use(login, async controller => {
       const id = await controller.findPerson(username);
-      const person = id && await controller.readPerson(id);
-      if (!person) return { problem: 'unknown' as const };
+      const person = id && await controller.readPerson(id).catch(error => {
+        if (error instanceof DirectoryError && error.problem === 'unreadable') return 'unreadable' as const;
+        throw error;
+      });
+      if (person === 'unreadable') return { problem: person };
+      if (!person || person.login.toLowerCase() !== username.toLowerCase()) return { problem: 'unknown' as const };
       const { name, standing, isLocked, groups } = person;
       const match = findRole(roles, groups);
       const isBlocked = this.findFromDirectory(login.settings, person.id)?.role === 'blocked';
-      const problem = standing !== 'ok' ? standing : !match ? 'no-group' as const : isBlocked ? 'blocked' as const : isLocked ? 'locked' as const : undefined;
+      const lock = await controller.readLockRule(person);
+      const problem = standing !== 'ok' ? standing : !match ? 'no-group' as const : isBlocked ? 'blocked' as const : !lock?.tries ? 'own-rule' as const : isLocked ? 'locked' as const : undefined;
       return { name, problem, match };
     }));
   }

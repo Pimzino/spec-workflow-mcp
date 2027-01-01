@@ -1099,7 +1099,8 @@
       "expired": "<b>{{name}}</b> 无法登录。该账户在 Windows 中已过期。",
       "locked": "<b>{{name}}</b> 现在无法登录。Windows 已锁定该账户。",
       "blocked": "<b>{{name}}</b> 无法登录。管理员已在此处移除此人。",
-      "no-group": "<b>{{name}}</b> 无法登录。此人不在这些组中。"
+      "no-group": "<b>{{name}}</b> 无法登录。此人不在这些组中。",
+      "own-rule": "<b>{{name}}</b> 无法登录。Windows 对此人有单独的密码规则，而服务账户无权读取。帮助中说明了需要向 IT 提出什么请求。"
     },
     "turnOn": "开启 Active Directory",
     "isOn": "Active Directory 已开启",
@@ -1115,6 +1116,7 @@
     "down": "公司服务器没有响应。请稍后重试。如果一直如此，请告知 IT 团队。",
     "useLocal": "改用控制面板密码",
     "useDirectory": "改用 Windows 账户",
-    "guide": "Windows 域分步说明"
+    "guide": "Windows 域分步说明",
+    "brokenAccount": "为避免 Windows 锁定账户，控制面板不会再次发送此密码。请打开连接，如果密码已更改则输入正确的密码，然后重新测试。"
   }
 }

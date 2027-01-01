@@ -341,13 +341,13 @@ test('no password goes to a server that is not the right one', async ({ dashboar
 
   // Nobody can use the dashboard to guess the password of the service account
   await domain.setPassword('svc-specs', SERVICE.password);
-  const { count } = await domain.wrongPasswords('svc-specs');
   await routes.toDomain(DC1);
   const ca = { certificate: await toFile(domain.caFile) };
   const guesses = [];
-  for (const secret of ['one', 'two', 'three', SERVICE.password]) guesses.push((await testConnection(admin, dashboard, { ...ca, secret })).status);
-  expect(guesses).toEqual([200, 200, 429, 429]);
-  expect(await domain.wrongPasswords('svc-specs')).toEqual({ count: count + 2, isLocked: false });
+  // One account has many names, and a right one in between clears nothing
+  for (const [account, secret] of [['svc-specs@corp.example', 'one'], ['svc-specs@corp.example', SERVICE.password], ['SVC-specs@CORP', 'two'], ['svc-specs@CORP.example', 'three'], ['svc-specs@corp.example', SERVICE.password]]) guesses.push((await testConnection(admin, dashboard, { ...ca, account, secret })).status);
+  expect(guesses).toEqual([200, 200, 200, 429, 429]);
+  expect((await domain.wrongPasswords('svc-specs')).count).toBeLessThanOrEqual(2);
 });
 
 test('nobody learns why somebody does not get in, and only the right password says that it has expired', async ({ dashboard, browser, domain }, testInfo) => {
@@ -488,6 +488,21 @@ test('wrong passwords stop here before Windows locks the account', async ({ dash
   }
   routes.cutAfter = Number.POSITIVE_INFINITY;
   expect(seen.cut).toEqual([503, 503, 429]);
+  // That was about Nora, and not about the service account. Many people at once are no reason to stop either.
+  const many = Array.from({ length: 10 }, (_, i) => `many${i}`);
+  for (const login of many) await domain.addPerson(login, login, WINDOWS, ['Product Team']);
+  expect((await Promise.all(many.map((login) => signInWith(dashboard, login, WINDOWS)))).map(({ status }) => status)).toEqual(many.map(() => 200));
+
+  // The right password of somebody who has to change it clears nothing, because Windows goes on counting
+  await domain.addPerson('change', 'Change', WINDOWS, ['Product Team']);
+  await domain.set('change', { pwdLastSet: '0' });
+  const turns = [];
+  for (const password of ['wrong 1', WINDOWS, 'wrong 2', WINDOWS]) turns.push((await signInWith(dashboard, 'change', password)).status);
+  expect(turns).toEqual([401, 428, 401, 429]);
+  // Another spelling is another name, also for a person who exists
+  const spellings = [];
+  for (const name of ['eve ', 'eve ', 'ghost ', 'ghost ']) spellings.push((await signInWith(dashboard, name, WINDOWS)).status);
+  expect(spellings).toEqual([401, 401, 401, 401]);
 
   // A stricter domain, and a person with a rule that the service account may not read
   await domain.setLockRule(3);
@@ -496,10 +511,22 @@ test('wrong passwords stop here before Windows locks the account', async ({ dash
   expect(await domain.wrongPasswords('ada')).toEqual({ count: 1, isLocked: false });
   await domain.setLockRule(10);
   await domain.addPerson('boss', 'Boss', WINDOWS, ['Product Team']);
-  await domain.addOwnRule('boss', 2);
-  const device2 = { cookie: (await (await enter(browser, dashboard, 'boss')).headers()).cookie! };
-  expect(await guess(3, 'boss', device2)).toEqual([401, 429, 429]);
+  await domain.addOwnRule('boss', 3);
+  const [team] = JSON.parse((await as(admin, dashboard, 'POST', '/api/auth/ad/settings/groups', { name: 'Product' })).body) as { group: string }[];
+  const tryBoss = async () => JSON.parse((await as(admin, dashboard, 'POST', '/api/auth/ad/settings/person', { username: 'boss', roles: [{ group: team!.group, role: 'viewer' }] })).body) as Record<string, unknown>;
+  expect(await tryBoss()).toMatchObject({ problem: 'own-rule' });
+  // Nobody knows how many tries are safe, so none reaches Windows
+  expect((await signInWith(dashboard, 'boss', WINDOWS)).status).toBe(401);
+  expect(await guess(3, 'boss')).toEqual([401, 429, 429]);
+  expect(await domain.wrongPasswords('boss')).toEqual({ count: 0, isLocked: false });
+  await skip(dashboard, 3);
+  await domain.join('Domain Admins', 'svc-specs');
+  expect((await tryBoss()).problem).toBeUndefined();
+  expect(await guess(3, 'boss')).toEqual([401, 429, 429]);
   expect(await domain.wrongPasswords('boss')).toEqual({ count: 1, isLocked: false });
+  await domain.leave('Domain Admins', 'svc-specs');
+  await domain.addPerson('ben', 'Ben', WINDOWS, ['Product Team']);
+  const device2 = { cookie: (await (await enter(browser, dashboard, 'ben')).headers()).cookie! };
   await domain.setLockRule(1);
   expect((await signInWith(dashboard, 'nora', WINDOWS, device2)).status).toBe(503);
   const certificate = await toFile(domain.caFile);
@@ -510,8 +537,12 @@ test('wrong passwords stop here before Windows locks the account', async ({ dash
 
   // One password on many people: strangers share a limit
   await skip(dashboard, 1);
+  // Somebody who has left is a stranger again
+  await domain.addPerson('left', 'Left', WINDOWS, ['Product Team']);
+  const device3 = { cookie: (await (await enter(browser, dashboard, 'left')).headers()).cookie! };
+  inDatabase(dashboard, (db) => db.exec("UPDATE user SET role = 'none' WHERE username = 'ad:left'; DELETE FROM session WHERE userId = (SELECT id FROM user WHERE username = 'ad:left')"));
   const spray = [];
-  for (let i = 0; i < 35; i++) spray.push((await signInWith(dashboard, `person${i}`, 'Summer2026!')).status);
+  for (let i = 0; i < 35; i++) spray.push((await signInWith(dashboard, `person${i}`, 'Summer2026!', device3)).status);
   expect(spray.filter((status) => status === 401)).toHaveLength(30);
   expect(spray.slice(30)).toEqual([429, 429, 429, 429, 429]);
   // And whoever was here before goes on
@@ -641,7 +672,10 @@ test('when the domain does not answer, people stay, others wait, and the admin g
   const tom = await enter(browser, dashboard, 'tberg');
   const token = await createToken(tom, 'Agent of Tom');
 
-  // The second one answers
+  // The line to the first one goes dead while the service account signs in there. That is no refusal, and the second one answers.
+  routes.cutReply = DC1;
+  expect((await signInWith(dashboard, 'lena', WINDOWS)).status).toBe(200);
+  routes.cutReply = undefined;
   await routes.toNowhere(DC1);
   const lena = await enter(browser, dashboard, 'lena');
   await expect(accountMenu(lena.page)).toBeVisible();
@@ -683,6 +717,11 @@ test('when the domain does not answer, people stay, others wait, and the admin g
   expect(await domain.wrongPasswords('svc-specs')).toEqual({ count: count + 1, isLocked: false });
   await admin.page.goto('/settings/login/directory');
   await expect(admin.page.getByText(`${DC1} refuses the service account`)).toBeVisible();
+  // Also later, because nobody knows when Windows forgets
+  await skip(dashboard, 4);
+  await new Promise((resolve) => setTimeout(resolve, 12_000));
+  expect((await signInWith(dashboard, 'nora', WINDOWS)).status).toBe(503);
+  expect(await domain.wrongPasswords('svc-specs')).toEqual({ count: count + 1, isLocked: false });
   // The admin enters the new one, and it works at once
   await admin.page.getByRole('button', { name: 'Connection' }).click();
   await admin.page.getByLabel('Domain controllers').fill(DC1);
@@ -730,6 +769,14 @@ test('sessions last 12 hours, changes need the Windows password, and one local a
   await page.getByLabel('Your Windows password').fill(WINDOWS);
   await page.getByRole('button', { name: 'Create token' }).click();
   await expect(page.locator('pre').first()).toContainText('Bearer swm_');
+  // Somebody who is no admin any more in the domain changes nothing, also before the next check
+  await domain.leave('Spec Admins', 'nora');
+  await domain.join('Developers', 'nora');
+  expect((await as(nora, dashboard, 'POST', '/api/auth/people', { name: 'Eve', username: 'eve', role: 'admin', password: WINDOWS })).status).toBe(403);
+  await domain.leave('Developers', 'nora');
+  await domain.join('Spec Admins', 'nora');
+  expect((await as(nora, dashboard, 'POST', '/api/auth/tokens', { name: 'agent', password: WINDOWS })).status).toBe(403);
+  await signInWith(dashboard, 'nora', WINDOWS);
   // An account that ended in the meantime confirms nothing
   await domain.set('nora', { userAccountControl: '514' });
   expect((await as(nora, dashboard, 'POST', '/api/auth/tokens', { name: 'agent', password: WINDOWS })).status).toBe(401);

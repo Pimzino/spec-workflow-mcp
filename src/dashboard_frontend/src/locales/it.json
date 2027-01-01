@@ -1115,7 +1115,8 @@
       "expired": "<b>{{name}}</b> non può accedere. L’account è scaduto in Windows.",
       "locked": "<b>{{name}}</b> ora non può accedere. Windows ha bloccato l’account.",
       "blocked": "<b>{{name}}</b> non può accedere. Un amministratore ha rimosso questa persona qui.",
-      "no-group": "<b>{{name}}</b> non può accedere. Questa persona non è in nessuno di questi gruppi."
+      "no-group": "<b>{{name}}</b> non può accedere. Questa persona non è in nessuno di questi gruppi.",
+      "own-rule": "<b>{{name}}</b> non può accedere. Windows ha una regola per le password solo per questa persona, e l’account di servizio non può leggerla. La guida spiega cosa chiedere all’IT."
     },
     "turnOn": "Attiva Active Directory",
     "isOn": "Active Directory è attivo",
@@ -1131,6 +1132,7 @@
     "down": "Il server della tua azienda non risponde. Riprova più tardi. Se continua, avvisa il reparto IT.",
     "useLocal": "Usa invece una password della dashboard",
     "useDirectory": "Usa invece un account Windows",
-    "guide": "Passo per passo per un dominio Windows"
+    "guide": "Passo per passo per un dominio Windows",
+    "brokenAccount": "La dashboard non invia più questa password, così Windows non blocca l’account. Apri la connessione, inserisci la password giusta se è cambiata e ripeti il test."
   }
 }

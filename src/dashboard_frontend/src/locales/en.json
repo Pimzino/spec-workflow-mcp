@@ -1107,7 +1107,8 @@
       "expired": "<b>{{name}}</b> cannot sign in. The account has expired in Windows.",
       "locked": "<b>{{name}}</b> cannot sign in now. Windows has locked the account.",
       "blocked": "<b>{{name}}</b> cannot sign in. An admin removed this person here.",
-      "no-group": "<b>{{name}}</b> cannot sign in. This person is in none of these groups."
+      "no-group": "<b>{{name}}</b> cannot sign in. This person is in none of these groups.",
+      "own-rule": "<b>{{name}}</b> cannot sign in. Windows has a password rule of its own for this person, and the service account may not read it. The help says what to ask IT for."
     },
     "turnOn": "Turn on Active Directory",
     "isOn": "Active Directory is on",
@@ -1123,6 +1124,7 @@
     "down": "Your company server does not answer. Try again later. If it goes on, tell your IT team.",
     "useLocal": "Use a dashboard password instead",
     "useDirectory": "Use a Windows account instead",
-    "guide": "Step by step for a Windows domain"
+    "guide": "Step by step for a Windows domain",
+    "brokenAccount": "The dashboard does not send this password again, so that Windows does not lock the account. Open the connection, enter the right password if it was changed, and test again."
   }
 }

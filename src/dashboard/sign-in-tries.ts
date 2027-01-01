@@ -16,8 +16,11 @@ export interface TryRule {
 export class SignInTries {
   constructor(private readonly db: DatabaseSync) {}
 
-  /** Runs `check`, which returns null for a wrong password. The try counts before that, so sending many at once does not help. */
-  async run<T>(rules: Record<string, TryRule>, check: () => Promise<T | null>): Promise<T | null> {
+  /**
+   * Runs `check`, which returns null for a wrong password. The try counts before that, so sending many at once does not help.
+   * A right password clears the count, unless `settle` says that only this try does not count.
+   */
+  async run<T>(rules: Record<string, TryRule>, check: () => Promise<T | null>, settle: (result: T) => 'forget' | 'undo' = () => 'forget'): Promise<T | null> {
     const now = Date.now();
     // Strangers can try names without an end
     this.db.prepare('DELETE FROM try WHERE forgetAt < ?').run(now);
@@ -32,16 +35,19 @@ export class SignInTries {
     }
     try {
       const result = await check();
-      if (result !== null) for (const { key } of limits) this.forget(key);
+      if (result !== null) for (const { key } of limits) this[settle(result)](key);
       return result;
     } catch (error) {
       // Nobody knows whether the password was right
-      for (const { key, rule } of limits) if (!rule.countsWithoutAnswer) {
-        this.db.prepare('UPDATE try SET count = count - 1, until = ? WHERE key = ?').run(Date.now(), key);
-        this.db.prepare('DELETE FROM try WHERE key = ? AND count = 0').run(key);
-      }
+      for (const { key, rule } of limits) if (!rule.countsWithoutAnswer) this.undo(key);
       throw error;
     }
+  }
+
+  /** This try does not count. The ones before it still do. */
+  private undo(key: string): void {
+    this.db.prepare('UPDATE try SET count = count - 1, until = ? WHERE key = ?').run(Date.now(), key);
+    this.db.prepare('DELETE FROM try WHERE key = ? AND count = 0').run(key);
   }
 
   forget(key: string): void {

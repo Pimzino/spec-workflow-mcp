@@ -114,6 +114,8 @@ These changes need the command line, such as `--dashboard --auth accounts`. The 
 
 People sign in where they sign in for everything else at work (single sign-on, SSO). Your company decides who they are and can ask for a second factor. Groups there decide the role here. It works next to passwords, for one provider at a time.
 
+**What it was tested with:** a real Keycloak, and imitations of Entra ID, Okta and Google made from their documentation.
+
 **You need:**
 
 - [Accounts](#accounts-for-a-team), and to be an admin.
@@ -291,7 +293,7 @@ Windows counts wrong passwords, and locks an account after too many. Nobody can 
 
 - At most 4 wrong passwords of a person reach Windows, and never more than half of what locks the account. From browsers that the person has not used before, at most half of these. Then that person has to wait here for 31 minutes, or longer if the domain forgets more slowly. **Confirming** with the password counts too.
 - If the domain locks accounts after a single wrong password, Active Directory cannot be turned on.
-- **If your domain has [password rules for single groups](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/adac/fine-grained-password-policies),** people with such a rule get one try, because the service account may normally not read these rules. If it may not even see that there is one, the rule of the domain counts for them. So choose a number that fits the strictest rule.
+- **If your domain has [password rules for single groups](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/adac/fine-grained-password-policies),** the service account has to read them. Normally only domain admins may. People with such a rule cannot sign in until you let it read the folder **Password Settings Container** below **System**, because nobody knows how many tries are safe for them. **Try a person** says so. If somebody has taken away its right to see that a person has such a rule (`msDS-ResultantPSO`), the dashboard cannot notice, and the rule of the domain counts. Then choose a number that fits the strictest rule.
 - Typing errors at other programs add up with those from here. If that locks people out, choose a smaller number under **Wrong passwords per person**.
 - Browsers that nobody of the domain has used before share a limit of 30 wrong passwords in 10 minutes, for all people together. So somebody who guesses can hold up new devices, but not those that people use already.
 
@@ -302,7 +304,7 @@ The page does not say why a sign-in failed. Only somebody with the right passwor
 - **People are matched by the fixed ID of their account,** never by name or email address. Somebody with a dashboard password, a company login and a Windows account is three people here. Names from the domain start with `ad:` in the log.
 - **One admin with a password always stays.** Admins from the domain do not count, so you get in when the domain is down.
 - **The password of the service account** is stored without encryption in `auth.db`, which only your user can read. The page never shows it again. Another server, account or certificate needs it again.
-- **If the domain refuses that password,** the dashboard waits 31 minutes before it tries again, so that it does not lock the account. Enter a new one under **Settings > Login > Active Directory > Connection**, and it works at once.
+- **If the domain refuses that password,** the dashboard does not send it again, so that it does not lock the account. Nobody from the domain can sign in until an admin enters the new one under **Settings > Login > Active Directory > Connection** and tests it. After 2 refusals in such tests, the next one has to wait 31 minutes.
 - **An old password** can still work for some minutes, up to an hour, after somebody has changed it. [Windows itself does that](https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/new-setting-modifies-ntlm-network-authentication), and the dashboard cannot know.
 - **One domain.** People of other domains cannot sign in, also if the domains trust each other.
 - **OpenLDAP and other directories do not work here.** Connect them through [Keycloak](#keycloak).

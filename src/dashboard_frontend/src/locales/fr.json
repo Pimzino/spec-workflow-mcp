@@ -1115,7 +1115,8 @@
       "expired": "<b>{{name}}</b> ne peut pas se connecter. Le compte a expiré dans Windows.",
       "locked": "<b>{{name}}</b> ne peut pas se connecter pour le moment. Windows a verrouillé le compte.",
       "blocked": "<b>{{name}}</b> ne peut pas se connecter. Un administrateur a retiré cette personne ici.",
-      "no-group": "<b>{{name}}</b> ne peut pas se connecter. Cette personne n’est dans aucun de ces groupes."
+      "no-group": "<b>{{name}}</b> ne peut pas se connecter. Cette personne n’est dans aucun de ces groupes.",
+      "own-rule": "<b>{{name}}</b> ne peut pas se connecter. Windows a une règle de mot de passe propre à cette personne, que le compte de service ne peut pas lire. L’aide dit quoi demander à l’informatique."
     },
     "turnOn": "Activer Active Directory",
     "isOn": "Active Directory est activé",
@@ -1131,6 +1132,7 @@
     "down": "Le serveur de votre entreprise ne répond pas. Réessayez plus tard. Si cela continue, prévenez votre service informatique.",
     "useLocal": "Utiliser plutôt un mot de passe du tableau de bord",
     "useDirectory": "Utiliser plutôt un compte Windows",
-    "guide": "Pas à pas pour un domaine Windows"
+    "guide": "Pas à pas pour un domaine Windows",
+    "brokenAccount": "Le tableau de bord n’envoie plus ce mot de passe, pour que Windows ne verrouille pas le compte. Ouvrez la connexion, saisissez le bon mot de passe s’il a changé, puis refaites le test."
   }
 }

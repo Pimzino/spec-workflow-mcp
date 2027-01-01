@@ -1,9 +1,10 @@
 import { createHash, randomBytes, X509Certificate } from 'crypto';
 import { isDeepStrictEqual } from 'util';
 import type { DatabaseSync } from 'node:sqlite';
+import { runExclusive } from '../core/atomic-file.js';
 import { TooManyTries, UserError } from '../core/errors.js';
 import { getAllowedHostsFromEnv } from '../core/request-guard.js';
-import { type Connection, type DirectoryGroup, DirectoryError, type DirectoryProblem, DomainController, type LockRule, readIssuer } from './active-directory.js';
+import { type Connection, type DirectoryGroup, DirectoryError, type DirectoryProblem, DomainController, type LockRule, NOT_COUNTED, readIssuer } from './active-directory.js';
 import type { GroupRole } from './group-roles.js';
 import type { SignInTries, TryRule } from './sign-in-tries.js';
 
@@ -38,8 +39,15 @@ const TICK_MS = 10 * 1000;
 const MAX_TESTS_PER_MINUTE = 10;
 /** One password can be tried on many people. Wrong tries of browsers that nobody of the domain has used count together. */
 const STRANGERS = { tries: 30, seconds: 10 * 60 };
-/** The limits for people come from the domain. This one is for the service account, whose rule nobody knows before it has signed in. */
-const QUIET_SECONDS = 31 * 60;
+const YEARS = 10 * 365 * 24 * 60 * 60;
+/**
+ * The limits for people come from the domain. For the service account, nobody knows the rule before it has signed in. So its
+ * saved password is not sent again after a refusal, until an admin has tested it. In tests, 2 refusals count for all accounts
+ * together, because one account has many names.
+ */
+const SERVICE: TryRule = { free: 1, firstWaitSeconds: YEARS, maxWaitSeconds: YEARS, forgetSeconds: 0 };
+const TEST: TryRule = { free: 2, firstWaitSeconds: 31 * 60, maxWaitSeconds: 31 * 60, forgetSeconds: 31 * 60 };
+const toServiceKey = ({ account }: Connection, secret: string) => `ad service ${createHash('sha256').update(`${account} ${secret}`).digest('hex')}`;
 
 export const toRule = (tries: number, { quietSeconds }: Pick<LockRule, 'quietSeconds'>): TryRule => ({ free: tries, firstWaitSeconds: quietSeconds, maxWaitSeconds: quietSeconds, forgetSeconds: quietSeconds, countsWithoutAnswer: true });
 
@@ -129,8 +137,7 @@ export class DirectoryLogins {
     for (const server of settings.servers) {
       let controller: DomainController;
       try {
-        // Another password starts again, so an admin can correct it at once
-        controller = await this.open(server, settings, secret, `ad service ${createHash('sha256').update(`${settings.account} ${secret}`).digest('hex')}`, 1);
+        controller = await this.open(server, settings, secret, toServiceKey(settings, secret), SERVICE);
         if (controller.domain.id !== settings.domain.id) {
           await controller.close();
           throw new DirectoryError('other-domain', server);
@@ -151,11 +158,16 @@ export class DirectoryLogins {
     throw problem;
   }
 
-  /** After a refusal, the account rests, so that this program does not lock it. */
-  private async open(server: string, connection: Connection, secret: string, key: string, tries: number): Promise<DomainController> {
-    return DomainController.open(server, connection, secret, async send => {
-      if (!await this.tries.run({ [key]: toRule(tries, { quietSeconds: QUIET_SECONDS }) }, async () => await send() || null)) throw new DirectoryError('account', server);
-    });
+  /** One after another, or many people who sign in at once would send a wrong password many times. Only a clear refusal counts. */
+  private open(server: string, connection: Connection, secret: string, key: string, rule: TryRule): Promise<DomainController> {
+    return DomainController.open(server, connection, secret, send => runExclusive(`ad service ${server}`, async () => {
+      const isRight = await this.tries.run({ [key]: rule }, async () => {
+        const refusal = await send();
+        if (refusal && NOT_COUNTED.includes(refusal)) throw new DirectoryError('account', server, refusal);
+        return refusal ? null : true;
+      }, () => 'undo');
+      if (!isRight) throw new DirectoryError('account', server, 'wrong password');
+    }));
   }
 
   /** Goes through everything that has to work, and says what does not. Remembers the connection for the next steps when all does. */
@@ -171,7 +183,7 @@ export class DirectoryLogins {
     let first: DomainController['domain'] | undefined;
     try {
       for (const server of connection.servers) {
-        const controller = await this.open(server, connection, secret, `ad test ${connection.account}`, 2);
+        const controller = await this.open(server, connection, secret, 'ad test', TEST);
         try {
           first ??= controller.domain;
           if (controller.domain.id !== first.id) throw new DirectoryError('other-domain', server);
@@ -186,6 +198,7 @@ export class DirectoryLogins {
       const { problem, server } = error;
       return { problem, server, ...(problem === 'untrusted' && { issuer: await readIssuer(server) }) };
     }
+    this.tries.forget(toServiceKey(connection, secret));
     const id = randomBytes(16).toString('base64url');
     const { name, lock } = first!;
     this.drafts.set(adminId, { id, lock, login: { settings: { ...connection, domain: { id: first!.id, name }, roles: [] }, secret } });

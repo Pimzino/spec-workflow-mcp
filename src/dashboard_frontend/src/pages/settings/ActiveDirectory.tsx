@@ -228,7 +228,7 @@ function FindGroup({ tested, taken, onAdd }: { tested?: string; taken: GroupRole
   );
 }
 
-type Result = { problem?: 'unknown' | 'disabled' | 'expired' | 'locked' | 'blocked' | 'no-group'; name?: string; match?: GroupRole };
+type Result = { problem?: 'unknown' | 'disabled' | 'expired' | 'locked' | 'blocked' | 'no-group' | 'own-rule' | 'unreadable'; name?: string; match?: GroupRole };
 const bold = { b: <bdi className="font-medium" /> };
 
 function TryPerson({ tested, roles }: { tested?: string; roles: GroupRole[] }) {
@@ -285,7 +285,7 @@ function TryPerson({ tested, roles }: { tested?: string; roles: GroupRole[] }) {
               <Icon className={cn('mt-0.5 size-4 shrink-0', result.problem ? 'text-bad' : 'text-ok')} aria-hidden />
               <span className="min-w-0 wrap-anywhere">
                 <Trans
-                  i18nKey={result.problem ? `directory.tried.${result.problem}` : 'company.triedIn'}
+                  i18nKey={result.problem === 'unreadable' ? 'directory.bad.unreadable' : result.problem ? `directory.tried.${result.problem}` : 'company.triedIn'}
                   values={{ name: result.name, ...(result.match && { role: t(`people.roles.${result.match.role}.name`), group: roles.find(({ group }) => group === result.match!.group)?.name }) }}
                   components={bold}
                 />
@@ -442,7 +442,7 @@ export function ActiveDirectory() {
           <Guide />
         </Notice>
       )}
-      {saved?.problem && <Notice title={t('directory.broken')}>{t(`directory.bad.${saved.problem}`, { server: saved.settings!.servers[0] })}</Notice>}
+      {saved?.problem && <Notice title={t('directory.broken')}>{t(`directory.bad.${saved.problem}`, { server: saved.settings!.servers[0] })}{saved.problem === 'account' && `. ${t('directory.brokenAccount')}`}</Notice>}
       {saved && !saved.onQuickTunnel && (
         <>
           {/* Stays, so that going back loses nothing */}

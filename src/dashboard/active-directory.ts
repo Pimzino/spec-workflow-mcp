@@ -67,6 +67,8 @@ const ANSWER_MS = 8_000;
 const ACTIVE_DIRECTORY = '1.2.840.113556.1.4.800';
 /** People with the right password get these: it has expired, or has to be changed first. */
 const MUST_CHANGE = ['532', '773'];
+/** The account is disabled, expired or locked. Windows says so without counting the password. */
+export const NOT_COUNTED = [...MUST_CHANGE, '533', '701', '775'];
 const [NORMAL_ACCOUNT, DISABLED, LOCKED] = [0x200, 0x2, 0x10];
 const MIN_QUIET_SECONDS = 30 * 60;
 const BINARY = ['objectGUID', 'objectSid', 'tokenGroups'];
@@ -112,8 +114,8 @@ export class DomainController {
     this.client = this.createClient();
   }
 
-  /** `signIn` runs the only step that sends the password of the service account. It gets false when the domain refuses it. */
-  static async open(server: string, connection: Connection, password: string, signIn: (send: () => Promise<boolean>) => Promise<unknown>): Promise<DomainController> {
+  /** `signIn` runs the only step that sends the password of the service account. It gets what the domain says against it, or nothing. */
+  static async open(server: string, connection: Connection, password: string, signIn: (send: () => Promise<string | undefined>) => Promise<unknown>): Promise<DomainController> {
     const controller = new DomainController(server, connection);
     try {
       await controller.ask(async client => {
@@ -121,11 +123,7 @@ export class DomainController {
         const root = await controller.readOne('', ['defaultNamingContext', 'supportedCapabilities']);
         if (!all(root?.supportedCapabilities).includes(ACTIVE_DIRECTORY)) throw new DirectoryError('not-ad', server);
         controller.base = controller.text(root!, 'defaultNamingContext');
-        await signIn(async () => {
-          const refusal = await controller.bind(client, connection.account, password);
-          if (refusal) console.error(`Active Directory: ${server} refused the service account (${refusal})`);
-          return !refusal;
-        });
+        await signIn(() => controller.bind(client, connection.account, password));
         controller.domain = await controller.readDomain();
         // One wrong password is too many, so nobody may send any
         if (controller.domain.lock.tries === 0) throw new DirectoryError('locks-at-once', server);
@@ -250,14 +248,13 @@ export class DomainController {
     });
   }
 
-  /** Some people have a rule of their own, which often only domain admins may read. They get one try then. */
-  readLockRule({ ownRule }: DirectoryPerson): Promise<LockRule> {
+  /** Some people have a rule of their own. Often only domain admins may read it, and then nobody knows how many tries are safe. */
+  readLockRule({ ownRule }: DirectoryPerson): Promise<LockRule | undefined> {
     return this.ask(async () => {
       if (!ownRule) return this.domain.lock;
       const entry = await this.readOne(ownRule, ['msDS-LockoutThreshold', 'msDS-LockoutObservationWindow']);
       const [threshold, window] = [all(entry?.['msDS-LockoutThreshold'])[0], all(entry?.['msDS-LockoutObservationWindow'])[0]];
-      if (!threshold || !window) return { ...this.domain.lock, tries: 1 };
-      return toLockRule(Number(threshold), toSeconds(String(window)));
+      return threshold && window ? toLockRule(Number(threshold), toSeconds(String(window))) : undefined;
     });
   }
 

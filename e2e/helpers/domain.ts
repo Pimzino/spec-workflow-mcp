@@ -160,6 +160,8 @@ export class Routes {
   /** How many connections the next ones may open before the line is cut. */
   cutAfter = Number.POSITIVE_INFINITY;
   connections = 0;
+  /** The name of a server whose line goes dead right after its first answer, which is when the service account signs in. */
+  cutReply?: string;
   /** What a server received that is no domain controller. */
   received = '';
 
@@ -201,6 +203,10 @@ export class Routes {
       other.on('error', () => socket.destroy()).on('close', () => socket.destroy());
       socket.on('close', () => other.destroy());
       socket.pipe(other).pipe(socket);
+      if (this.cutReply !== name) return;
+      // After the handshake, the dashboard asks what the server is, and then sends the name and the password
+      let sent = 0;
+      socket.on('data', () => ++sent === 4 && socket.destroy());
     })));
   }
 

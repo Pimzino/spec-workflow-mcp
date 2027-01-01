@@ -1115,7 +1115,8 @@
       "expired": "<b>{{name}}</b> não pode entrar. A conta expirou no Windows.",
       "locked": "<b>{{name}}</b> não pode entrar agora. O Windows bloqueou a conta.",
       "blocked": "<b>{{name}}</b> não pode entrar. Um administrador removeu esta pessoa aqui.",
-      "no-group": "<b>{{name}}</b> não pode entrar. Esta pessoa não está em nenhum destes grupos."
+      "no-group": "<b>{{name}}</b> não pode entrar. Esta pessoa não está em nenhum destes grupos.",
+      "own-rule": "<b>{{name}}</b> não pode entrar. O Windows tem uma regra de senha própria para esta pessoa, e a conta de serviço não pode lê-la. A ajuda explica o que pedir à TI."
     },
     "turnOn": "Ativar o Active Directory",
     "isOn": "O Active Directory está ativado",
@@ -1131,6 +1132,7 @@
     "down": "O servidor da sua empresa não responde. Tente de novo mais tarde. Se continuar, avise sua equipe de TI.",
     "useLocal": "Usar uma senha do painel",
     "useDirectory": "Usar uma conta do Windows",
-    "guide": "Passo a passo para um domínio do Windows"
+    "guide": "Passo a passo para um domínio do Windows",
+    "brokenAccount": "O painel não envia esta senha de novo, para que o Windows não bloqueie a conta. Abra a conexão, digite a senha certa se ela mudou e teste de novo."
   }
 }

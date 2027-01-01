@@ -1107,7 +1107,8 @@
       "expired": "<b>{{name}}</b> kann sich nicht anmelden. Das Konto ist in Windows abgelaufen.",
       "locked": "<b>{{name}}</b> kann sich gerade nicht anmelden. Windows hat das Konto gesperrt.",
       "blocked": "<b>{{name}}</b> kann sich nicht anmelden. Ein Admin hat diese Person hier entfernt.",
-      "no-group": "<b>{{name}}</b> kann sich nicht anmelden. Diese Person ist in keiner dieser Gruppen."
+      "no-group": "<b>{{name}}</b> kann sich nicht anmelden. Diese Person ist in keiner dieser Gruppen.",
+      "own-rule": "<b>{{name}}</b> kann sich nicht anmelden. In Windows gilt für diese Person eine eigene Passwortregel, die das Dienstkonto nicht lesen darf. Die Hilfe sagt, worum du die IT bitten musst."
     },
     "turnOn": "Active Directory einschalten",
     "isOn": "Active Directory ist an",
@@ -1123,6 +1124,7 @@
     "down": "Der Server deiner Firma antwortet nicht. Versuche es später noch einmal. Bleibt es so, sag deiner IT Bescheid.",
     "useLocal": "Stattdessen ein Dashboard-Passwort verwenden",
     "useDirectory": "Stattdessen ein Windows-Konto verwenden",
-    "guide": "Schritt für Schritt für eine Windows-Domäne"
+    "guide": "Schritt für Schritt für eine Windows-Domäne",
+    "brokenAccount": "Das Dashboard schickt dieses Passwort nicht noch einmal, damit Windows das Konto nicht sperrt. Öffne die Verbindung, gib das richtige Passwort ein, falls es geändert wurde, und teste noch einmal."
   }
 }

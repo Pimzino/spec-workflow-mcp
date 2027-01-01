@@ -1115,7 +1115,8 @@
       "expired": "<b>{{name}}</b> no puede iniciar sesión. La cuenta ha caducado en Windows.",
       "locked": "<b>{{name}}</b> no puede iniciar sesión ahora. Windows ha bloqueado la cuenta.",
       "blocked": "<b>{{name}}</b> no puede iniciar sesión. Un administrador quitó a esta persona aquí.",
-      "no-group": "<b>{{name}}</b> no puede iniciar sesión. Esta persona no está en ninguno de estos grupos."
+      "no-group": "<b>{{name}}</b> no puede iniciar sesión. Esta persona no está en ninguno de estos grupos.",
+      "own-rule": "<b>{{name}}</b> no puede iniciar sesión. Windows tiene una regla de contraseñas propia para esta persona, y la cuenta de servicio no puede leerla. La ayuda explica qué pedir a informática."
     },
     "turnOn": "Activar Active Directory",
     "isOn": "Active Directory está activado",
@@ -1131,6 +1132,7 @@
     "down": "El servidor de tu empresa no responde. Vuelve a probar más tarde. Si sigue así, avisa a tu equipo de informática.",
     "useLocal": "Usar una contraseña del panel",
     "useDirectory": "Usar una cuenta de Windows",
-    "guide": "Paso a paso para un dominio de Windows"
+    "guide": "Paso a paso para un dominio de Windows",
+    "brokenAccount": "El panel no vuelve a enviar esta contraseña, para que Windows no bloquee la cuenta. Abre la conexión, escribe la contraseña correcta si se cambió y repite la prueba."
   }
 }
