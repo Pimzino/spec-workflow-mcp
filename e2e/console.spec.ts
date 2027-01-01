@@ -29,6 +29,8 @@ test('search changes the language, also from a language you cannot read', async 
   await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
   await search('');
   await expect(options.filter({ hasText: 'theme' })).toBeVisible();
+  // There is only one project
+  await expect(options.filter({ hasText: 'Switch project' })).toHaveCount(0);
   await expect(page.getByRole('group', { name: 'Language' })).toHaveCount(0);
   // The visible row leads to all of them, with the mouse and with the keyboard
   await options.filter({ hasText: 'Change language' }).click();

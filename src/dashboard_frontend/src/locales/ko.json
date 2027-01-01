@@ -432,7 +432,7 @@
   },
   "search": {
     "open": "검색",
-    "placeholder": "스펙, 문서, 작업, 리뷰, 페이지 검색",
+    "placeholder": "스펙, 문서, 작업, 리뷰, 프로젝트, 페이지 검색",
     "results": "결과",
     "pages": "페이지",
     "actions": "액션",
@@ -440,6 +440,8 @@
     "nextReview": "가장 오래된 리뷰 열기",
     "useLight": "라이트 테마 사용",
     "useDark": "다크 테마 사용",
+    "switchProject": "프로젝트 전환",
+    "currentProject": "현재 프로젝트",
     "changeLanguage": "언어 변경",
     "none": "결과 없음"
   },

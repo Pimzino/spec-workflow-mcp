@@ -4,6 +4,8 @@
   "command.openDashboard": "ダッシュボードを開く",
   "command.refreshData": "更新",
   "command.openSpec": "仕様を開く",
+  "command.chooseFolder": "プロジェクトフォルダーを選択",
+  "command.resetFolder": "ワークスペースフォルダーを使用",
   "command.changeLanguage": "言語を変更",
   "command.openSettings": "設定を開く",
   "command.connect": "AI ツールを接続",

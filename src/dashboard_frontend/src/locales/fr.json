@@ -440,7 +440,7 @@
   },
   "search": {
     "open": "Rechercher",
-    "placeholder": "Rechercher spécifications, documents, tâches, relectures et pages",
+    "placeholder": "Rechercher spécifications, documents, tâches, relectures, projets et pages",
     "results": "Résultats",
     "pages": "Pages",
     "actions": "Actions",
@@ -448,6 +448,8 @@
     "nextReview": "Ouvrir la relecture la plus ancienne",
     "useLight": "Utiliser le thème clair",
     "useDark": "Utiliser le thème sombre",
+    "switchProject": "Changer de projet",
+    "currentProject": "Projet actuel",
     "changeLanguage": "Changer de langue",
     "none": "Aucun résultat"
   },

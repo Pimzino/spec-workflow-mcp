@@ -139,6 +139,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand('spec-workflow.openDashboard', () => sidebar.show()),
     vscode.commands.registerCommand('spec-workflow.refreshData', () => session.refresh()),
     vscode.commands.registerCommand('spec-workflow.openSpec', openSpec),
+    vscode.commands.registerCommand('spec-workflow.chooseFolder', () => handle({ type: 'choose-folder' })),
+    vscode.commands.registerCommand('spec-workflow.resetFolder', () => handle({ type: 'reset-folder' })),
     vscode.commands.registerCommand('spec-workflow.changeLanguage', changeLanguage),
     vscode.commands.registerCommand('spec-workflow.openSettings', () => vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${context.extension.id}`)),
     vscode.commands.registerCommand('spec-workflow.connect', openSetup),

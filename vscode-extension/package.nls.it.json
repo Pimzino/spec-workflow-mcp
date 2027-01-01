@@ -4,6 +4,8 @@
   "command.openDashboard": "Apri la dashboard",
   "command.refreshData": "Aggiorna",
   "command.openSpec": "Apri una specifica",
+  "command.chooseFolder": "Scegli cartella del progetto",
+  "command.resetFolder": "Usa la cartella dell’area di lavoro",
   "command.changeLanguage": "Cambia lingua",
   "command.openSettings": "Apri le impostazioni",
   "command.connect": "Connetti uno strumento di IA",

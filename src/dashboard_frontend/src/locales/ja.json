@@ -432,7 +432,7 @@
   },
   "search": {
     "open": "検索",
-    "placeholder": "仕様、ドキュメント、タスク、レビュー、ページを検索",
+    "placeholder": "仕様、ドキュメント、タスク、レビュー、プロジェクト、ページを検索",
     "results": "検索結果",
     "pages": "ページ",
     "actions": "アクション",
@@ -440,6 +440,8 @@
     "nextReview": "最も古いレビューを開く",
     "useLight": "ライトテーマを使う",
     "useDark": "ダークテーマを使う",
+    "switchProject": "プロジェクトを切り替え",
+    "currentProject": "現在のプロジェクト",
     "changeLanguage": "言語を変更",
     "none": "結果なし"
   },

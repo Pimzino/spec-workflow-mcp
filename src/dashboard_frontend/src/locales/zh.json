@@ -432,7 +432,7 @@
   },
   "search": {
     "open": "搜索",
-    "placeholder": "搜索规格、文档、任务、审阅和页面",
+    "placeholder": "搜索规格、文档、任务、审阅、项目和页面",
     "results": "结果",
     "pages": "页面",
     "actions": "操作",
@@ -440,6 +440,8 @@
     "nextReview": "打开最早的审阅",
     "useLight": "使用浅色主题",
     "useDark": "使用深色主题",
+    "switchProject": "切换项目",
+    "currentProject": "当前项目",
     "changeLanguage": "更改语言",
     "none": "没有结果"
   },
