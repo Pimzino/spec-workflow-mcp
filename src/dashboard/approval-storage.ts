@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events';
 import { promises as fs } from 'fs';
-import { join, isAbsolute, relative, resolve, basename } from 'path';
+import { join, isAbsolute, normalize, relative, resolve, basename } from 'path';
 import { diffLines, type Change } from 'diff';
 import { areComments, type FileSnapshotMetadata, hasKnownStatus, isApprovalRecord, readSnapshotMetadata } from '../core/approval-files.js';
 import { runExclusive, writeFileAtomic } from '../core/atomic-file.js';
@@ -102,9 +102,14 @@ interface ListedVersion {
   unknown?: 'too-large' | 'unreadable';
 }
 
+/** Settings of AI tools that can hold API keys. On Windows, a name with ::$DATA at the end opens the same file. */
+const TOOL_SETTINGS = /(^|[\\/])(\.cursor[\\/]mcp|\.vscode[\\/]mcp|\.claude[\\/]settings\.local)\.json(:|$)/i;
+
+const isSecretName = (path: string) => basename(path).startsWith('.') || TOOL_SETTINGS.test(normalize(path));
+
 /** Secrets and settings of tools are often in such files, and everybody who may read the dashboard sees a review. */
 function isKeptOut(path: string): boolean {
-  return basename(path).startsWith('.') || path.toLowerCase().split(/[\\/]/).includes('.git');
+  return isSecretName(path) || path.toLowerCase().split(/[\\/]/).includes('.git');
 }
 
 export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
@@ -554,6 +559,8 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     try {
       const snapshotsDir = this.getSnapshotsDir(approval);
       const metadata = await readSnapshotMetadata(join(snapshotsDir, 'metadata.json'), this.bases);
+      // Another file with the same name has its versions in the same place
+      if (isKeptOut(metadata.filePath)) return [];
       const snapshots: DocumentSnapshot[] = [];
 
       for (const snapMeta of metadata.snapshots) {
@@ -600,8 +607,8 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     const realBases = await Promise.all(this.bases.map(base => fs.realpath(base).catch(() => base)));
     // Only the part inside the project counts: a worktree can itself be in the .git folder of its repository
     const inside = realBases.map(base => relative(base, realPath)).filter(part => !part.startsWith('..') && !isAbsolute(part));
-    if (basename(path).startsWith('.') || inside.every(isKeptOut)) {
-      throw new UserError('This file cannot be reviewed, because its name starts with a dot or it is in a .git folder.', 415);
+    if ([path, realPath].some(isSecretName) || inside.every(isKeptOut)) {
+      throw new UserError('This file cannot be reviewed, because its name starts with a dot, it is in a .git folder, or it is a settings file of an AI tool that can hold API keys.', 415);
     }
     return realPath;
   }

@@ -161,8 +161,9 @@ function runKey(): LoginEntry {
     async remove() {
       const session = await new DashboardSessionManager().getDashboardSession();
       if (session?.startedAtLogin && isHere(session)) {
-        if (!await waitUntil(() => isDashboardAt(session.url), 10_000)) {
-          throw new Error(`The dashboard does not answer, so it is not clear whether process ${session.pid} is the dashboard. If it is Node.js, end it in Task Manager. If not, delete activeSession.json in ${getGlobalDir()}. Then run this again.`);
+        // Another program can have its process ID by now, and another dashboard its port
+        if (!await waitUntil(() => isDashboardAt(session.url, session.pid), 10_000)) {
+          throw new Error(`No dashboard at ${session.url} says that it is process ${session.pid}, so nothing was ended. Look at the command line of this process in Task Manager, under Details. If it contains ${starterFile()}, end it. If not, delete activeSession.json in ${getGlobalDir()}. Then run this again.`);
         }
         process.kill(session.pid);
         if (!await waitUntil(() => !isRunning(session.pid), 20_000)) throw new Error(`The dashboard does not stop (process ${session.pid})`);
@@ -204,7 +205,7 @@ export function startsAtLogin(): boolean | null {
 /** The dashboard that start at login has started, if it answers. */
 async function getLoginSession() {
   const session = await new DashboardSessionManager().getDashboardSession();
-  return session?.startedAtLogin && await isDashboardAt(session.url) ? session : null;
+  return session?.startedAtLogin && await isDashboardAt(session.url, session.pid) ? session : null;
 }
 
 function readSettings(): LoginSettings | null {

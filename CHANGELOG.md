@@ -46,7 +46,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - Restoring a spec could remove empty folders outside the project when `specs` was such a link.
 - One live connection could keep the dashboard busy or fill its memory with messages. The dashboard does not read them any more, and closes the connection after one of more than 1 KB. Its own pages never sent any.
 - Agents could read and delete archived reviews by using a path as the approval ID.
-- A review could show files such as `.env` to everybody who may open the dashboard, when somebody added a request about them to the project. Files whose name starts with a dot, and files in a `.git` folder, can no longer be reviewed. Source code and files in folders such as `.github` still can.
+- A review could show files such as `.env` to everybody who may open the dashboard, when somebody added a request about them to the project. Files whose name starts with a dot, files in a `.git` folder, and the settings `.cursor/mcp.json`, `.vscode/mcp.json` and `.claude/settings.local.json`, which can hold API keys, can no longer be reviewed. Source code and other files in folders such as `.github` still can.
 - A spec or steering document that is a link opens only if the file behind it ends in `.md`, and an image only if it is one.
 - The task progress of a spec that cannot be read gave an internal error. Now the answer is the same as for a missing spec.
 

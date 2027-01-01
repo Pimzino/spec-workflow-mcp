@@ -118,7 +118,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     return person?.id === request.person!.id && person.role === request.person!.role;
   }));
 
-  app.get('/api/test', async () => ({ message: DASHBOARD_TEST_MESSAGE }));
+  app.get('/api/test', async () => ({ message: DASHBOARD_TEST_MESSAGE, pid: process.pid }));
   await app.register(authRoutes, { prefix: '/api/auth', auth, hub, url, allowedHosts });
   await app.register(mcpRoutes, { projects, url, auth });
   await app.register(startAtLoginRoutes, { port });

@@ -259,7 +259,7 @@
     "closed": "Questa revisione è decisa. Il documento è in sola lettura.",
     "unreadable": "Al momento il documento non può essere letto. Riprova tra poco.",
     "missing": "Non c’è alcun documento in questo percorso. Puoi rifiutare la revisione.",
-    "refused": "Questo file non può essere revisionato, perché il suo nome inizia con un punto o si trova in una cartella .git. Puoi rifiutare la revisione.",
+    "refused": "Questo file non può essere revisionato, perché il suo nome inizia con un punto, si trova in una cartella .git o è un file di impostazioni di uno strumento di IA che può contenere chiavi API. Puoi rifiutare la revisione.",
     "notFound": "Questa revisione non esiste",
     "notFoundHint": "È stata decisa o rimossa, oppure il file è stato eliminato.",
     "backToList": "Torna alle revisioni",
