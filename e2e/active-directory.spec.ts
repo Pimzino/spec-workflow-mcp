@@ -672,10 +672,12 @@ test('when the domain does not answer, people stay, others wait, and the admin g
   const tom = await enter(browser, dashboard, 'tberg');
   const token = await createToken(tom, 'Agent of Tom');
 
-  // The line to the first one goes dead while the service account signs in there. That is no refusal, and the second one answers.
-  routes.cutReply = DC1;
-  expect((await signInWith(dashboard, 'lena', WINDOWS)).status).toBe(200);
-  routes.cutReply = undefined;
+  // The line to the first one goes dead at some moment, also while the service account signs in there. That is no refusal, and the second one answers.
+  for (const message of [1, 2, 3, 4]) {
+    routes.cutAt = { name: DC1, message };
+    expect((await signInWith(dashboard, 'lena', WINDOWS)).status, `cut at ${message}`).toBe(200);
+  }
+  routes.cutAt = undefined;
   await routes.toNowhere(DC1);
   const lena = await enter(browser, dashboard, 'lena');
   await expect(accountMenu(lena.page)).toBeVisible();
