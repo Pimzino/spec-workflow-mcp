@@ -55,7 +55,7 @@ claude mcp add --scope user --transport http spec-workflow http://localhost:5000
 
 If you started the dashboard after Claude Code, run `/mcp` and choose **Reconnect**.
 
-Or install the plugin, which adds the same address:
+Or install the plugin, which adds the same address. It needs a current Claude Code, so run `claude update` first:
 
 ```bash
 claude plugin marketplace add Pimzino/spec-workflow-mcp
@@ -64,7 +64,7 @@ claude plugin install spec-workflow@spec-workflow-mcp-marketplace
 
 If you started the dashboard on another port, add `--config port=5001` to the second command. The plugin does not start the dashboard. Use either the plugin or the command above, not both.
 
-The older plugin `spec-workflow-mcp` [uses stdio](#claude-code-1) and works as before. To change to the new one, run `claude plugin uninstall spec-workflow-mcp` first. The tools get new names with it, so allow them again if you saved permissions for them.
+The older plugins `spec-workflow-mcp` and `spec-workflow-mcp-with-dashboard` [use stdio](#claude-code-1) and work as before. To change to the new one, first run `claude plugin uninstall` with the name of each one that you have. Otherwise the agent sees every tool twice. The tools get new names with it, so allow them again if you saved permissions for them.
 
 [Claude Code documentation](https://code.claude.com/docs/en/mcp)
 

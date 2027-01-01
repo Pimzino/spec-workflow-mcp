@@ -16,17 +16,7 @@
       },
       "license": "GPL-3.0",
       "homepage": "https://github.com/Pimzino/spec-workflow-mcp",
-      "source": "./.claude-plugin/http",
-      "userConfig": {
-        "port": {
-          "type": "number",
-          "title": "Dashboard port",
-          "description": "The port of your dashboard. 5000, unless you started it with --port.",
-          "default": 5000,
-          "min": 1,
-          "max": 65535
-        }
-      }
+      "source": "./.claude-plugin/http"
     },
     {
       "name": "spec-workflow-mcp",

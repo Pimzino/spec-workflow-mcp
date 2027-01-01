@@ -1,0 +1,14 @@
+{
+  "name": "spec-workflow",
+  "description": "Connects Claude Code to the Spec Workflow dashboard that you started, over HTTP. One server for all your projects.",
+  "userConfig": {
+    "port": {
+      "type": "number",
+      "title": "Dashboard port",
+      "description": "The port of your dashboard. 5000, unless you started it with --port.",
+      "default": 5000,
+      "min": 1,
+      "max": 65535
+    }
+  }
+}

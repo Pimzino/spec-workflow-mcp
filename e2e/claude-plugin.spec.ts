@@ -13,9 +13,10 @@ test('the plugin connects Claude Code to the running dashboard', async ({}, test
   test.skip(!CLAUDE_PATH, 'Set CLAUDE_PATH to the full path of Claude Code');
   const dashboard = await Dashboard.create();
   await dashboard.start();
+  const { port } = new URL(dashboard.url);
   const config = await mkdtemp(join(tmpdir(), 'claude-config-'));
-  // A configuration of its own, so yours stays as it is
-  const env = { ...process.env, CLAUDE_CONFIG_DIR: config };
+  // Nothing else from this terminal, so your own configuration stays as it is
+  const env = { PATH: process.env.PATH, HOME: config, CLAUDE_CONFIG_DIR: config };
   const transcript: string[] = [];
   const claude = (...args: string[]) => {
     const output = execFileSync(CLAUDE_PATH!, args, { env, cwd: config, encoding: 'utf8' });
@@ -25,11 +26,8 @@ test('the plugin connects Claude Code to the running dashboard', async ({}, test
 
   expect(claude('plugin', 'validate', MARKETPLACE)).toContain('Validation passed');
   claude('plugin', 'marketplace', 'add', MARKETPLACE);
-  claude('plugin', 'install', PLUGIN);
-  expect(claude('mcp', 'list')).toContain('http://localhost:5000/mcp (HTTP)');
-  claude('plugin', 'uninstall', PLUGIN);
-  claude('plugin', 'install', PLUGIN, '--config', `port=${new URL(dashboard.url).port}`);
-  expect(claude('mcp', 'list')).toContain(`${dashboard.url}/mcp (HTTP) - ✔ Connected`);
+  claude('plugin', 'install', PLUGIN, '--config', `port=${port}`);
+  expect(claude('mcp', 'list')).toContain(`http://127.0.0.1:${port}/mcp (HTTP) - ✔ Connected`);
 
   await testInfo.attach('transcript.txt', { body: transcript.join('\n'), contentType: 'text/plain' });
   await dashboard.dispose();

@@ -2,7 +2,7 @@
   "mcpServers": {
     "spec-workflow": {
       "type": "http",
-      "url": "http://localhost:${user_config.port}/mcp"
+      "url": "http://127.0.0.1:${user_config.port}/mcp"
     }
   }
 }
