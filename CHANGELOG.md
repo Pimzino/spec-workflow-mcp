@@ -36,7 +36,6 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 ### Changed
 - Without a login, the dashboard refuses requests that came through a proxy or a tunnel when it can recognise them.
 - The folder for the shared state belongs to your user alone. Entries in the audit log are shorter, and the log has a size limit for each day.
-- The first start with `npx` on Windows is slower than before and can take one to two minutes. If your AI tool gives up, run its command once in a terminal and try again. With the setup over HTTP, your AI tool does not wait for this, because the dashboard is already running.
 - Checks whether the dashboard runs (`/api/test`) do not count for its rate limit.
 
 ### Fixed

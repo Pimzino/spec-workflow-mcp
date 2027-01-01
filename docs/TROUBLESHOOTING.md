@@ -63,7 +63,7 @@ npx -y @pimzino/spec-workflow-mcp@latest /path/to/your/project
 
 If you see `Project registered`, the server works. Stop it with Ctrl+C, restart your AI tool and compare its configuration with [Setup per AI tool](CLIENTS.md). Otherwise the text tells you what is wrong.
 
-If the command works but the AI tool still fails, the first download may have taken longer than the tool waits. On Windows, the first start can take one to two minutes. Try again now that the package is there. The [setup over HTTP](CLIENTS.md#http) avoids this, because the dashboard is already running.
+If the command works but the AI tool still fails, the first download may have taken longer than the tool waits. Try again now that the package is there.
 
 ### "Spec Workflow needs Node.js 26 or newer"
 
