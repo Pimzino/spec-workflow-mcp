@@ -1,6 +1,6 @@
 {
   "name": "spec-workflow-mcp-with-dashboard",
-  "version": "3.3.0",
+  "version": "2027.1.0",
   "description": "Identical to the spec-workflow-mcp plugin and starts no dashboard. It will be removed in a later version. Use spec-workflow-mcp instead.",
   "author": {
     "name": "Pimzino"

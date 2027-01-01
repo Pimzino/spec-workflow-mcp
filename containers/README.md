@@ -68,7 +68,7 @@ cd containers && docker compose up -d
 
 ## Test the image
 
-This builds both images and lets real agents on your computer work with the container, over HTTP and stdio. Run it in the root of the repository:
+This builds both images and lets real agents on your computer work with the container, over HTTP and stdio. With Docker Desktop, [turn on host networking](https://docs.docker.com/engine/network/drivers/host/#docker-desktop) first. Run it in the root of the repository:
 
 ```bash
 npm ci && npm run build

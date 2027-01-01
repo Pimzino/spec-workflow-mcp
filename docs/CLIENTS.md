@@ -245,6 +245,7 @@ Most tools read it from the same file as above, in this format:
 ```
 
 - Use the full path of your project. `~` works too.
+- `@latest` gets every new version by itself. You can also [stay on one version](CONFIGURATION.md#stay-on-one-version).
 - On Windows, write each backslash twice in JSON: `"C:\\Users\\you\\project"`.
 - The first start downloads the package, which can take longer than some tools wait. If it fails, run the command above once in a terminal and try again.
 - Put the configuration in a file of the project, because the path belongs to one project. The tools below fill in the path or need another format.

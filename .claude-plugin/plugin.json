@@ -1,6 +1,6 @@
 {
   "name": "spec-workflow-mcp",
-  "version": "3.3.0",
+  "version": "2027.1.0",
   "description": "Starts a Spec Workflow server of its own in every project, over stdio. For one server for all projects, use the spec-workflow plugin.",
   "author": {
     "name": "Pimzino"

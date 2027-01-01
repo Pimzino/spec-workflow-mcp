@@ -5,34 +5,40 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up to 3.3.0, they followed [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2027.1.0] - 2027-01-01
 
 ### Breaking changes
-- **If you open the dashboard through a tunnel, a proxy, an address of your network or a plain `docker run`, it does not start until you choose who has to sign in.** Start it once with `--auth password`, with `--auth accounts` for a team, or with `--auth external` if your proxy has a login. Nothing changes if you use it only on your own computer, also with the Compose file. See [Update from an earlier version](docs/LOGIN.md#update-from-an-earlier-version).
-- `SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` is gone. Use `--auth password` or `--auth accounts` instead.
+- **Restart the dashboard after the update.** If your AI tool gets the new version while 3.3.0 still runs, the page of the dashboard only says "The dashboard was updated". Stop the dashboard and start it again. Nothing is lost.
+- **If others can reach your dashboard, choose who has to sign in.** This concerns a tunnel, a proxy, an address of your network, a plain `docker run` and a Compose file of your own. Until you choose, the dashboard does not start, or it starts and refuses requests from elsewhere. Start it once with one of these, it remembers the choice:
+  - `--auth password` for one password
+  - `--auth accounts` for a team
+  - `--auth external` if your proxy has a login
+
+  To sign in from another device, you also need an `https://` address from a tunnel or a proxy, and its name in `SPEC_WORKFLOW_ALLOWED_HOSTS`. Plain `http://` with an address of your network is not enough any more. Nothing changes if you open it only on your own computer, also with the Compose file of this project. See [Update from an earlier version](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/LOGIN.md#update-from-an-earlier-version).
+- **`SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS` has no effect any more.** Remove it, and choose a login as above.
+- **A range such as `^3.3.0` in your setup gets no more updates,** because [versions are now year, month and number](https://github.com/Pimzino/spec-workflow-mcp/blob/main/CONTRIBUTING.md#versions). Change it to `@latest`, or [stay on one version](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/CONFIGURATION.md#stay-on-one-version).
+- **Files that can hold secrets can no longer be reviewed:** files whose name starts with a dot, such as `.env` or `.gitignore`, files in a `.git` folder, and the settings `.cursor/mcp.json`, `.vscode/mcp.json` and `.claude/settings.local.json`. Everybody who may open the dashboard could read them there. Reject reviews of such files that are still open. Agents over stdio can ask for reviews of source code and of other files in folders such as `.github` as before. Over HTTP, only specs and steering documents can be reviewed.
 
 ### Added
-- **A login for the dashboard.** `--auth password`, or **Settings > Login**, protects it with one password, so that you can open it on a phone or through a tunnel such as cloudflared. A link that works once sets the password, and `--auth-link` makes a new one when you forget it. See [Login, and access from other devices](docs/LOGIN.md).
-- **Accounts for a team.** With `--auth accounts`, or **Settings > Login**, each person signs in with their own password. **Settings > People** invites them with a link and gives them a role: viewers read, reviewers also decide and edit, admins also manage people and projects. **History** and **Activity** show who decided, also after an agent has deleted the review. See [Accounts for a team](docs/LOGIN.md#accounts-for-a-team).
-- **Company login (single sign-on).** People of a team can sign in with Microsoft Entra ID, Okta, Keycloak or Google Workspace, next to passwords. Groups or app roles there decide the role here. **Settings > Login** sets it up, tests it and shows what you would be. Sessions end after 12 hours, and access tokens pause 7 days after the last sign-in of their owner. It needs accounts and a fixed `https://` address. See [Company login](docs/LOGIN.md#company-login).
-- **Active Directory.** People of a team can sign in with their Windows username and password, for a domain in your own network. Groups there decide the role here. The dashboard notices within 15 minutes when somebody leaves, and stops wrong passwords before Windows locks the account. It needs accounts and domain controllers with LDAPS. It was tested with a Samba domain controller and not yet with Windows Server, so try it with a test account first. See [Active Directory](docs/LOGIN.md#active-directory).
-- **Access tokens for agents.** With a login, each agent that connects over HTTP needs one. **Connect** creates it and puts it into the setup of your AI tool. You confirm with your password, or with a new sign-in at your company, that it is really you. An agent with a token can ask for a review, but never approve. Agents over stdio and the VS Code extension need no change.
-- `--auth external` for dashboards behind a login of their own, such as Cloudflare Access.
-- `SPEC_WORKFLOW_ALLOWED_HOSTS` accepts `.example.com` for all names below it, such as `.trycloudflare.com`.
-- **MCP over HTTP.** `--dashboard` now also serves the MCP server for all your projects at `http://localhost:5000/mcp`. Start one program, add its address to your AI tool once, and you are done: there is no server per project any more. A project appears in the dashboard with the first call of an agent. The agent gives the path of its project with every call; a path that is missing, relative or not a folder gives an error, and nothing is created. This is the recommended way now, see [Setup per AI tool](docs/CLIENTS.md). Setups where the AI tool starts the server, and the Claude Code plugins, work as before.
-- **Start at login.** `--start-at-login on` starts the dashboard now and whenever you log in, on macOS, Windows and Linux, without a terminal and without administrator rights. `status` shows whether it runs, `off` removes everything again. See [Start at login](docs/CONFIGURATION.md#start-at-login).
-- **Connect** in the dashboard shows how to add the server to each AI tool, with the address you really use, ready to copy. The page is there before the first project too.
-- The Docker container serves the same address, so you no longer need Node.js on your computer for it.
+- **A login for the dashboard.** With `--auth password`, or under **Settings > Login**, one password protects it. So you can open it on a phone or through a tunnel such as cloudflared. See [Login, and access from other devices](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/LOGIN.md).
+- **Accounts for a team.** With `--auth accounts`, each person signs in and has a role: viewers read, reviewers also decide and edit, admins also manage people and projects. **History** and **Activity** show who decided. See [Accounts for a team](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/LOGIN.md#accounts-for-a-team).
+- **Company login (single sign-on)** with Microsoft Entra ID, Okta, Keycloak or Google Workspace. Groups there decide the role here, except with Google, which sends none. It needs accounts and a fixed `https://` address. See [Company login](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/LOGIN.md#company-login).
+- **Active Directory.** People sign in with their Windows username and password, for a domain in your own network. Groups there decide the role here. It needs accounts and domain controllers with LDAPS. See [Active Directory](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/LOGIN.md#active-directory).
+- **What these logins were tested with:** a real Keycloak and a real Samba domain controller. They were not tested with the real Entra ID, Okta or Google, or with a domain controller that runs Windows Server. Try yours with a test account first, and please [report](https://github.com/Pimzino/spec-workflow-mcp/issues) what does not work.
+- **Access tokens for agents.** With a login, each agent that connects over HTTP needs one. **Connect** creates it. An agent with a token can ask for a review, but never approve. Agents over stdio and the VS Code extension need none.
+- **MCP over HTTP, the recommended way now.** `--dashboard` is also the MCP server for all your projects, at `http://localhost:5000/mcp`. Add this address to your AI tool once, and there is no server per project any more. A project appears with the first call of an agent. Setups where the AI tool starts the server work as before. See [Setup per AI tool](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/CLIENTS.md).
+- **Connect** in the dashboard shows the setup of each AI tool with your address, ready to copy.
+- **A Claude Code plugin for HTTP.** `spec-workflow` connects Claude Code to the dashboard that you started, for all your projects. It has settings for the port and for an access token. The plugins `spec-workflow-mcp` and `spec-workflow-mcp-with-dashboard` still start a server per project and work as before. See [Claude Code](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/CLIENTS.md#claude-code).
+- **Start at login.** `--start-at-login on` starts the dashboard now and whenever you log in to your computer, on macOS, Windows and Linux. `off` removes everything again. See [Start at login](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/CONFIGURATION.md#start-at-login).
+- The Docker container is the MCP server too, so you no longer need Node.js on your computer for it.
 - `--no-shared-worktree-specs` works together with `--dashboard`, for agents that connect over HTTP.
-- **Claude Code plugin for HTTP.** `spec-workflow` connects Claude Code to the dashboard that you started, for all your projects. It has settings for the port and for the access token of a dashboard with a login. The plugins `spec-workflow-mcp` and `spec-workflow-mcp-with-dashboard` still start a server per project and work as before. See [Claude Code](docs/CLIENTS.md#claude-code).
+- `SPEC_WORKFLOW_ALLOWED_HOSTS` accepts `.example.com` for all names below it, such as `.trycloudflare.com`.
 
 ### Changed
-- **Without a login, the dashboard only answers on your own computer.** It refuses requests that came through a proxy or a tunnel when it can recognise them.
+- **The first start with `npx` is much faster.** On GitHub's machines, with an empty npm cache, it takes about 5 seconds on Windows instead of 46, 1 instead of 4 on macOS, and less than 1 instead of 3 on Linux. Our own download from npm, about 3 MB, comes on top. The package now contains everything it needs, and the licences of the packages inside are in `dist/licenses.md`. `npm audit` on your computer does not see those packages any more, so [their fixes come with our versions](https://github.com/Pimzino/spec-workflow-mcp/blob/main/SECURITY.md#supported-versions).
+- Without a login, the dashboard refuses requests that came through a proxy or a tunnel when it can recognise them.
 - The folder for the shared state belongs to your user alone. Entries in the audit log are shorter, and the log has a size limit for each day.
-- Calls of agents over HTTP, and checks whether the dashboard runs (`/api/test`), do not count for the rate limit of the dashboard.
-- Over HTTP, an agent counts as connected for ten minutes after its last call.
-- **The first start with `npx` is much faster, most of all on Windows.** The package now contains everything it needs, so npm installs about 300 files instead of more than 5,000. The licences of the packages inside are in `dist/licenses.md`.
-- **Versions are now year, month and number**, such as `2027.1.0`. They no longer show whether an update breaks something. That is at the top of its changelog entry, under **Breaking changes**. If your setup has a range such as `^3.3.0`, change it to `@latest` to get updates.
+- Checks whether the dashboard runs (`/api/test`) do not count for its rate limit.
 
 ### Fixed
 - After a decision on a discovery, the keyboard sometimes lost its place on the page when the dashboard was slow.
@@ -41,12 +47,11 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - Projects of a Windows computer are available to a dashboard in Docker.
 - A subfolder or a git worktree that you add to a dashboard in Docker is recognised as part of its repository.
 - Git and the program that opens your browser are only looked up in the absolute folders of `PATH`, without `node_modules` folders.
-- When `specs`, `archive` or `steering` was a link to a place outside the project, the dashboard showed the names and dates of the folders there, and watched them. The contents were not shown. Such a folder now counts as missing, as the [documentation](docs/CONFIGURATION.md#in-your-project) says. Linking the whole `.spec-workflow` folder works as before.
+- When `specs`, `archive` or `steering` was a link to a place outside the project, the dashboard showed the names and dates of the folders there, and watched them. The contents were not shown. Such a folder now counts as missing. To keep specs elsewhere, [link the whole `.spec-workflow` folder](https://github.com/Pimzino/spec-workflow-mcp/blob/main/docs/CONFIGURATION.md#in-your-project).
 - A link in a spec to a very large folder outside the project could slow down or stop the dashboard.
 - Restoring a spec could remove empty folders outside the project when `specs` was such a link.
 - One live connection could keep the dashboard busy or fill its memory with messages. The dashboard does not read them any more, and closes the connection after one of more than 1 KB. Its own pages never sent any.
 - Agents could read and delete archived reviews by using a path as the approval ID.
-- A review could show files such as `.env` to everybody who may open the dashboard, when somebody added a request about them to the project. Files whose name starts with a dot, files in a `.git` folder, and the settings `.cursor/mcp.json`, `.vscode/mcp.json` and `.claude/settings.local.json`, which can hold API keys, can no longer be reviewed. Source code and other files in folders such as `.github` still can.
 - A spec or steering document that is a link opens only if the file behind it ends in `.md`, and an image only if it is one.
 - The task progress of a spec that cannot be read gave an internal error. Now the answer is the same as for a missing spec.
 

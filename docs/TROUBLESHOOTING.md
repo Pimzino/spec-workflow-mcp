@@ -27,6 +27,7 @@ Find what you see, then do what it says. In the examples, replace `/path/to/your
 - ["Too many requests"](#too-many-requests)
 - [The page does not update](#the-page-does-not-update)
 - [The page stays empty](#the-page-stays-empty)
+- ["The dashboard was updated"](#the-dashboard-was-updated)
 
 **Reviews and tasks**
 
@@ -156,7 +157,7 @@ A project returns to the list when an agent opens it again. To keep it out, remo
 
 ### "The dashboard did not start. People on other devices may be able to open it"
 
-You set an address or a name that is not your own computer, and the dashboard has no login. Choose one with `--auth`, or remove the setting that the message names. See [login](LOGIN.md#choose-who-has-to-sign-in).
+You set an address or a name that is not your own computer, and the dashboard has no login. Choose one with `--auth`, or remove the setting that the message names. See [login](LOGIN.md#choose-who-has-to-sign-in). In a container, do not remove `SPEC_WORKFLOW_BIND_ADDRESS`: [login in Docker](LOGIN.md#docker) says what to do there.
 
 ### "It is not clear whether it has a login"
 
@@ -205,6 +206,10 @@ The page says "Not connected" when it lost the dashboard. Check that the dashboa
 ### The page stays empty
 
 Your browser may be too old. See [supported browsers](CONFIGURATION.md#browsers).
+
+### "The dashboard was updated"
+
+The dashboard still runs in an older version than its page, because `npx` has replaced its files with an update. Stop the dashboard and start it again. Nothing is lost.
 
 ## Reviews and tasks
 

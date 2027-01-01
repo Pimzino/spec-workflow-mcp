@@ -99,7 +99,8 @@ npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
 
 - [دليل المستخدم](docs/USER-GUIDE.md): من أول مواصفة حتى إنجاز المهام
 - [الإعداد لكل أداة](docs/CLIENTS.md)
-- [الإعدادات](docs/CONFIGURATION.md): الخيارات ومتغيرات البيئة والوصول عبر الشبكة والملفات المحفوظة
+- [تسجيل الدخول](docs/LOGIN.md): كلمة مرور، وحسابات للفريق، والدخول الموحد، وActive Directory، والوصول من أجهزة أخرى، وCloudflare Tunnel
+- [الإعدادات](docs/CONFIGURATION.md): الخيارات ومتغيرات البيئة والملفات المحفوظة
 - [مرجع الأدوات](docs/TOOLS-REFERENCE.md): أدوات MCP ومطالباته
 - [حل المشكلات](docs/TROUBLESHOOTING.md)
 - [Docker](containers/README.md)

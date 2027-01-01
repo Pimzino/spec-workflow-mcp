@@ -1,6 +1,7 @@
 # Configuration
 
 - [Command](#command)
+- [Stay on one version](#stay-on-one-version)
 - [Options](#options)
 - [Start at login](#start-at-login)
 - [Environment variables](#environment-variables)
@@ -24,7 +25,21 @@ The command does one of two jobs:
 
 [Setup per AI tool](CLIENTS.md) explains both.
 
-`@latest` gives you the newest version. To stay on one version, write its number instead, such as `@3.0.0`. A range such as `^3.3.0` never gets `2027.1.0` or newer.
+## Stay on one version
+
+`@latest` gets every new version as soon as it is out. To decide yourself when to update, write a number instead of `latest`, in the configuration of your AI tool and in the commands you run:
+
+```text
+@pimzino/spec-workflow-mcp@2027.1.0
+```
+
+To update, read the [release notes](https://github.com/Pimzino/spec-workflow-mcp/releases) and change the number. From 2027.1.0, the package contains all packages it uses, so the number fixes those too.
+
+- **Commands that the dashboard, your agent or the terminal show** contain `@latest`. Write your number there too.
+- **You then get no updates by themselves, also no security fixes.** Only the [newest version](../SECURITY.md#supported-versions) gets those.
+- **Start at login** always [stays on one version](#start-at-login).
+- **Claude Code plugins:** the two over stdio always start `@latest`. To stay on one version, [add the server yourself](CLIENTS.md#claude-code-1) instead. The one over HTTP uses the dashboard that you started, in the version you chose for that.
+- **A range** such as `^3.3.0` never gets `2027.1.0` or newer.
 
 ## Options
 
@@ -65,7 +80,7 @@ It starts at once, and you see its address when it answers. If something is in t
 | stop it and remove everything | `npx -y @pimzino/spec-workflow-mcp@latest --start-at-login off` |
 
 - **Settings.** It keeps the port, `--no-shared-worktree-specs` and the [environment variables](#environment-variables) from the terminal where you ran `on`. When you run `on` again, settings you do not give stay as they are. To start from the defaults, turn it off first.
-- **Updates.** It stays on the version that you turned on, until you run `on` again. Do that too after you remove the version of Node.js it uses.
+- **Updates.** It keeps the version that you turned it on with. With `npx`, it makes a copy of the program and starts that, so nothing new runs at login until you run `on` again. Do that too after you remove the version of Node.js it uses.
 - **Login.** A [login](LOGIN.md) that you turn on stays on. To choose it here, add `--auth password` or `--auth accounts` to `on`.
 - **If it stops.** On macOS and Linux it starts again after an error, at the latest after 30 seconds. On Windows it starts with the next login. If it needs a decision from you, such as about the login, it stays off and the log says why.
 

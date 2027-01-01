@@ -99,7 +99,8 @@ npx -y @pimzino/spec-workflow-mcp@latest --start-at-login on
 
 - [用户指南](docs/USER-GUIDE.md)：从第一份规范到完成任务
 - [各 AI 工具的设置](docs/CLIENTS.md)
-- [配置](docs/CONFIGURATION.md)：选项、环境变量、网络访问、文件存储位置
+- [登录](docs/LOGIN.md)：密码、团队账户、单点登录、Active Directory、从其他设备访问、Cloudflare Tunnel
+- [配置](docs/CONFIGURATION.md)：选项、环境变量、文件存储位置
 - [工具参考](docs/TOOLS-REFERENCE.md)：MCP 工具和提示词
 - [故障排除](docs/TROUBLESHOOTING.md)
 - [Docker](containers/README.md)

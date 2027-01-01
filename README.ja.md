@@ -99,7 +99,8 @@ VS Code を使っている場合は、代わりに [Spec Workflow 拡張機能](
 
 - [ユーザーガイド](docs/USER-GUIDE.md)：最初の仕様書からタスクの完了まで
 - [AI ツール別の設定](docs/CLIENTS.md)
-- [設定](docs/CONFIGURATION.md)：オプション、環境変数、ネットワークアクセス、保存されるファイル
+- [ログイン](docs/LOGIN.md)：パスワード、チーム用のアカウント、シングルサインオン、Active Directory、他の端末からのアクセス、Cloudflare Tunnel
+- [設定](docs/CONFIGURATION.md)：オプション、環境変数、保存されるファイル
 - [ツールリファレンス](docs/TOOLS-REFERENCE.md)：MCP のツールとプロンプト
 - [トラブルシューティング](docs/TROUBLESHOOTING.md)
 - [Docker](containers/README.md)

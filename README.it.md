@@ -99,7 +99,8 @@ Le guide dettagliate sono disponibili solo in inglese.
 
 - [Guida utente](docs/USER-GUIDE.md): dalla prima specifica alle attività completate
 - [Configurazione per strumento IA](docs/CLIENTS.md)
-- [Configurazione](docs/CONFIGURATION.md): opzioni, variabili d'ambiente, accesso dalla rete, file salvati
+- [Login](docs/LOGIN.md): una password, account per un team, single sign-on, Active Directory, accesso da altri dispositivi, Cloudflare Tunnel
+- [Configurazione](docs/CONFIGURATION.md): opzioni, variabili d'ambiente, file salvati
 - [Riferimento degli strumenti](docs/TOOLS-REFERENCE.md): gli strumenti e i prompt MCP
 - [Risoluzione dei problemi](docs/TROUBLESHOOTING.md)
 - [Docker](containers/README.md)
