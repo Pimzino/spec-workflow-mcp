@@ -203,10 +203,12 @@ test.describe('trouble with the server', () => {
     await expect(page.getByText('Connected', { exact: true })).toBeVisible({ timeout: 20_000 });
   });
 
-  for (const { name, path, request, content } of [
+  const pages = [
     { name: 'tasks', path: '/tasks', request: '**/api/projects/*/tasks', content: 'Send the confirmation email' },
     { name: 'logs', path: '/logs?log=11111111-0000-4000-8000-000000000000', request: '**/implementation-log', content: 'src/schema.ts' },
-  ]) {
+    { name: 'logs of one spec', path: '/logs?spec=checkout-redesign&log=11111111-0000-4000-8000-000000000000', request: '**/implementation-log', content: 'src/schema.ts' },
+  ];
+  for (const { name, path, request, content } of pages) {
     test(`waits when there were too many requests, and says so: ${name}`, async ({ page, dashboard }) => {
       const calls: number[] = [];
       await page.route(request, (route) =>
@@ -223,6 +225,58 @@ test.describe('trouble with the server', () => {
       await expect.poll(() => states, { timeout: 4000 }).toBeGreaterThan(before);
       await expect(page.getByText(content).first()).toBeVisible();
       expect(calls[1]! - calls[0]!).toBeGreaterThanOrEqual(5000);
+    });
+  }
+
+  for (const [{ path, request, name }, file, before, after] of [
+    [pages[0]!, 'specs/checkout-redesign/tasks.md', 'Send the confirmation email', 'Send the receipt'],
+    [pages[1]!, 'specs/checkout-redesign/Implementation Logs/task-1_20260105T1000_11111111.md', 'src/schema.ts', 'src/tables.ts'],
+  ] as const) {
+    for (const isLost of [true, false]) test(`shows a change that happened while the answer was on its way, ${isLost ? 'without' : 'with'} its live update: ${name}`, async ({ page, dashboard }) => {
+      let states = 0;
+      let updates = 0;
+      // When the live update is lost, only the whole state arrives
+      await page.routeWebSocket('**/ws?*', (socket) => {
+        socket.connectToServer().onMessage((message) => {
+          const isUpdate = /^{"type":"(task-status|implementation-log)-update"/.test(String(message));
+          if (isUpdate && isLost) return;
+          socket.send(message);
+          states += Number(String(message).startsWith('{"type":"initial"'));
+          updates += Number(isUpdate);
+        });
+      });
+      let release = () => {};
+      const released = new Promise<void>((resolve) => (release = resolve));
+      let [hold, isHeld] = [isLost, false];
+      await page.route(request, async (route) => {
+        const response = await route.fetch();
+        if (hold && !isHeld) {
+          isHeld = true;
+          await released;
+        }
+        await route.fulfill({ response });
+      });
+      const sendState = async () => {
+        const seen = states;
+        await dashboard.write('other', 'specs/a/requirements.md', '# A\n');
+        await dashboard.addProject('other');
+        await expect.poll(() => states).toBeGreaterThan(seen);
+      };
+      await page.goto(path);
+      if (!isLost) {
+        // The page is complete, and loads again with the next state
+        await expect(page.getByText(before).first()).toBeVisible();
+        await page.waitForTimeout(3000);
+        hold = true;
+        await sendState();
+      }
+      await expect.poll(() => isHeld).toBe(true);
+      await dashboard.write('shop', file, (await dashboard.read('shop', file)).replace(before, after));
+      if (isLost) await sendState();
+      else await expect.poll(() => updates).toBeGreaterThan(0);
+      release();
+      await page.waitForTimeout(500);
+      await expect(page.getByText(after).first()).toBeVisible();
     });
   }
 });
