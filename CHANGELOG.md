@@ -41,7 +41,6 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - After a decision on a discovery, the keyboard sometimes lost its place on the page when the dashboard was slow.
 - On macOS, open pages could stop showing new and changed documents and reviews of a project that you added in the dashboard before its first agent started. This lasted until the dashboard restarted. A change in the moment when another project was added or removed could be missed too.
 - The dashboard no longer refuses to start after a restart of the computer because another program has the process ID of the last one.
-- After a decision on a discovery, the keyboard sometimes lost its place on the page when the dashboard was slow.
 - Projects of a Windows computer are available to a dashboard in Docker.
 - A subfolder or a git worktree that you add to a dashboard in Docker is recognised as part of its repository.
 - Git and the program that opens your browser are only looked up in the absolute folders of `PATH`, without `node_modules` folders.
