@@ -49,18 +49,13 @@ export class WebSocketHub {
     projects.on('approval-change', projectId => this.approvalsChanged(projectId));
   }
 
+  /** Pages only listen: the address they open names the project, and what they send is not read. */
   connect(socket: WebSocket, projectId: string | undefined, mayStay: Client['mayStay']): void {
     const client: Client = { socket, projectId, isAlive: true, mayStay };
     this.clients.add(client);
     socket.on('pong', () => { client.isAlive = true; });
     socket.on('close', () => this.clients.delete(client));
     socket.on('error', () => this.clients.delete(client));
-    socket.on('message', data => {
-      const requested = parseSubscription(data.toString());
-      if (!requested) return;
-      client.projectId = requested;
-      void this.sendInitialState(client);
-    });
 
     this.send(client, { type: 'projects-update', data: { projects: this.projects.getProjectsList() } });
     void this.sendInitialState(client);
@@ -187,14 +182,5 @@ export class WebSocketHub {
       client.isAlive = false;
       if (client.socket.readyState === WebSocket.OPEN) client.socket.ping();
     }
-  }
-}
-
-function parseSubscription(text: string): string | null {
-  try {
-    const message = JSON.parse(text) as { type?: unknown; projectId?: unknown } | null;
-    return message?.type === 'subscribe' && typeof message.projectId === 'string' ? message.projectId : null;
-  } catch {
-    return null;
   }
 }

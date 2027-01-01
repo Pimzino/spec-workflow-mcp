@@ -29,14 +29,6 @@ describe('WebSocket', () => {
     });
   });
 
-  it('sends the state after a subscribe message and ignores nonsense', async () => {
-    const { socket, next } = await dashboard.connect('');
-    await next('projects-update');
-    for (const nonsense of ['no json', 'null', '{}', '{"type":"subscribe"}']) socket.send(nonsense);
-    socket.send(JSON.stringify({ type: 'subscribe', projectId: dashboard.projectId }));
-    expect((await next('initial')).data.specs).toMatchObject([{ name: 'demo' }]);
-  });
-
   it('reports changes on disk', async () => {
     const { next } = await dashboard.connect();
     await next('initial');
