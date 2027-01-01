@@ -84,6 +84,15 @@ export function inDatabase<T>(dashboard: Dashboard, task: (db: DatabaseSync) => 
   }
 }
 
+/** What to take away to get the database of each earlier version, the newest step first. */
+const UNDO: [version: number, sql: string][] = [
+  [3, 'DROP TABLE directory_person; ALTER TABLE try DROP COLUMN forgetAt'],
+  [2, 'DROP TABLE sign_in_method; DROP TABLE person_groups'],
+  [1, "DROP TABLE review; DELETE FROM state WHERE key = 'people'; UPDATE user SET name = 'admin'; ALTER TABLE user DROP COLUMN lastSignInAt"],
+];
+export const makeOlder = (dashboard: Dashboard, version: number) =>
+  inDatabase(dashboard, (db) => db.exec(`${UNDO.filter(([older]) => older >= version).map(([, sql]) => sql).join('; ')}; PRAGMA user_version = ${version}`));
+
 /** One person with a browser of their own. */
 export interface Member {
   context: BrowserContext;

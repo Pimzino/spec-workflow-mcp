@@ -4,7 +4,7 @@ import type { Browser, Page } from '@playwright/test';
 import type { Dashboard } from './helpers/dashboard';
 import { FakeProvider, strangeKey } from './helpers/fake-provider';
 import { Keycloak, SECRET, type Company } from './helpers/keycloak';
-import { accept, call, connect, createFirstAdmin, inDatabase, invite, openBrowser, PASSWORD, REFUSED, setPassword, shoot, signIn, test as base, type Member } from './helpers/login';
+import { accept, call, connect, createFirstAdmin, inDatabase, invite, makeOlder, openBrowser, PASSWORD, REFUSED, setPassword, shoot, signIn, test as base, type Member } from './helpers/login';
 import { Network } from './helpers/network';
 import { askEverything, type Visitors } from './helpers/routes';
 import { expect } from './helpers/test';
@@ -181,7 +181,7 @@ test('an admin sets it up, tries it, and each group gets its role', async ({ das
   const local = await accept(browser, dashboard, (await invite(admin, 'Tom Berg', 'tom', 'Viewer')).replace(URL_, dashboard.url), 'the password of tom');
 
   await page.goto('/settings/login');
-  await expect(page.getByRole('listitem').filter({ hasText: 'Company login' })).toContainText('Off');
+  await expect(page.getByRole('listitem').filter({ hasText: /^Company login/ })).toContainText('Off');
   await shoot(page, out, '01-methods');
   await page.getByRole('link', { name: 'Set up: Company login' }).click();
   await expect(page.getByText(REDIRECT)).toBeVisible();
@@ -245,7 +245,7 @@ test('an admin sets it up, tries it, and each group gets its role', async ({ das
   await page.getByLabel('Your dashboard password').fill(PASSWORD);
   await page.keyboard.press('Enter');
   await expect(page.getByText('The company login is on')).toBeVisible();
-  await expect(page.getByRole('listitem').filter({ hasText: 'Company login' })).toContainText('On');
+  await expect(page.getByRole('listitem').filter({ hasText: /^Company login/ })).toContainText('On');
 
   // The secret is in no answer of the server
   const settings = await as(admin, dashboard, 'GET', '/api/auth/sso/settings');
@@ -922,7 +922,7 @@ test.describe('without a fixed address', () => {
     const admin = await createFirstAdmin(browser, dashboard);
     await dashboard.addProject('shop', await admin.headers());
     await dashboard.stop();
-    inDatabase(dashboard, (db) => db.exec('DROP TABLE sign_in_method; DROP TABLE person_groups; PRAGMA user_version = 2'));
+    makeOlder(dashboard, 2);
     await dashboard.start();
     await admin.page.goto('/settings/login/company');
     await expect(admin.page.getByText('This needs a fixed address with https://')).toBeVisible();

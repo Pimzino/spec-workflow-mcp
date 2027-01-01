@@ -208,7 +208,7 @@ For a Windows domain in your own network. People type their Windows username and
 
 **Use the [company login](#company-login) instead if you have one,** such as Entra ID. With Active Directory, the dashboard receives the Windows passwords, and there is no second factor.
 
-**What it was tested with:** a real Samba 4.22 domain controller, which speaks the same language as Windows, in every test of this project. Nobody has tried it with a domain controller that runs Windows Server. So try it with a test account first, as in [step 5](#5-try-it-with-a-test-account), before you tell everybody. If something does not work, please [open an issue](https://github.com/Pimzino/spec-workflow-mcp/issues).
+**What it was tested with:** a real Samba 4.22 domain controller, which speaks the same language as Windows, in every test of this project. Some of its questions were also put to AD LDS, the directory of Windows Server 2025 without a domain, and the answers were as expected. Nobody has tried it with a domain controller that runs Windows Server. So try it with a test account first, as in [step 5](#5-try-it-with-a-test-account), before you tell everybody. If something does not work, please [open an issue](https://github.com/Pimzino/spec-workflow-mcp/issues).
 
 ### What you need
 

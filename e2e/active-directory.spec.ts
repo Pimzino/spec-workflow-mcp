@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Browser, Page } from '@playwright/test';
 import type { Dashboard } from './helpers/dashboard';
 import { DC1, DC2, Domain, Routes, SERVICE } from './helpers/domain';
-import { accept, call, connect, createFirstAdmin, inDatabase, invite, openBrowser, PASSWORD, setPassword, shoot, signIn, test as base, type Member } from './helpers/login';
+import { accept, call, connect, createFirstAdmin, inDatabase, invite, makeOlder, openBrowser, PASSWORD, setPassword, shoot, signIn, test as base, type Member } from './helpers/login';
 import { askEverything, type Visitors } from './helpers/routes';
 import { expect } from './helpers/test';
 
@@ -812,7 +812,7 @@ test('the mode of the login, a quick tunnel, and a database from before', async 
   const admin = await openAdmin(browser, dashboard);
   await dashboard.stop();
   // As the version before this one left it, with somebody who has to wait
-  inDatabase(dashboard, (db) => db.exec('DROP TABLE directory_person; ALTER TABLE try DROP COLUMN forgetAt; PRAGMA user_version = 3; DELETE FROM try'));
+  makeOlder(dashboard, 3);
   inDatabase(dashboard, (db) => db.prepare("INSERT INTO try (key, count, until) VALUES ('local nobody', 7, ?)").run(Date.now() + 60_000));
   await dashboard.start();
   expect((await signIn(dashboard, PASSWORD, {}, 'nobody')).status).toBe(429);
