@@ -21,6 +21,7 @@
     "activity": "Activité",
     "steering": "Pilotage",
     "automation": "Automatisation",
+    "connect": "Connecter",
     "settings": "Paramètres",
     "docs": "Documentation"
   },
@@ -75,7 +76,35 @@
   "noProjects": {
     "title": "Aucun projet connecté pour l’instant",
     "body": "Ajoutez cette adresse à votre agent de code comme serveur MCP de type HTTP. Ouvrez ensuite votre projet dans l’agent et demandez-lui d’utiliser Spec Workflow. Le projet apparaîtra ici.",
-    "hint": "Cette page se met à jour toute seule."
+    "hint": "Cette page se met à jour toute seule.",
+    "connect": "Voir la configuration pour mon outil d’IA"
+  },
+  "connect": {
+    "title": "Connecter un outil d’IA",
+    "intro": "Vous le faites une seule fois. Ensuite, cela fonctionne dans tous vos projets tant que ce tableau de bord est en marche.",
+    "tools": "Outils d’IA",
+    "setup": "Configuration pour {{name}}",
+    "command": "Exécutez ceci dans un terminal :",
+    "file": "Mettez ceci dans le fichier ci-dessous. S’il a déjà un contenu, gardez-le et ajoutez seulement la nouvelle partie.",
+    "steps": {
+      "claude-desktop": "Claude Desktop n’atteint que les serveurs HTTP sur Internet, pas celui-ci sur votre ordinateur. Il doit donc démarrer son propre serveur, pour un seul projet. Ouvrez Settings > Developer > Edit Config, ajoutez ceci et écrivez le chemin complet de votre projet. Quittez ensuite complètement Claude Desktop, puis relancez-le. Les relectures se font toujours ici.",
+      "augment-code": "Ouvrez les réglages du panneau Augment. Dans la section MCP, cliquez sur Import from JSON et collez ceci :",
+      "trae": "Allez dans Settings > MCP, cliquez sur Add > Create Manually et collez ceci :"
+    },
+    "notes": {
+      "cline": "Pour ouvrir ce fichier, cliquez sur l’icône MCP Servers dans le panneau Cline, puis sur Configure > Configure MCP Servers.",
+      "continue": "Faites-le dans chaque projet. Continue n’utilise les serveurs MCP qu’en mode agent.",
+      "devin-desktop": "Sous Windows, le fichier est %APPDATA%\\devin\\mcp_config.json."
+    },
+    "after": "Redémarrez ensuite l’outil d’IA. Votre projet apparaît ici au premier appel de l’agent.",
+    "docs": "Documentation de {{name}}",
+    "login": {
+      "title": "Démarrage à l’ouverture de session",
+      "on": "Activé. Le tableau de bord démarre tout seul quand vous ouvrez une session sur cet ordinateur.",
+      "off": "Désactivé. Vos outils d’IA perdent Spec Workflow quand vous fermez le terminal ou redémarrez l’ordinateur. Pour démarrer le tableau de bord à chaque ouverture de session, arrêtez-le avec Ctrl+C, puis exécutez ceci :",
+      "turnOff": "Pour arrêter le tableau de bord et désactiver cela, exécutez ceci :",
+      "unavailable": "Ce système ne le propose pas. Un conteneur Docker redémarre tout seul."
+    }
   },
   "ui": {
     "close": "Fermer",

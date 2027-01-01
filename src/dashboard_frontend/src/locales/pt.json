@@ -21,6 +21,7 @@
     "activity": "Atividade",
     "steering": "Direcionamento",
     "automation": "Automação",
+    "connect": "Conectar",
     "settings": "Configurações",
     "docs": "Documentação"
   },
@@ -75,7 +76,35 @@
   "noProjects": {
     "title": "Nenhum projeto conectado ainda",
     "body": "Adicione este endereço ao seu agente de programação como servidor MCP do tipo HTTP. Depois abra o seu projeto no agente e peça que ele use o Spec Workflow. O projeto aparecerá aqui.",
-    "hint": "Esta página se atualiza sozinha."
+    "hint": "Esta página se atualiza sozinha.",
+    "connect": "Mostrar a configuração da minha ferramenta de IA"
+  },
+  "connect": {
+    "title": "Conectar uma ferramenta de IA",
+    "intro": "Você faz isso uma vez. Depois funciona em todos os seus projetos enquanto este painel estiver em execução.",
+    "tools": "Ferramentas de IA",
+    "setup": "Configuração para {{name}}",
+    "command": "Execute isto em um terminal:",
+    "file": "Coloque isto no arquivo abaixo. Se ele já tiver conteúdo, mantenha-o e adicione só a parte nova.",
+    "steps": {
+      "claude-desktop": "O Claude Desktop só alcança servidores HTTP na internet, não este no seu computador. Por isso ele precisa iniciar um servidor próprio, para um projeto. Abra Settings > Developer > Edit Config, adicione isto e escreva o caminho completo do seu projeto. Depois feche o Claude Desktop por completo e abra-o de novo. As revisões continuam sendo feitas aqui.",
+      "augment-code": "Abra as configurações do painel do Augment. Na seção MCP, clique em Import from JSON e cole isto:",
+      "trae": "Vá em Settings > MCP, clique em Add > Create Manually e cole isto:"
+    },
+    "notes": {
+      "cline": "Para abrir este arquivo, clique no ícone MCP Servers no painel do Cline e depois em Configure > Configure MCP Servers.",
+      "continue": "Faça isso em cada projeto. O Continue usa servidores MCP só no modo agente.",
+      "devin-desktop": "No Windows, o arquivo é %APPDATA%\\devin\\mcp_config.json."
+    },
+    "after": "Depois, reinicie a ferramenta de IA. Seu projeto aparece aqui quando o agente faz a primeira chamada.",
+    "docs": "Documentação de {{name}}",
+    "login": {
+      "title": "Iniciar ao entrar",
+      "on": "Ativado. O painel inicia sozinho quando você entra neste computador.",
+      "off": "Desativado. Suas ferramentas de IA perdem o Spec Workflow quando você fecha o terminal ou reinicia o computador. Para iniciar o painel sempre que você entrar, pare-o com Ctrl+C e execute isto:",
+      "turnOff": "Para parar o painel e desativar isto, execute:",
+      "unavailable": "Este sistema não oferece isso. Um contêiner Docker inicia de novo sozinho."
+    }
   },
   "ui": {
     "close": "Fechar",

@@ -7,6 +7,7 @@ import {
   Cog6ToothIcon,
   DocumentTextIcon,
   EyeIcon,
+  LinkIcon,
   QueueListIcon,
   Squares2X2Icon,
 } from '@heroicons/react/24/outline';
@@ -40,6 +41,7 @@ export const NAVIGATION: { label: string; items: Section[] }[] = [
     items: [
       { path: '/steering', label: 'nav.steering', icon: AdjustmentsVerticalIcon },
       { path: '/automation', label: 'nav.automation', icon: ArrowPathIcon },
+      { path: '/connect', label: 'nav.connect', icon: LinkIcon },
       { path: '/settings', label: 'nav.settings', icon: Cog6ToothIcon },
     ],
   },

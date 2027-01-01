@@ -21,6 +21,7 @@
     "activity": "Actividad",
     "steering": "Dirección",
     "automation": "Automatización",
+    "connect": "Conectar",
     "settings": "Configuración",
     "docs": "Documentación"
   },
@@ -75,7 +76,35 @@
   "noProjects": {
     "title": "Aún no hay ningún proyecto conectado",
     "body": "Añade esta dirección a tu agente de programación como servidor MCP de tipo HTTP. Después abre tu proyecto en el agente y pídele que use Spec Workflow. El proyecto aparecerá aquí.",
-    "hint": "Esta página se actualiza sola."
+    "hint": "Esta página se actualiza sola.",
+    "connect": "Ver la configuración para mi herramienta de IA"
+  },
+  "connect": {
+    "title": "Conectar una herramienta de IA",
+    "intro": "Solo se hace una vez. Después funciona en todos tus proyectos mientras este panel esté en marcha.",
+    "tools": "Herramientas de IA",
+    "setup": "Configuración para {{name}}",
+    "command": "Ejecuta esto en una terminal:",
+    "file": "Pon esto en el archivo de abajo. Si ya tiene contenido, consérvalo y añade solo la parte nueva.",
+    "steps": {
+      "claude-desktop": "Claude Desktop solo llega a servidores HTTP de internet, no a este de tu ordenador. Por eso tiene que iniciar su propio servidor, para un proyecto. Abre Settings > Developer > Edit Config, añade esto y escribe la ruta completa de tu proyecto. Después cierra Claude Desktop por completo y ábrelo de nuevo. Las revisiones se siguen haciendo aquí.",
+      "augment-code": "Abre los ajustes del panel de Augment. En la sección MCP, haz clic en Import from JSON y pega esto:",
+      "trae": "Ve a Settings > MCP, haz clic en Add > Create Manually y pega esto:"
+    },
+    "notes": {
+      "cline": "Para abrir este archivo, haz clic en el icono MCP Servers del panel de Cline y luego en Configure > Configure MCP Servers.",
+      "continue": "Hazlo en cada proyecto. Continue usa servidores MCP solo en modo agente.",
+      "devin-desktop": "En Windows, el archivo es %APPDATA%\\devin\\mcp_config.json."
+    },
+    "after": "Después, reinicia la herramienta de IA. Tu proyecto aparece aquí cuando el agente hace su primera llamada.",
+    "docs": "Documentación de {{name}}",
+    "login": {
+      "title": "Iniciar al abrir sesión",
+      "on": "Activado. El panel se inicia solo cuando abres sesión en este ordenador.",
+      "off": "Desactivado. Tus herramientas de IA pierden Spec Workflow cuando cierras la terminal o reinicias el ordenador. Para iniciar el panel cada vez que abras sesión, detenlo con Ctrl+C y ejecuta esto:",
+      "turnOff": "Para detener el panel y desactivar esto, ejecuta:",
+      "unavailable": "Este sistema no lo ofrece. Un contenedor de Docker vuelve a iniciarse solo."
+    }
   },
   "ui": {
     "close": "Cerrar",

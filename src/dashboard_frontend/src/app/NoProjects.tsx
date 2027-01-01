@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { ButtonLink } from '../ui/Button';
 import { Command } from '../ui/states';
 
 export function NoProjects() {
@@ -8,7 +9,10 @@ export function NoProjects() {
       <h1 className="text-2xl font-medium">{t('noProjects.title')}</h1>
       <p className="mt-2 text-ink-2">{t('noProjects.body')}</p>
       <Command text={`${window.location.origin}/mcp`} className="mt-6 bg-hover" />
-      <p className="mt-3 text-sm text-ink-3">{t('noProjects.hint')}</p>
+      <ButtonLink to="/connect" variant="primary" className="mt-4 self-start">
+        {t('noProjects.connect')}
+      </ButtonLink>
+      <p className="mt-4 text-sm text-ink-3">{t('noProjects.hint')}</p>
     </main>
   );
 }

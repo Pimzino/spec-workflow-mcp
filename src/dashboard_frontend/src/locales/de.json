@@ -21,6 +21,7 @@
     "activity": "Aktivität",
     "steering": "Steuerung",
     "automation": "Automatisierung",
+    "connect": "Verbinden",
     "settings": "Einstellungen",
     "docs": "Dokumentation"
   },
@@ -74,7 +75,35 @@
   "noProjects": {
     "title": "Noch kein Projekt verbunden",
     "body": "Füge diese Adresse in deinem Coding-Agenten als MCP-Server vom Typ HTTP hinzu. Öffne dann dein Projekt im Agenten und bitte ihn, Spec Workflow zu verwenden. Das Projekt erscheint dann hier.",
-    "hint": "Diese Seite aktualisiert sich von selbst."
+    "hint": "Diese Seite aktualisiert sich von selbst.",
+    "connect": "Einrichtung für mein KI-Tool zeigen"
+  },
+  "connect": {
+    "title": "KI-Tool verbinden",
+    "intro": "Das machst du einmal. Danach funktioniert es in all deinen Projekten, solange dieses Dashboard läuft.",
+    "tools": "KI-Tools",
+    "setup": "Einrichtung für {{name}}",
+    "command": "Führe das in einem Terminal aus:",
+    "file": "Füge das in die Datei unten ein. Wenn sie schon Inhalt hat, behalte ihn und ergänze nur den neuen Teil.",
+    "steps": {
+      "claude-desktop": "Claude Desktop erreicht nur HTTP-Server im Internet, nicht diesen auf deinem Computer. Deshalb muss es einen eigenen Server starten, für ein Projekt. Öffne Settings > Developer > Edit Config, füge das ein und schreibe den vollständigen Pfad deines Projekts hinein. Beende Claude Desktop dann ganz und starte es neu. Geprüft wird weiterhin hier.",
+      "augment-code": "Öffne die Einstellungen des Augment-Panels. Klicke im Bereich MCP auf Import from JSON und füge das ein:",
+      "trae": "Gehe zu Settings > MCP, klicke auf Add > Create Manually und füge das ein:"
+    },
+    "notes": {
+      "cline": "Um diese Datei zu öffnen, klicke im Cline-Panel auf das Symbol MCP Servers, dann auf Configure > Configure MCP Servers.",
+      "continue": "Mache das in jedem Projekt. Continue nutzt MCP-Server nur im Agent-Modus.",
+      "devin-desktop": "Unter Windows heißt die Datei %APPDATA%\\devin\\mcp_config.json."
+    },
+    "after": "Starte das KI-Tool danach neu. Dein Projekt erscheint hier, sobald der Agent zum ersten Mal zugreift.",
+    "docs": "Dokumentation von {{name}}",
+    "login": {
+      "title": "Start beim Anmelden",
+      "on": "An. Das Dashboard startet von selbst, wenn du dich an diesem Computer anmeldest.",
+      "off": "Aus. Deine KI-Tools verlieren Spec Workflow, wenn du das Terminal schließt oder den Computer neu startest. Damit das Dashboard bei jeder Anmeldung startet, beende es mit Strg+C und führe dann das aus:",
+      "turnOff": "Um das Dashboard zu beenden und das auszuschalten, führe das aus:",
+      "unavailable": "Dieses System bietet das nicht an. Ein Docker-Container startet von selbst wieder."
+    }
   },
   "ui": {
     "close": "Schließen",

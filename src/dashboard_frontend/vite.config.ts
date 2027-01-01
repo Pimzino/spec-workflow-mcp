@@ -22,6 +22,7 @@ async function createConfig() {
       assetsInlineLimit: 0, // the CSP allows fonts and scripts only as files
     },
     server: {
+      fs: { allow: ['.', '../../docs', '../../node_modules'] }, // the Connect page shows docs/CLIENTS.md
       proxy: {
         '/api': {
           target: `http://localhost:${dashboardPort}`,

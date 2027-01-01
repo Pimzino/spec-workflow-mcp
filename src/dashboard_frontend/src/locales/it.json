@@ -21,6 +21,7 @@
     "activity": "Attività recenti",
     "steering": "Direzione",
     "automation": "Automazione",
+    "connect": "Connetti",
     "settings": "Impostazioni",
     "docs": "Documentazione"
   },
@@ -75,7 +76,35 @@
   "noProjects": {
     "title": "Nessun progetto ancora connesso",
     "body": "Aggiungi questo indirizzo al tuo agente di programmazione come server MCP di tipo HTTP. Poi apri il tuo progetto nell’agente e chiedigli di usare Spec Workflow. Il progetto apparirà qui.",
-    "hint": "Questa pagina si aggiorna da sola."
+    "hint": "Questa pagina si aggiorna da sola.",
+    "connect": "Mostra la configurazione per il mio strumento di IA"
+  },
+  "connect": {
+    "title": "Connetti uno strumento di IA",
+    "intro": "Si fa una volta sola. Poi funziona in tutti i tuoi progetti finché questa dashboard è in esecuzione.",
+    "tools": "Strumenti di IA",
+    "setup": "Configurazione per {{name}}",
+    "command": "Esegui questo in un terminale:",
+    "file": "Inserisci questo nel file qui sotto. Se ha già un contenuto, conservalo e aggiungi solo la parte nuova.",
+    "steps": {
+      "claude-desktop": "Claude Desktop raggiunge solo i server HTTP su internet, non questo sul tuo computer. Deve quindi avviare un proprio server, per un solo progetto. Apri Settings > Developer > Edit Config, aggiungi questo e scrivi il percorso completo del tuo progetto. Poi chiudi del tutto Claude Desktop e riavvialo. Le revisioni si fanno sempre qui.",
+      "augment-code": "Apri le impostazioni del pannello Augment. Nella sezione MCP, fai clic su Import from JSON e incolla questo:",
+      "trae": "Vai su Settings > MCP, fai clic su Add > Create Manually e incolla questo:"
+    },
+    "notes": {
+      "cline": "Per aprire questo file, fai clic sull'icona MCP Servers nel pannello di Cline, poi su Configure > Configure MCP Servers.",
+      "continue": "Fallo in ogni progetto. Continue usa i server MCP solo in modalità agente.",
+      "devin-desktop": "Su Windows il file è %APPDATA%\\devin\\mcp_config.json."
+    },
+    "after": "Dopo, riavvia lo strumento di IA. Il tuo progetto compare qui alla prima chiamata dell'agente.",
+    "docs": "Documentazione di {{name}}",
+    "login": {
+      "title": "Avvio all'accesso",
+      "on": "Attivo. La dashboard si avvia da sola quando accedi a questo computer.",
+      "off": "Non attivo. I tuoi strumenti di IA perdono Spec Workflow quando chiudi il terminale o riavvii il computer. Per avviare la dashboard a ogni accesso, fermala con Ctrl+C, poi esegui questo:",
+      "turnOff": "Per fermare la dashboard e disattivare l'avvio, esegui questo:",
+      "unavailable": "Questo sistema non lo offre. Un container Docker si riavvia da solo."
+    }
   },
   "ui": {
     "close": "Chiudi",
