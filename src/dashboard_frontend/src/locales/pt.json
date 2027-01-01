@@ -78,7 +78,8 @@
     "body": "Escolha sua ferramenta de IA e copie a configuração dela. Depois abra seu projeto nela e peça que use o Spec Workflow. O projeto aparecerá aqui.",
     "connect": "Mostrar a configuração da minha ferramenta de IA",
     "address": "Ou adicione você mesmo este endereço, como servidor MCP do tipo HTTP:",
-    "hint": "Esta página se atualiza sozinha."
+    "hint": "Esta página se atualiza sozinha.",
+    "askAdmin": "Um administrador precisa conectar o primeiro projeto. Ele aparecerá aqui."
   },
   "connect": {
     "title": "Conectar uma ferramenta de IA",
@@ -117,7 +118,8 @@
     "token": {
       "needed": "{{name}} precisa de um token, porque este painel tem login. Crie um aqui e a configuração abaixo o conterá. Se você já tem um, coloque-o no lugar de YOUR_TOKEN.",
       "added": "A configuração abaixo contém o token “{{name}}”.",
-      "another": "Novo token"
+      "another": "Novo token",
+      "viewer": "Este painel tem login, então os agentes precisam de um token. Leitores não podem ter um. Peça outra função a um administrador."
     }
   },
   "ui": {
@@ -195,14 +197,20 @@
       "event": "Evento",
       "subject": "Assunto",
       "detail": "Detalhes",
-      "lines": "Linhas"
+      "lines": "Linhas",
+      "who": "Quem"
     },
     "types": {
       "task-logged": "Tarefa registrada",
       "review-requested": "Revisão solicitada",
       "review-decided": "Revisão decidida",
       "document-changed": "Documento alterado"
-    }
+    },
+    "undone": "Decisão desfeita",
+    "agentOf": "Agente de {{name}}",
+    "notKnown": "Não se sabe",
+    "notKnownHint": "Decidido fora do painel, ou antes de ativar as contas",
+    "notKnownAgent": "Pedida por um agente sem token, ou antes de ativar as contas"
   },
   "reviews": {
     "facts": "Pendentes: {{count}}, a mais antiga {{age}}",
@@ -306,7 +314,8 @@
     "noComments": "Sem comentários",
     "agentLater": "Nenhum agente está conectado. Ele cuidará disso na próxima execução.",
     "changed": "O documento mudou. Leia a nova versão antes de decidir.",
-    "commentsLost": "Comentários não enviados: {{count}}. Esta decisão os descarta."
+    "commentsLost": "Comentários não enviados: {{count}}. Esta decisão os descarta.",
+    "readOnly": "Você pode ler isto. Para decidir, peça a um administrador a função {{role}}."
   },
   "diff": {
     "from": "Versão mais antiga",
@@ -374,7 +383,8 @@
       "appearance": "Aparência",
       "login": "Login",
       "tokens": "Tokens de acesso",
-      "about": "Sobre"
+      "about": "Sobre",
+      "people": "Pessoas"
     },
     "soundHint": "Toca quando chega uma revisão ou uma tarefa muda.",
     "compactHint": "Mostra mais linhas em todas as tabelas."
@@ -719,7 +729,7 @@
     "set": "Definir senha",
     "passwordHint": "Pelo menos {{min}} caracteres. Algumas palavras aleatórias funcionam bem.",
     "tooShort": "Use pelo menos {{min}} caracteres.",
-    "linkOnce": "Este link funciona uma vez, em até 30 minutos.",
+    "linkOnce": "Este link funciona uma vez, até {{time}}.",
     "linkGone": "Este link não funciona mais",
     "linkGoneHint": "Ele já foi usado ou é antigo demais. Execute isto no computador que tem o painel para receber um novo.",
     "notEncrypted": "Esta conexão não é criptografada",
@@ -731,7 +741,24 @@
     "public": "Este painel está aberto para outras pessoas.",
     "publicHint": "Você o abriu em um endereço público, e ele não tem login. Feche o túnel ou o proxy, ou inicie o painel com <code>--auth password</code>.",
     "empty": "Digite sua senha.",
-    "kept": "Sua sessão terminou. Entre de novo. Seu texto não salvo continua lá."
+    "kept": "Sua sessão terminou. Entre de novo. Seu texto não salvo continua lá.",
+    "username": "Nome de usuário",
+    "wrongBoth": "Nome de usuário ou senha incorretos.",
+    "emptyBoth": "Digite seu nome de usuário e sua senha.",
+    "askAdmin": "Peça um novo link a um administrador. Você é o único administrador? Execute isto no computador que tem o painel:",
+    "oneStepTeam": "O login está ativado. Mantenha o painel em execução. Nesse computador, execute isto em um novo terminal. Depois abra o link exibido para criar a primeira conta.",
+    "linkGoneTeam": "Ele já foi usado ou é antigo demais. Peça um novo a um administrador. Você é o único administrador? Execute isto no computador que tem o painel:",
+    "first": "Crie a primeira conta",
+    "firstHint": "Você será administrador. Poderá adicionar pessoas e alterar o login.",
+    "create": "Criar conta",
+    "nameHint": "As revisões que você decide mostram este nome.",
+    "setFor": "Para <b>{{name}}</b>. Seu nome de usuário é <b>{{username}}</b>.",
+    "change": "Alterar senha",
+    "changeHint": "Isso encerra sua sessão em todos os outros lugares. Seus tokens de acesso continuam funcionando.",
+    "current": "Senha atual",
+    "new": "Nova senha",
+    "changed": "Senha alterada",
+    "account": "{{name}}, {{role}}. Menu da conta"
   },
   "loginSettings": {
     "intro": "Escolha quem precisa entrar com login. Para desativar o login depois, você precisa da linha de comando deste computador.",
@@ -751,6 +778,11 @@
         "name": "Login na frente",
         "for": "Cloudflare Access ou seu próprio proxy",
         "what": "Outro programa pede o login. Este painel não tem login próprio."
+      },
+      "accounts": {
+        "name": "Contas",
+        "for": "Para uma equipe",
+        "what": "Cada pessoa entra com a própria senha e tem uma função. As revisões mostram quem decidiu."
       }
     },
     "external": "Você já tem um login na frente, como o Cloudflare Access? Então inicie o painel com <code>--auth external</code>. Nesse caso, este programa não tem login próprio.",
@@ -761,7 +793,11 @@
     "help": "Ajuda com o login",
     "lock": "O painel é bloqueado na hora. Para definir a senha, você executa um comando no computador que tem o painel. Até lá, ninguém pode usá-lo.",
     "introOn": "Você entra com uma senha. Para desativar o login, você precisa da linha de comando do computador que tem o painel.",
-    "change": "Para mudar a senha, execute isto no computador que tem o painel e abra o link exibido. Você também sai da conta em todos os outros lugares."
+    "introTeam": "Cada pessoa entra e tem uma função. Para desativar o login, você precisa da linha de comando do computador que tem o painel.",
+    "lockTeam": "O painel é bloqueado na hora. Para criar a primeira conta, você executa um comando no computador que tem o painel. Até lá, ninguém pode usá-lo.",
+    "turnOnTeam": "Ativar as contas",
+    "toAccounts": "Para uma equipe, com uma conta para cada pessoa, execute isto no computador que tem o painel. Sua senha deixa de valer, e você escolhe um nome e uma nova. Seus tokens de acesso continuam.",
+    "toPassword": "Para voltar a uma única senha, execute isto no computador que tem o painel. Isso remove todas as pessoas, exceto um administrador, e todos os tokens de acesso."
   },
   "tokens": {
     "intro": "Um agente usa um token para se conectar a <code>/mcp</code>. Com ele, o agente pode pedir uma revisão e registrar seu trabalho, mas nunca decidir. Crie um para cada agente.",
@@ -783,6 +819,60 @@
     "revokeOf": "Revogar {{name}}",
     "revokeTitle": "Revogar {{name}}?",
     "revokeBody": "O agente que usa este token não poderá mais se conectar. Não é possível desfazer.",
-    "revokeFailed": "Não revogado: {{name}}"
+    "revokeFailed": "Não revogado: {{name}}",
+    "owner": "Pessoa",
+    "everybody": "Como administrador, você vê os de todos.",
+    "listed": "Seus tokens funcionam só para projetos que já estão na lista. Um administrador pode adicionar outros."
+  },
+  "people": {
+    "intro": "Todas as pessoas que podem entrar. Uma função vale para todos os projetos.",
+    "add": "Adicionar pessoa",
+    "name": "Nome",
+    "nameHint": "As revisões que essa pessoa decide mostram este nome.",
+    "nameMissing": "Digite um nome.",
+    "usernameHint": "De 2 a 30 caracteres sem espaços: letras de A a Z sem acento, números, pontos, hifens e sublinhados.",
+    "usernameTaken": "Alguém já tem esse nome de usuário. Escolha outro.",
+    "role": "Função",
+    "roleOf": "Função de {{name}}",
+    "you": "(você)",
+    "lastSignIn": "Último acesso",
+    "linkOpen": "Link ainda não usado",
+    "linkOld": "Precisa de um novo link",
+    "link": "Link",
+    "sendLink": "Envie este link para {{name}}",
+    "linkHint": "Ele define a senha. Funciona uma vez, até {{time}}. Copie agora, porque você não o verá de novo. Se ele se perder, crie outro no menu da lista.",
+    "linkLocal": "Para convidar pessoas em outros dispositivos, dê antes um nome público ao painel, ou abra-o no endereço público. Depois crie o link de novo. <a>Ajuda com o login</a>",
+    "createLink": "Criar link",
+    "newLink": "Novo link de convite",
+    "newPasswordLink": "Link para uma nova senha",
+    "linkFor": "Novo link para {{name}}?",
+    "linkForAdmin": "Quem tiver este link pode entrar como administrador.",
+    "makeAdmin": "Tornar {{name}} administrador?",
+    "makeAdminAction": "Tornar administrador",
+    "ownPassword": "Sua própria senha",
+    "ownPasswordHint": "Necessária para qualquer mudança que envolva um administrador.",
+    "remove": "Remover",
+    "removeTitle": "Remover {{name}}?",
+    "removeBody": "Essa pessoa é desconectada de todos os lugares na hora, e os agentes dela não podem mais se conectar. As decisões dela ficam no histórico.",
+    "lastAdmin": "Deve restar um administrador com senha. Torne outra pessoa administrador antes.",
+    "rolesTitle": "O que cada função pode fazer",
+    "roles": {
+      "viewer": {
+        "name": "Leitor",
+        "what": "Lê tudo."
+      },
+      "reviewer": {
+        "name": "Revisor",
+        "what": "Também decide revisões, edita documentos, altera tarefas e arquiva specs. Pode ter tokens de acesso."
+      },
+      "admin": {
+        "name": "Administrador",
+        "what": "Também gerencia pessoas, login, projetos e automação."
+      }
+    },
+    "linkLocalTitle": "O link para {{name}} funciona só neste computador",
+    "roleChanged": "Nova função de {{name}}: {{role}}",
+    "demote": "Alterar a função de {{name}}?",
+    "demoteAction": "Alterar função"
   }
 }

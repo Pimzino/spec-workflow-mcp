@@ -326,5 +326,5 @@ export async function startAtLogin(action: string, port: number | undefined, noS
   const entry = getEntry();
   if (action === 'off') await removeAll(entry);
   await printStatus(entry);
-  if (action === 'on') await (await import('./index.js')).printAuthLink(true);
+  if (action === 'on') await (await import('./index.js')).printAuthLink(undefined, true);
 }

@@ -170,9 +170,12 @@ Your request came from another computer, or through a proxy or a tunnel. Turn on
 
 It needs an access token. Open **Connect** in the dashboard, create one and copy the setup again. An agent may say "401", "needs authentication" or "failed to connect".
 
+With [accounts](LOGIN.md#roles), the token of a reviewer works only for projects in the list, and the token of a viewer does not work at all.
+
 ### I cannot sign in
 
 - **"Too many tries":** wait, or use a device that you signed in with before. A link from [`--auth-link`](LOGIN.md#a-forgotten-password) always works.
+- **"This link no longer works":** it was used, a newer one replaced it, or it is too old. Ask an admin for another, or use `--auth-link`.
 - **"This connection is not encrypted":** open the dashboard with `https://`. See [in your network](LOGIN.md#in-your-network).
 - **"Origin not allowed":** see below.
 

@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { EllipsisHorizontalIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { useApi } from '../../api/ApiProvider';
+import { useMay } from '../../api/AuthProvider';
 import { approvalDoc, currentDocument, DOCS, specStatus, specSteps } from '../../api/phases';
 import type { DocName, DocumentVersion, StoredDocument } from '../../api/types';
 import { Page, useDocumentTitle, useItemTitle } from '../../app/Page';
@@ -64,6 +65,7 @@ export default function SpecPage() {
   const archived = params.get('archived') === 'true';
   const { specs, archivedSpecs, approvals, loaded, assetUrl, saveSpecDocument } = useApi();
   const { archive, restore } = useArchive();
+  const mayArchive = useMay('reviewer');
   const listed = (archived ? archivedSpecs : specs).find((s) => s.name === name);
   // A folder can move or disappear for a moment. An editor with unsaved text stays on screen meanwhile.
   const unsaved = useUnsaved();
@@ -144,7 +146,7 @@ export default function SpecPage() {
               {t('spec.openReview')}
             </ButtonLink>
           )}
-          <Menu
+          {mayArchive && <Menu
             label={title}
             placement="bottom-end"
             trigger={(props) => (
@@ -163,7 +165,7 @@ export default function SpecPage() {
                 },
               },
             ]}
-          />
+          />}
         </div>
         <p className="tabular mt-0.5 mb-1.5 flex flex-wrap gap-x-4 text-ink-3">
           <span className="font-mono text-xs leading-5">{spec.name}</span>

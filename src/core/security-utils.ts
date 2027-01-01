@@ -18,6 +18,8 @@ declare module 'fastify' {
   interface FastifyRequest {
     /** Who asks. Null for somebody who is not signed in. access.ts finds out. */
     person: Person & { token?: string } | null;
+    /** What a change was about, for the audit log. Never a password or a code. */
+    about?: string;
   }
 }
 
@@ -289,7 +291,7 @@ export class AuditLogger {
           const entry: AuditLogEntry = {
             timestamp: new Date().toISOString(),
             actor: request.ip || 'unknown',
-            person: request.person?.name || undefined,
+            person: request.person?.username || undefined,
             action: `${request.method} ${url}`,
             resource: url,
             result: reply.statusCode < 400 ? 'success' : reply.statusCode === 401 || reply.statusCode === 403 ? 'denied' : 'failure',
@@ -297,7 +299,8 @@ export class AuditLogger {
               statusCode: reply.statusCode,
               duration: Date.now() - startTime,
               userAgent: request.headers['user-agent']?.slice(0, MAX_LOGGED_LENGTH),
-              token: request.person?.token
+              token: request.person?.token,
+              about: request.about
             }
           };
 

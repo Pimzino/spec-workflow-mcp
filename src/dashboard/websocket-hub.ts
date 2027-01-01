@@ -22,11 +22,11 @@ interface Client {
   socket: WebSocket;
   projectId?: string;
   isAlive: boolean;
-  /** Whether the person is still signed in. */
+  /** Whether the person is still signed in, with the same role. */
   mayStay: () => Promise<boolean>;
 }
 
-/** The page then shows the sign-in. */
+/** The page then asks who is signed in, and with which role. */
 const SIGNED_OUT_CODE = 4401;
 
 /** Knows every open dashboard tab and tells it what changed in its project. */
@@ -169,7 +169,7 @@ export class WebSocketHub {
     if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
   }
 
-  /** Closes the tabs of people who signed out, or whose session ended. */
+  /** Closes the connections of people who signed out, were removed or have another role now. */
   async checkAccess(): Promise<void> {
     await Promise.all([...this.clients].map(async ({ socket, mayStay }) => {
       const stays = await mayStay().catch(error => console.error('Could not check a session:', error));

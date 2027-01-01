@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
+import { useMay } from '../../api/AuthProvider';
 import { getJson } from '../../api/client';
 import { projectState, useProjects, type Project } from '../../api/ProjectProvider';
 import type { ProjectSummary } from '../../api/types';
@@ -59,6 +60,7 @@ function RemoveDialog({ project, onClose }: { project: Row | null; onClose: () =
 export default function ProjectsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const isAdmin = useMay('admin');
   const { projects, currentProject, setCurrentProject } = useProjects();
   const [removing, setRemoving] = useState<Row | null>(null);
   const [summaries, setSummaries] = useState<ProjectSummary[]>([]);
@@ -131,7 +133,7 @@ export default function ProjectsPage() {
         columns={table.columns}
         rows={table.rows}
         rowId={rowId}
-        rowMenu={(p) => (
+        rowMenu={isAdmin ? (p) => (
           <Menu
             label={p.projectName}
             placement="bottom-end"
@@ -142,7 +144,7 @@ export default function ProjectsPage() {
             )}
             items={[{ id: 'remove', label: t('projects.remove'), danger: true, onSelect: () => setRemoving(p) }]}
           />
-        )}
+        ) : undefined}
         onOpen={(p) => {
           setCurrentProject(p.projectId);
           navigate('/');

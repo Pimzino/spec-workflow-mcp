@@ -213,7 +213,8 @@ test('a login that is turned on later stays on, and a refusal is not repeated', 
   await expect.poll(status, { timeout: 60_000 }).toBe(401);
 
   // Given with the command, it is saved as the choice and not as a setting of the entry, which would undo a later one
-  const on = computer.run(['--start-at-login', 'on'], { SPEC_WORKFLOW_AUTH: 'password' });
+  const on = computer.run(['--start-at-login', 'on'], { SPEC_WORKFLOW_AUTH: 'accounts' });
+  expect(on.text).toContain('Open this link to create the first account.');
   expect(on.text).toContain(`${url}/setup#`);
   const folder = (await computer.folder())!;
   expect(await readFile(join(folder, 'settings.json'), 'utf8')).not.toContain('SPEC_WORKFLOW_AUTH');

@@ -131,8 +131,24 @@ try {
   const withToken = new Client({ name: 'docker-test-token', version: '1.0.0' });
   await withToken.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }));
   assert.equal((await withToken.listTools()).tools.length, 5);
-  await withToken.close();
   console.log('ok: with a login, the command in the container gives the link, and an agent works with a token');
+
+  // From one password to accounts. The agent goes on, and the command makes a link for one person.
+  composeEnv.SPEC_WORKFLOW_AUTH = 'accounts';
+  compose('up', '--detach');
+  const first = await waitFor('the log has the link for the first account', () => /create the first account[\s\S]*?setup#([\w-]+)/.exec(compose('logs'))?.[1]);
+  const account = { code: first, name: 'Priya Shah', username: 'priya', password: 'a password for docker' };
+  const post = async (path, body) => (await fetch(`${url}/api/auth/${path}`, { method: 'POST', headers, body: JSON.stringify(body) })).status;
+  assert.equal(await post('link', account), 200);
+  assert.equal((await withToken.listTools()).tools.length, 5);
+  const again = compose('exec', '-T', 'spec-workflow-mcp', 'sh', '-c', 'node /app/dist/index.js --auth-link priya 2>&1');
+  assert.equal(await post('link/person', { code: /setup#([\w-]+)/.exec(again)[1] }), 200);
+  await withToken.close();
+  // A choice that was left over in .env does not remove the people
+  composeEnv.SPEC_WORKFLOW_AUTH = 'password';
+  compose('up', '--detach');
+  await waitFor('a password does not replace accounts by accident', () => /this dashboard has accounts for several people/.test(compose('logs')));
+  console.log('ok: with accounts, the container has a first admin, and the command makes a link for one person');
 } catch (error) {
   try { console.error(compose('logs', '--tail', '80')); } catch { /* not started */ }
   throw error;

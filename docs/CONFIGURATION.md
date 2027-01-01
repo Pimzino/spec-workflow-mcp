@@ -33,8 +33,8 @@ The command does one of two jobs:
 | `--dashboard` | off | Starts the dashboard and the MCP server for all projects |
 | `--port <number>` | `5000` | Port of the dashboard, from 1024 to 65535 |
 | `--no-open` | off | Does not open the browser when the dashboard starts |
-| `--auth <off\|password\|external>` | the saved choice, at first `off` | Who has to [sign in](LOGIN.md). Use it with `--dashboard` or `--start-at-login on` |
-| `--auth-link` | | Prints a link that [sets the password](LOGIN.md#a-forgotten-password) of the running dashboard |
+| `--auth <off\|password\|accounts\|external>` | the saved choice, at first `off` | Who has to [sign in](LOGIN.md). Use it with `--dashboard` or `--start-at-login on` |
+| `--auth-link [username]` | | Prints a link that [sets the password](LOGIN.md#a-forgotten-password) of the running dashboard. With accounts, it needs the username once there is somebody |
 | `--start-at-login <on\|off\|status>` | | Starts the dashboard [whenever you log in](#start-at-login) |
 | `--no-shared-worktree-specs` | off | Gives a [git worktree](USER-GUIDE.md#git-worktrees) its own specs. With `--dashboard`, it counts for every worktree of agents that connect over HTTP |
 | `--help` | | Prints the options |
@@ -66,7 +66,7 @@ It starts at once, and you see its address when it answers. If something is in t
 
 - **Settings.** It keeps the port, `--no-shared-worktree-specs` and the [environment variables](#environment-variables) from the terminal where you ran `on`. When you run `on` again, settings you do not give stay as they are. To start from the defaults, turn it off first.
 - **Updates.** It stays on the version that you turned on, until you run `on` again. Do that too after you remove the version of Node.js it uses.
-- **Login.** A [password](LOGIN.md) that you turn on stays on. To choose it here, add `--auth password` to `on`.
+- **Login.** A [login](LOGIN.md) that you turn on stays on. To choose it here, add `--auth password` or `--auth accounts` to `on`.
 - **If it stops.** On macOS and Linux it starts again after an error, at the latest after 30 seconds. On Windows it starts with the next login. If it needs a decision from you, such as about the login, it stays off and the log says why.
 
 | System | What it adds for your user, without administrator rights |
@@ -128,7 +128,7 @@ The dashboard listens only on your own computer unless you change that. Without 
 - approve requests, and change the tasks and prompts that your agent follows
 - add any folder of your computer as a project, create a `.spec-workflow` folder in it, and read the documents in that folder
 
-[Login, and access from other devices](LOGIN.md) shows how to open it safely: with a password, through a tunnel, behind a proxy and in Docker.
+[Login, and access from other devices](LOGIN.md) shows how to open it safely: with a password or accounts, through a tunnel, behind a proxy and in Docker.
 
 ## Reverse proxy
 
@@ -162,9 +162,9 @@ These files are in `~/.spec-workflow-mcp`, or in `SPEC_WORKFLOW_HOME` if you set
 | `activeProjects.json` | The list of projects |
 | `activeSession.json` | Address of the running dashboard |
 | `settings.json` | Automation jobs, and who has to sign in |
-| `auth.db` | With a [login](LOGIN.md): passwords, sessions and access tokens. Only your user can read it. Never commit or share it |
+| `auth.db` | With a [login](LOGIN.md): people, passwords, sessions, access tokens and who decided. Only your user can read it. Never commit or share it |
 | `job-execution-history.json` | Results of these jobs |
-| `audit.log`, `audit-<date>.log` | Requests to the dashboard, one file per day, kept for 30 days. With a login, they name the person and the token. Requests that were rejected for their host name, their origin or the rate limit are not in it |
+| `audit.log`, `audit-<date>.log` | Requests to the dashboard, one file per day, kept for 30 days. With a login, they name the person and the token, and who was invited, changed or removed. Requests that were rejected for their host name, their origin or the rate limit are not in it |
 | `migration.log` | Conversion of implementation logs from older versions |
 
 Theme, language and sound are saved in your browser.

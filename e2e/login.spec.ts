@@ -1,88 +1,20 @@
-import { request as httpRequest } from 'node:http';
 import { chmod, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { DatabaseSync } from 'node:sqlite';
-import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import type { BrowserContext, Page } from '@playwright/test';
-import { Dashboard, freePort } from './helpers/dashboard';
+import { freePort } from './helpers/dashboard';
+import { accept, call, codeIn, connect, cookieOf, createFirstAdmin, inDatabase, invite, PASSWORD, REFUSED, setPassword, signIn, test } from './helpers/login';
 import { RECORDED, TUNNEL_NAME } from './helpers/recorded-headers';
-import { seedShop } from './helpers/seed';
-import { expect, test as base } from './helpers/test';
-
-const PASSWORD = 'correct horse battery staple';
-const REFUSED = 78;
-
-interface Reply {
-  status: number;
-  headers: Record<string, string | string[] | undefined>;
-  body: string;
-}
-
-/** Sends exactly these headers. fetch would replace some, such as Host. */
-function call(url: string, method: string, path: string, headers: Record<string, string> = {}, body?: unknown): Promise<Reply> {
-  const { port } = new URL(url);
-  return new Promise((resolve, reject) => {
-    const sent = httpRequest({ agent: false, host: '127.0.0.1', port, method, path, headers: { host: `localhost:${port}`, ...(body !== undefined && { 'content-type': 'application/json' }), ...headers } }, (reply) => {
-      let text = '';
-      reply.setEncoding('utf8').on('data', (chunk) => (text += chunk)).on('end', () => resolve({ status: reply.statusCode!, headers: reply.headers, body: text }));
-    });
-    sent.on('upgrade', (reply, socket) => {
-      socket.destroy();
-      resolve({ status: reply.statusCode!, headers: reply.headers, body: '' });
-    });
-    sent.on('error', reject).end(body === undefined ? undefined : JSON.stringify(body));
-  });
-}
-
-const codeIn = (text: string) => {
-  const code = /\/setup#([\w-]{43})$/m.exec(text)?.[1];
-  if (!code) throw new Error(`No link in:\n${text}`);
-  return code;
-};
-const cookieOf = ({ headers }: Reply) => (headers['set-cookie'] as string[]).filter((cookie) => !/Max-Age=0/.test(cookie)).map((cookie) => cookie.split(';')[0]).join('; ');
-
-/** Uses the link that the start printed. */
-async function setPassword(dashboard: Dashboard, text = dashboard.log, password = PASSWORD): Promise<string> {
-  const reply = await call(dashboard.url, 'POST', '/api/auth/link', { origin: dashboard.url }, { code: codeIn(text), password });
-  expect(reply.status, reply.body).toBe(200);
-  return cookieOf(reply);
-}
-
-const signIn = (dashboard: Dashboard, password: string, headers: Record<string, string> = {}) =>
-  call(dashboard.url, 'POST', '/api/auth/sign-in', { origin: dashboard.url, ...headers }, { method: 'local', password });
-
-const connect = async (url: string, token?: string) => {
-  const client = new Client({ name: 'e2e', version: '1.0.0' });
-  await client.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`), { requestInit: { headers: token ? { Authorization: `Bearer ${token}` } : {} } }));
-  return client;
-};
-
-const test = base.extend<{ args: string[]; env: Record<string, string>; seed: boolean }>({
-  args: [['--auth', 'password'], { option: true }],
-  env: [{}, { option: true }],
-  seed: [true, { option: true }],
-  dashboard: async ({ args, env, seed }, use, testInfo) => {
-    const dashboard = await Dashboard.create(env, args);
-    if (seed) await seedShop(dashboard);
-    await dashboard.start();
-    await use(dashboard);
-    await dashboard.stop();
-    await mkdir(testInfo.outputDir, { recursive: true });
-    await writeFile(testInfo.outputPath('audit.log'), await readFile(join(dashboard.home, 'audit.log'), 'utf8').catch(() => ''));
-    await dashboard.dispose();
-  },
-  // The browser reports every refused request
-  allowErrors: [/401|409|410|429|no valid credentials available/],
-});
+import { expect } from './helpers/test';
 
 /** From the approved design. A route that is not here, or that the program knows and this list does not, fails the test. */
 const WHO: Record<string, 'public' | 'token' | 'viewer' | 'reviewer' | 'admin'> = {
   'POST /register': 'public',
-  'GET /*': 'public', 'GET /favicon.ico': 'public', 'OPTIONS *': 'public', 'GET /api/test': 'public', 'POST /api/auth/sign-in': 'public', 'POST /api/auth/link': 'public',
+  'GET /*': 'public', 'GET /favicon.ico': 'public', 'OPTIONS *': 'public', 'GET /api/test': 'public', 'POST /api/auth/sign-in': 'public', 'POST /api/auth/link': 'public', 'POST /api/auth/link/person': 'public',
   'GET /mcp': 'token', 'POST /mcp': 'token', 'DELETE /mcp': 'token',
-  'GET /ws': 'viewer', 'GET /api/auth/session': 'viewer', 'POST /api/auth/sign-out': 'viewer', 'GET /api/start-at-login': 'viewer', 'GET /api/changelog/:version': 'viewer',
+  'GET /ws': 'viewer', 'GET /api/auth/session': 'viewer', 'POST /api/auth/sign-out': 'viewer', 'POST /api/auth/password': 'viewer', 'GET /api/start-at-login': 'viewer', 'GET /api/changelog/:version': 'viewer',
   'GET /api/jobs': 'viewer', 'GET /api/jobs/:jobId': 'viewer', 'GET /api/jobs/:jobId/history': 'viewer', 'GET /api/jobs/:jobId/stats': 'viewer',
   'GET /api/projects/list': 'viewer', 'GET /api/projects/summary': 'viewer',
   'GET /api/projects/:projectId/activity': 'viewer', 'GET /api/projects/:projectId/approvals': 'viewer', 'GET /api/projects/:projectId/approvals/:id/content': 'viewer',
@@ -95,7 +27,7 @@ const WHO: Record<string, 'public' | 'token' | 'viewer' | 'reviewer' | 'admin'> 
   'POST /api/projects/:projectId/approvals/:id/:action': 'reviewer', 'POST /api/projects/:projectId/approvals/:id/snapshot': 'reviewer', 'POST /api/projects/:projectId/approvals/batch/:action': 'reviewer', 'POST /api/projects/:projectId/approvals/batch/undo': 'reviewer',
   'POST /api/projects/:projectId/specs/:name/archive': 'reviewer', 'POST /api/projects/:projectId/specs/:name/unarchive': 'reviewer', 'POST /api/projects/:projectId/specs/:name/implementation-log': 'reviewer',
   'PUT /api/projects/:projectId/specs/:name/:document': 'reviewer', 'PUT /api/projects/:projectId/specs/:name/implementation-log/:logId/discoveries/:id': 'reviewer', 'PUT /api/projects/:projectId/specs/:name/tasks/:taskId/status': 'reviewer', 'PUT /api/projects/:projectId/steering/:name': 'reviewer',
-  'POST /api/auth/mode': 'admin', 'POST /api/jobs': 'admin', 'PUT /api/jobs/:jobId': 'admin', 'DELETE /api/jobs/:jobId': 'admin', 'POST /api/jobs/:jobId/run': 'admin', 'POST /api/projects/add': 'admin', 'DELETE /api/projects/:projectId': 'admin',
+  'POST /api/auth/mode': 'admin', 'GET /api/auth/people': 'admin', 'POST /api/auth/people': 'admin', 'PUT /api/auth/people/:id': 'admin', 'DELETE /api/auth/people/:id': 'admin', 'POST /api/auth/people/:id/link': 'admin', 'POST /api/jobs': 'admin', 'PUT /api/jobs/:jobId': 'admin', 'DELETE /api/jobs/:jobId': 'admin', 'POST /api/jobs/:jobId/run': 'admin', 'POST /api/projects/add': 'admin', 'DELETE /api/projects/:projectId': 'admin',
 };
 /** Signing out would end the session that the next requests need. Another test covers it. */
 const SKIPPED = ['POST /api/auth/sign-out'];
@@ -110,10 +42,11 @@ test.describe('every route, by role', () => {
     off: { args: [], env: {} },
     external: { args: ['--auth', 'external'], env: { SPEC_WORKFLOW_ALLOWED_HOSTS: 'specs.example.com' } },
     password: { args: ['--auth', 'password'], env: {} },
+    accounts: { args: ['--auth', 'accounts'], env: {} },
   })) {
     test.describe(name, () => {
       test.use(options as { args: string[]; env: Record<string, string> });
-      test(`${name}`, async ({ dashboard }, testInfo) => {
+      test(`${name}`, async ({ dashboard, browser }, testInfo) => {
         test.slow();
         const { ROUTES } = (await import(pathToFileURL(join(import.meta.dirname, '..', 'dist', 'dashboard', 'access.js')).href)) as { ROUTES: Record<string, string[]> };
         expect(Object.keys(WHO).sort()).toEqual(Object.values(ROUTES).flat().sort());
@@ -122,18 +55,35 @@ test.describe('every route, by role', () => {
         const { url } = dashboard;
         const origin = { origin: url };
         const visitors: Record<string, { role?: string; headers: Record<string, string> }> = { nobody: { headers: origin } };
+        const addToken = async (role: string, headers: Record<string, string>) => {
+          const { token } = JSON.parse((await call(url, 'POST', '/api/auth/tokens', headers, { name: 'agent' })).body) as { token: string };
+          visitors[`token of ${role}`] = { role, headers: { ...origin, authorization: `Bearer ${token}` } };
+        };
         if (name === 'password') {
-          const cookie = await setPassword(dashboard);
-          const { token } = JSON.parse((await call(url, 'POST', '/api/auth/tokens', { ...origin, cookie }, { name: 'agent' })).body) as { token: string };
-          const bearer = { ...origin, authorization: `Bearer ${token}` };
-          for (const role of ['viewer', 'reviewer', 'admin']) {
-            visitors[role] = { role, headers: { ...origin, cookie } };
-            visitors[`token of ${role}`] = { role, headers: bearer };
-          }
+          visitors.admin = { role: 'admin', headers: { ...origin, cookie: await setPassword(dashboard) } };
+          await addToken('admin', visitors.admin.headers);
         }
+        const admin = name === 'accounts' ? await createFirstAdmin(browser, dashboard) : undefined;
+        if (admin) visitors.admin = { role: 'admin', headers: await admin.headers() };
         const projectId = await dashboard.addProject('shop', visitors.admin?.headers);
+        if (admin) {
+          // People as they really come in: an invitation, a link, a password
+          await addToken('admin', visitors.admin!.headers);
+          const reviewer = await accept(browser, dashboard, await invite(admin, 'Tom Berg', 'tom', 'Reviewer'), 'the password of tom');
+          visitors.reviewer = { role: 'reviewer', headers: await reviewer.headers() };
+          await addToken('reviewer', visitors.reviewer.headers);
+          const viewer = await accept(browser, dashboard, await invite(admin, 'Lena Novak', 'lena', 'Reviewer'), 'the password of lena');
+          visitors.viewer = { role: 'viewer', headers: await viewer.headers() };
+          // Only somebody who was a reviewer before can have one
+          await addToken('viewer', visitors.viewer.headers);
+          await admin.page.goto('/settings/people');
+          await admin.page.getByLabel('Role of Lena Novak').selectOption('Viewer');
+          await expect.poll(async () => JSON.parse((await call(url, 'GET', '/api/auth/session', visitors.viewer!.headers)).body).role).toBe('viewer');
+          for (const { context } of [admin, reviewer, viewer]) await context.close();
+          expect(Object.keys(visitors)).toHaveLength(7);
+        }
         const allowed = (who: string, visitor: string, role?: string) => {
-          if (name !== 'password' || who === 'public') return true;
+          if (!['password', 'accounts'].includes(name) || who === 'public') return true;
           const rank = ['viewer', 'reviewer', 'admin'].indexOf(role ?? '');
           if (visitor.startsWith('token')) return who === 'token' && rank >= 1;
           return who !== 'token' && rank >= ['viewer', 'reviewer', 'admin'].indexOf(who);
@@ -142,12 +92,6 @@ test.describe('every route, by role', () => {
         const matrix: Record<string, Record<string, number>> = {};
         const wrong: string[] = [];
         for (const [visitor, { role, headers }] of Object.entries(visitors)) {
-          if (role) {
-            // People with other roles come with the accounts. The roles themselves count already.
-            const db = new DatabaseSync(join(dashboard.home, 'auth.db'), { timeout: 5000 });
-            db.prepare('UPDATE user SET role = ?').run(role);
-            db.close();
-          }
           for (const [route, who] of Object.entries(WHO)) {
             if (SKIPPED.includes(route)) continue;
             const method = route.split(' ')[0]!;
@@ -156,7 +100,7 @@ test.describe('every route, by role', () => {
             const reply = await call(url, method, path, { ...headers, ...extra }, ['POST', 'PUT'].includes(method) ? {} : undefined);
             (matrix[route] ??= { })[visitor] = reply.status;
             // 401 to a wrong password is not about the route
-            const refused = [401, 403].includes(reply.status) && !/^{"error":"Wrong password/.test(reply.body);
+            const refused = [401, 403].includes(reply.status) && !/^{"error":"Wrong /.test(reply.body);
             if (refused === allowed(who, visitor, role)) wrong.push(`${visitor}: ${route} gave ${reply.status}`);
             if (reply.body === '{"error":"Not found"}' && path !== '/none.png') wrong.push(`${route} is not a route`);
           }
@@ -227,7 +171,7 @@ test.describe('the start', () => {
     refused('SPEC_WORKFLOW_ALLOWED_HOSTS is empty', ['--auth', 'external']);
     refused('must have full names', ['--auth', 'external'], { SPEC_WORKFLOW_ALLOWED_HOSTS: '.trycloudflare.com' });
     refused('so people could go around that login', ['--auth', 'external'], { ...names, SPEC_WORKFLOW_BIND_ADDRESS: '0.0.0.0' });
-    expect(start(['--auth', 'accounts'])).toMatchObject({ code: 1, text: expect.stringContaining('must be off, password, external') });
+    expect(start(['--auth', 'nobody'])).toMatchObject({ code: 1, text: expect.stringContaining('must be off, password, accounts, external') });
     expect(dashboard.run(['--auth', 'password'])).toMatchObject({ code: 1, text: expect.stringContaining('--auth belongs to the dashboard') });
     expect(dashboard.run(['--auth-link'])).toMatchObject({ code: 1, text: expect.stringContaining('The dashboard has no login') });
     // A refusal saves nothing
@@ -303,7 +247,7 @@ test.describe('the browser', () => {
     await dashboard.addProject('shop');
     await page.goto('/settings/login');
     await expect(page.getByRole('link', { name: 'Access tokens' })).toHaveCount(0);
-    await page.getByRole('radio', { name: 'Password' }).check();
+    await page.getByRole('radio', { name: /^Password/ }).check();
     await expect(page.getByText('The dashboard locks right away.')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('1-choose.png') });
     await page.getByRole('button', { name: 'Turn on the password' }).click();
@@ -571,9 +515,7 @@ test('the token of a reviewer opens only listed projects, and does not tell whic
   await dashboard.addProject('shop', headers);
   await mkdir(join(dashboard.root, 'unlisted'));
   const { token } = JSON.parse((await call(dashboard.url, 'POST', '/api/auth/tokens', headers, { name: 'agent' })).body) as { token: string };
-  const db = new DatabaseSync(join(dashboard.home, 'auth.db'), { timeout: 5000 });
-  db.exec("UPDATE user SET role = 'reviewer'");
-  db.close();
+  inDatabase(dashboard, (db) => db.exec("UPDATE user SET role = 'reviewer'"));
   const client = await connect(dashboard.url, token);
   const open = async (name: string) => {
     const { isError, content } = await client.callTool({ name: 'spec-workflow-guide', arguments: { projectPath: join(dashboard.root, name) } });
@@ -657,9 +599,7 @@ test('unsaved text survives the end of the session, and signing out asks first',
   await page.getByRole('dialog').getByRole('button', { name: 'Keep editing' }).click();
   await expect(field).toHaveValue('My own words');
 
-  const db = new DatabaseSync(join(dashboard.home, 'auth.db'), { timeout: 5000 });
-  db.exec('DELETE FROM session');
-  db.close();
+  inDatabase(dashboard, (db) => db.exec('DELETE FROM session'));
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Your unsaved text is still there.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
@@ -697,7 +637,7 @@ test.describe('a login that is turned on in another tab', () => {
 
     const other = await page.context().newPage();
     await other.goto('/settings/login');
-    await other.getByRole('radio', { name: 'Password' }).check();
+    await other.getByRole('radio', { name: /^Password/ }).check();
     await other.getByRole('button', { name: 'Turn on the password' }).click();
     await expect(page.getByRole('heading', { name: 'One step left' })).toBeVisible();
     // Until this tab has stopped asking by itself

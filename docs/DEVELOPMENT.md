@@ -113,7 +113,8 @@ Over HTTP, `dashboard/routes/mcp.ts` answers with the same tools and prompts. On
 | `app.ts` | Puts the HTTP server together: security checks first, then the routes |
 | `access.ts` | The role that each route needs, and who asks |
 | `auth-choice.ts`, `auth-folder.ts` | Read and save whether there is a login, and keep its file out of projects |
-| `accounts.ts`, `sign-in-tries.ts` | Passwords, sessions, links and tokens in `auth.db`, with better-auth. Loaded only with a login |
+| `accounts.ts`, `sign-in-tries.ts` | People, passwords, sessions, links and tokens in `auth.db`, with better-auth. Loaded only with a login. Every change of who may do what goes through `changePeople` |
+| `review-history.ts` | Who asked for a review and who decided, also in `auth.db` |
 | `routes/` | One file per topic: projects, specs, steering, approvals, jobs, changelog, signing in, start at login, and MCP over HTTP |
 | `project-manager.ts` | Follows the project list and holds the parser, watcher and approvals of each project |
 | `websocket-hub.ts` | Tells open browser tabs what changed |

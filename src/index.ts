@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { SpecWorkflowMCPServer } from './server.js';
-import { hasLogin, REFUSED_EXIT_CODE, StartRefused } from './core/auth-mode.js';
+import { hasLogin, LOGIN_HELP, REFUSED_EXIT_CODE, StartRefused } from './core/auth-mode.js';
 import { DashboardSessionManager, howToStop, isDashboardAt } from './core/dashboard-session.js';
 import { homedir } from 'os';
 import { resolveGitRoot, resolveGitWorkspaceRoot } from './core/git-utils.js';
@@ -33,13 +33,14 @@ OPTIONS:
                          Only use if port 5000 is unavailable
   --no-open               Don't automatically open browser when starting dashboard
                          Useful in restricted environments where browser launch is blocked
-  --auth <off|password|external>
+  --auth <off|password|accounts|external>
                          Who has to sign in to the dashboard. It is remembered
                          off: nobody, and it only answers on this computer (default)
                          password: you, from any device. Agents need a token
+                         accounts: each person of a team, with a role
                          external: a proxy in front has the login
-  --auth-link             Print a link to set the password of the dashboard, for the
-                         first time or when you forgot it
+  --auth-link [username]  Print a link to set the password of the dashboard, for the
+                         first time or when you forgot it. With accounts, say whose
   --start-at-login <on|off|status>
                          Start the dashboard whenever you log in to this computer
   --no-shared-worktree-specs
@@ -62,6 +63,7 @@ MODES OF OPERATION:
 
    Turns on a login, which you need before you open the dashboard on other
    devices, for example through a tunnel. It prints a link to set the password.
+   For a team, use --auth accounts. It prints a link to create the first account.
 
    spec-workflow-mcp --start-at-login on
    spec-workflow-mcp --start-at-login on --port 8080
@@ -148,7 +150,7 @@ export function parseArguments(args: string[]) {
     console.error('Consider specifying an explicit path for better clarity.');
   }
 
-  return { workspacePath, workflowRootPath, isDashboardMode, noSharedWorktreeSpecs, port, noOpen: values['no-open'], startAtLogin, auth: values.auth, authLink };
+  return { workspacePath, workflowRootPath, isDashboardMode, noSharedWorktreeSpecs, port, noOpen: values['no-open'], startAtLogin, auth: values.auth, authLink, username: authLink ? positionals[0] : undefined };
 }
 
 /** Read a true/false environment variable. Any other value counts as not set. */
@@ -161,9 +163,16 @@ function envFlag(name: string): boolean | undefined {
 export async function createDashboardServer(port: number, autoOpen: boolean, noSharedWorktreeSpecs: boolean, startedAtLogin: boolean, authFlag?: string) {
   // Loaded here so MCP servers start without the web server code
   const { MultiProjectDashboardServer } = await import('./dashboard/multi-server.js');
-  const { chooseMode, saveMode } = await import('./dashboard/auth-choice.js');
+  const { chooseMode, hasAccounts, saveMode } = await import('./dashboard/auth-choice.js');
   const { checkFolder } = await import('./dashboard/auth-folder.js');
   const { mode, fixed } = chooseMode(authFlag);
+  // A variable can be left over, such as in the .env file of Docker. Only somebody who types it may remove people.
+  if (mode === 'password' && fixed && authFlag === undefined && hasAccounts()) {
+    throw new StartRefused(`The dashboard did not start. SPEC_WORKFLOW_AUTH is password, but this dashboard has accounts for several people.
+
+To keep them, set SPEC_WORKFLOW_AUTH to accounts or remove it. To remove all people except one admin, start it once with --auth password.
+Help: ${LOGIN_HELP}`);
+  }
   const rateLimitEnabled = envFlag('SPEC_WORKFLOW_RATE_LIMIT_ENABLED');
   const corsEnabled = envFlag('SPEC_WORKFLOW_CORS_ENABLED');
 
@@ -186,18 +195,19 @@ export async function createDashboardServer(port: number, autoOpen: boolean, noS
   return server;
 }
 
-/** Prints a link to set the password of the dashboard that runs. With onlyFirst, only if there is none yet. */
-export async function printAuthLink(onlyFirst = false): Promise<void> {
+/** Prints a link that gets somebody into the dashboard that runs. With onlyFirst, only if nobody can sign in yet. */
+export async function printAuthLink(username?: string, onlyFirst = false): Promise<void> {
   const { chooseMode } = await import('./dashboard/auth-choice.js');
-  const { mode } = chooseMode();
+  // Not SPEC_WORKFLOW_AUTH of this terminal: the dashboard that runs can have been started in another one
+  const { saved: mode } = chooseMode();
   if (!hasLogin(mode) && onlyFirst) return;
-  if (!hasLogin(mode)) throw new Error('The dashboard has no login. Start it with --dashboard --auth password to turn one on.');
+  if (!hasLogin(mode)) throw new Error('The dashboard has no login. Start it with --dashboard --auth password, or --auth accounts for a team, to turn one on.');
   const session = await new DashboardSessionManager().getDashboardSession();
   if (!session || !await isDashboardAt(session.url)) throw new Error('The dashboard is not running. Start it, then run this again.');
   const { Accounts } = await import('./dashboard/accounts.js');
   const { describeLink } = await import('./dashboard/utils.js');
-  const accounts = await Accounts.open(session.port);
-  if (!onlyFirst || accounts.needsSetup()) console.error(describeLink(accounts.createLink(), session.url, getAllowedHostsFromEnv()));
+  const accounts = await Accounts.open(session.port, mode);
+  if (!onlyFirst || accounts.needsSetup()) console.error(describeLink(accounts.createLink(username), session.url, getAllowedHostsFromEnv()));
   accounts.close();
 }
 
@@ -282,9 +292,9 @@ export async function main() {
       return;
     }
 
-    const { workspacePath, workflowRootPath, isDashboardMode, noSharedWorktreeSpecs, port, noOpen, startAtLogin, auth, authLink } = parseArguments(args);
+    const { workspacePath, workflowRootPath, isDashboardMode, noSharedWorktreeSpecs, port, noOpen, startAtLogin, auth, authLink, username } = parseArguments(args);
 
-    if (authLink) return await printAuthLink();
+    if (authLink) return await printAuthLink(username);
     if (startAtLogin !== undefined) {
       await (await import('./start-at-login.js')).startAtLogin(startAtLogin, port, noSharedWorktreeSpecs, auth);
       return;

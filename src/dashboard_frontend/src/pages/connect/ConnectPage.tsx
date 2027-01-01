@@ -1,7 +1,7 @@
 import { NavLink, Navigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
-import { useAuth, useHasLogin } from '../../api/AuthProvider';
+import { useAuth, useHasLogin, useMay } from '../../api/AuthProvider';
 import { Page, PageHeader } from '../../app/Page';
 import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
@@ -29,6 +29,7 @@ function Copyable({ caption, text, what }: { caption: string; text: string; what
 function TokenStep({ name }: { name: string }) {
   const { t } = useTranslation();
   const { newToken } = useAuth();
+  const isAdmin = useMay('admin');
   if (newToken) {
     return (
       <p role="status" className="rounded-control bg-hover px-3 py-2 wrap-anywhere">
@@ -38,7 +39,7 @@ function TokenStep({ name }: { name: string }) {
   }
   return (
     <div className="space-y-3 rounded-control bg-hover px-3 py-3">
-      <p>{t('connect.token.needed', { name })}</p>
+      <p>{t('connect.token.needed', { name })} {!isAdmin && t('tokens.listed')}</p>
       <NewTokenForm key={name} suggestion={name} />
     </div>
   );
@@ -48,30 +49,37 @@ function Setup({ tool: { id, name, kind, caption, setup, docs } }: { tool: (type
   const { t, i18n } = useTranslation();
   const { newToken, setNewToken } = useAuth();
   const needsToken = useHasLogin() && kind !== 'stdio';
+  const cannotConnect = !useMay('reviewer') && needsToken;
   const text = withAddress(setup);
   const steps = `connect.steps.${id}`;
   const note = `connect.notes.${id}`;
   return (
     <Panel title={name}>
       <div className={cn(frame, 'space-y-3 p-4')}>
-        {needsToken && <TokenStep name={name} />}
-        <p>{i18n.exists(steps) ? t(steps) : t(kind === 'command' ? 'connect.command' : 'connect.file')}</p>
-        {kind === 'stdio' && (
-          <ol className="list-decimal space-y-1 ps-5">
-            {['open', 'path', 'restart'].map((step) => (
-              <li key={step}>{t(`connect.desktop.${step}`)}</li>
-            ))}
-          </ol>
+        {cannotConnect ? (
+          <p>{t('connect.token.viewer')}</p>
+        ) : (
+          <>
+            {needsToken && <TokenStep name={name} />}
+            <p>{i18n.exists(steps) ? t(steps) : t(kind === 'command' ? 'connect.command' : 'connect.file')}</p>
+            {kind === 'stdio' && (
+              <ol className="list-decimal space-y-1 ps-5">
+                {['open', 'path', 'restart'].map((step) => (
+                  <li key={step}>{t(`connect.desktop.${step}`)}</li>
+                ))}
+              </ol>
+            )}
+            <Copyable caption={kind === 'command' ? t('connect.terminal') : caption} text={needsToken ? withToken(text, newToken?.token ?? 'YOUR_TOKEN') : text} what={t('connect.setup', { name })} />
+            {needsToken && newToken && (
+              <Button size="sm" variant="ghost" onClick={() => setNewToken(null)}>
+                {t('connect.token.another')}
+              </Button>
+            )}
+            {caption.startsWith('~') && id !== 'devin-desktop' && <p>{t('connect.home')}</p>}
+            {i18n.exists(note) && <p>{t(note)}</p>}
+            {kind !== 'stdio' && <p>{t('connect.after', { name })}</p>}
+          </>
         )}
-        <Copyable caption={kind === 'command' ? t('connect.terminal') : caption} text={needsToken ? withToken(text, newToken?.token ?? 'YOUR_TOKEN') : text} what={t('connect.setup', { name })} />
-        {needsToken && newToken && (
-          <Button size="sm" variant="ghost" onClick={() => setNewToken(null)}>
-            {t('connect.token.another')}
-          </Button>
-        )}
-        {caption.startsWith('~') && id !== 'devin-desktop' && <p>{t('connect.home')}</p>}
-        {i18n.exists(note) && <p>{t(note)}</p>}
-        {kind !== 'stdio' && <p>{t('connect.after', { name })}</p>}
         <a href={docs} target="_blank" rel="noopener noreferrer" className="touch inline-flex items-center gap-1.5 text-ink-2 underline underline-offset-4 hover:text-ink">
           {t('connect.docs', { name })}
           <ArrowTopRightOnSquareIcon className="size-3.5" aria-hidden />
@@ -105,6 +113,7 @@ function StartAtLogin() {
 /** How to add this server to each AI tool, with the address it really has. */
 export default function ConnectPage() {
   const { t } = useTranslation();
+  const isAdmin = useMay('admin');
   const { tool: id = TOOLS[0]!.id } = useParams();
   const active = TOOLS.find((tool) => tool.id === id);
   if (!active) return <Navigate to="/connect" replace />;
@@ -129,7 +138,7 @@ export default function ConnectPage() {
         </nav>
         <div className="min-w-0 space-y-5">
           <Setup key={active.id} tool={active} />
-          <StartAtLogin />
+          {isAdmin && <StartAtLogin />}
         </div>
       </div>
     </Page>
