@@ -28,11 +28,13 @@ export const PROVIDERS = {
   keycloak: { subject: 'sub' },
   google: { subject: 'sub', rolesByHand: true }
 } satisfies Record<string, Provider>;
+/** Also those of the national clouds. */
+export const ENTRA_HOSTS = ['login.microsoftonline.com', 'login.microsoftonline.us', 'login.partner.microsoftonline.cn'];
 export type ProviderKind = keyof typeof PROVIDERS;
 export const rolesByHand = ({ kind }: Pick<Connection, 'kind'>): boolean => 'rolesByHand' in PROVIDERS[kind];
 
 /** The page has a text for each. Anything more goes to the log of the server. */
-export type Problem = 'down' | 'issuer' | 'unsuitable' | 'secret' | 'failed' | 'cancelled' | 'expired' | 'too-many-groups' | 'no-access' | 'waiting' | 'not-fresh' | 'other-person';
+export type Problem = 'down' | 'moved' | 'issuer' | 'unsuitable' | 'secret' | 'failed' | 'cancelled' | 'expired' | 'too-many-groups' | 'no-access' | 'waiting' | 'not-fresh' | 'other-person';
 
 export class SignInProblem extends Error {
   constructor(readonly problem: Problem, detail: string = problem) {

@@ -154,6 +154,9 @@ test.describe('the login', () => {
     turn(1, okta);
     await each('company-roles', '/settings/login/company');
     await each('company-methods', '/settings/login');
+    turn(1, { ...okta, address: 'https://before.example.com' });
+    await each('company-moved', '/settings/login/company');
+    turn(1, okta);
     // One in each state
     inDatabase(dashboard, (db) => {
       for (const [id, role, provider] of [['a', 'reviewer', 'acme.okta.com'], ['b', 'none', 'acme.okta.com'], ['c', 'blocked', 'acme.okta.com'], ['d', 'viewer', 'login.before.example']]) {
@@ -166,5 +169,7 @@ test.describe('the login', () => {
     await each('company-tokens', '/settings/tokens');
     await signOut(page, dashboard);
     await each('company-sign-in', '/sign-in#too-many-groups');
+    turn(1, { ...okta, address: 'https://before.example.com' });
+    await each('company-moved-sign-in', '/');
   });
 });

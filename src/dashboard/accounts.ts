@@ -246,9 +246,9 @@ export class Accounts {
   }
 
   /** The sign-in page shows these, and asks for what they need. */
-  getMethods(): ({ method: 'local'; asksUsername: boolean } | { method: 'sso'; name: string; address: string })[] {
+  getMethods(): ({ method: 'local'; asksUsername: boolean } | { method: 'sso'; name: string; address?: string })[] {
     const company = this.company.current?.settings;
-    return [{ method: 'local', asksUsername: this.mode === 'accounts' }, ...(company ? [{ method: 'sso' as const, name: company.name, address: company.address }] : [])];
+    return [{ method: 'local', asksUsername: this.mode === 'accounts' }, ...(company ? [{ method: 'sso' as const, name: company.name, address: this.company.hasMoved(company) ? undefined : company.address }] : [])];
   }
 
   /** The code of a link that sets the password. It works once, and only the newest one of a person. Only its hash is stored. */
@@ -548,7 +548,13 @@ export class Accounts {
       const person = this.getPerson(id);
       if (person.role === 'blocked') throw new UserError('This person was removed already.', 410);
       if (person.method === 'sso') {
-        for (const table of ['session', 'token', 'person_groups']) this.db.prepare(`DELETE FROM ${table} WHERE userId = ?`).run(id);
+        const { providerId, accountId } = this.db.prepare('SELECT providerId, accountId FROM account WHERE userId = ?').get(id)!;
+        const old = this.listPeople().filter(({ isOld }) => isOld).map(known => known.id);
+        // The same person can be there twice, such as from when the provider was set up as another kind
+        for (const { id: same } of this.findEverywhere(String(providerId).split(' ')[1]!, [String(accountId)])) {
+          if (!old.includes(same)) this.checkStillConfirmed(isConfirmed, same);
+          for (const table of ['session', 'token', 'person_groups']) this.db.prepare(`DELETE FROM ${table} WHERE userId = ?`).run(same);
+        }
         this.db.prepare("UPDATE user SET role = 'blocked' WHERE id = ?").run(id);
       } else this.db.prepare('DELETE FROM user WHERE id = ?').run(id);
       return person;
@@ -586,12 +592,10 @@ export class Accounts {
     });
   }
 
-  /** Asks another provider about itself. While the company login is on, a stolen session must not lead its admins there. */
+  /** Asks a provider about itself. An open tab is enough only for the one that is on. */
   async testCompany(adminId: string, connection: Connection, secret: string | undefined, address: string, proof: Proof, cookieHeader: string | undefined) {
-    const { current } = this.company;
-    const needed = current !== undefined && current.settings.issuer !== connection.issuer;
-    await this.confirmFor(needed, adminId, proof, cookieHeader);
-    return this.company.test(adminId, connection, secret, address, needed);
+    await this.confirmFor(this.company.current?.settings.issuer !== connection.issuer, adminId, proof, cookieHeader);
+    return this.company.test(adminId, connection, secret, address);
   }
 
   /** Ends the sessions and pauses the tokens. Nobody is removed, so everybody can go on when it is on again. */
@@ -652,6 +656,12 @@ export class Accounts {
     }
   }
 
+  /** Everybody with one of these IDs at this provider, also from when it was set up as another kind or for another domain. */
+  private findEverywhere(issuer: string, ids: string[]): { id: string; role: Standing }[] {
+    return this.db.prepare(`SELECT user.id, role FROM user JOIN account ON account.userId = user.id
+      WHERE instr(providerId || ' ', ? || ' ') = 1 AND accountId IN (SELECT value FROM json_each(?))`).all(`sso ${issuer}`, JSON.stringify(ids)) as unknown as { id: string; role: Standing }[];
+  }
+
   /** Reads the role from the groups, and finds or adds the person, by the ID at the provider and never by a name or an email address. */
   private admit({ flow, login, identity }: Returned): string {
     const { current } = this.company;
@@ -663,7 +673,7 @@ export class Accounts {
       if (known?.id !== flow.userId) throw new SignInProblem('other-person');
       if (!this.company.isFresh(flow, identity)) throw new SignInProblem('not-fresh');
     }
-    if (known?.role === 'blocked') throw new SignInProblem('no-access', 'This person was removed');
+    if (this.findEverywhere(current.settings.issuer, identity.ids).some(({ role }) => role === 'blocked')) throw new SignInProblem('no-access', 'This person was removed');
     const role = byHand ? known?.role ?? 'none' : findRole(current.settings.roles, identity.groups)?.role ?? 'none';
     const problem = role !== 'none' ? undefined : new SignInProblem(byHand ? 'waiting' : 'no-access');
     // Nobody can do anything about a stranger without a group, so that one is not in the list

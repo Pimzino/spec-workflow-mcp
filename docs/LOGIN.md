@@ -124,7 +124,7 @@ People sign in where they sign in for everything else at work (single sign-on, S
 1. Open the dashboard on its `https://` address, then **Settings > Login > Company login > Set up**.
 2. Copy the **redirect URI** from there. It is `https://<your address>/api/auth/callback/sso`.
 3. Register the dashboard at your provider: [Entra ID](#microsoft-entra-id), [Okta](#okta), [Keycloak](#keycloak) or [Google](#google-workspace).
-4. Enter the address of the provider, the client ID and the client secret, and click **Test**.
+4. Enter the address of the provider, the client ID, the client secret and your password, and click **Test**.
 5. Choose which group gets which role. **Sign in to try** shows which groups the provider sends about you, and what you would be. It signs nobody in.
 6. Enter your password and turn it on. The sign-in page now has a button for it.
 
@@ -191,8 +191,8 @@ Some things need more than an open tab: an access token, everything that lets so
 
 - **People are matched by the ID at the provider,** never by name or email address. Somebody with a password and a company login is two people here. Names from the company login start with `sso:` in the log.
 - **One admin with a password always stays.** Admins with the company login do not count, so you get in when the provider is down.
-- **Another provider** makes everybody a new person, because nobody can tell who is who. The old ones stay in the list and cannot sign in. Another client ID at the same provider changes nothing. If you go back to an earlier provider, choose the same kind as before, or people who were removed can come back.
-- **Another public name:** the page then asks you to enter the new redirect URI at the provider, test and save. The people stay the same.
+- **Another provider** makes everybody a new person, because nobody can tell who is who. The old ones stay in the list and cannot sign in. Another client ID at the same provider changes nothing, unless the provider gives every program other IDs, as Keycloak can. Then everybody is a new person, also who was removed. If you go back to an earlier provider, people are who they were, and who was removed stays out, also if you choose another kind for it. Choose the same kind as then all the same, or everybody else is a new person.
+- **Another public name:** nobody can use the company login until an admin has set it. Sign in with a dashboard password and open **Settings > Login > Company login**. Replace the old redirect URI at the provider with the new one, then test and save. The people stay the same. You can turn the login off there too, also when the provider does not answer.
 - **Strangers can hold up this login:** after 100 tries in a minute, others have to wait. Passwords still work, and so do people who are signed in.
 - **Turning it off** signs people out and pauses their tokens. Nobody is removed.
 - **The client secret** is stored without encryption in `auth.db`, which only your user can read. The page never shows it again.
