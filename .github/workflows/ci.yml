@@ -102,6 +102,38 @@ jobs:
           name: company-login
           path: test-results/company-login-*/*.json
 
+  active-directory:
+    name: Active Directory
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start a Samba domain controller
+        run: e2e/helpers/start-domain-controller.sh "$RUNNER_TEMP/domain" --publish 127.0.0.1:6360:636
+      - name: Sign in with accounts of that domain
+        run: npx playwright test e2e/active-directory.spec.ts
+        env:
+          AD_TEST_PORT: 6360
+          AD_TEST_CA: ${{ runner.temp }}/domain/ca.pem
+      - name: What the tests saw
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: active-directory
+          path: |
+            test-results/active-directory-*/*.json
+            test-results/active-directory-*/*.png
+
   extension:
     name: Extension
     runs-on: ubuntu-latest

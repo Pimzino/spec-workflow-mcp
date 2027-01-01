@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { PlusIcon } from '@heroicons/react/24/outline';
-import { useAuth, useIsTeam, useMay } from '../../api/AuthProvider';
+import { type Session, useAuth, useIsTeam, useMay } from '../../api/AuthProvider';
 import { getJson, send } from '../../api/client';
 import { cn } from '../../lib/cn';
 import { useNotifications } from '../../notifications/NotificationProvider';
@@ -22,6 +22,7 @@ interface Token {
   lastUsedAt: string | null;
   owner: string;
   paused: boolean;
+  method: Session['method'];
 }
 
 const code = { code: <code className="font-mono text-sm" /> };
@@ -119,7 +120,7 @@ export function Tokens() {
                   <span className="block py-1.5">
                     <span className="block truncate max-md:whitespace-normal">{token.name}</span>
                     <code className="text-xs text-ink-3">swm_…{token.hint}</code>
-                    {token.paused && <span className="block text-xs text-warn max-md:whitespace-normal">{t('tokens.paused', { name: token.owner })}</span>}
+                    {token.paused && <span className="block text-xs text-warn max-md:whitespace-normal">{t(token.method === 'ad' ? 'tokens.pausedDirectory' : 'tokens.paused', { name: token.owner })}</span>}
                     {isAdmin && isTeam && <bdi className="block text-xs text-ink-2 max-md:whitespace-normal md:hidden">{token.owner}</bdi>}
                   </span>
                 ),

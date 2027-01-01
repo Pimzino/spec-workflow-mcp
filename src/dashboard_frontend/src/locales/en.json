@@ -805,6 +805,10 @@
       "company": {
         "name": "Company login",
         "what": "Single sign-on with Microsoft Entra ID, Okta, Keycloak or Google Workspace. It can ask for a second factor."
+      },
+      "directory": {
+        "name": "Active Directory",
+        "what": "For a Windows domain in your own network. This dashboard then receives Windows passwords, and there is no second factor. Use the company login if you have it."
       }
     },
     "fixedTeam": "Accounts were turned on with <code>--auth</code> or <code>SPEC_WORKFLOW_AUTH</code> when the dashboard started. Only the command line can turn them off.",
@@ -835,7 +839,8 @@
     "everybody": "As an admin, you see those of everybody.",
     "listed": "Your tokens work only for projects that are already in the list. An admin can add more.",
     "confirmHint": "An agent can use the token after you sign out, so an open tab alone is not enough.",
-    "paused": "Paused until {{name}} signs in again"
+    "paused": "Paused until {{name}} signs in again",
+    "pausedDirectory": "Paused: {{name}} has no access, or Active Directory does not answer"
   },
   "people": {
     "intro": "Everybody who can sign in. A role counts for all projects.",
@@ -893,12 +898,14 @@
     "noGroup": "In no group with a role",
     "blocked": "Removed. Cannot come back",
     "oldCompany": "Earlier company login",
-    "removeBodyCompany": "This person is signed out everywhere at once, and their agents can no longer connect. The company login does not let them in again until an admin allows it. What they decided stays in the history.",
+    "removeBodyCompany": "This person is signed out everywhere at once, and their agents can no longer connect. They cannot sign in again until an admin allows it. What they decided stays in the history.",
     "allow": "Allow again",
     "allowTitle": "Allow {{name}} to sign in again?",
-    "allowBody": "This takes the person off the list. At the next sign-in, the company login decides about them like about anybody else. Their old access tokens do not come back.",
+    "allowBody": "This takes the person off the list. At the next sign-in, the groups of the company decide about them like about anybody else. Their old access tokens do not come back.",
     "noAccess": "No access",
-    "linkForOther": "Whoever has this link can sign in as this person."
+    "linkForOther": "Whoever has this link can sign in as this person.",
+    "noDirectory": "No access in Active Directory",
+    "oldDomain": "Earlier domain"
   },
   "groups": {
     "intro": "Only people in these groups get in. In several groups, the highest role counts.",
@@ -987,7 +994,7 @@
     "saved": "Saved. New roles count at once.",
     "turnOff": "Turn off",
     "turnOffTitle": "Turn off the company login?",
-    "turnOffBody": "People who can no longer sign in with it: {{people}}. Access tokens that stop: {{tokens}}. Nobody is removed. If you turn it on again, they can go on as before.",
+    "turnOffBody": "People who can no longer sign in with it: {{people}}\nAccess tokens that stop: {{tokens}}\nNobody is removed. If you turn it on again, they can go on as before.",
     "isOff": "The company login is off",
     "noAddress": "This needs a fixed address with https://",
     "noAddressHint": "The provider sends people back to one address that never changes. Start the dashboard with <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> set to its public name, such as specs.example.com. A quick tunnel does not work, because its name changes.",
@@ -1020,5 +1027,106 @@
     "moved": "The dashboard has a new address",
     "movedHint": "The company login still leads to {{before}}, so nobody can sign in with it. Replace the old redirect URI at the provider with the new one. Then test, and save.",
     "otherKind": "This address belongs to another kind of provider. Choose the right one, and the same as before if people have signed in here already."
+  },
+  "directory": {
+    "title": "Active Directory",
+    "titleConnect": "Connect to Active Directory",
+    "intro": "Your IT team has these details. Only encrypted connections are possible.",
+    "agents": "Do agents run as the same user as this dashboard?",
+    "agentsHint": "Then they could collect the Windows passwords that people type. Run them as another user or in a container first.",
+    "servers": "Domain controllers",
+    "serversHint": "One full name per line. The next one is used when the first does not answer.",
+    "account": "Service account",
+    "accountHint": "Use an account that can only read, without admin rights.",
+    "secret": "Password of the service account",
+    "secretHint": "Stored unencrypted on the computer with the dashboard. Needed again if you change a server, the account or the certificate.",
+    "certificate": "Root certificate of your company (CA)",
+    "chooseFile": "Choose file",
+    "noFile": "No file. This computer decides which certificates it trusts.",
+    "certificateUntil": "{{name}}, valid until {{date}}",
+    "certificateHint": "You need it if the test does not trust the server. It is a .pem, .crt or .cer file.",
+    "badCertificate": "This file is not a root certificate.",
+    "step": {
+      "reach": "Domain controllers",
+      "certificate": "Certificates",
+      "account": "Service account",
+      "read": "People and groups",
+      "lock": "Lock rule"
+    },
+    "ok": {
+      "reach": "They answer on port 636: {{servers}}",
+      "certificate": "The certificates are trusted",
+      "account": "The service account can sign in",
+      "read": "It can read people and their groups",
+      "domain": "Domain: {{name}}",
+      "lockNever": "Windows never locks an account",
+      "tries": "This dashboard passes on at most {{tries}} per person, then waits {{minutes}} minutes.",
+      "lock": "Windows locks an account after this many wrong passwords: {{threshold}}"
+    },
+    "bad": {
+      "down": "{{server}} does not answer on port 636",
+      "no-certificate": "{{server}} has no certificate",
+      "untrusted": "The certificate of {{server}} is not trusted",
+      "expired": "The certificate of {{server}} is not valid today",
+      "wrong-name": "The certificate of {{server}} has another name",
+      "not-ad": "{{server}} is not Active Directory",
+      "account": "{{server}} refuses the service account",
+      "unreadable": "The service account may not read enough",
+      "other-domain": "{{server}} belongs to another domain",
+      "locks-at-once": "Windows locks an account after 1 wrong password"
+    },
+    "help": {
+      "down": "Check the name. A firewall must let the dashboard reach port 636 of this server.",
+      "no-certificate": "It hangs up when it is asked for an encrypted connection. Ask your IT team to give it a certificate for LDAPS.",
+      "untrusted": "It was issued by {{issuer}}, which this computer does not know. Ask your IT team for the root certificate of that authority, as a .pem, .crt or .cer file. Choose it above, and test again.",
+      "expired": "Ask your IT team for a new one, and check the clock of this computer.",
+      "wrong-name": "Enter the full name of the server as in its certificate, and not an IP address or the name of the domain.",
+      "not-ad": "Other directories, such as OpenLDAP, do not work here. Connect them through Keycloak, with the company login.",
+      "account": "Check the name and the password. The account can also be locked or disabled. After 2 refusals you have to wait, so that Windows does not lock it.",
+      "unreadable": "Ask your IT team to let it read the account restrictions and the group memberships of people. The help says how.",
+      "other-domain": "All servers must belong to the same domain.",
+      "locks-at-once": "One typing error here would lock somebody out of Windows, so this cannot be used."
+    },
+    "broken": "Nobody can sign in with Active Directory right now",
+    "quickTunnel": "This does not work with a quick tunnel",
+    "quickTunnelHint": "Anybody on the internet can reach a quick tunnel, and could try Windows passwords there. Remove the name that ends with trycloudflare.com from <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code>, and start the dashboard again.",
+    "rolesIntro": "Only people in these groups get in, also through a group inside a group. In several groups, the highest role counts.",
+    "rename": "If a group gets a new name, its role stays.",
+    "noGroups": "No groups yet. Add one for each role.",
+    "column": "Group in Active Directory",
+    "findGroup": "Name of the group",
+    "findGroupHint": "The first letters are enough. Only security groups count.",
+    "find": "Find",
+    "nothingFound": "No security group begins with this.",
+    "tries": "Wrong passwords per person",
+    "triesHint": "After so many wrong passwords, the person has to wait here, before Windows locks the account. Choose a lower number if people often mistype elsewhere too.",
+    "try": "Try a person",
+    "tryHint": "This needs no password and signs nobody in.",
+    "check": "Check",
+    "tried": {
+      "unknown": "Nobody in this domain has this username.",
+      "disabled": "<b>{{name}}</b> cannot sign in. The account is disabled in Windows.",
+      "expired": "<b>{{name}}</b> cannot sign in. The account has expired in Windows.",
+      "locked": "<b>{{name}}</b> cannot sign in now. Windows has locked the account.",
+      "blocked": "<b>{{name}}</b> cannot sign in. An admin removed this person here.",
+      "no-group": "<b>{{name}}</b> cannot sign in. This person is in none of these groups.",
+      "own-rule": "<b>{{name}}</b> cannot sign in. Windows has a password rule of its own for this person, and the service account may not read it. The help says what to ask IT for."
+    },
+    "turnOn": "Turn on Active Directory",
+    "isOn": "Active Directory is on",
+    "isOff": "Active Directory is off",
+    "turnOffTitle": "Turn off Active Directory?",
+    "username": "Windows username",
+    "usernameHint": "Only the name, such as tberg. No @ or \\.",
+    "password": "Windows password",
+    "ownPassword": "Your Windows password",
+    "refused": "Sign-in failed. Check your username and password. If they are right, your Windows account may be locked (ask IT), or you may have no access here (ask a dashboard admin).",
+    "mustChange": "Your Windows password has expired. Change it on your Windows computer with Ctrl+Alt+Delete, then sign in here. If that does not work, ask IT.",
+    "tooMany": "Too many wrong passwords. Try again in {{time}}. This helps keep your Windows account from being locked.",
+    "down": "Your company server does not answer. Try again later. If it goes on, tell your IT team.",
+    "useLocal": "Use a dashboard password instead",
+    "useDirectory": "Use a Windows account instead",
+    "guide": "Step by step for a Windows domain",
+    "brokenAccount": "The dashboard does not send this password again, so that Windows does not lock the account. Open the connection, enter the password of the service account, and test again."
   }
 }

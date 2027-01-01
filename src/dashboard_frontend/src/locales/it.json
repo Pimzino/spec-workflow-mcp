@@ -813,6 +813,10 @@
       "company": {
         "name": "Accesso aziendale",
         "what": "Single sign-on con Microsoft Entra ID, Okta, Keycloak o Google Workspace. Può chiedere un secondo fattore."
+      },
+      "directory": {
+        "name": "Active Directory",
+        "what": "Per un dominio Windows nella tua rete. Questa dashboard riceve allora password di Windows, e non c’è un secondo fattore. Usa l’accesso aziendale se ce l’hai."
       }
     },
     "fixedTeam": "Gli account sono stati attivati con <code>--auth</code> o <code>SPEC_WORKFLOW_AUTH</code> all’avvio. Solo la riga di comando può disattivarli.",
@@ -843,7 +847,8 @@
     "everybody": "Come amministratore vedi quelli di tutti.",
     "listed": "I tuoi token funzionano solo per i progetti già nell’elenco. Un amministratore può aggiungerne altri.",
     "confirmHint": "Un agente può usare il token anche dopo che ti sei disconnesso. Per questo una scheda aperta non basta.",
-    "paused": "In pausa finché {{name}} non accede di nuovo"
+    "paused": "In pausa finché {{name}} non accede di nuovo",
+    "pausedDirectory": "In pausa: {{name}} non ha accesso, o Active Directory non risponde"
   },
   "people": {
     "intro": "Tutte le persone che possono accedere. Un ruolo vale per tutti i progetti.",
@@ -901,12 +906,14 @@
     "noGroup": "In nessun gruppo con un ruolo",
     "blocked": "Rimossa. Non può tornare",
     "oldCompany": "Accesso aziendale precedente",
-    "removeBodyCompany": "Questa persona viene subito disconnessa ovunque e i suoi agenti non possono più connettersi. L’accesso aziendale non la fa più entrare finché un amministratore non lo consente. Le sue decisioni restano nella cronologia.",
+    "removeBodyCompany": "Questa persona viene subito disconnessa ovunque e i suoi agenti non possono più connettersi. Non può accedere di nuovo finché un amministratore non lo consente. Le sue decisioni restano nella cronologia.",
     "allow": "Consenti di nuovo",
     "allowTitle": "Consentire a {{name}} di accedere di nuovo?",
-    "allowBody": "La persona sparisce dall’elenco. Al prossimo accesso, l’accesso aziendale decide su di lei come su chiunque altro. I suoi vecchi token di accesso non tornano.",
+    "allowBody": "La persona sparisce dall’elenco. Al prossimo accesso, i gruppi dell’azienda decidono su di lei come su chiunque altro. I suoi vecchi token di accesso non tornano.",
     "noAccess": "Nessun accesso",
-    "linkForOther": "Chi ha questo link può accedere come questa persona."
+    "linkForOther": "Chi ha questo link può accedere come questa persona.",
+    "noDirectory": "Nessun accesso in Active Directory",
+    "oldDomain": "Dominio precedente"
   },
   "groups": {
     "intro": "Entrano solo le persone in questi gruppi. Con più gruppi conta il ruolo più alto.",
@@ -995,7 +1002,7 @@
     "saved": "Salvato. I nuovi ruoli valgono subito.",
     "turnOff": "Disattiva",
     "turnOffTitle": "Disattivare l’accesso aziendale?",
-    "turnOffBody": "Persone che non possono più accedere così: {{people}}. Token di accesso che smettono di funzionare: {{tokens}}. Nessuno viene rimosso. Se lo riattivi, tutto continua come prima.",
+    "turnOffBody": "Persone che non possono più accedere così: {{people}}\nToken di accesso che smettono di funzionare: {{tokens}}\nNessuno viene rimosso. Se lo riattivi, tutto continua come prima.",
     "isOff": "L’accesso aziendale non è attivo",
     "noAddress": "Serve un indirizzo fisso con https://",
     "noAddressHint": "Il provider rimanda le persone a un indirizzo che non cambia mai. Avvia la dashboard con <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> e il suo nome pubblico, per esempio specs.example.com. Un quick tunnel non va bene, perché il suo nome cambia.",
@@ -1028,5 +1035,106 @@
     "moved": "La dashboard ha un nuovo indirizzo",
     "movedHint": "L’accesso aziendale porta ancora a {{before}}, quindi nessuno può usarlo. Presso il provider sostituisci il vecchio URI di reindirizzamento con quello nuovo. Poi prova e salva.",
     "otherKind": "Questo indirizzo è di un altro tipo di provider. Scegli quello giusto, e lo stesso di prima se qualcuno ha già effettuato l’accesso qui."
+  },
+  "directory": {
+    "title": "Active Directory",
+    "titleConnect": "Collega Active Directory",
+    "intro": "Il tuo reparto IT ha questi dati. Sono possibili solo connessioni cifrate.",
+    "agents": "Gli agenti girano con lo stesso utente di questa dashboard?",
+    "agentsHint": "Allora potrebbero raccogliere le password di Windows che le persone digitano. Prima eseguili con un altro utente o in un container.",
+    "servers": "Controller di dominio",
+    "serversHint": "Un nome completo per riga. Se il primo non risponde, si usa il successivo.",
+    "account": "Account di servizio",
+    "accountHint": "Usa un account che può solo leggere, senza diritti di amministratore.",
+    "secret": "Password dell’account di servizio",
+    "secretHint": "Salvata senza cifratura sul computer con la dashboard. Serve di nuovo se cambi un server, l’account o il certificato.",
+    "certificate": "Certificato radice della tua azienda (CA)",
+    "chooseFile": "Scegli file",
+    "noFile": "Nessun file. Questo computer decide di quali certificati fidarsi.",
+    "certificateUntil": "{{name}}, valido fino al {{date}}",
+    "certificateHint": "Serve se il test non si fida del server. È un file .pem, .crt o .cer.",
+    "badCertificate": "Questo file non è un certificato radice.",
+    "step": {
+      "reach": "Controller di dominio",
+      "certificate": "Certificati",
+      "account": "Account di servizio",
+      "read": "Persone e gruppi",
+      "lock": "Regola di blocco"
+    },
+    "ok": {
+      "reach": "Rispondono sulla porta 636: {{servers}}",
+      "certificate": "I certificati sono attendibili",
+      "account": "L’account di servizio può accedere",
+      "read": "Può leggere le persone e i loro gruppi",
+      "domain": "Dominio: {{name}}",
+      "lockNever": "Windows non blocca mai un account",
+      "tries": "Questa dashboard ne inoltra al massimo {{tries}} per persona, poi aspetta {{minutes}} minuti.",
+      "lock": "Password errate dopo cui Windows blocca un account: {{threshold}}"
+    },
+    "bad": {
+      "down": "{{server}} non risponde sulla porta 636",
+      "no-certificate": "{{server}} non ha un certificato",
+      "untrusted": "Il certificato di {{server}} non è attendibile",
+      "expired": "Il certificato di {{server}} oggi non è valido",
+      "wrong-name": "Il certificato di {{server}} ha un altro nome",
+      "not-ad": "{{server}} non è Active Directory",
+      "account": "{{server}} rifiuta l’account di servizio",
+      "unreadable": "L’account di servizio non può leggere abbastanza",
+      "other-domain": "{{server}} appartiene a un altro dominio",
+      "locks-at-once": "Windows blocca un account dopo 1 password errata"
+    },
+    "help": {
+      "down": "Controlla il nome. Un firewall deve permettere alla dashboard di raggiungere la porta 636 di questo server.",
+      "no-certificate": "Riaggancia quando gli si chiede una connessione cifrata. Chiedi al reparto IT un certificato per LDAPS su questo server.",
+      "untrusted": "È stato emesso da {{issuer}}, che questo computer non conosce. Chiedi al reparto IT il certificato radice di questa autorità, come file .pem, .crt o .cer. Sceglilo qui sopra e ripeti il test.",
+      "expired": "Chiedine uno nuovo al reparto IT e controlla l’orologio di questo computer.",
+      "wrong-name": "Inserisci il nome completo del server come nel certificato, non un indirizzo IP né il nome del dominio.",
+      "not-ad": "Altre directory, come OpenLDAP, qui non funzionano. Collegale tramite Keycloak, con l’accesso aziendale.",
+      "account": "Controlla il nome e la password. L’account può anche essere bloccato o disattivato. Dopo 2 rifiuti devi aspettare, così Windows non lo blocca.",
+      "unreadable": "Chiedi al reparto IT di fargli leggere le restrizioni dell’account e i gruppi delle persone. La guida spiega come.",
+      "other-domain": "Tutti i server devono appartenere allo stesso dominio.",
+      "locks-at-once": "Un solo errore di battitura qui chiuderebbe qualcuno fuori da Windows, quindi non si può usare."
+    },
+    "broken": "Al momento nessuno può accedere con Active Directory",
+    "quickTunnel": "Non funziona con un tunnel rapido",
+    "quickTunnelHint": "Chiunque su internet può raggiungere un tunnel rapido e provarci password di Windows. Togli da <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> il nome che finisce con trycloudflare.com e riavvia la dashboard.",
+    "rolesIntro": "Entrano solo le persone in questi gruppi, anche tramite un gruppo dentro un gruppo. Con più gruppi conta il ruolo più alto.",
+    "rename": "Se un gruppo cambia nome, il suo ruolo resta.",
+    "noGroups": "Ancora nessun gruppo. Aggiungine uno per ogni ruolo.",
+    "column": "Gruppo in Active Directory",
+    "findGroup": "Nome del gruppo",
+    "findGroupHint": "Bastano le prime lettere. Contano solo i gruppi di sicurezza.",
+    "find": "Cerca",
+    "nothingFound": "Nessun gruppo di sicurezza inizia così.",
+    "tries": "Password errate per persona",
+    "triesHint": "Dopo questo numero di password errate, la persona deve aspettare qui, prima che Windows blocchi l’account. Scegli un numero più basso se le persone sbagliano spesso anche altrove.",
+    "try": "Prova con una persona",
+    "tryHint": "Non serve una password e nessuno viene fatto accedere.",
+    "check": "Controlla",
+    "tried": {
+      "unknown": "Nessuno in questo dominio ha questo nome utente.",
+      "disabled": "<b>{{name}}</b> non può accedere. L’account è disattivato in Windows.",
+      "expired": "<b>{{name}}</b> non può accedere. L’account è scaduto in Windows.",
+      "locked": "<b>{{name}}</b> ora non può accedere. Windows ha bloccato l’account.",
+      "blocked": "<b>{{name}}</b> non può accedere. Un amministratore ha rimosso questa persona qui.",
+      "no-group": "<b>{{name}}</b> non può accedere. Questa persona non è in nessuno di questi gruppi.",
+      "own-rule": "<b>{{name}}</b> non può accedere. Windows ha una regola per le password solo per questa persona, e l’account di servizio non può leggerla. La guida spiega cosa chiedere all’IT."
+    },
+    "turnOn": "Attiva Active Directory",
+    "isOn": "Active Directory è attivo",
+    "isOff": "Active Directory non è attivo",
+    "turnOffTitle": "Disattivare Active Directory?",
+    "username": "Nome utente di Windows",
+    "usernameHint": "Solo il nome, come tberg. Senza @ o \\.",
+    "password": "Password di Windows",
+    "ownPassword": "La tua password di Windows",
+    "refused": "Accesso non riuscito. Controlla nome utente e password. Se sono giusti, forse il tuo account Windows è bloccato (chiedi all’IT) o non hai accesso qui (chiedi a un amministratore della dashboard).",
+    "mustChange": "La tua password di Windows è scaduta. Cambiala sul tuo computer Windows con Ctrl+Alt+Canc, poi accedi qui. Se non funziona, chiedi all’IT.",
+    "tooMany": "Troppe password errate. Riprova tra {{time}}. Così il tuo account Windows non viene bloccato.",
+    "down": "Il server della tua azienda non risponde. Riprova più tardi. Se continua, avvisa il reparto IT.",
+    "useLocal": "Usa invece una password della dashboard",
+    "useDirectory": "Usa invece un account Windows",
+    "guide": "Passo per passo per un dominio Windows",
+    "brokenAccount": "La dashboard non invia più questa password, così Windows non blocca l’account. Apri la connessione, inserisci la password dell’account di servizio e ripeti il test."
   }
 }

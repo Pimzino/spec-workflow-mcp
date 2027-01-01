@@ -797,6 +797,10 @@
       "company": {
         "name": "회사 로그인",
         "what": "Microsoft Entra ID, Okta, Keycloak, Google Workspace를 이용한 통합 로그인(SSO)입니다. 2단계 인증을 요구할 수 있습니다."
+      },
+      "directory": {
+        "name": "Active Directory",
+        "what": "사내 네트워크의 Windows 도메인용입니다. 이 대시보드가 Windows 비밀번호를 받으며 2단계 인증은 없습니다. 회사 로그인이 있다면 그것을 사용하세요."
       }
     },
     "fixedTeam": "대시보드를 시작할 때 <code>--auth</code> 또는 <code>SPEC_WORKFLOW_AUTH</code>로 계정을 켰습니다. 명령줄에서만 끌 수 있습니다.",
@@ -827,7 +831,8 @@
     "everybody": "관리자에게는 모든 사람의 토큰이 보입니다.",
     "listed": "토큰은 이미 목록에 있는 프로젝트에서만 작동합니다. 관리자가 더 추가할 수 있습니다.",
     "confirmHint": "로그아웃한 뒤에도 에이전트가 토큰을 사용할 수 있으므로, 열린 탭만으로는 만들 수 없습니다.",
-    "paused": "{{name}} 님이 다시 로그인할 때까지 일시 중지됨"
+    "paused": "{{name}} 님이 다시 로그인할 때까지 일시 중지됨",
+    "pausedDirectory": "일시 중지됨: {{name}} 님에게 접근 권한이 없거나 Active Directory가 응답하지 않습니다"
   },
   "people": {
     "intro": "로그인할 수 있는 모든 사람입니다. 역할은 모든 프로젝트에 적용됩니다.",
@@ -885,12 +890,14 @@
     "noGroup": "역할이 있는 그룹에 없음",
     "blocked": "제거됨. 돌아올 수 없음",
     "oldCompany": "이전 회사 로그인",
-    "removeBodyCompany": "이 사람은 즉시 모든 곳에서 로그아웃되고, 이 사람의 에이전트는 더 이상 연결할 수 없습니다. 관리자가 허용할 때까지 회사 로그인으로도 들어올 수 없습니다. 결정한 내용은 기록에 남습니다.",
+    "removeBodyCompany": "이 사람은 즉시 모든 곳에서 로그아웃되고, 이 사람의 에이전트는 더 이상 연결할 수 없습니다. 관리자가 허용할 때까지 다시 로그인할 수 없습니다. 결정한 내용은 기록에 남습니다.",
     "allow": "다시 허용",
     "allowTitle": "{{name}} 님의 로그인을 다시 허용할까요?",
-    "allowBody": "이 사람이 목록에서 사라집니다. 다음 로그인 때는 다른 사람과 똑같이 회사 로그인이 판단합니다. 이전 액세스 토큰은 돌아오지 않습니다.",
+    "allowBody": "이 사람이 목록에서 사라집니다. 다음 로그인 때는 다른 사람과 똑같이 회사의 그룹에 따라 판단합니다. 이전 액세스 토큰은 돌아오지 않습니다.",
     "noAccess": "접근 불가",
-    "linkForOther": "이 링크를 가진 사람은 누구나 이 사람으로 로그인할 수 있습니다."
+    "linkForOther": "이 링크를 가진 사람은 누구나 이 사람으로 로그인할 수 있습니다.",
+    "noDirectory": "Active Directory에서 접근 불가",
+    "oldDomain": "이전 도메인"
   },
   "groups": {
     "intro": "이 그룹에 속한 사람만 들어올 수 있습니다. 여러 그룹에 속하면 가장 높은 역할이 적용됩니다.",
@@ -979,7 +986,7 @@
     "saved": "저장했습니다. 새 역할은 바로 적용됩니다.",
     "turnOff": "끄기",
     "turnOffTitle": "회사 로그인을 끌까요?",
-    "turnOffBody": "이 로그인을 더 이상 사용할 수 없는 사람: {{people}}. 중지되는 액세스 토큰: {{tokens}}. 아무도 제거되지 않습니다. 다시 켜면 이전처럼 계속 사용할 수 있습니다.",
+    "turnOffBody": "이 로그인을 더 이상 사용할 수 없는 사람: {{people}}\n중지되는 액세스 토큰: {{tokens}}\n아무도 제거되지 않습니다. 다시 켜면 이전처럼 계속 사용할 수 있습니다.",
     "isOff": "회사 로그인을 껐습니다",
     "noAddress": "https://로 시작하는 고정 주소가 필요합니다",
     "noAddressHint": "공급자는 바뀌지 않는 하나의 주소로 사람들을 돌려보냅니다. <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code>에 specs.example.com 같은 공개 이름을 설정하고 대시보드를 시작하세요. 빠른 터널은 이름이 바뀌므로 사용할 수 없습니다.",
@@ -1012,5 +1019,106 @@
     "moved": "대시보드 주소가 바뀌었습니다",
     "movedHint": "회사 로그인이 아직 {{before}}(으)로 연결되어 아무도 로그인할 수 없습니다. 공급자에서 이전 리디렉션 URI를 새 URI로 바꾼 다음 테스트하고 저장하세요.",
     "otherKind": "이 주소는 다른 종류의 공급자에 속합니다. 올바른 종류를 선택하고, 이미 로그인한 사람이 있다면 이전과 같은 종류를 선택하세요."
+  },
+  "directory": {
+    "title": "Active Directory",
+    "titleConnect": "Active Directory에 연결",
+    "intro": "IT 담당자가 이 정보를 가지고 있습니다. 암호화된 연결만 가능합니다.",
+    "agents": "에이전트를 이 대시보드와 같은 사용자로 실행하나요?",
+    "agentsHint": "그러면 사람들이 입력하는 Windows 비밀번호를 에이전트가 모을 수 있습니다. 먼저 다른 사용자나 컨테이너에서 실행하세요.",
+    "servers": "도메인 컨트롤러",
+    "serversHint": "한 줄에 전체 이름 하나를 입력하세요. 첫 번째가 응답하지 않으면 다음 것을 사용합니다.",
+    "account": "서비스 계정",
+    "accountHint": "읽기만 할 수 있고 관리자 권한이 없는 계정을 사용하세요.",
+    "secret": "서비스 계정의 비밀번호",
+    "secretHint": "대시보드가 있는 컴퓨터에 암호화되지 않은 상태로 저장됩니다. 서버, 계정 또는 인증서를 바꾸면 다시 입력해야 합니다.",
+    "certificate": "회사의 루트 인증서(CA)",
+    "chooseFile": "파일 선택",
+    "noFile": "파일 없음. 어떤 인증서를 신뢰할지는 이 컴퓨터가 정합니다.",
+    "certificateUntil": "{{name}}, {{date}}까지 유효",
+    "certificateHint": "테스트에서 서버를 신뢰하지 않을 때 필요합니다. .pem, .crt 또는 .cer 파일입니다.",
+    "badCertificate": "이 파일은 루트 인증서가 아닙니다.",
+    "step": {
+      "reach": "도메인 컨트롤러",
+      "certificate": "인증서",
+      "account": "서비스 계정",
+      "read": "사람과 그룹",
+      "lock": "잠금 규칙"
+    },
+    "ok": {
+      "reach": "포트 636에서 응답합니다: {{servers}}",
+      "certificate": "인증서를 신뢰할 수 있습니다",
+      "account": "서비스 계정으로 로그인할 수 있습니다",
+      "read": "사람과 그룹을 읽을 수 있습니다",
+      "domain": "도메인: {{name}}",
+      "lockNever": "Windows가 계정을 잠그지 않습니다",
+      "tries": "이 대시보드는 한 사람당 최대 {{tries}}번까지 전달하고, 그다음 {{minutes}}분 동안 기다립니다.",
+      "lock": "Windows가 계정을 잠그기까지 틀린 비밀번호 횟수: {{threshold}}"
+    },
+    "bad": {
+      "down": "{{server}}이(가) 포트 636에서 응답하지 않습니다",
+      "no-certificate": "{{server}}에 인증서가 없습니다",
+      "untrusted": "{{server}}의 인증서를 신뢰할 수 없습니다",
+      "expired": "{{server}}의 인증서가 오늘은 유효하지 않습니다",
+      "wrong-name": "{{server}}의 인증서에 다른 이름이 있습니다",
+      "not-ad": "{{server}}은(는) Active Directory가 아닙니다",
+      "account": "{{server}}이(가) 서비스 계정을 거부합니다",
+      "unreadable": "서비스 계정의 읽기 권한이 부족합니다",
+      "other-domain": "{{server}}은(는) 다른 도메인에 속합니다",
+      "locks-at-once": "Windows가 비밀번호를 1번만 틀려도 계정을 잠급니다"
+    },
+    "help": {
+      "down": "이름을 확인하세요. 대시보드가 이 서버의 포트 636에 접속할 수 있도록 방화벽에서 허용해야 합니다.",
+      "no-certificate": "암호화된 연결을 요청하면 연결을 끊습니다. 이 서버에 LDAPS용 인증서를 설치해 달라고 IT 담당자에게 요청하세요.",
+      "untrusted": "{{issuer}}에서 발급했으며, 이 컴퓨터는 이 기관을 모릅니다. IT 담당자에게 이 기관의 루트 인증서를 .pem, .crt 또는 .cer 파일로 받아 위에서 선택하고 다시 테스트하세요.",
+      "expired": "IT 담당자에게 새 인증서를 요청하고 이 컴퓨터의 시계를 확인하세요.",
+      "wrong-name": "IP 주소나 도메인 이름이 아니라 인증서에 있는 서버의 전체 이름을 입력하세요.",
+      "not-ad": "OpenLDAP 같은 다른 디렉터리는 여기서 작동하지 않습니다. Keycloak을 통해 회사 로그인으로 연결하세요.",
+      "account": "이름과 비밀번호를 확인하세요. 계정이 잠겼거나 비활성화되었을 수도 있습니다. Windows가 계정을 잠그지 않도록 2번 거부되면 기다려야 합니다.",
+      "unreadable": "사람들의 계정 제한과 그룹을 읽을 수 있게 해 달라고 IT 담당자에게 요청하세요. 방법은 도움말에 있습니다.",
+      "other-domain": "모든 서버가 같은 도메인에 속해야 합니다.",
+      "locks-at-once": "여기서 한 번만 잘못 입력해도 Windows를 쓸 수 없게 되므로 사용할 수 없습니다."
+    },
+    "broken": "지금은 아무도 Active Directory로 로그인할 수 없습니다",
+    "quickTunnel": "빠른 터널에서는 작동하지 않습니다",
+    "quickTunnelHint": "빠른 터널은 인터넷의 누구나 접속할 수 있고, 거기서 Windows 비밀번호를 시도할 수 있습니다. trycloudflare.com으로 끝나는 이름을 <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code>에서 제거하고 대시보드를 다시 시작하세요.",
+    "rolesIntro": "이 그룹에 속한 사람만 들어올 수 있으며, 그룹 안의 그룹도 포함됩니다. 여러 그룹에 속하면 가장 높은 역할이 적용됩니다.",
+    "rename": "그룹 이름이 바뀌어도 역할은 그대로입니다.",
+    "noGroups": "아직 그룹이 없습니다. 역할마다 하나씩 추가하세요.",
+    "column": "Active Directory의 그룹",
+    "findGroup": "그룹 이름",
+    "findGroupHint": "앞 글자 몇 개면 충분합니다. 보안 그룹만 해당합니다.",
+    "find": "찾기",
+    "nothingFound": "이렇게 시작하는 보안 그룹이 없습니다.",
+    "tries": "한 사람당 틀린 비밀번호 횟수",
+    "triesHint": "비밀번호를 이만큼 틀리면 Windows가 계정을 잠그기 전에 여기서 기다려야 합니다. 다른 곳에서도 자주 틀린다면 더 작은 수를 선택하세요.",
+    "try": "사람으로 시험하기",
+    "tryHint": "비밀번호가 필요 없고 아무도 로그인되지 않습니다.",
+    "check": "확인",
+    "tried": {
+      "unknown": "이 도메인에 이 사용자 이름을 가진 사람이 없습니다.",
+      "disabled": "<b>{{name}}</b> 님은 로그인할 수 없습니다. Windows에서 계정이 비활성화되었습니다.",
+      "expired": "<b>{{name}}</b> 님은 로그인할 수 없습니다. Windows에서 계정이 만료되었습니다.",
+      "locked": "<b>{{name}}</b> 님은 지금 로그인할 수 없습니다. Windows가 계정을 잠갔습니다.",
+      "blocked": "<b>{{name}}</b> 님은 로그인할 수 없습니다. 관리자가 여기서 이 사람을 제거했습니다.",
+      "no-group": "<b>{{name}}</b> 님은 로그인할 수 없습니다. 이 그룹 중 어디에도 속하지 않습니다.",
+      "own-rule": "<b>{{name}}</b> 님은 로그인할 수 없습니다. Windows에 이 사람만의 비밀번호 규칙이 있는데 서비스 계정이 읽을 수 없습니다. IT 담당자에게 요청할 내용은 도움말에 있습니다."
+    },
+    "turnOn": "Active Directory 켜기",
+    "isOn": "Active Directory를 켰습니다",
+    "isOff": "Active Directory를 껐습니다",
+    "turnOffTitle": "Active Directory를 끌까요?",
+    "username": "Windows 사용자 이름",
+    "usernameHint": "tberg처럼 이름만 입력하세요. @나 \\는 쓰지 않습니다.",
+    "password": "Windows 비밀번호",
+    "ownPassword": "내 Windows 비밀번호",
+    "refused": "로그인하지 못했습니다. 사용자 이름과 비밀번호를 확인하세요. 맞다면 Windows 계정이 잠겼거나(IT 담당자에게 문의) 여기에 접근 권한이 없을 수 있습니다(대시보드 관리자에게 문의).",
+    "mustChange": "Windows 비밀번호가 만료되었습니다. Windows 컴퓨터에서 Ctrl+Alt+Delete를 눌러 변경한 다음 여기서 로그인하세요. 안 되면 IT 담당자에게 문의하세요.",
+    "tooMany": "비밀번호를 너무 많이 틀렸습니다. {{time}} 후에 다시 시도하세요. Windows 계정이 잠기지 않게 하기 위한 것입니다.",
+    "down": "회사 서버가 응답하지 않습니다. 나중에 다시 시도하세요. 계속되면 IT 담당자에게 알려 주세요.",
+    "useLocal": "대신 대시보드 비밀번호 사용",
+    "useDirectory": "대신 Windows 계정 사용",
+    "guide": "Windows 도메인 단계별 안내",
+    "brokenAccount": "Windows가 계정을 잠그지 않도록 대시보드는 이 비밀번호를 다시 보내지 않습니다. 연결을 열고 서비스 계정의 비밀번호를 입력한 다음 다시 테스트하세요."
   }
 }

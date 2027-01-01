@@ -8,6 +8,7 @@ import type { Accounts, Identity, Proof, SignInMethod } from '../accounts.js';
 import type { WebSocketHub } from '../websocket-hub.js';
 import { describeLink } from '../utils.js';
 import { companyRoutes } from './company-login.js';
+import { directoryRoutes } from './directory-login.js';
 import { body, password, proof, role, text } from './schemas.js';
 
 const newPassword = text(MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH);
@@ -44,15 +45,19 @@ export async function authRoutes(app: FastifyInstance, { auth, hub, url, allowed
   };
 
   app.get('/session', async ({ person }) => ({
-    mode: auth.mode, fixed: auth.fixed, ...person!, method: auth.accounts?.getPerson(person!.id).method, company: auth.accounts?.company.current?.settings.name
+    mode: auth.mode, fixed: auth.fixed, ...person!, method: auth.accounts?.getPerson(person!.id).method, company: auth.accounts?.company.current?.settings.name, directory: auth.accounts?.directory.current !== undefined
   }));
 
   app.post<{ Body: { method: SignInMethod; username?: string; password: string } }>('/sign-in', {
-    schema: body({ method: { enum: ['local'] satisfies SignInMethod[] }, password }, { username: text(100) })
+    schema: body({ method: { enum: ['local', 'ad'] satisfies SignInMethod[] }, password }, { username: text(100) })
   }, async (request, reply) => {
-    const { username, password } = request.body;
-    request.about = accounts().listPeople().find(person => person.username === username?.toLowerCase())?.username;
-    return welcome(request, reply, await accounts().signIn(username, password, request.headers.cookie, isSecure(request)));
+    const { method, username = '', password } = request.body;
+    // Only a name that exists, because people type passwords into the wrong field
+    const known = method === 'ad' ? `ad:${username.toLowerCase()}` : username.toLowerCase();
+    request.about = accounts().listPeople().find(person => person.username === known)?.username;
+    // A password goes only to the way that the person chose
+    const signIn = method === 'ad' ? team().signInWithDirectory : accounts().signIn;
+    return welcome(request, reply, await signIn.call(accounts(), username, password, request.headers.cookie, isSecure(request)));
   });
 
   app.post<{ Body: { code: string } }>('/link/person', { schema: body({ code: text(100) }) }, async ({ body: { code } }) => accounts().describeLink(code));
@@ -130,6 +135,7 @@ export async function authRoutes(app: FastifyInstance, { auth, hub, url, allowed
     return { success: true };
   });
 
+  await app.register(directoryRoutes, { prefix: '/ad', team, hub });
   await app.register(companyRoutes, { prefix: '/sso', team, hub, allowedHosts });
   app.get<{ Querystring: Record<'state' | 'code' | 'iss' | 'error', string | undefined> }>('/callback/sso', {
     schema: { querystring: { type: 'object', properties: { state: text(200), code: text(8000), iss: text(1000), error: text(200) } } }

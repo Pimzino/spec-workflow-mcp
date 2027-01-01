@@ -813,6 +813,10 @@
       "company": {
         "name": "Login da empresa",
         "what": "Login único com Microsoft Entra ID, Okta, Keycloak ou Google Workspace. Ele pode pedir um segundo fator."
+      },
+      "directory": {
+        "name": "Active Directory",
+        "what": "Para um domínio do Windows na sua própria rede. Este painel recebe então senhas do Windows, e não há segundo fator. Use o login da empresa se você tiver um."
       }
     },
     "fixedTeam": "As contas foram ativadas com <code>--auth</code> ou <code>SPEC_WORKFLOW_AUTH</code> quando o painel iniciou. Só a linha de comando pode desativá-las.",
@@ -843,7 +847,8 @@
     "everybody": "Como administrador, você vê os de todos.",
     "listed": "Seus tokens funcionam só para projetos que já estão na lista. Um administrador pode adicionar outros.",
     "confirmHint": "Um agente pode usar o token mesmo depois que você sair. Por isso, só uma aba aberta não basta.",
-    "paused": "Em pausa até {{name}} entrar de novo"
+    "paused": "Em pausa até {{name}} entrar de novo",
+    "pausedDirectory": "Em pausa: {{name}} não tem acesso, ou o Active Directory não responde"
   },
   "people": {
     "intro": "Todas as pessoas que podem entrar. Uma função vale para todos os projetos.",
@@ -901,12 +906,14 @@
     "noGroup": "Em nenhum grupo com função",
     "blocked": "Removida. Não pode voltar",
     "oldCompany": "Login de empresa anterior",
-    "removeBodyCompany": "Essa pessoa é desconectada de todos os lugares na hora, e os agentes dela não podem mais se conectar. O login da empresa não a deixa entrar de novo até um administrador permitir. As decisões dela ficam no histórico.",
+    "removeBodyCompany": "Essa pessoa é desconectada de todos os lugares na hora, e os agentes dela não podem mais se conectar. Ela não pode entrar de novo até um administrador permitir. As decisões dela ficam no histórico.",
     "allow": "Permitir de novo",
     "allowTitle": "Permitir que {{name}} entre de novo?",
-    "allowBody": "A pessoa sai da lista. Na próxima vez, o login da empresa decide sobre ela como sobre qualquer outra. Os tokens de acesso antigos dela não voltam.",
+    "allowBody": "A pessoa sai da lista. Na próxima vez, os grupos da empresa decidem sobre ela como sobre qualquer outra. Os tokens de acesso antigos dela não voltam.",
     "noAccess": "Sem acesso",
-    "linkForOther": "Quem tiver este link pode entrar como essa pessoa."
+    "linkForOther": "Quem tiver este link pode entrar como essa pessoa.",
+    "noDirectory": "Sem acesso no Active Directory",
+    "oldDomain": "Domínio anterior"
   },
   "groups": {
     "intro": "Só entram as pessoas destes grupos. Com vários grupos, vale a função mais alta.",
@@ -995,7 +1002,7 @@
     "saved": "Salvo. As novas funções valem na hora.",
     "turnOff": "Desativar",
     "turnOffTitle": "Desativar o login da empresa?",
-    "turnOffBody": "Pessoas que não podem mais entrar assim: {{people}}. Tokens de acesso que param: {{tokens}}. Ninguém é removido. Se você ativar de novo, tudo continua como antes.",
+    "turnOffBody": "Pessoas que não podem mais entrar assim: {{people}}\nTokens de acesso que param: {{tokens}}\nNinguém é removido. Se você ativar de novo, tudo continua como antes.",
     "isOff": "O login da empresa está desativado",
     "noAddress": "É preciso um endereço fixo com https://",
     "noAddressHint": "O provedor devolve as pessoas a um endereço que nunca muda. Inicie o painel com <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> e o nome público dele, como specs.example.com. Um túnel rápido não serve, porque o nome dele muda.",
@@ -1028,5 +1035,106 @@
     "moved": "O painel tem um endereço novo",
     "movedHint": "O login da empresa ainda leva a {{before}}, então ninguém consegue usá-lo. No provedor, troque o URI de redirecionamento antigo pelo novo. Depois, teste e salve.",
     "otherKind": "Este endereço é de outro tipo de provedor. Escolha o certo, e o mesmo de antes se alguém já entrou aqui."
+  },
+  "directory": {
+    "title": "Active Directory",
+    "titleConnect": "Conectar ao Active Directory",
+    "intro": "Sua equipe de TI tem estes dados. Só são possíveis conexões criptografadas.",
+    "agents": "Os agentes rodam com o mesmo usuário deste painel?",
+    "agentsHint": "Então eles poderiam coletar as senhas do Windows que as pessoas digitam. Antes, rode-os com outro usuário ou em um contêiner.",
+    "servers": "Controladores de domínio",
+    "serversHint": "Um nome completo por linha. Se o primeiro não responder, o próximo é usado.",
+    "account": "Conta de serviço",
+    "accountHint": "Use uma conta que só possa ler, sem direitos de administrador.",
+    "secret": "Senha da conta de serviço",
+    "secretHint": "Fica sem criptografia no computador que tem o painel. É pedida de novo se você mudar um servidor, a conta ou o certificado.",
+    "certificate": "Certificado raiz da sua empresa (CA)",
+    "chooseFile": "Escolher arquivo",
+    "noFile": "Nenhum arquivo. Este computador decide em quais certificados confia.",
+    "certificateUntil": "{{name}}, válido até {{date}}",
+    "certificateHint": "Necessário se o teste não confiar no servidor. É um arquivo .pem, .crt ou .cer.",
+    "badCertificate": "Este arquivo não é um certificado raiz.",
+    "step": {
+      "reach": "Controladores de domínio",
+      "certificate": "Certificados",
+      "account": "Conta de serviço",
+      "read": "Pessoas e grupos",
+      "lock": "Regra de bloqueio"
+    },
+    "ok": {
+      "reach": "Respondem na porta 636: {{servers}}",
+      "certificate": "Os certificados são confiáveis",
+      "account": "A conta de serviço consegue entrar",
+      "read": "Ela consegue ler as pessoas e os grupos delas",
+      "domain": "Domínio: {{name}}",
+      "lockNever": "O Windows nunca bloqueia uma conta",
+      "tries": "Este painel repassa no máximo {{tries}} por pessoa e depois espera {{minutes}} minutos.",
+      "lock": "Senhas incorretas até o Windows bloquear uma conta: {{threshold}}"
+    },
+    "bad": {
+      "down": "{{server}} não responde na porta 636",
+      "no-certificate": "{{server}} não tem certificado",
+      "untrusted": "O certificado de {{server}} não é confiável",
+      "expired": "O certificado de {{server}} não é válido hoje",
+      "wrong-name": "O certificado de {{server}} tem outro nome",
+      "not-ad": "{{server}} não é Active Directory",
+      "account": "{{server}} recusa a conta de serviço",
+      "unreadable": "A conta de serviço não pode ler o suficiente",
+      "other-domain": "{{server}} pertence a outro domínio",
+      "locks-at-once": "O Windows bloqueia uma conta após 1 senha incorreta"
+    },
+    "help": {
+      "down": "Confira o nome. Um firewall precisa deixar o painel alcançar a porta 636 deste servidor.",
+      "no-certificate": "Ele desliga quando se pede uma conexão criptografada. Peça à sua equipe de TI um certificado para LDAPS neste servidor.",
+      "untrusted": "Foi emitido por {{issuer}}, que este computador não conhece. Peça à sua equipe de TI o certificado raiz dessa autoridade, como arquivo .pem, .crt ou .cer. Escolha-o acima e teste de novo.",
+      "expired": "Peça um novo à sua equipe de TI e confira o relógio deste computador.",
+      "wrong-name": "Digite o nome completo do servidor como no certificado, e não um endereço IP nem o nome do domínio.",
+      "not-ad": "Outros diretórios, como o OpenLDAP, não funcionam aqui. Conecte-os pelo Keycloak, com o login da empresa.",
+      "account": "Confira o nome e a senha. A conta também pode estar bloqueada ou desativada. Depois de 2 recusas, você precisa esperar, para que o Windows não a bloqueie.",
+      "unreadable": "Peça à sua equipe de TI que a deixe ler as restrições de conta e os grupos das pessoas. A ajuda explica como.",
+      "other-domain": "Todos os servidores precisam ser do mesmo domínio.",
+      "locks-at-once": "Um erro de digitação aqui deixaria alguém fora do Windows, então não é possível usar."
+    },
+    "broken": "Ninguém consegue entrar com o Active Directory agora",
+    "quickTunnel": "Isso não funciona com um túnel rápido",
+    "quickTunnelHint": "Qualquer pessoa na internet pode alcançar um túnel rápido e testar senhas do Windows nele. Tire de <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> o nome que termina em trycloudflare.com e inicie o painel de novo.",
+    "rolesIntro": "Só entram as pessoas destes grupos, também por um grupo dentro de outro. Com vários grupos, vale a função mais alta.",
+    "rename": "Se um grupo mudar de nome, a função dele continua.",
+    "noGroups": "Nenhum grupo ainda. Adicione um para cada função.",
+    "column": "Grupo no Active Directory",
+    "findGroup": "Nome do grupo",
+    "findGroupHint": "As primeiras letras bastam. Só contam grupos de segurança.",
+    "find": "Buscar",
+    "nothingFound": "Nenhum grupo de segurança começa assim.",
+    "tries": "Senhas incorretas por pessoa",
+    "triesHint": "Depois desse número de senhas incorretas, a pessoa precisa esperar aqui, antes que o Windows bloqueie a conta. Escolha um número menor se as pessoas também erram muito em outros lugares.",
+    "try": "Testar com uma pessoa",
+    "tryHint": "Não precisa de senha e não faz ninguém entrar.",
+    "check": "Verificar",
+    "tried": {
+      "unknown": "Ninguém neste domínio tem este nome de usuário.",
+      "disabled": "<b>{{name}}</b> não pode entrar. A conta está desativada no Windows.",
+      "expired": "<b>{{name}}</b> não pode entrar. A conta expirou no Windows.",
+      "locked": "<b>{{name}}</b> não pode entrar agora. O Windows bloqueou a conta.",
+      "blocked": "<b>{{name}}</b> não pode entrar. Um administrador removeu esta pessoa aqui.",
+      "no-group": "<b>{{name}}</b> não pode entrar. Esta pessoa não está em nenhum destes grupos.",
+      "own-rule": "<b>{{name}}</b> não pode entrar. O Windows tem uma regra de senha própria para esta pessoa, e a conta de serviço não pode lê-la. A ajuda explica o que pedir à TI."
+    },
+    "turnOn": "Ativar o Active Directory",
+    "isOn": "O Active Directory está ativado",
+    "isOff": "O Active Directory está desativado",
+    "turnOffTitle": "Desativar o Active Directory?",
+    "username": "Nome de usuário do Windows",
+    "usernameHint": "Só o nome, como tberg. Sem @ nem \\.",
+    "password": "Senha do Windows",
+    "ownPassword": "Sua senha do Windows",
+    "refused": "Não foi possível entrar. Confira o nome de usuário e a senha. Se estiverem certos, sua conta do Windows pode estar bloqueada (fale com a TI) ou você não tem acesso aqui (fale com um administrador do painel).",
+    "mustChange": "Sua senha do Windows expirou. Troque-a no seu computador com Windows com Ctrl+Alt+Del e depois entre aqui. Se não funcionar, fale com a TI.",
+    "tooMany": "Muitas senhas incorretas. Tente de novo em {{time}}. Isso evita o bloqueio da sua conta do Windows.",
+    "down": "O servidor da sua empresa não responde. Tente de novo mais tarde. Se continuar, avise sua equipe de TI.",
+    "useLocal": "Usar uma senha do painel",
+    "useDirectory": "Usar uma conta do Windows",
+    "guide": "Passo a passo para um domínio do Windows",
+    "brokenAccount": "O painel não envia esta senha de novo, para que o Windows não bloqueie a conta. Abra a conexão, digite a senha da conta de serviço e teste de novo."
   }
 }
