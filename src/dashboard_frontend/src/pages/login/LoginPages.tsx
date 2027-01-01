@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
 import { useAuth, useHasLogin, useIsTeam } from '../../api/AuthProvider';
@@ -249,14 +249,14 @@ function Cover({ children }: { children: ReactNode }) {
 
 /** Shows the dashboard only to somebody who may see it. */
 export function LoginGate({ children }: { children: ReactNode }) {
-  const { session, left } = useAuth();
+  const { session, left, turn } = useAuth();
   const unsaved = useUnsaved();
   const screen = useLoginScreen();
   // When the session ends by itself, text that somebody is writing waits below the sign-in
   const keep = screen !== null && unsaved && !left && !session;
   return (
     <>
-      {(screen === null || keep) && children}
+      {(screen === null || keep) && <Fragment key={turn}>{children}</Fragment>}
       {keep ? <Cover>{screen}</Cover> : screen}
     </>
   );

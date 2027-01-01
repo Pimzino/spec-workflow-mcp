@@ -834,7 +834,7 @@
     "makeAdmin": "将 {{name}} 设为管理员？",
     "makeAdminAction": "设为管理员",
     "ownPassword": "你自己的密码",
-    "ownPasswordHint": "因为管理员拥有全部权限，所以需要输入。",
+    "ownPasswordHint": "涉及管理员的任何更改都需要输入。",
     "remove": "移除",
     "removeTitle": "移除 {{name}}？",
     "removeBody": "此人会立即在所有地方退出登录，其代理也无法再连接。此人做出的决定会保留在历史记录中。",
@@ -855,6 +855,8 @@
       }
     },
     "linkLocalTitle": "{{name}} 的链接只能在这台电脑上使用",
-    "roleChanged": "{{name}} 的新角色：{{role}}"
+    "roleChanged": "{{name}} 的新角色：{{role}}",
+    "demote": "更改 {{name}} 的角色？",
+    "demoteAction": "更改角色"
   }
 }

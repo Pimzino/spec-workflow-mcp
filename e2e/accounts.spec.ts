@@ -1,4 +1,5 @@
 import { readFile, rm, writeFile } from 'node:fs/promises';
+import { request } from 'node:http';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
@@ -23,6 +24,17 @@ async function createToken(member: Member, dashboard: Dashboard, name: string): 
   const reply = await as(member, dashboard, 'POST', '/api/auth/tokens', { name });
   expect(reply.status, reply.body).toBe(200);
   return (JSON.parse(reply.body) as { token: string }).token;
+}
+
+/** Sends the headers and half of the body, and the rest with `finish`. */
+function sendSlowly(dashboard: Dashboard, method: string, path: string, headers: Record<string, string>) {
+  const body = JSON.stringify({ response: 'Approved' });
+  const { port } = new URL(dashboard.url);
+  let status: (code: number) => void;
+  const answer = new Promise<number>((resolve) => (status = resolve));
+  const sent = request({ agent: false, host: '127.0.0.1', port, method, path, headers: { ...headers, host: `localhost:${port}`, 'content-type': 'application/json', 'content-length': body.length } }, (reply) => status(reply.statusCode!));
+  sent.write(body.slice(0, 5));
+  return { finish: () => (sent.end(body.slice(5)), answer) };
 }
 
 const signInOn = async (page: Page, username: string, password: string) => {
@@ -178,7 +190,7 @@ test('wrong names and passwords look the same, and the password for a new admin 
   test.slow();
   const admin = await createFirstAdmin(browser, dashboard);
   await dashboard.addProject('shop', await admin.headers());
-  await invite(admin, 'Tom Berg', 'tom', 'Reviewer'); // Has no password yet
+  const toTom = await invite(admin, 'Tom Berg', 'tom', 'Reviewer'); // Has no password yet
   const answers: Record<string, string[]> = {};
   const times: Record<string, number[]> = {};
   for (const username of ['priya', 'tom', 'nobody', 'x y']) {
@@ -231,7 +243,12 @@ test('wrong names and passwords look the same, and the password for a new admin 
   await admin.page.keyboard.press('Enter');
   await expect(dialog).toHaveCount(0);
   await expect(admin.page.getByLabel('Role of Tom Berg')).toHaveValue('admin');
-  // Now a link for Tom is one that gets somebody in as an admin
+  // The link from before did not need a password, so it must not get somebody in as an admin
+  const before = await call(dashboard.url, 'POST', '/api/auth/link/person', { origin: dashboard.url }, { code: toTom.split('#')[1] });
+  expect(before.status).toBe(410);
+  // Nor can a session alone remove an admin or change one
+  expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${tom}`, {})).status).toBe(401);
+  expect((await as(admin, dashboard, 'PUT', `/api/auth/people/${tom}`, { role: 'viewer' })).status).toBe(401);
   expect((await as(admin, dashboard, 'POST', `/api/auth/people/${tom}/link`, {})).status).toBe(401);
   expect((await as(admin, dashboard, 'POST', `/api/auth/people/${tom}/link`, { password: PASSWORD })).status).toBe(200);
 });
@@ -274,6 +291,10 @@ test('a removed person and a changed role count at once, in open tabs and for ag
   await expect(ofLena.callTool(guide)).rejects.toThrow(/403|viewer/);
   expect((await as(lena, dashboard, 'POST', '/api/auth/tokens', { name: 'again' })).status).toBe(403);
 
+  // Tom has begun to send something, and is removed before the rest of it arrives
+  const { id: review } = await dashboard.approval('shop', 'order-tracking');
+  const slow = sendSlowly(dashboard, 'POST', `/api/projects/${projectId}/approvals/${review}/approve`, await tom.headers());
+
   // Tom is removed while his tab is open
   await tom.page.goto('/');
   await expect(tom.page.getByText('Connected', { exact: true })).toBeVisible();
@@ -286,6 +307,8 @@ test('a removed person and a changed role count at once, in open tabs and for ag
   await expect(admin.page.getByRole('row', { name: /Tom Berg/ })).toHaveCount(0);
   expect((await call(dashboard.url, 'GET', `/api/projects/${projectId}/specs`, headers)).status).toBe(401);
   await expect(ofTom.callTool(guide)).rejects.toThrow(/401|needs a token/);
+  expect(await slow.finish()).toBe(401);
+  expect((await dashboard.approval('shop', 'order-tracking')).status).toBe('pending');
   expect((await signIn(dashboard, TOM, {}, 'tom')).status).toBe(401);
   expect(inDatabase(dashboard, (db) => ['session', 'token', 'account', 'link'].map((table) => db.prepare(`SELECT COUNT(*) AS n FROM ${table} LEFT JOIN user ON user.id = userId WHERE user.id IS NULL`).get()!.n))).toEqual([0, 0, 0, 0]);
   for (const client of [ofTom, ofLena]) await client.close();
@@ -295,8 +318,8 @@ test('one admin with a password always stays, also when two remove each other at
   test.slow();
   const admin = await createFirstAdmin(browser, dashboard);
   await dashboard.addProject('shop', await admin.headers());
-  const remove = async (member: Member, id: string) => (await as(member, dashboard, 'DELETE', `/api/auth/people/${id}`)).status;
-  const demote = async (member: Member, id: string) => (await as(member, dashboard, 'PUT', `/api/auth/people/${id}`, { role: 'viewer' })).status;
+  const remove = async (member: Member, id: string) => (await as(member, dashboard, 'DELETE', `/api/auth/people/${id}`, { password: PASSWORD })).status;
+  const demote = async (member: Member, id: string) => (await as(member, dashboard, 'PUT', `/api/auth/people/${id}`, { role: 'viewer', password: PASSWORD })).status;
   // Alone, and with a second admin who has no password yet
   const me = await idOf(admin, dashboard, 'priya');
   expect([await remove(admin, me), await demote(admin, me)]).toEqual([409, 409]);
@@ -320,6 +343,39 @@ test('one admin with a password always stays, also when two remove each other at
     first = winner;
   }
   await writeFile(testInfo.outputPath('rounds.json'), JSON.stringify(rounds, null, 1));
+});
+
+test('what one person has not sent is not there for the next one in the same browser', async ({ dashboard, browser, page }, testInfo) => {
+  const admin = await createFirstAdmin(browser, dashboard);
+  await dashboard.addProject('shop', await admin.headers());
+  await accept(browser, dashboard, await invite(admin, 'Tom Berg', 'tom', 'Reviewer'), TOM);
+  const { id } = await dashboard.approval('shop', 'order-tracking');
+  await page.goto(`/reviews/${id}`);
+  await signInOn(page, 'tom', TOM);
+  await page.getByRole('button', { name: 'General comment' }).click();
+  await page.getByRole('textbox', { name: 'Your comment' }).fill('Only for the eyes of Tom');
+  await page.getByRole('button', { name: 'Add comment' }).click();
+  await page.goto('/specs/gift-cards/requirements');
+  await page.getByRole('button', { name: 'Edit' }).click();
+  const field = page.getByRole('textbox', { name: 'Markdown of Requirements' });
+  await field.press('ControlOrMeta+a');
+  await field.pressSequentially('A secret draft of Tom');
+  inDatabase(dashboard, (db) => db.exec('DELETE FROM session'));
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Your unsaved text is still there.')).toBeVisible();
+  await signInOn(page, 'priya', PASSWORD);
+  await expect(page.getByRole('button', { name: 'Priya Shah, Admin. Account menu' })).toBeVisible();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(field).toHaveCount(0);
+  await page.goto(`/reviews/${id}`);
+  await expect(page.getByRole('button', { name: 'Approve' })).toBeEnabled();
+  await expect(page.getByText('Only for the eyes of Tom')).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('another-person.png') });
+  // Tom finds the comment again
+  await page.getByRole('button', { name: /Account menu/ }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await signInOn(page, 'tom', TOM);
+  await expect(page.getByText('Only for the eyes of Tom')).toBeVisible();
 });
 
 test('a new password, by oneself and with the command, ends the other sessions', async ({ dashboard, browser, page }, testInfo) => {
@@ -410,8 +466,22 @@ test('between a password and accounts, nobody gets in who should not', async ({ 
   expect(refused).toMatchObject({ code: REFUSED, text: expect.stringContaining('start once with --auth accounts') });
   await writeFile(settings, saved);
 
-  // Off and on again keeps the people, but not their sessions
-  await restart('off');
+  // The command works on the dashboard that runs, whatever the variable in this terminal says
+  await dashboard.start();
+  expect(dashboard.run(['--auth-link', 'lena'], { SPEC_WORKFLOW_AUTH: 'password' })).toMatchObject({ code: 0, text: expect.stringContaining('set the password of lena') });
+  expect(inDatabase(dashboard, (db) => db.prepare('SELECT username FROM user').all())).toHaveLength(3);
+
+  // Off and on again keeps the people, but not their sessions. The page does not remove them either.
+  await dashboard.stop();
+  await dashboard.start(['--auth', 'off']);
+  await dashboard.stop();
+  await dashboard.start([]);
+  const page = await browser.newPage({ baseURL: dashboard.url });
+  await page.goto('/settings/login');
+  await page.getByRole('radio', { name: /^Password/ }).check();
+  await page.getByRole('button', { name: 'Turn on the password' }).click();
+  await expect(page.getByRole('alert')).toContainText('This dashboard has accounts for several people.');
+  await page.close();
   await restart('accounts');
   expect(await status(await admin.headers())).toBe(401);
   expect((await signIn(dashboard, TOM, {}, 'tom')).status).toBe(200);
@@ -452,7 +522,7 @@ test('the history keeps who decided when an agent deletes or changes the review'
     return (JSON.parse((content as { text: string }[])[0]!.text) as { data: { approvalId: string } }).data;
   };
   const about = { filePath: '.spec-workflow/specs/saved-addresses/requirements.md', type: 'document', category: 'spec', categoryName: 'saved-addresses' };
-  const request = (title: string) => approvals({ action: 'request', title, ...about });
+  const askFor = (title: string) => approvals({ action: 'request', title, ...about });
   const file = (id: string) => dashboard.path('shop', 'approvals', 'saved-addresses', `${id}.json`);
   const change = async (id: string, next: Record<string, unknown>) => writeFile(file(id), JSON.stringify({ ...JSON.parse(await readFile(file(id), 'utf8')), ...next }));
   const decide = async (id: string, button: 'Approve' | 'Reject') => {
@@ -467,26 +537,31 @@ test('the history keeps who decided when an agent deletes or changes the review'
   };
 
   // Used as intended: approved, then deleted by the agent
-  const { approvalId: used } = await request('Used and deleted');
+  const { approvalId: used } = await askFor('Used and deleted');
   await decide(used, 'Approve');
   await approvals({ action: 'delete', approvalId: used });
   // An agent turns a rejection into an approval
-  const { approvalId: forged } = await request('Rejected, then changed');
+  const { approvalId: forged } = await askFor('Rejected, then changed');
   await decide(forged, 'Reject');
   await change(forged, { status: 'approved' });
   // Or keeps the decision, but for something else
-  const { approvalId: moved } = await request('Small change');
+  const { approvalId: moved } = await askFor('Small change');
   await decide(moved, 'Approve');
   await change(moved, { title: 'Delete everything' });
-  const { approvalId: other } = await request('One version');
+  const { approvalId: other } = await askFor('One version');
   await decide(other, 'Approve');
   await change(other, { documentVersion: 'another' });
   // Or decides by itself
-  const { approvalId: alone } = await request('Nobody looked');
+  const { approvalId: alone } = await askFor('Nobody looked');
   await change(alone, { status: 'approved', respondedAt: new Date().toISOString() });
+  // Files can come from anybody, also without a category
+  const { approvalId: bare } = await askFor('No category');
+  await change(bare, { category: undefined });
+  await decide(bare, 'Approve');
+  expect(inDatabase(dashboard, (db) => db.prepare("SELECT person, category FROM review WHERE title = 'No category' AND action = 'approved'").all())).toEqual([{ person: 'Tom Berg', category: null }]);
   // The extension writes the same files with the same code, without the dashboard
   const { ApprovalStorage } = (await import(pathToFileURL(join(import.meta.dirname, '..', 'dist', 'dashboard', 'approval-storage.js')).href)) as { ApprovalStorage: new (path: string) => { updateApproval(id: string, status: string, response: string): Promise<unknown> } };
-  const { approvalId: extension } = await request('Decided in VS Code');
+  const { approvalId: extension } = await askFor('Decided in VS Code');
   await new ApprovalStorage(shop).updateApproval(extension, 'approved', 'Approved');
   // An agent over stdio has no token, so nobody knows whose it is
   const stdio = new Client({ name: 'e2e', version: '1.0.0' });
@@ -539,7 +614,7 @@ test('the history keeps who decided when an agent deletes or changes the review'
 
   // The name stays after the person has left, and the review that is gone leads to its spec
   await admin.page.setViewportSize({ width: 1440, height: 900 });
-  expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${await idOf(admin, dashboard, 'tom')}`)).status).toBe(200);
+  expect((await as(admin, dashboard, 'DELETE', `/api/auth/people/${await idOf(admin, dashboard, 'tom')}`, {})).status).toBe(200);
   await admin.page.goto('/specs/saved-addresses/history');
   expect(await whoIs('Approved', 'Used and deleted')).toEqual(['Tom Berg']);
   await row('Approved', 'Used and deleted').getByRole('link').click();

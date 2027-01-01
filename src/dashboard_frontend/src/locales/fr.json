@@ -850,7 +850,7 @@
     "makeAdmin": "Nommer {{name}} administrateur ?",
     "makeAdminAction": "Nommer administrateur",
     "ownPassword": "Votre propre mot de passe",
-    "ownPasswordHint": "Nécessaire, car les administrateurs peuvent tout faire.",
+    "ownPasswordHint": "Nécessaire pour tout changement qui concerne un administrateur.",
     "remove": "Retirer",
     "removeTitle": "Retirer {{name}} ?",
     "removeBody": "Cette personne est aussitôt déconnectée partout, et ses agents ne peuvent plus se connecter. Ses décisions restent dans l’historique.",
@@ -871,6 +871,8 @@
       }
     },
     "linkLocalTitle": "Le lien pour {{name}} ne fonctionne que sur cet ordinateur",
-    "roleChanged": "Nouveau rôle de {{name}} : {{role}}"
+    "roleChanged": "Nouveau rôle de {{name}} : {{role}}",
+    "demote": "Changer le rôle de {{name}} ?",
+    "demoteAction": "Changer le rôle"
   }
 }

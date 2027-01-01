@@ -850,7 +850,7 @@
     "makeAdmin": "Rendere {{name}} amministratore?",
     "makeAdminAction": "Rendi amministratore",
     "ownPassword": "La tua password",
-    "ownPasswordHint": "Serve perché gli amministratori possono fare tutto.",
+    "ownPasswordHint": "Serve per ogni modifica che riguarda un amministratore.",
     "remove": "Rimuovi",
     "removeTitle": "Rimuovere {{name}}?",
     "removeBody": "Questa persona viene subito disconnessa ovunque e i suoi agenti non possono più connettersi. Le sue decisioni restano nella cronologia.",
@@ -871,6 +871,8 @@
       }
     },
     "linkLocalTitle": "Il link per {{name}} funziona solo su questo computer",
-    "roleChanged": "Nuovo ruolo di {{name}}: {{role}}"
+    "roleChanged": "Nuovo ruolo di {{name}}: {{role}}",
+    "demote": "Cambiare il ruolo di {{name}}?",
+    "demoteAction": "Cambia ruolo"
   }
 }

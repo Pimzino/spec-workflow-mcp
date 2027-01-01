@@ -842,7 +842,7 @@
     "makeAdmin": "{{name}} zum Admin machen?",
     "makeAdminAction": "Zum Admin machen",
     "ownPassword": "Dein eigenes Passwort",
-    "ownPasswordHint": "Nötig, weil Admins alles dürfen.",
+    "ownPasswordHint": "Nötig für jede Änderung, die einen Admin betrifft.",
     "remove": "Entfernen",
     "removeTitle": "{{name}} entfernen?",
     "removeBody": "Diese Person wird sofort überall abgemeldet, und ihre Agenten können sich nicht mehr verbinden. Ihre Entscheidungen bleiben im Verlauf.",
@@ -863,6 +863,8 @@
       }
     },
     "linkLocalTitle": "Der Link für {{name}} funktioniert nur auf diesem Computer",
-    "roleChanged": "Neue Rolle von {{name}}: {{role}}"
+    "roleChanged": "Neue Rolle von {{name}}: {{role}}",
+    "demote": "Rolle von {{name}} ändern?",
+    "demoteAction": "Rolle ändern"
   }
 }

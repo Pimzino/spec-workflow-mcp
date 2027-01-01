@@ -874,7 +874,7 @@
     "makeAdmin": "هل تجعل {{name}} مسؤولًا؟",
     "makeAdminAction": "جعله مسؤولًا",
     "ownPassword": "كلمة مرورك أنت",
-    "ownPasswordHint": "مطلوبة لأن المسؤولين يستطيعون فعل كل شيء.",
+    "ownPasswordHint": "مطلوبة لكل تغيير يخص مسؤولًا.",
     "remove": "إزالة",
     "removeTitle": "هل تزيل {{name}}؟",
     "removeBody": "يخرج هذا الشخص فورًا من كل مكان، ولا يستطيع وكلاؤه الاتصال بعد ذلك. تبقى قراراته في السجل.",
@@ -895,6 +895,8 @@
       }
     },
     "linkLocalTitle": "رابط {{name}} يعمل على هذا الجهاز فقط",
-    "roleChanged": "الدور الجديد لـ {{name}}: {{role}}"
+    "roleChanged": "الدور الجديد لـ {{name}}: {{role}}",
+    "demote": "هل تغيّر دور {{name}}؟",
+    "demoteAction": "تغيير الدور"
   }
 }

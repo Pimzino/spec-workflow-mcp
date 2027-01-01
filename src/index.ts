@@ -191,7 +191,8 @@ export async function createDashboardServer(port: number, autoOpen: boolean, noS
 /** Prints a link that gets somebody into the dashboard that runs. With onlyFirst, only if nobody can sign in yet. */
 export async function printAuthLink(username?: string, onlyFirst = false): Promise<void> {
   const { chooseMode } = await import('./dashboard/auth-choice.js');
-  const { mode } = chooseMode();
+  // Not SPEC_WORKFLOW_AUTH of this terminal: the dashboard that runs can have been started in another one
+  const { saved: mode } = chooseMode();
   if (!hasLogin(mode) && onlyFirst) return;
   if (!hasLogin(mode)) throw new Error('The dashboard has no login. Start it with --dashboard --auth password, or --auth accounts for a team, to turn one on.');
   const session = await new DashboardSessionManager().getDashboardSession();

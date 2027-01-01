@@ -8,7 +8,7 @@ import { UserError } from '../core/errors.js';
 import { createRequestGuard, validatePathParams } from '../core/request-guard.js';
 import { AuditLogger, createSecurityHeadersMiddleware, getCorsConfig, RateLimiter } from '../core/security-utils.js';
 import { SecurityConfig } from '../types.js';
-import { type Auth, authorize, identify, requireRoles } from './access.js';
+import { type Auth, authorize, checkAgain, identify, requireRoles } from './access.js';
 import { handleError, registerNotFoundHandler } from './errors.js';
 import { getActivity, getAllTasks } from './activity.js';
 import type { JobScheduler } from './job-scheduler.js';
@@ -100,6 +100,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     app.addHook('onClose', () => auditLogger.flush());
   }
   app.addHook('onRequest', authorize(auth));
+  app.addHook('preHandler', checkAgain(auth));
 
   await app.register(fastifyStatic, { root: options.publicDir ?? fileURLToPath(new URL('public', import.meta.url)) });
   registerNotFoundHandler(app);

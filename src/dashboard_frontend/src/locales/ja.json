@@ -834,7 +834,7 @@
     "makeAdmin": "{{name}} さんを管理者にしますか?",
     "makeAdminAction": "管理者にする",
     "ownPassword": "あなた自身のパスワード",
-    "ownPasswordHint": "管理者は何でもできるため、必要です。",
+    "ownPasswordHint": "管理者に関わる変更には必ず必要です。",
     "remove": "削除",
     "removeTitle": "{{name}} さんを削除しますか?",
     "removeBody": "この人はすぐにすべての場所でサインアウトされ、そのエージェントは接続できなくなります。決定した内容は履歴に残ります。",
@@ -855,6 +855,8 @@
       }
     },
     "linkLocalTitle": "{{name}} さんのリンクはこのコンピューターでしか使えません",
-    "roleChanged": "{{name}} さんの新しいロール: {{role}}"
+    "roleChanged": "{{name}} さんの新しいロール: {{role}}",
+    "demote": "{{name}} さんのロールを変更しますか?",
+    "demoteAction": "ロールを変更"
   }
 }

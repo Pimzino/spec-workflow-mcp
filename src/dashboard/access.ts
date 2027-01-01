@@ -4,7 +4,7 @@ import { type AuthMode, hasLogin, hasRole, type Person, type Role } from '../cor
 import { UserError } from '../core/errors.js';
 import { isLocalHost } from '../core/request-guard.js';
 import type { Accounts } from './accounts.js';
-import { type AuthChoice, saveMode } from './auth-choice.js';
+import { type AuthChoice, hasAccounts, saveMode } from './auth-choice.js';
 import { checkFolder } from './auth-folder.js';
 import type { ReviewHistory } from './review-history.js';
 
@@ -98,7 +98,7 @@ const OWNER: Person = { id: '', name: '', username: '', role: 'admin' };
 export class Auth {
   private constructor(public mode: AuthMode, readonly fixed: boolean, private readonly port: number, public accounts?: Accounts) {}
 
-  static async open({ mode, fixed }: AuthChoice, port: number): Promise<Auth> {
+  static async open({ mode, fixed }: Omit<AuthChoice, 'saved'>, port: number): Promise<Auth> {
     return new Auth(mode, fixed, port, hasLogin(mode) ? await openAccounts(port, mode) : undefined);
   }
 
@@ -111,6 +111,9 @@ export class Auth {
     assert(hasLogin(mode));
     if (this.fixed) throw new UserError('The login was chosen with --auth or SPEC_WORKFLOW_AUTH, so it cannot be changed here.', 409);
     if (this.mode !== 'off') throw new UserError('The login is already on.', 409);
+    if (mode === 'password' && hasAccounts()) {
+      throw new UserError('This dashboard has accounts for several people. Choose Accounts, or start it with --auth password to remove all but one.', 409);
+    }
     await checkFolder().catch((error: Error) => { throw new UserError(error.message, 409); });
     await saveMode(mode);
     this.accounts = await openAccounts(this.port, mode);
@@ -126,7 +129,9 @@ export class Auth {
 /** Loaded here, because most people have no login and the library is large. */
 async function openAccounts(port: number, mode: AuthMode): Promise<Accounts> {
   const { Accounts } = await import('./accounts.js');
-  return Accounts.open(port, mode);
+  const accounts = await Accounts.open(port, mode);
+  accounts.arrangePeople();
+  return accounts;
 }
 
 /** Gives every route its role. Call it before the first route. */
@@ -147,6 +152,17 @@ export function identify(auth: Auth) {
   return async (request: FastifyRequest): Promise<void> => {
     const isAgent = request.routeOptions.config.access === 'token';
     request.person = isAgent && auth.accounts ? auth.accounts.findTokenOwner(request.headers.authorization) : await auth.findPerson(request);
+  };
+}
+
+/** Somebody can be removed while the rest of a slow request is still on its way, so changes are checked again when all of it is here. */
+export function checkAgain(auth: Auth) {
+  const [find, check] = [identify(auth), authorize(auth)];
+  return async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply | void> => {
+    const { access } = request.routeOptions.config;
+    if (access === undefined || access === 'public' || ['GET', 'HEAD'].includes(request.method)) return;
+    await find(request);
+    return check(request, reply);
   };
 }
 

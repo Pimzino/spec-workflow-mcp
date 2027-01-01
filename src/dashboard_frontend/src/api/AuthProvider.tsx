@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { setWriter } from '../lib/writer';
 import { ApiError, getJson, SIGNED_OUT_EVENT, type SignInMethod } from './client';
 
 /** From least to most, as in auth-mode.ts on the server. */
@@ -29,6 +30,10 @@ interface AuthValue {
   methods: SignInMethod[];
   /** The person chose to sign out. Otherwise the session ended by itself, maybe in the middle of a sentence. */
   left: boolean;
+  /** Who was signed in last. */
+  person?: string;
+  /** Goes up when another person signs in, so that nothing of the one before stays on the page. */
+  turn: number;
   /** Asks the server again who is signed in. */
   reload: (left?: boolean) => Promise<void>;
   /** The server shows a token only once. It stays here until the page is reloaded, so that the setups can contain it. */
@@ -40,16 +45,20 @@ interface AuthValue {
 const AuthContext = createContext<AuthValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<Pick<AuthValue, 'session' | 'setup' | 'methods' | 'left' | 'error'>>();
+  const [state, setState] = useState<Pick<AuthValue, 'session' | 'setup' | 'methods' | 'left' | 'person' | 'turn' | 'error'>>();
   const [newToken, setNewToken] = useState<NewToken | null>(null);
 
   const reload = useCallback(async (left = false) => {
     try {
       const session = await getJson<Session>('/api/auth/session');
-      setState({ session, setup: false, methods: [], left: false });
+      setWriter(session.mode === 'accounts' ? session.id : '');
+      setState((before) => {
+        const isOther = Boolean(before?.person && session.id && before.person !== session.id);
+        return { session, setup: false, methods: [], left: false, person: session.id || before?.person, turn: (before?.turn ?? 0) + Number(isOther) };
+      });
     } catch (error) {
       const signedOut = error instanceof ApiError && error.status === 401;
-      setState((before) => ({ session: null, left: left || before?.left === true, setup: signedOut && error.body?.setup === true, methods: (signedOut && error.body?.methods) || [], error: signedOut ? undefined : String(error) }));
+      setState((before) => ({ person: before?.person, turn: before?.turn ?? 0, session: null, left: left || before?.left === true, setup: signedOut && error.body?.setup === true, methods: (signedOut && error.body?.methods) || [], error: signedOut ? undefined : String(error) }));
       if (signedOut) setNewToken(null);
     }
   }, []);

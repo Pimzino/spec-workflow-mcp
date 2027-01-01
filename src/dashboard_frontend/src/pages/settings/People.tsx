@@ -219,10 +219,10 @@ function OwnPassword({ error, value, onChange }: { error?: string; value: string
     const path = ({ id }: Person) => `people/${encodeURIComponent(id)}`;
     const changeRole = (person: Person, role: Role): Promise<void> =>
       ask({
-        title: t('people.makeAdmin', { name: person.name }),
-        body: t('people.roles.admin.what'),
-        action: t('people.makeAdminAction'),
-        asksPassword: role === 'admin',
+        ...(role === 'admin'
+          ? { title: t('people.makeAdmin', { name: person.name }), body: t('people.roles.admin.what'), action: t('people.makeAdminAction') }
+          : { title: t('people.demote', { name: person.name }), body: t(`people.roles.${role}.what`), action: t('people.demoteAction') }),
+        asksPassword: role === 'admin' || person.role === 'admin',
         send: (password) => sendOnce(path(person), { role, password }, 'PUT'),
         onDone: () =>
           toast({
@@ -240,7 +240,7 @@ function OwnPassword({ error, value, onChange }: { error?: string; value: string
         send: (password) => sendOnce(`${path(person)}/link`, { password }),
       });
     const remove = (person: Person) =>
-      ask({ title: t('people.removeTitle', { name: person.name }), body: t('people.removeBody'), action: t('people.remove'), danger: true, send: () => fetch(`/api/auth/${path(person)}`, { method: 'DELETE' }).catch(() => null) });
+      ask({ title: t('people.removeTitle', { name: person.name }), body: t('people.removeBody'), action: t('people.remove'), danger: true, asksPassword: person.role === 'admin', send: (password) => sendOnce(path(person), { password }, 'DELETE') });
     const isMe = ({ id }: Person) => id === session!.id;
     const lastSignIn = ({ hasPassword, lastSignInAt, linkExpiresAt }: Person) =>
       hasPassword ? lastSignInAt ? <Time at={lastSignInAt} /> : '—' : t(linkExpiresAt ? 'people.linkOpen' : 'people.linkOld');

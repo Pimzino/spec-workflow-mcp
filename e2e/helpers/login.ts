@@ -21,7 +21,7 @@ export interface Reply {
 export function call(url: string, method: string, path: string, headers: Record<string, string> = {}, body?: unknown): Promise<Reply> {
   const { port } = new URL(url);
   return new Promise((resolve, reject) => {
-    const sent = httpRequest({ agent: false, host: '127.0.0.1', port, method, path, headers: { host: `localhost:${port}`, ...(body !== undefined && { 'content-type': 'application/json' }), ...headers } }, (reply) => {
+    const sent = httpRequest({ agent: false, host: '127.0.0.1', port, method, path, headers: { host: `localhost:${port}`, ...(body !== undefined && { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(JSON.stringify(body))) }), ...headers } }, (reply) => {
       let text = '';
       reply.setEncoding('utf8').on('data', (chunk) => (text += chunk)).on('end', () => resolve({ status: reply.statusCode!, headers: reply.headers, body: text }));
     });

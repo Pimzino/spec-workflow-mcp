@@ -842,7 +842,7 @@
     "makeAdmin": "Make {{name}} an admin?",
     "makeAdminAction": "Make admin",
     "ownPassword": "Your own password",
-    "ownPasswordHint": "Needed because admins can do everything.",
+    "ownPasswordHint": "Needed for every change that concerns an admin.",
     "remove": "Remove",
     "removeTitle": "Remove {{name}}?",
     "removeBody": "This person is signed out everywhere at once, and their agents can no longer connect. What they decided stays in the history.",
@@ -863,6 +863,8 @@
       }
     },
     "linkLocalTitle": "The link for {{name}} works only on this computer",
-    "roleChanged": "New role of {{name}}: {{role}}"
+    "roleChanged": "New role of {{name}}: {{role}}",
+    "demote": "Change the role of {{name}}?",
+    "demoteAction": "Change role"
   }
 }

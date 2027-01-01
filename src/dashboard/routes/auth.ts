@@ -103,8 +103,9 @@ export async function authRoutes(app: FastifyInstance, { auth, hub, url, allowed
     return { success: true };
   });
 
-  app.delete<{ Params: { id: string } }>('/people/:id', async request => {
-    request.about = (await team().remove(request.person!.id, request.params.id)).username;
+  app.delete<{ Params: { id: string }; Body: { password?: string } }>('/people/:id', { schema: body({}, { password }) }, async request => {
+    const { params, body: { password }, headers, person } = request;
+    request.about = (await team().remove(person!.id, params.id, password, headers.cookie)).username;
     void hub.checkAccess();
     return { success: true };
   });

@@ -2,11 +2,12 @@ import { useCallback, useMemo, useState } from 'react';
 import type { ReviewComment } from '../../api/types';
 import { find, select, type Selection } from '../../lib/anchor';
 import { clearStored, readStored, useSharedState, writeStored } from '../../lib/useStoredState';
+import { ofWriter } from '../../lib/writer';
 import type { SourceMark, SourceRange } from '../../markdown/sourceMap';
 
 const HIGHLIGHT = { bg: 'rgba(255, 230, 46, 0.35)', border: '#FFE62E', name: '#FFE62E' };
 /** Names a review in this browser. A copied project has the same review IDs, so the ID alone is not enough. */
-export const reviewKey = (projectId: string, reviewId: string) => `${projectId}:${reviewId}`;
+export const reviewKey = (projectId: string, reviewId: string) => ofWriter(`${projectId}:${reviewId}`);
 
 const storageKey = (review: string) => `swm:comments:${review}`;
 const draftsKey = (review: string) => `swm:drafts:${review}`;

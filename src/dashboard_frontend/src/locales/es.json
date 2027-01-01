@@ -850,7 +850,7 @@
     "makeAdmin": "¿Hacer administrador a {{name}}?",
     "makeAdminAction": "Hacer administrador",
     "ownPassword": "Tu propia contraseña",
-    "ownPasswordHint": "Hace falta porque los administradores pueden hacerlo todo.",
+    "ownPasswordHint": "Hace falta para cualquier cambio que afecte a un administrador.",
     "remove": "Quitar",
     "removeTitle": "¿Quitar a {{name}}?",
     "removeBody": "Se cierra enseguida la sesión de esta persona en todas partes, y sus agentes ya no pueden conectarse. Sus decisiones quedan en el historial.",
@@ -871,6 +871,8 @@
       }
     },
     "linkLocalTitle": "El enlace para {{name}} solo funciona en este ordenador",
-    "roleChanged": "Nuevo rol de {{name}}: {{role}}"
+    "roleChanged": "Nuevo rol de {{name}}: {{role}}",
+    "demote": "¿Cambiar el rol de {{name}}?",
+    "demoteAction": "Cambiar rol"
   }
 }

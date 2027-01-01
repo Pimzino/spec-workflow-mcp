@@ -75,7 +75,7 @@ const STEPS = [
   `UPDATE user SET name = '';
    INSERT INTO state (key, value) VALUES ('people', 'password');
    CREATE TABLE review (id INTEGER PRIMARY KEY, project TEXT NOT NULL, approvalId TEXT NOT NULL, action TEXT NOT NULL, at TEXT NOT NULL, version TEXT, title TEXT NOT NULL,
-     filePath TEXT NOT NULL, category TEXT NOT NULL, categoryName TEXT NOT NULL, userId TEXT NOT NULL, person TEXT NOT NULL, agent TEXT);
+     filePath TEXT NOT NULL, category TEXT, categoryName TEXT, userId TEXT NOT NULL, person TEXT NOT NULL, agent TEXT);
    CREATE INDEX review_project ON review (project);`
 ];
 
@@ -145,16 +145,16 @@ export class Accounts {
     this.secure = createLibrary(db, this.secret, this.cookies.secure, true);
   }
 
+  /** Also for --auth-link, while the dashboard runs. Only the dashboard itself may call arrangePeople after this. */
   static async open(port: number, mode: AuthMode): Promise<Accounts> {
     const accounts = new Accounts(openDatabase(), port, mode);
     await (await getMigrations(accounts.local.options)).runMigrations();
     runSteps(accounts.db);
-    accounts.arrangePeople();
     return accounts;
   }
 
   /** There is always somebody. After Accounts, a password alone is for one admin, and nothing of the others may stay. */
-  private arrangePeople(): void {
+  arrangePeople(): void {
     this.transaction(() => {
       if (this.db.prepare('SELECT 1 FROM user LIMIT 1').get() === undefined) this.addPerson({ name: '', username: FIRST_USERNAME }, 'admin');
       const before = readState(this.db, 'people');
@@ -413,7 +413,7 @@ export class Accounts {
     }));
   }
 
-  /** Making an admin, or a link that gets somebody in as one, needs the password again. A session alone could be stolen. */
+  /** Whatever makes an admin, changes one or gets somebody in as one needs the password again. A session alone could be stolen. */
   private async confirmFor(needed: boolean, adminId: string, password: string | undefined, cookieHeader: string | undefined): Promise<void> {
     if (!needed) return;
     if (!password) throw new UserError('Enter your own password for this.', 401);
@@ -426,6 +426,15 @@ export class Accounts {
     return person as unknown as Identity & { role: Role };
   }
 
+  private isAdmin(id: string): boolean {
+    return this.getPerson(id).role === 'admin';
+  }
+
+  /** Checking a password takes a moment. */
+  private checkStillConfirmed(isConfirmed: boolean, id: string): void {
+    if (!isConfirmed && this.isAdmin(id)) throw new UserError('This person is an admin now. Try again.', 423);
+  }
+
   async invite(adminId: string, identity: Identity, role: Role, password: string | undefined, cookieHeader: string | undefined): Promise<Identity & { code: string; expiresAt: string }> {
     await this.confirmFor(role === 'admin', adminId, password, cookieHeader);
     return this.changePeople(adminId, () => ({ ...identity, ...this.addLink(this.addPerson(identity, role), INVITATION_MS) }));
@@ -433,26 +442,33 @@ export class Accounts {
 
   /** For somebody who lost the invitation or forgot the password. */
   async inviteAgain(adminId: string, id: string, password: string | undefined, cookieHeader: string | undefined): Promise<Identity & { code: string; expiresAt: string }> {
-    const isConfirmed = this.getPerson(id).role === 'admin';
+    const isConfirmed = this.isAdmin(id);
     await this.confirmFor(isConfirmed, adminId, password, cookieHeader);
     return this.changePeople(adminId, () => {
-      const { name, username, role } = this.getPerson(id);
-      if (role === 'admin' && !isConfirmed) throw new UserError('This person is an admin now. Try again.', 409);
+      this.checkStillConfirmed(isConfirmed, id);
+      const { name, username } = this.getPerson(id);
       return { name, username, ...this.addLink(id, INVITATION_MS) };
     });
   }
 
   async setRole(adminId: string, id: string, role: Role, password: string | undefined, cookieHeader: string | undefined): Promise<Identity> {
-    await this.confirmFor(role === 'admin', adminId, password, cookieHeader);
+    const isConfirmed = role === 'admin' || this.isAdmin(id);
+    await this.confirmFor(isConfirmed, adminId, password, cookieHeader);
     return this.changePeople(adminId, () => {
+      this.checkStillConfirmed(isConfirmed, id);
       this.db.prepare('UPDATE user SET role = ? WHERE id = ?').run(role, id);
+      // A link from before did not need the password, and would now get somebody in as an admin
+      if (role === 'admin') this.db.prepare('DELETE FROM link WHERE userId = ?').run(id);
       return this.getPerson(id);
     });
   }
 
   /** Sessions, tokens and links go with the person. What they decided stays. */
-  remove(adminId: string, id: string): Promise<Identity> {
+  async remove(adminId: string, id: string, password: string | undefined, cookieHeader: string | undefined): Promise<Identity> {
+    const isConfirmed = this.isAdmin(id);
+    await this.confirmFor(isConfirmed, adminId, password, cookieHeader);
     return this.changePeople(adminId, () => {
+      this.checkStillConfirmed(isConfirmed, id);
       const person = this.getPerson(id);
       this.db.prepare('DELETE FROM user WHERE id = ?').run(id);
       return person;

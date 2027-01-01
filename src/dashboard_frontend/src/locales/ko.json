@@ -834,7 +834,7 @@
     "makeAdmin": "{{name}} 님을 관리자로 지정할까요?",
     "makeAdminAction": "관리자로 지정",
     "ownPassword": "본인의 비밀번호",
-    "ownPasswordHint": "관리자는 모든 것을 할 수 있으므로 필요합니다.",
+    "ownPasswordHint": "관리자와 관련된 모든 변경에 필요합니다.",
     "remove": "제거",
     "removeTitle": "{{name}} 님을 제거할까요?",
     "removeBody": "이 사람은 즉시 모든 곳에서 로그아웃되고, 이 사람의 에이전트는 더 이상 연결할 수 없습니다. 결정한 내용은 기록에 남습니다.",
@@ -855,6 +855,8 @@
       }
     },
     "linkLocalTitle": "{{name}} 님의 링크는 이 컴퓨터에서만 작동합니다",
-    "roleChanged": "{{name}} 님의 새 역할: {{role}}"
+    "roleChanged": "{{name}} 님의 새 역할: {{role}}",
+    "demote": "{{name}} 님의 역할을 바꿀까요?",
+    "demoteAction": "역할 변경"
   }
 }

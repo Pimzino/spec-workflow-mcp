@@ -9,6 +9,8 @@ import { SettingsManager } from './settings-manager.js';
 
 export interface AuthChoice {
   mode: AuthMode;
+  /** What the dashboard runs with, whatever is chosen here. */
+  saved: AuthMode;
   /** Chosen for this start, so the page cannot change it. */
   fixed: boolean;
 }
@@ -66,7 +68,18 @@ Folder: ${getGlobalDir()}
 Bring the file back from a backup, or start once with --auth ${known} to set up the login again.${existsSync(databasePath()) || !settings.problem ? '' : '\nIf you never had a login, delete settings.json. It has only your cleanup jobs then.'}
 Help: ${LOGIN_HELP}`);
   }
-  return { mode: mode!, fixed: chosen !== undefined };
+  return { mode: mode!, saved: settings.mode ?? mode!, fixed: chosen !== undefined };
+}
+
+/** People stay when a login is turned off. Going on with one password would remove them, which the page must not do. */
+export function hasAccounts(): boolean {
+  if (!existsSync(databasePath())) return false;
+  const db = openDatabase();
+  try {
+    return db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'user'").get() !== undefined && readState(db, 'people') === 'accounts';
+  } finally {
+    db.close();
+  }
 }
 
 /** Remembers the choice in both files. */

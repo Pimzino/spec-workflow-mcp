@@ -850,7 +850,7 @@
     "makeAdmin": "Tornar {{name}} administrador?",
     "makeAdminAction": "Tornar administrador",
     "ownPassword": "Sua própria senha",
-    "ownPasswordHint": "Necessária porque administradores podem fazer tudo.",
+    "ownPasswordHint": "Necessária para qualquer mudança que envolva um administrador.",
     "remove": "Remover",
     "removeTitle": "Remover {{name}}?",
     "removeBody": "Essa pessoa é desconectada de todos os lugares na hora, e os agentes dela não podem mais se conectar. As decisões dela ficam no histórico.",
@@ -871,6 +871,8 @@
       }
     },
     "linkLocalTitle": "O link para {{name}} funciona só neste computador",
-    "roleChanged": "Nova função de {{name}}: {{role}}"
+    "roleChanged": "Nova função de {{name}}: {{role}}",
+    "demote": "Alterar a função de {{name}}?",
+    "demoteAction": "Alterar função"
   }
 }

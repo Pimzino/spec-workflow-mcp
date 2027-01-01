@@ -87,7 +87,7 @@ Documents tell your agents what to do, and a reviewer can approve their own edit
 - **A new role** counts at once, in open tabs and for agents. The tokens of somebody who becomes a viewer stop working. They work again when the person gets another role.
 - **Remove** signs the person out everywhere at once and deletes their tokens. What they decided stays in the history.
 - **A lost link or a forgotten password:** open the menu of the person in the list and make a new link. The old link then no longer works.
-- **To make somebody an admin,** or a link for an admin, you need your own password again. An open tab alone is not enough.
+- **For every change that concerns an admin,** you need your own password again: making one, a link for one, another role or removing. An open tab alone is not enough. When somebody becomes an admin, an open link for them ends.
 - **One admin with a password always stays.** The dashboard refuses to remove the last one or to give them another role.
 
 Everybody can change their own password in the menu with their name, at the bottom of the side bar.
@@ -106,7 +106,7 @@ Everybody can change their own password in the menu with their name, at the bott
 | `accounts` | `password` | **All people except one admin are removed,** and all access tokens. The oldest admin with a password stays. The names in the history stay too |
 | `accounts` | `off`, then `accounts` again | People and tokens stay. Everybody has to sign in again |
 
-These changes need the command line, such as `--dashboard --auth accounts`. The page can only turn a login on.
+These changes need the command line, such as `--dashboard --auth accounts`. The page can only turn a login on, and it does not replace accounts by a password.
 
 ## Connect your agents
 
@@ -255,7 +255,8 @@ If you use another `SPEC_WORKFLOW_HOME`, set it here as well.
 
 - **Without a login,** requests with the traces of a proxy or a tunnel are refused. Some forwarders leave no trace, such as `ssh -R` and nginx with only `proxy_pass`. The page then shows a warning, but that does not stop anybody. Turn on a login before you forward the port.
 - **Wrong passwords:** after 5 for one person, each try has to wait, up to 5 minutes. The answer is the same for a username that does not exist. Somebody who guesses can hold up a new device in this way, but not one that you signed in with since you last changed the password. A link from `--auth-link` always works.
-- **An agent with a terminal can still approve.** It runs as you, so it can edit the files, use your browser or ask for a link. A login stops only the easy way. To prevent it, run the agent as another user or in a container, without access to `.spec-workflow/approvals` and `~/.spec-workflow-mcp`.
+- **An agent with a terminal can still approve.** It runs as you, so it can edit the files, use your browser or ask for a link. A login stops only the easy way. To prevent it, run the agent as another user or in a container, without access to `.spec-workflow/approvals` and `~/.spec-workflow-mcp`. Then open the dashboard on a name of its own, not on `localhost`: browsers send the cookies of `localhost` to every port there, also to a page that an agent serves.
+- **If somebody got hold of your session,** change your password, and look at **Access tokens** and **People** too. A token that was made with it goes on working until you revoke it.
 - **People and sessions** are in `auth.db` in the [shared state](CONFIGURATION.md#shared-state). Only your user can read it. The dashboard does not start if that folder is in a Git repository or in a project of the list. While a login is on, such a folder cannot become a project, also not for an agent over stdio. A container cannot see all of that, so check it yourself there. Never commit or share this file.
 - **If a file is damaged or missing,** the dashboard does not start instead of running without the login. Bring the file back, or set up the login again with the `--auth` that the message names. Nobody gets data in between. If `auth.db` is lost, you also need new tokens.
 
