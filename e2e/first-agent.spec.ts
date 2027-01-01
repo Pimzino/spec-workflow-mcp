@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { Dashboard } from './helpers/dashboard';
@@ -57,6 +57,37 @@ test('open pages learn of every change after the first agent of a project has st
   } finally {
     sockets.forEach((socket) => socket.close());
     await Promise.all(agents.map((agent) => new Promise((resolve) => agent.once('exit', resolve).kill())));
+    await dashboard.dispose();
+  }
+});
+
+test('removing a project does not hide a change in another one', async ({}, testInfo) => {
+  const dashboard = await Dashboard.create();
+  const seen: string[] = [];
+  let socket: WebSocket | undefined;
+  try {
+    await mkdir(join(dashboard.root, 'kept', '.spec-workflow', 'specs'), { recursive: true });
+    await dashboard.start();
+    socket = new WebSocket(`${dashboard.url.replace('http', 'ws')}/ws?projectId=${await dashboard.addProject('kept')}`);
+    let specs = 0;
+    socket.onmessage = ({ data }) => (specs = (JSON.parse(data as string) as Message).data.specs?.length ?? specs);
+    // The folders behind a link are closed one by one. That takes long enough to change something meanwhile
+    await Promise.all(Array.from({ length: 300 }, (_, index) => mkdir(join(dashboard.root, 'linked', `spec-${index}`), { recursive: true })));
+    await mkdir(join(dashboard.root, 'removed', '.spec-workflow'), { recursive: true });
+    await symlink(join(dashboard.root, 'linked'), dashboard.path('removed', 'specs'), 'junction');
+    for (let round = 1; round <= 3; round++) {
+      const id = await dashboard.addProject('removed');
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      const removed = fetch(`${dashboard.url}/api/projects/${id}`, { method: 'DELETE' });
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      await dashboard.write('kept', `specs/spec-${round}/design.md`, '# Design');
+      expect((await removed).ok).toBe(true);
+      await expect.poll(() => specs, { timeout: 4000 }).toBe(round).then(() => seen.push('seen'), () => seen.push('MISSED'));
+    }
+    await writeFile(testInfo.outputPath('seen.json'), JSON.stringify(seen));
+    expect(seen).toEqual(Array(3).fill('seen'));
+  } finally {
+    socket?.close();
     await dashboard.dispose();
   }
 });

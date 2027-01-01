@@ -64,7 +64,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
   private registryWatcher?: FSWatcher;
   private checkTimer?: NodeJS.Timeout;
   private lastList = '';
-  /** On macOS, all watches share one listener. It restarts for each new one, and changes in between are lost, in every project. */
+  /** On macOS, all watches share one listener. It restarts when one starts or stops, and changes in between are lost, in every project. */
   private mayHaveMissedChanges = false;
   /** Folders whose .spec-workflow was brought up to date since the start. */
   private readonly prepared = new Map<string, Promise<void>>();
@@ -126,6 +126,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
       await this.startWatching(project);
     } else {
       await stopWatching(project);
+      this.mayHaveMissedChanges = true;
       console.error(`The folder of ${project.projectName} was not found: ${project.originalProjectPath}`);
     }
     project.available = available;
@@ -241,6 +242,7 @@ export class ProjectManager extends EventEmitter<ProjectManagerEvents> {
     if (!context) return;
     this.projects.delete(projectId);
     await stopWatching(context);
+    this.mayHaveMissedChanges = true;
     console.error(`Project removed: ${context.projectName} (${projectId})`);
   }
 
