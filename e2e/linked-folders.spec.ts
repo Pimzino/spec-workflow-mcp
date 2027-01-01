@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, readdir, rename, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readdir, rename, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { Dashboard } from './helpers/dashboard';
 import { connect } from './helpers/login';
@@ -163,7 +163,10 @@ test('answers the same for every name when the folders are links to another plac
   // The name of a file, and one below a file
   for (const [name, request] of Object.entries(requests).filter(([name]) => !['logInner', 'request'].includes(name))) answers[`${name} of a file`] = [await request('first.txt'), (await request('other.txt')).replaceAll('other', 'first')];
   for (const name of ['log', 'refresh']) answers[`${name} below a file`] = [await requests[name]!('first/design.md'), (await requests[name]!('first/none')).replaceAll('first/none', 'first/design.md')];
+  await mkdir(join(elsewhere, 'locked'), { mode: 0 });
+  answers['progress of a locked folder'] = [await requests.progress!('locked'), (await requests.progress!('other')).replaceAll('other', 'locked')];
   await agent.close();
+  await chmod(join(elsewhere, 'locked'), 0o700); // So that it can be deleted
   await writeFile(testInfo.outputPath('answers.json'), JSON.stringify(answers, null, 1));
   for (const [name, [first, other]] of Object.entries(answers)) expect.soft(first, name).toBe(other);
   expect(Object.values(answers).slice(0, 8).map(([first]) => first!.slice(0, 3))).toEqual(['404', '404', '404', '400', '400', '404', '200', '200']);
