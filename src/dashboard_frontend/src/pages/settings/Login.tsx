@@ -122,6 +122,21 @@ function Overview() {
   const canChoose = mode === 'off' && !fixed;
   const way = startAtLogin && (startAtLogin.on === null ? 'docker' : startAtLogin.on ? 'login' : 'terminal');
   const other = mode === 'accounts' ? 'password' : 'accounts';
+  const commands = hasLogin && way && (
+    <>
+      {/* In Docker, going back to a password takes several steps. They are in the help. */}
+      {(way !== 'docker' || other === 'accounts') && (
+        <div className="space-y-2">
+          <p>{t(mode === 'accounts' ? 'loginSettings.toPassword' : 'loginSettings.toAccounts')}</p>
+          <WrappedCommand text={authCommands(other)[way]} what={t(`loginSettings.modes.${other}.name`)} />
+        </div>
+      )}
+      <div className="space-y-2">
+        <p>{t('loginSettings.turnOff')}</p>
+        <WrappedCommand text={authCommands('off')[way]} what={t('loginSettings.modes.off.name')} />
+      </div>
+    </>
+  );
   return (
     <>
       <div className="space-y-4">
@@ -146,23 +161,16 @@ function Overview() {
             {hasLogin && method === 'local' && <Button onClick={() => setChanging(true)}>{t('login.change')}</Button>}
             {fixed && (
               <p>
-                <Trans i18nKey="loginSettings.fixed" components={code} />
+                <Trans i18nKey={mode === 'accounts' ? 'loginSettings.fixedTeam' : 'loginSettings.fixed'} components={code} />
               </p>
             )}
-            {hasLogin && way && (
-              <>
-                {/* In Docker, going back to a password takes several steps. They are in the help. */}
-                {(way !== 'docker' || other === 'accounts') && (
-                  <div className="space-y-2">
-                    <p>{t(mode === 'accounts' ? 'loginSettings.toPassword' : 'loginSettings.toAccounts')}</p>
-                    <WrappedCommand text={authCommands(other)[way]} what={t(`loginSettings.modes.${other}.name`)} />
-                  </div>
-                )}
-                <div className="space-y-2">
-                  <p>{t('loginSettings.turnOff')}</p>
-                  <WrappedCommand text={authCommands('off')[way]} what={t('loginSettings.modes.off.name')} />
-                </div>
-              </>
+            {mode === 'accounts' ? (
+              <details>
+                <summary className="touch flex w-fit items-center gap-1.5 text-ink-2 before:content-['▸'] hover:text-ink in-open:before:content-['▾'] rtl:before:content-['◂'] rtl:in-open:before:content-['▾']">{t('loginSettings.commands')}</summary>
+                <div className="mt-3 space-y-4">{commands}</div>
+              </details>
+            ) : (
+              commands
             )}
           </>
         )}

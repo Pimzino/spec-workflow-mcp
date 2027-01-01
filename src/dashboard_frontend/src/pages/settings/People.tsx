@@ -79,12 +79,11 @@ function LinkToSend({ link, heading }: { link: Invitation; heading: RefObject<HT
     const wrongProof = useWrongProof();
     const [errors, setErrors] = useState<{ username?: string; proof?: string; other?: string }>({});
     const [busy, setBusy] = useState(false);
-    const asksProof = role === 'admin';
     const add = async (e: FormEvent) => {
       e.preventDefault();
       if (!isUsername(username)) return setErrors({ username: t('people.usernameHint') });
       setBusy(true);
-      const res = await sendOnce('people', { name, username, role, ...(asksProof && proof) });
+      const res = await sendOnce('people', { name, username, role, ...proof });
       setBusy(false);
       if (res?.ok) return onDone(res);
       setErrors(res?.status === 409 ? { username: t('people.usernameTaken') } : res?.status === 401 ? { proof: wrongProof } : { other: problem(res) });
@@ -98,12 +97,12 @@ function LinkToSend({ link, heading }: { link: Invitation; heading: RefObject<HT
         <Field label={t('people.role')} hint={t(`people.roles.${role}.what`)}>
           {(props) => <RoleSelect {...props} role={role} onChange={setRole} />}
         </Field>
-        {asksProof && <Confirm hint={t('people.ownPasswordHint')} error={errors.proof} proof={proof} onChange={setProof} />}
+        <Confirm hint={t('people.ownPasswordHint')} error={errors.proof} proof={proof} onChange={setProof} />
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
             {t('ui.cancel')}
           </Button>
-          <Button type="submit" variant="primary" loading={busy} disabled={!name.trim() || !username || (asksProof && !isGiven(proof))}>
+          <Button type="submit" variant="primary" loading={busy} disabled={!name.trim() || !username || !isGiven(proof)}>
             {t('people.createLink')}
           </Button>
         </div>
@@ -162,7 +161,7 @@ function LinkToSend({ link, heading }: { link: Invitation; heading: RefObject<HT
         ...(role === 'admin'
           ? { title: t('people.makeAdmin', { name: person.name }), body: t('people.roles.admin.what'), action: t('people.makeAdminAction') }
           : { title: t('people.demote', { name: person.name }), body: t(`people.roles.${role}.what`), action: t('people.demoteAction') }),
-        asksProof: role === 'admin' || person.role === 'admin',
+        asksProof: role !== 'viewer' || person.role === 'admin',
         send: (proof) => sendOnce(path(person), { role, ...proof }, 'PUT'),
         onDone: () =>
           toast({
@@ -174,20 +173,38 @@ function LinkToSend({ link, heading }: { link: Invitation; heading: RefObject<HT
     const newLink = (person: Person) =>
       ask({
         title: t('people.linkFor', { name: person.name }),
-        body: t('people.linkForAdmin'),
+        body: t(person.role === 'admin' ? 'people.linkForAdmin' : 'people.linkForOther'),
         action: t('people.createLink'),
-        asksProof: person.role === 'admin',
+        asksProof: true,
         send: (proof) => sendOnce(`${path(person)}/link`, proof),
       });
     const remove = (person: Person) =>
       ask({ title: t('people.removeTitle', { name: person.name }), body: t(person.method === 'sso' ? 'people.removeBodyCompany' : 'people.removeBody'), action: t('people.remove'), danger: true, asksProof: person.role === 'admin', send: (proof) => sendOnce(path(person), proof, 'DELETE') });
     /** Takes the blocked identity off the list, so the company login decides about this person again. */
     const allowAgain = (person: Person) =>
-      ask({ title: t('people.allowTitle', { name: person.name }), body: t('people.allowBody'), action: t('people.allow'), asksProof: true, send: (proof) => sendOnce(path(person), proof, 'DELETE') });
+      ask({ title: t('people.allowTitle', { name: person.name }), body: t('people.allowBody'), action: t('people.allow'), asksProof: true, send: (proof) => sendOnce(`${path(person)}/allow`, proof) });
     const isMe = ({ id }: Person) => id === session!.id;
     const signsInWith = ({ method, isOld }: Person) => (method === 'local' ? t('login.password') : isOld || !session!.company ? t(isOld ? 'people.oldCompany' : 'company.title') : session!.company);
-    const lastSignIn = ({ method, role, roleByHand, hasPassword, lastSignInAt, linkExpiresAt }: Person) =>
-      role === 'blocked' ? t('people.blocked') : role === 'none' ? t(roleByHand ? 'people.waiting' : 'people.noGroup') : hasPassword || method === 'sso' ? lastSignInAt ? <Time at={lastSignInAt} /> : '—' : t(linkExpiresAt ? 'people.linkOpen' : 'people.linkOld');
+    const lastSignIn = ({ method, hasPassword, lastSignInAt, linkExpiresAt }: Person) =>
+      hasPassword || method === 'sso' ? lastSignInAt ? <Time at={lastSignInAt} /> : '—' : t(linkExpiresAt ? 'people.linkOpen' : 'people.linkOld');
+    const roleOf = (person: Person) => {
+      const { name, role, roleByHand } = person;
+      if (role === 'blocked' || (role === 'none' && !roleByHand)) {
+        return (
+          <>
+            {t('people.noAccess')}
+            <span className="block w-24 text-xs whitespace-normal text-ink-3 md:w-36">{t(role === 'blocked' ? 'people.blocked' : 'people.noGroup')}</span>
+          </>
+        );
+      }
+      if (isMe(person) || !roleByHand) return t(`people.roles.${role}.name`);
+      return (
+        <>
+          <RoleSelect aria-label={t('people.roleOf', { name })} role={role} onChange={(next) => void changeRole(person, next)} />
+          {role === 'none' && <span className="block w-24 text-xs whitespace-normal text-ink-3 md:w-36">{t('people.waiting')}</span>}
+        </>
+      );
+    };
 
     return (
       <>
@@ -229,8 +246,7 @@ function LinkToSend({ link, heading }: { link: Invitation; heading: RefObject<HT
                 id: 'role',
                 header: t('people.role'),
                 phone: true,
-                cell: (person) =>
-                  person.role === 'blocked' || (person.role === 'none' && !person.roleByHand) ? '—' : isMe(person) || !person.roleByHand ? t(`people.roles.${person.role}.name`) : <RoleSelect aria-label={t('people.roleOf', { name: person.name })} role={person.role} onChange={(role) => void changeRole(person, role)} />,
+                cell: roleOf,
               },
               { id: 'method', header: t('people.signsInWith'), className: 'max-w-48 truncate text-ink-2', cell: (person) => <bdi>{signsInWith(person)}</bdi> },
               { id: 'last', header: t('people.lastSignIn'), className: 'whitespace-nowrap text-ink-2', cell: lastSignIn },

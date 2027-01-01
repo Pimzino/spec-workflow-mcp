@@ -750,7 +750,10 @@
     "current": "Aktuelles Passwort",
     "new": "Neues Passwort",
     "changed": "Passwort geändert",
-    "account": "{{name}}, {{role}}. Kontomenü"
+    "account": "{{name}}, {{role}}. Kontomenü",
+    "dashboardUsername": "Dashboard-Benutzername",
+    "dashboardPassword": "Dashboard-Passwort",
+    "forgotDashboard": "Dashboard-Passwort vergessen?"
   },
   "loginSettings": {
     "intro": "Lege fest, wer sich anmelden muss. Um eine Anmeldung später auszuschalten, brauchst du die Befehlszeile auf diesem Computer.",
@@ -803,7 +806,9 @@
         "name": "Firmenanmeldung",
         "what": "Single Sign-on mit Microsoft Entra ID, Okta, Keycloak oder Google Workspace. Sie kann einen zweiten Faktor verlangen."
       }
-    }
+    },
+    "fixedTeam": "Konten wurden beim Start mit <code>--auth</code> oder <code>SPEC_WORKFLOW_AUTH</code> eingeschaltet. Nur die Befehlszeile kann sie ausschalten.",
+    "commands": "Zurück zu einem Passwort, oder Anmeldung ausschalten"
   },
   "tokens": {
     "intro": "Ein Agent verbindet sich mit einem Token mit <code>/mcp</code>. Damit kann er um ein Review bitten und seine Arbeit protokollieren, aber nie entscheiden. Erstelle für jeden Agenten eines.",
@@ -857,8 +862,8 @@
     "linkForAdmin": "Wer diesen Link hat, kann sich als Admin anmelden.",
     "makeAdmin": "{{name}} zum Admin machen?",
     "makeAdminAction": "Zum Admin machen",
-    "ownPassword": "Dein eigenes Passwort",
-    "ownPasswordHint": "Nötig für jede Änderung, die einen Admin betrifft.",
+    "ownPassword": "Dein Dashboard-Passwort",
+    "ownPasswordHint": "Nötig für alles, was jemanden hereinlässt oder einen Admin betrifft.",
     "remove": "Entfernen",
     "removeTitle": "{{name}} entfernen?",
     "removeBody": "Diese Person wird sofort überall abgemeldet, und ihre Agenten können sich nicht mehr verbinden. Ihre Entscheidungen bleiben im Verlauf.",
@@ -891,19 +896,25 @@
     "removeBodyCompany": "Diese Person wird sofort überall abgemeldet, und ihre Agenten können sich nicht mehr verbinden. Die Firmenanmeldung lässt sie erst wieder herein, wenn ein Admin es erlaubt. Ihre Entscheidungen bleiben im Verlauf.",
     "allow": "Wieder erlauben",
     "allowTitle": "{{name}} wieder anmelden lassen?",
-    "allowBody": "Damit verschwindet die Person aus der Liste. Bei der nächsten Anmeldung entscheidet die Firmenanmeldung über sie wie über alle anderen. Ihre alten Zugriffstokens kommen nicht zurück."
+    "allowBody": "Damit verschwindet die Person aus der Liste. Bei der nächsten Anmeldung entscheidet die Firmenanmeldung über sie wie über alle anderen. Ihre alten Zugriffstokens kommen nicht zurück.",
+    "noAccess": "Kein Zugang",
+    "linkForOther": "Wer diesen Link hat, kann sich als diese Person anmelden."
   },
   "groups": {
-    "title": "Gruppen und Rollen",
     "intro": "Nur wer in einer dieser Gruppen ist, kommt hinein. Bei mehreren Gruppen zählt die höchste Rolle.",
     "add": "Gruppe hinzufügen",
     "none": "Noch keine Gruppen. Füge eine hinzu, oder probiere es unten aus, um deine zu sehen.",
+    "column": "Gruppe beim Anbieter",
     "name": "Gruppe {{number}}",
     "placeholder": "Name der Gruppe",
     "roleOf": "Rolle für {{name}}",
     "removeOf": "{{name}} entfernen",
-    "exact": "Schreibe jeden Namen genau so, wie der Anbieter ihn sendet. Groß- und Kleinbuchstaben sind verschieden.",
-    "entra": "Schreibe den Wert der App-Rolle. Wenn du stattdessen Gruppen verwendest, schreibe ihre Objekt-ID."
+    "hint": {
+      "okta": "Schreibe jeden Namen genau so, wie Okta ihn zeigt. Groß- und Kleinbuchstaben sind verschieden.",
+      "keycloak": "Schreibe jeden Namen genau wie in Keycloak. Wenn der Mapper den ganzen Pfad sendet, schreibe ihn, zum Beispiel /Product Team.",
+      "entra": "Schreibe den Wert der App-Rolle.",
+      "entraIds": "Schreibe die Objekt-ID jeder Gruppe, nicht ihren Namen."
+    }
   },
   "company": {
     "title": "Firmenanmeldung",
@@ -911,7 +922,7 @@
     "titleRoles": "Wer sich anmelden darf",
     "intro": "Die Leute melden sich dann bei deiner Firma an und nicht mit einem Passwort dieses Dashboards. Wer dort die Konten verwaltet, hat diese Angaben.",
     "provider": "Anbieter",
-    "redirect": "Weiterleitungsadresse",
+    "redirect": "Redirect URI",
     "redirectHint": "Trage sie beim Anbieter genau so ein.",
     "issuer": "Adresse des Anbieters (Issuer)",
     "issuerHint": "Kopiere sie vom Anbieter. Sie beginnt mit https://.",
@@ -933,7 +944,6 @@
     "testNow": "Testen",
     "testAgain": "Erneut testen",
     "notTested": "noch nicht getestet",
-    "testSecret": "Der nächste Schritt prüft Client-ID und Geheimnis mit einer echten Anmeldung.",
     "next": "Weiter: Rollen",
     "goBack": "Zurück",
     "toConnection": "Verbindung",
@@ -946,13 +956,18 @@
       "issuer": {
         "ok": "Die Adresse gehört zum Anbieter",
         "bad": "Das ist nicht die Adresse eines Anbieters",
-        "help": "Kopiere den Issuer noch einmal vom Anbieter. Bei Microsoft muss er die ID deines Mandanten enthalten."
+        "help": {
+          "entra": "Prüfe die Mandanten-ID. Die Adresse sieht so aus: https://login.microsoftonline.com/TENANT-ID/v2.0, mit der ID deines eigenen Mandanten.",
+          "okta": "Nimm die Adresse deiner Okta-Organisation, zum Beispiel https://acme.okta.com.",
+          "keycloak": "Prüfe den Namen des Realms. Die Adresse sieht so aus: https://login.example.com/realms/acme."
+        }
       },
       "unsuitable": {
         "ok": "Er bietet eine sichere Anmeldung",
         "bad": "Er bietet keine sichere Anmeldung",
         "help": "Das Dashboard braucht OpenID Connect mit Client-Geheimnis, PKCE und signierten Antworten. Im Protokoll des Dashboards steht, was fehlt."
-      }
+      },
+      "secret": "Client-ID und Client-Geheimnis: Das prüft der nächste Schritt"
     },
     "try": "Ausprobieren",
     "tryHint": "Melde dich einmal mit deinem eigenen Konto beim Anbieter an. Hier wird dabei niemand angemeldet.",
@@ -978,7 +993,7 @@
     "noAddressHint": "Der Anbieter schickt die Leute an eine Adresse zurück, die sich nie ändert. Starte das Dashboard mit <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> und seinem öffentlichen Namen, zum Beispiel specs.example.com. Ein Quick Tunnel geht nicht, weil sich sein Name ändert.",
     "elsewhere": "Öffne das Dashboard unter seiner öffentlichen Adresse",
     "elsewhereHint": "Der Anbieter schickt die Leute an diese Adresse zurück. Deshalb kannst du die Firmenanmeldung nur dort einrichten und ausprobieren.",
-    "help": "Schritt für Schritt für jeden Anbieter",
+    "help": "Schritt für Schritt für {{name}}",
     "continue": "Weiter mit {{name}}",
     "or": "oder",
     "back": "Du kannst dieses Fenster schließen",
@@ -996,6 +1011,10 @@
       "waiting": "Ein Admin muss zuerst eine Rolle für dich wählen. Melde dich danach noch einmal an.",
       "not-fresh": "Der Anbieter hat nicht bewiesen, dass du dich gerade angemeldet hast. Melde dich dort ab und versuche es noch einmal. Manche Anbieter beweisen es nie. Frage dann einen Admin.",
       "other-person": "Das war ein anderes Konto. Nimm das, mit dem du hier angemeldet bist."
-    }
+    },
+    "backFailed": "Die Anmeldung wurde nicht bestätigt",
+    "backFailedHint": "Schließe dieses Fenster und versuche es im Dashboard noch einmal.",
+    "clientIdEntra": "Heißt dort Anwendungs-ID (Client).",
+    "secretEntra": "Kopiere den Wert des Geheimnisses, nicht seine ID. Er liegt unverschlüsselt auf dem Computer mit dem Dashboard."
   }
 }

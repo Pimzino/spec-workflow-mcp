@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { ArrowTopRightOnSquareIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { useAuth } from '../../api/AuthProvider';
@@ -13,6 +14,9 @@ export interface Proof {
 
 /** What the window of the company login tells the page that opened it. */
 export type CompanyAnswer = { confirmation: string } | { problem: string } | { tried: true };
+/** It comes from the address, where anybody can write anything. */
+export const toProblem = (problem: string) => (i18n.exists(`company.problem.${problem}`) ? `company.problem.${problem}` : 'company.problem.failed');
+
 const CHANNEL = 'swm-company-login';
 export const tellPage = (answer: CompanyAnswer) => new BroadcastChannel(CHANNEL).postMessage(answer);
 
@@ -55,7 +59,7 @@ function WithCompany({ hint, error, proof, onChange }: ConfirmProps) {
   });
   return (
     <div className="space-y-2">
-      <Problem text={error ?? (problem && t(`company.problem.${problem}`))} />
+      <Problem text={error ?? (problem && t(toProblem(problem)))} />
       {proof.confirmation ? (
         <p role="status" className="flex items-start gap-2">
           <CheckIcon className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden />

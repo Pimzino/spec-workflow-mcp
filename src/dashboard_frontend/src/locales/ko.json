@@ -742,7 +742,10 @@
     "current": "현재 비밀번호",
     "new": "새 비밀번호",
     "changed": "비밀번호가 변경되었습니다",
-    "account": "{{name}}, {{role}}. 계정 메뉴"
+    "account": "{{name}}, {{role}}. 계정 메뉴",
+    "dashboardUsername": "대시보드 사용자 이름",
+    "dashboardPassword": "대시보드 비밀번호",
+    "forgotDashboard": "대시보드 비밀번호를 잊으셨나요?"
   },
   "loginSettings": {
     "intro": "누가 로그인해야 하는지 선택하세요. 나중에 로그인을 끄려면 이 컴퓨터의 명령줄이 필요합니다.",
@@ -795,7 +798,9 @@
         "name": "회사 로그인",
         "what": "Microsoft Entra ID, Okta, Keycloak, Google Workspace를 이용한 통합 로그인(SSO)입니다. 2단계 인증을 요구할 수 있습니다."
       }
-    }
+    },
+    "fixedTeam": "대시보드를 시작할 때 <code>--auth</code> 또는 <code>SPEC_WORKFLOW_AUTH</code>로 계정을 켰습니다. 명령줄에서만 끌 수 있습니다.",
+    "commands": "비밀번호 하나로 돌아가거나 로그인 끄기"
   },
   "tokens": {
     "intro": "에이전트는 토큰으로 <code>/mcp</code>에 연결합니다. 리뷰를 요청하고 작업을 기록할 수 있지만 결정은 할 수 없습니다. 에이전트마다 하나씩 만드세요.",
@@ -849,8 +854,8 @@
     "linkForAdmin": "이 링크를 가진 사람은 관리자로 로그인할 수 있습니다.",
     "makeAdmin": "{{name}} 님을 관리자로 지정할까요?",
     "makeAdminAction": "관리자로 지정",
-    "ownPassword": "본인의 비밀번호",
-    "ownPasswordHint": "관리자와 관련된 모든 변경에 필요합니다.",
+    "ownPassword": "대시보드 비밀번호",
+    "ownPasswordHint": "누군가에게 접근 권한을 주거나 관리자와 관련된 모든 작업에 필요합니다.",
     "remove": "제거",
     "removeTitle": "{{name}} 님을 제거할까요?",
     "removeBody": "이 사람은 즉시 모든 곳에서 로그아웃되고, 이 사람의 에이전트는 더 이상 연결할 수 없습니다. 결정한 내용은 기록에 남습니다.",
@@ -883,19 +888,25 @@
     "removeBodyCompany": "이 사람은 즉시 모든 곳에서 로그아웃되고, 이 사람의 에이전트는 더 이상 연결할 수 없습니다. 관리자가 허용할 때까지 회사 로그인으로도 들어올 수 없습니다. 결정한 내용은 기록에 남습니다.",
     "allow": "다시 허용",
     "allowTitle": "{{name}} 님의 로그인을 다시 허용할까요?",
-    "allowBody": "이 사람이 목록에서 사라집니다. 다음 로그인 때는 다른 사람과 똑같이 회사 로그인이 판단합니다. 이전 액세스 토큰은 돌아오지 않습니다."
+    "allowBody": "이 사람이 목록에서 사라집니다. 다음 로그인 때는 다른 사람과 똑같이 회사 로그인이 판단합니다. 이전 액세스 토큰은 돌아오지 않습니다.",
+    "noAccess": "접근 불가",
+    "linkForOther": "이 링크를 가진 사람은 누구나 이 사람으로 로그인할 수 있습니다."
   },
   "groups": {
-    "title": "그룹과 역할",
     "intro": "이 그룹에 속한 사람만 들어올 수 있습니다. 여러 그룹에 속하면 가장 높은 역할이 적용됩니다.",
     "add": "그룹 추가",
     "none": "아직 그룹이 없습니다. 추가하거나 아래에서 시험해 내 그룹을 확인하세요.",
+    "column": "공급자의 그룹",
     "name": "그룹 {{number}}",
     "placeholder": "그룹 이름",
     "roleOf": "{{name}}의 역할",
     "removeOf": "{{name}} 제거",
-    "exact": "공급자가 보내는 이름을 그대로 입력하세요. 대문자와 소문자를 구분합니다.",
-    "entra": "앱 역할의 값을 입력하세요. 그룹을 사용한다면 개체 ID를 입력하세요."
+    "hint": {
+      "okta": "Okta에 표시된 이름을 그대로 입력하세요. 대문자와 소문자를 구분합니다.",
+      "keycloak": "Keycloak의 이름을 그대로 입력하세요. 매퍼가 전체 경로를 보내면 /Product Team처럼 경로를 입력하세요.",
+      "entra": "앱 역할의 값을 입력하세요.",
+      "entraIds": "그룹 이름이 아니라 개체 ID를 입력하세요."
+    }
   },
   "company": {
     "title": "회사 로그인",
@@ -903,7 +914,7 @@
     "titleRoles": "로그인할 수 있는 사람",
     "intro": "이제 이 대시보드의 비밀번호가 아니라 회사에서 로그인합니다. 필요한 정보는 회사에서 계정을 관리하는 사람이 가지고 있습니다.",
     "provider": "공급자",
-    "redirect": "리디렉션 주소",
+    "redirect": "리디렉션 URI",
     "redirectHint": "공급자에 이 주소를 그대로 입력하세요.",
     "issuer": "공급자 주소(issuer)",
     "issuerHint": "공급자에서 복사하세요. https://로 시작합니다.",
@@ -916,7 +927,7 @@
     "nameHint": "로그인 버튼에 표시됩니다.",
     "domain": "회사 도메인",
     "domainHint": "이 도메인의 Google 계정만 들어올 수 있습니다.",
-    "claim": "그룹이 담긴 클레임",
+    "claim": "그룹 클레임",
     "claimHint": "먼저 공급자에서 추가하세요. 방법은 도움말에 있습니다.",
     "claimEntra": "앱 역할은 “roles”이며 가장 좋습니다. 그룹은 “groups”입니다.",
     "google": "Google은 그룹을 보내지 않습니다",
@@ -925,7 +936,6 @@
     "testNow": "테스트",
     "testAgain": "다시 테스트",
     "notTested": "아직 테스트하지 않음",
-    "testSecret": "다음 단계에서 실제 로그인으로 클라이언트 ID와 비밀을 확인합니다.",
     "next": "다음: 역할",
     "goBack": "뒤로",
     "toConnection": "연결",
@@ -938,13 +948,18 @@
       "issuer": {
         "ok": "공급자의 주소입니다",
         "bad": "공급자의 주소가 아닙니다",
-        "help": "공급자에서 issuer를 다시 복사하세요. Microsoft의 경우 테넌트 ID가 들어 있어야 합니다."
+        "help": {
+          "entra": "테넌트 ID를 확인하세요. 주소는 https://login.microsoftonline.com/TENANT-ID/v2.0 형식이며 자신의 테넌트 ID가 들어갑니다.",
+          "okta": "https://acme.okta.com처럼 자신의 Okta 조직 주소를 사용하세요.",
+          "keycloak": "영역(realm) 이름을 확인하세요. 주소는 https://login.example.com/realms/acme 형식입니다."
+        }
       },
       "unsuitable": {
         "ok": "안전한 로그인을 제공합니다",
         "bad": "안전한 로그인을 제공하지 않습니다",
         "help": "클라이언트 비밀, PKCE, 서명된 응답을 지원하는 OpenID Connect가 필요합니다. 무엇이 빠졌는지는 대시보드 로그에 나옵니다."
-      }
+      },
+      "secret": "클라이언트 ID와 비밀: 다음 단계에서 확인합니다"
     },
     "try": "시험해 보기",
     "tryHint": "자신의 계정으로 공급자에 한 번 로그인하세요. 여기에서는 아무도 로그인되지 않습니다.",
@@ -970,7 +985,7 @@
     "noAddressHint": "공급자는 바뀌지 않는 하나의 주소로 사람들을 돌려보냅니다. <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code>에 specs.example.com 같은 공개 이름을 설정하고 대시보드를 시작하세요. 빠른 터널은 이름이 바뀌므로 사용할 수 없습니다.",
     "elsewhere": "공개 주소에서 대시보드를 여세요",
     "elsewhereHint": "공급자가 이 주소로 사람들을 돌려보내므로 회사 로그인은 그곳에서만 설정하고 시험할 수 있습니다.",
-    "help": "공급자별 단계 안내",
+    "help": "{{name}} 단계별 안내",
     "continue": "{{name}}(으)로 계속",
     "or": "또는",
     "back": "이 창을 닫아도 됩니다",
@@ -988,6 +1003,10 @@
       "waiting": "먼저 관리자가 역할을 골라야 합니다. 그런 다음 다시 로그인하세요.",
       "not-fresh": "방금 로그인했다는 것을 공급자가 증명하지 않았습니다. 공급자에서 로그아웃한 뒤 다시 시도하세요. 증명하지 않는 공급자도 있습니다. 그럴 때는 관리자에게 문의하세요.",
       "other-person": "다른 계정이었습니다. 여기에 로그인한 계정을 사용하세요."
-    }
+    },
+    "backFailed": "로그인이 확인되지 않았습니다",
+    "backFailedHint": "이 창을 닫고 대시보드에서 다시 시도하세요.",
+    "clientIdEntra": "그곳에서는 애플리케이션(클라이언트) ID라고 합니다.",
+    "secretEntra": "비밀 ID가 아니라 값을 복사하세요. 대시보드가 있는 컴퓨터에 암호화되지 않은 상태로 저장됩니다."
   }
 }

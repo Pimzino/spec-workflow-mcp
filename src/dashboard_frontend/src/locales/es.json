@@ -758,7 +758,10 @@
     "current": "Contraseña actual",
     "new": "Contraseña nueva",
     "changed": "Contraseña cambiada",
-    "account": "{{name}}, {{role}}. Menú de la cuenta"
+    "account": "{{name}}, {{role}}. Menú de la cuenta",
+    "dashboardUsername": "Usuario del panel",
+    "dashboardPassword": "Contraseña del panel",
+    "forgotDashboard": "¿Olvidaste la contraseña del panel?"
   },
   "loginSettings": {
     "intro": "Elige quién tiene que iniciar sesión. Para desactivarlo más tarde, necesitas la línea de comandos de este ordenador.",
@@ -811,7 +814,9 @@
         "name": "Inicio de sesión de la empresa",
         "what": "Inicio de sesión único con Microsoft Entra ID, Okta, Keycloak o Google Workspace. Puede pedir un segundo factor."
       }
-    }
+    },
+    "fixedTeam": "Las cuentas se activaron con <code>--auth</code> o <code>SPEC_WORKFLOW_AUTH</code> al iniciar el panel. Solo la línea de comandos puede desactivarlas.",
+    "commands": "Volver a una sola contraseña o desactivar el inicio de sesión"
   },
   "tokens": {
     "intro": "Un agente usa un token para conectarse a <code>/mcp</code>. Con él puede pedir una revisión y registrar su trabajo, pero nunca decidir. Crea uno para cada agente.",
@@ -865,8 +870,8 @@
     "linkForAdmin": "Quien tenga este enlace puede entrar como administrador.",
     "makeAdmin": "¿Hacer administrador a {{name}}?",
     "makeAdminAction": "Hacer administrador",
-    "ownPassword": "Tu propia contraseña",
-    "ownPasswordHint": "Hace falta para cualquier cambio que afecte a un administrador.",
+    "ownPassword": "Tu contraseña del panel",
+    "ownPasswordHint": "Hace falta para todo lo que da acceso a alguien o afecta a un administrador.",
     "remove": "Quitar",
     "removeTitle": "¿Quitar a {{name}}?",
     "removeBody": "Se cierra enseguida la sesión de esta persona en todas partes, y sus agentes ya no pueden conectarse. Sus decisiones quedan en el historial.",
@@ -899,19 +904,25 @@
     "removeBodyCompany": "Se cierra enseguida la sesión de esta persona en todas partes, y sus agentes ya no pueden conectarse. El inicio de sesión de la empresa no la deja entrar de nuevo hasta que un administrador lo permita. Sus decisiones quedan en el historial.",
     "allow": "Permitir de nuevo",
     "allowTitle": "¿Permitir que {{name}} vuelva a iniciar sesión?",
-    "allowBody": "La persona desaparece de la lista. La próxima vez, el inicio de sesión de la empresa decide sobre ella como sobre cualquier otra. Sus tokens de acceso anteriores no vuelven."
+    "allowBody": "La persona desaparece de la lista. La próxima vez, el inicio de sesión de la empresa decide sobre ella como sobre cualquier otra. Sus tokens de acceso anteriores no vuelven.",
+    "noAccess": "Sin acceso",
+    "linkForOther": "Quien tenga este enlace puede iniciar sesión como esta persona."
   },
   "groups": {
-    "title": "Grupos y roles",
     "intro": "Solo entran las personas de estos grupos. Con varios grupos, cuenta el rol más alto.",
     "add": "Añadir grupo",
     "none": "Aún no hay grupos. Añade uno o haz una prueba abajo para ver los tuyos.",
+    "column": "Grupo en el proveedor",
     "name": "Grupo {{number}}",
     "placeholder": "Nombre del grupo",
     "roleOf": "Rol para {{name}}",
     "removeOf": "Quitar {{name}}",
-    "exact": "Escribe cada nombre exactamente como lo envía el proveedor. Las mayúsculas cuentan.",
-    "entra": "Escribe el valor del rol de aplicación. Si usas grupos, escribe su ID de objeto."
+    "hint": {
+      "okta": "Escribe cada nombre exactamente como lo muestra Okta. Las mayúsculas cuentan.",
+      "keycloak": "Escribe cada nombre exactamente como en Keycloak. Si el mapper envía la ruta completa, escríbela, por ejemplo /Product Team.",
+      "entra": "Escribe el valor del rol de aplicación.",
+      "entraIds": "Escribe el ID de objeto de cada grupo, no su nombre."
+    }
   },
   "company": {
     "title": "Inicio de sesión de la empresa",
@@ -919,7 +930,7 @@
     "titleRoles": "Quién puede iniciar sesión",
     "intro": "Las personas inician sesión entonces en tu empresa, y no con una contraseña de este panel. Quien gestiona allí las cuentas tiene estos datos.",
     "provider": "Proveedor",
-    "redirect": "Dirección de redirección",
+    "redirect": "URI de redirección",
     "redirectHint": "Introdúcela en el proveedor exactamente así.",
     "issuer": "Dirección del proveedor (issuer)",
     "issuerHint": "Cópiala del proveedor. Empieza por https://.",
@@ -932,7 +943,7 @@
     "nameHint": "Aparece en el botón para iniciar sesión.",
     "domain": "Dominio de tu empresa",
     "domainHint": "Solo entran las cuentas de Google de este dominio.",
-    "claim": "Claim con los grupos",
+    "claim": "Claim de grupos",
     "claimHint": "Añádelo antes en el proveedor. La ayuda muestra cómo.",
     "claimEntra": "«roles» para roles de aplicación, que es lo mejor. «groups» para grupos.",
     "google": "Google no envía grupos",
@@ -941,7 +952,6 @@
     "testNow": "Probar",
     "testAgain": "Probar de nuevo",
     "notTested": "aún sin probar",
-    "testSecret": "El siguiente paso comprueba el ID de cliente y el secreto con un inicio de sesión real.",
     "next": "Siguiente: roles",
     "goBack": "Atrás",
     "toConnection": "Conexión",
@@ -954,13 +964,18 @@
       "issuer": {
         "ok": "La dirección es del proveedor",
         "bad": "Esta no es la dirección de un proveedor",
-        "help": "Copia de nuevo el issuer del proveedor. En Microsoft debe contener el ID de tu inquilino."
+        "help": {
+          "entra": "Comprueba el ID de inquilino. La dirección es como https://login.microsoftonline.com/TENANT-ID/v2.0, con el ID de tu propio inquilino.",
+          "okta": "Usa la dirección de tu organización de Okta, por ejemplo https://acme.okta.com.",
+          "keycloak": "Comprueba el nombre del realm. La dirección es como https://login.example.com/realms/acme."
+        }
       },
       "unsuitable": {
         "ok": "Ofrece un inicio de sesión seguro",
         "bad": "No ofrece un inicio de sesión seguro",
         "help": "El panel necesita OpenID Connect con secreto de cliente, PKCE y respuestas firmadas. El registro del panel dice qué falta."
-      }
+      },
+      "secret": "ID y secreto de cliente: los comprueba el siguiente paso"
     },
     "try": "Probarlo",
     "tryHint": "Inicia sesión una vez en el proveedor con tu propia cuenta. Aquí no se inicia la sesión de nadie.",
@@ -986,7 +1001,7 @@
     "noAddressHint": "El proveedor devuelve a las personas a una dirección que nunca cambia. Inicia el panel con <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> y su nombre público, por ejemplo specs.example.com. Un túnel rápido no sirve, porque su nombre cambia.",
     "elsewhere": "Abre el panel en su dirección pública",
     "elsewhereHint": "El proveedor devuelve a las personas a esta dirección, así que solo allí puedes configurar y probar el inicio de sesión de la empresa.",
-    "help": "Paso a paso para cada proveedor",
+    "help": "Paso a paso para {{name}}",
     "continue": "Continuar con {{name}}",
     "or": "o",
     "back": "Puedes cerrar esta ventana",
@@ -1004,6 +1019,10 @@
       "waiting": "Un administrador tiene que elegir antes un rol para ti. Después, inicia sesión de nuevo.",
       "not-fresh": "El proveedor no ha demostrado que acabas de iniciar sesión. Cierra la sesión allí e inténtalo de nuevo. Algunos proveedores nunca lo demuestran. En ese caso, habla con un administrador.",
       "other-person": "Era otra cuenta. Usa la misma con la que has iniciado sesión aquí."
-    }
+    },
+    "backFailed": "No se confirmó el inicio de sesión",
+    "backFailedHint": "Cierra esta ventana e inténtalo de nuevo desde el panel.",
+    "clientIdEntra": "Allí se llama ID de aplicación (cliente).",
+    "secretEntra": "Copia el Valor del secreto, no su ID. Se guarda sin cifrar en el ordenador que tiene el panel."
   }
 }

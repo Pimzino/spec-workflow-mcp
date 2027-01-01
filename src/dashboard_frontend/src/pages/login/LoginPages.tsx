@@ -11,7 +11,7 @@ import { Mark } from '../../ui/Mark';
 import { ErrorState, WrappedCommand } from '../../ui/states';
 import { HiddenUsername, isUsername, MIN_PASSWORD_LENGTH, NameField, PasswordField, Problem, secondsToWait, sendOnce, UsernameField, useProblem } from './fields';
 import { NewTokenForm } from './NewTokenForm';
-import { tellPage } from './Confirm';
+import { tellPage, toProblem } from './Confirm';
 
 /** One narrow column, for pages before the dashboard itself. */
 function Frame({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
@@ -90,7 +90,7 @@ function SignIn() {
   const [password, setPassword] = useState('');
   const { pathname, search, hash } = useLocation();
   // The company login brings people back with what went wrong
-  const returned = pathname === '/sign-in' && hash ? t(`company.problem.${hash.slice(1)}`) : undefined;
+  const returned = pathname === '/sign-in' && hash ? t(toProblem(hash.slice(1))) : undefined;
   const [error, setError] = useState(returned);
   const [waiting, setWaiting] = useState(false);
   const asksUsername = methods.some((way) => way.method === 'local' && way.asksUsername);
@@ -128,11 +128,12 @@ function SignIn() {
         }
       >
         {/* The server knows the only person */}
-        {asksUsername ? <UsernameField value={username} onChange={setUsername} invalid={invalid} /> : <HiddenUsername />}
-        <PasswordField label={t('login.password')} value={password} onChange={setPassword} invalid={invalid} />
+        {asksUsername ? <UsernameField label={company && t('login.dashboardUsername')} value={username} onChange={setUsername} invalid={invalid} /> : <HiddenUsername />}
+        {/* With two ways in, people would type the password of their company here */}
+        <PasswordField label={t(company ? 'login.dashboardPassword' : 'login.password')} value={password} onChange={setPassword} invalid={invalid} />
       </CardForm>
       <details>
-        <summary className="touch flex w-fit items-center gap-1.5 text-ink-3 before:content-['▸'] hover:text-ink in-open:before:content-['▾'] rtl:before:content-['◂'] rtl:in-open:before:content-['▾']">{t('login.forgot')}</summary>
+        <summary className="touch flex w-fit items-center gap-1.5 text-ink-3 before:content-['▸'] hover:text-ink in-open:before:content-['▾'] rtl:before:content-['◂'] rtl:in-open:before:content-['▾']">{t(company ? 'login.forgotDashboard' : 'login.forgot')}</summary>
         <div className="mt-2 space-y-3">
           <p className="text-ink-2">{t(asksUsername ? 'login.askAdmin' : 'login.forgotHint')}</p>
           {/* Without brackets, which a terminal would take for something else */}
@@ -155,8 +156,13 @@ function BackFromCompany({ hash }: { hash: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <Frame title={t('company.back')} intro={t('company.backHint')}>
-      <Problem text={problem ? t(`company.problem.${problem}`) : undefined} />
+    <Frame title={t(problem ? 'company.backFailed' : 'company.back')} intro={problem ? undefined : t('company.backHint')}>
+      {problem && (
+        <>
+          <Problem text={t(toProblem(problem))} />
+          <p className="text-ink-2">{t('company.backFailedHint')}</p>
+        </>
+      )}
     </Frame>
   );
 }

@@ -54,6 +54,17 @@ interface Tried {
   match?: GroupRole;
 }
 
+function Help({ kind }: { kind: Kind }) {
+  const { t } = useTranslation();
+  const { name } = PROVIDERS[kind];
+  return (
+    <a href={`${LOGIN_HELP_URL}#${name.toLowerCase().replaceAll(' ', '-')}`} target="_blank" rel="noopener noreferrer" className="touch inline-flex items-center gap-1.5 text-ink-2 underline underline-offset-4 hover:text-ink">
+      {t('company.help', { name })}
+      <ArrowTopRightOnSquareIcon className="size-3.5" aria-hidden />
+    </a>
+  );
+}
+
 const bold = { b: <bdi className="font-medium" /> };
 const code = { code: <code className="font-mono text-sm" /> };
 
@@ -85,11 +96,16 @@ function ConnectionForm({ saved, onDone }: { saved: Saved; onDone: (chosen: Chos
   const [connection, setConnection] = useState<Connection>(saved.settings ?? { kind: 'entra', issuer: '', clientId: '', name: '', claim: PROVIDERS.entra.claim });
   const [secret, setSecret] = useState('');
   const [result, setResult] = useState<{ problem?: string; tested?: string }>();
+  const wrongProof = useWrongProof();
+  const [proof, setProof] = useState<Proof>({});
+  const [wrong, setWrong] = useState<string>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const { kind, issuer, clientId, name, claim = '', domain = '' } = connection;
   const isGoogle = kind === 'google';
   const hasSecret = saved.settings?.issuer === issuer && saved.settings.clientId === clientId;
+  // A stolen session must not lead the admins of this login to another provider
+  const asksProof = saved.isOn && saved.settings!.issuer !== issuer;
   const change = (next: Partial<Connection>) => {
     setConnection({ ...connection, ...next });
     setResult(undefined);
@@ -102,16 +118,18 @@ function ConnectionForm({ saved, onDone }: { saved: Saved; onDone: (chosen: Chos
   const test = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const res = await sendOnce('sso/settings/test', { kind, issuer, clientId, name, ...(secret && { secret }), ...(isGoogle ? { domain } : { claim }) });
+    const res = await sendOnce('sso/settings/test', { kind, issuer, clientId, name, ...(secret && { secret }), ...(isGoogle ? { domain } : { claim }), ...(asksProof && proof) });
     setBusy(false);
-    setError(res?.ok ? undefined : problem(res));
+    setWrong(res?.status === 401 ? wrongProof : undefined);
+    setError(res?.ok || res?.status === 401 ? undefined : problem(res));
+    setProof({});
     setResult(res?.ok ? ((await res.json()) as { problem?: string; tested?: string }) : undefined);
   };
   const text = (value: string, set: (value: string) => void, placeholder?: string) => (props: object) => (
     <Input {...props} dir="ltr" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={placeholder} value={value} onChange={(e) => set(e.target.value)} />
   );
   const failed = CHECKS.findIndex((check) => check === result?.problem);
-  const isReady = issuer && clientId && name.trim() && (secret || hasSecret) && (isGoogle ? domain : claim);
+  const isReady = issuer && clientId && name.trim() && (secret || hasSecret) && (isGoogle ? domain : claim) && (!asksProof || isGiven(proof));
   return (
     <form noValidate onSubmit={(e) => void test(e)} className="space-y-4">
       <div className={cn(frame, 'space-y-4 p-4')}>
@@ -126,21 +144,22 @@ function ConnectionForm({ saved, onDone }: { saved: Saved; onDone: (chosen: Chos
             </Select>
           )}
         </Field>
+        <Help kind={kind} />
         <div>
           <p className="mb-1.5 font-medium">{t('company.redirect')}</p>
           <WrappedCommand text={saved.redirectUri!} what={t('company.redirect')} />
           <p className="mt-1.5 text-sm text-ink-3">{t('company.redirectHint')}</p>
         </div>
         {!isGoogle && (
-          <Field label={t('company.issuer')} hint={t(kind === 'entra' ? 'company.issuerEntra' : 'company.issuerHint')}>
+          <Field label={t('company.issuer')} hint={t(kind === 'entra' ? 'company.issuerEntra' : 'company.issuerHint')} error={result?.problem === 'issuer' ? t('company.checks.issuer.bad') : undefined}>
             {text(issuer, (value) => change({ issuer: value }), PROVIDERS[kind].issuer)}
           </Field>
         )}
         <div className="grid items-start gap-4 sm:grid-cols-2">
-          <Field label={t('company.clientId')}>{text(clientId, (value) => change({ clientId: value }))}</Field>
-          <Field label={t('company.secret')} hint={t('company.secretHint')}>
+          <Field label={t('company.clientId')} hint={kind === 'entra' ? t('company.clientIdEntra') : undefined}>{text(clientId, (value) => change({ clientId: value }))}</Field>
+          <Field label={t('company.secret')} hint={t(kind === 'entra' ? 'company.secretEntra' : 'company.secretHint')}>
             {(props) => (
-              <Input {...props} type="password" name="client-secret" autoComplete="off" data-1p-ignore dir="ltr" maxLength={1000} placeholder={hasSecret ? t('company.secretSaved') : undefined} value={secret} onChange={(e) => {
+              <Input {...props} type="password" name="client-secret" autoComplete="off" data-1p-ignore dir={secret ? 'ltr' : undefined} maxLength={1000} placeholder={hasSecret ? t('company.secretSaved') : undefined} value={secret} onChange={(e) => {
                 setSecret(e.target.value);
                 setResult(undefined);
               }} />
@@ -157,6 +176,11 @@ function ConnectionForm({ saved, onDone }: { saved: Saved; onDone: (chosen: Chos
         </div>
       </div>
       {isGoogle && <Notice title={t('company.google')}>{t('company.googleHint')}</Notice>}
+      {asksProof && (
+        <div className="max-w-[22rem]">
+          <Confirm hint={t('company.confirmHint')} error={wrong} proof={proof} onChange={setProof} />
+        </div>
+      )}
       <section aria-label={t('company.test')} className="space-y-2">
         <div className="flex items-center justify-between gap-3">
           <h3 className="font-medium">{t('company.test')}</h3>
@@ -166,12 +190,16 @@ function ConnectionForm({ saved, onDone }: { saved: Saved; onDone: (chosen: Chos
         </div>
         <Problem text={error} />
         <TestSteps
-          steps={CHECKS.map((check, i) => {
-            const ok = !result ? undefined : failed === -1 || i < failed ? true : i === failed ? false : undefined;
-            return { ok, text: t(`company.checks.${check}.${ok === false ? 'bad' : 'ok'}`), help: ok === false ? t(`company.checks.${check}.help`) : undefined };
-          })}
+          steps={[
+            ...CHECKS.map((check, i) => {
+              const ok = !result ? undefined : failed === -1 || i < failed ? true : i === failed ? false : undefined;
+              // Google has one address, which nobody types
+              const help = check === 'issuer' ? kind !== 'google' && `company.checks.issuer.help.${kind}` : `company.checks.${check}.help`;
+              return { ok, text: t(`company.checks.${check}.${ok === false ? 'bad' : 'ok'}`), help: ok === false && help ? t(help) : undefined };
+            }),
+            { text: t('company.checks.secret') },
+          ]}
         />
-        <p className="text-sm text-ink-3">{t('company.testSecret')}</p>
       </section>
       <div className="flex flex-wrap justify-end gap-2">
         <ButtonLink to="/settings/login">{t('ui.cancel')}</ButtonLink>
@@ -252,9 +280,15 @@ function RolesForm({ saved, chosen, roles, setRoles, onBack, onDone, onTurnOff }
   const [proof, setProof] = useState<Proof>({});
   const [errors, setErrors] = useState<{ proof?: string; other?: string }>({});
   const [busy, setBusy] = useState(false);
+  const { session } = useAuth();
   const isGoogle = chosen.kind === 'google';
+  const form = useRef<HTMLFormElement>(null);
   const save = async (e: FormEvent) => {
     e.preventDefault();
+    if (!isGiven(proof)) {
+      setErrors({ proof: t(session!.method === 'sso' ? 'company.confirm' : 'login.empty', { name: session!.company }) });
+      return form.current?.querySelector<HTMLElement>('input[type=password]')?.focus();
+    }
     setBusy(true);
     const res = await sendOnce('sso/settings', { roles: isGoogle ? [] : roles.map(({ group, role }) => ({ group: group.trim(), role })), tested: chosen.tested, ...proof }, 'PUT');
     setBusy(false);
@@ -264,13 +298,13 @@ function RolesForm({ saved, chosen, roles, setRoles, onBack, onDone, onTurnOff }
   };
   const isReady = isGoogle || (roles.length > 0 && roles.every(({ group }) => group.trim()));
   return (
-    <form noValidate onSubmit={(e) => void save(e)} className="space-y-6">
+    <form ref={form} noValidate onSubmit={(e) => void save(e)} className="space-y-6">
       {isGoogle ? (
         <Notice title={t('company.google')}>{t('company.googleHint')}</Notice>
       ) : (
         <div className="space-y-2">
           <GroupRoles roles={roles} onChange={setRoles} />
-          <p className="text-sm text-ink-3">{t(chosen.kind === 'entra' ? 'groups.entra' : 'groups.exact')}</p>
+          <p className="text-sm text-ink-3">{t(`groups.hint.${chosen.kind === 'entra' && chosen.claim === 'groups' ? 'entraIds' : chosen.kind}`)}</p>
         </div>
       )}
       <Try roles={roles} chosen={chosen} onAdd={(group) => setRoles([...roles.filter((entry) => entry.group.trim()), { group, role: 'viewer' }])} />
@@ -278,6 +312,7 @@ function RolesForm({ saved, chosen, roles, setRoles, onBack, onDone, onTurnOff }
         <Confirm hint={t('company.confirmHint')} error={errors.proof} proof={proof} onChange={setProof} />
       </div>
       <Problem text={errors.other} />
+      <Help kind={chosen.kind} />
       <div className="flex flex-wrap items-center justify-end gap-2">
         {saved.isOn && (
           <Button variant="danger-quiet" className="me-auto" onClick={onTurnOff}>
@@ -285,7 +320,7 @@ function RolesForm({ saved, chosen, roles, setRoles, onBack, onDone, onTurnOff }
           </Button>
         )}
         <Button onClick={onBack}>{t(saved.isOn ? 'company.toConnection' : 'company.goBack')}</Button>
-        <Button type="submit" variant="primary" loading={busy} disabled={!isReady || !isGiven(proof)}>
+        <Button type="submit" variant="primary" loading={busy} disabled={!isReady}>
           {t(saved.isOn ? 'ui.save' : 'company.turnOn')}
         </Button>
       </div>
@@ -376,10 +411,6 @@ export function CompanyLogin() {
           {chosen && <RolesForm saved={saved} chosen={chosen} roles={roles} setRoles={setRoles} onBack={() => go()} onTurnOff={turnOff} onDone={() => done(t(saved.isOn ? 'company.saved' : 'company.isOn'))} />}
         </>
       )}
-      <a href={`${LOGIN_HELP_URL}#company-login`} target="_blank" rel="noopener noreferrer" className="touch inline-flex items-center gap-1.5 text-ink-2 underline underline-offset-4 hover:text-ink">
-        {t('company.help')}
-        <ArrowTopRightOnSquareIcon className="size-3.5" aria-hidden />
-      </a>
       <Ask question={question} onClose={() => setQuestion(null)} onDone={() => done(t('company.isOff'))} />
     </div>
   );

@@ -742,7 +742,10 @@
     "current": "当前密码",
     "new": "新密码",
     "changed": "密码已更改",
-    "account": "{{name}}，{{role}}。账号菜单"
+    "account": "{{name}}，{{role}}。账号菜单",
+    "dashboardUsername": "控制面板用户名",
+    "dashboardPassword": "控制面板密码",
+    "forgotDashboard": "忘记控制面板密码？"
   },
   "loginSettings": {
     "intro": "选择谁需要登录。以后要关闭登录，需要使用这台电脑的命令行。",
@@ -795,7 +798,9 @@
         "name": "公司登录",
         "what": "使用 Microsoft Entra ID、Okta、Keycloak 或 Google Workspace 单点登录。可以要求第二重验证。"
       }
-    }
+    },
+    "fixedTeam": "账户是在启动控制面板时通过 <code>--auth</code> 或 <code>SPEC_WORKFLOW_AUTH</code> 开启的，只能通过命令行关闭。",
+    "commands": "恢复为单一密码，或关闭登录"
   },
   "tokens": {
     "intro": "代理使用令牌连接到 <code>/mcp</code>。代理可以借此请求审阅并记录工作，但不能做决定。请为每个代理创建一个。",
@@ -849,8 +854,8 @@
     "linkForAdmin": "任何拥有此链接的人都可以以管理员身份登录。",
     "makeAdmin": "将 {{name}} 设为管理员？",
     "makeAdminAction": "设为管理员",
-    "ownPassword": "你自己的密码",
-    "ownPasswordHint": "涉及管理员的任何更改都需要输入。",
+    "ownPassword": "您的控制面板密码",
+    "ownPasswordHint": "凡是授予他人访问权限或涉及管理员的操作都需要输入。",
     "remove": "移除",
     "removeTitle": "移除 {{name}}？",
     "removeBody": "此人会立即在所有地方退出登录，其代理也无法再连接。此人做出的决定会保留在历史记录中。",
@@ -883,19 +888,25 @@
     "removeBodyCompany": "此人会立即在所有地方退出登录，其代理也无法再连接。在管理员允许之前，公司登录不会再让此人进入。此人做出的决定会保留在历史记录中。",
     "allow": "重新允许",
     "allowTitle": "允许 {{name}} 再次登录？",
-    "allowBody": "此人会从列表中消失。下次登录时，公司登录会像对待其他人一样决定。以前的访问令牌不会恢复。"
+    "allowBody": "此人会从列表中消失。下次登录时，公司登录会像对待其他人一样决定。以前的访问令牌不会恢复。",
+    "noAccess": "无权访问",
+    "linkForOther": "持有此链接的任何人都可以以此人的身份登录。"
   },
   "groups": {
-    "title": "组和角色",
     "intro": "只有这些组中的人才能进入。属于多个组时，以最高角色为准。",
     "add": "添加组",
     "none": "还没有组。请添加一个，或在下方试一试以查看您所在的组。",
+    "column": "提供商处的组",
     "name": "组 {{number}}",
     "placeholder": "组的名称",
     "roleOf": "{{name}} 的角色",
     "removeOf": "移除 {{name}}",
-    "exact": "请完全按照提供商发送的内容填写名称，区分大小写。",
-    "entra": "请填写应用角色的值。如果改用组，请填写其对象 ID。"
+    "hint": {
+      "okta": "请完全按照 Okta 显示的内容填写名称，区分大小写。",
+      "keycloak": "请完全按照 Keycloak 中的名称填写。如果映射器发送完整路径，请填写路径，例如 /Product Team。",
+      "entra": "请填写应用角色的值。",
+      "entraIds": "请填写每个组的对象 ID，而不是名称。"
+    }
   },
   "company": {
     "title": "公司登录",
@@ -903,7 +914,7 @@
     "titleRoles": "谁可以登录",
     "intro": "此后大家在公司登录，而不再使用此控制面板的密码。这些信息可向公司里管理账户的人索取。",
     "provider": "提供商",
-    "redirect": "重定向地址",
+    "redirect": "重定向 URI",
     "redirectHint": "请在提供商处原样填写。",
     "issuer": "提供商的地址（issuer）",
     "issuerHint": "从提供商处复制，以 https:// 开头。",
@@ -916,7 +927,7 @@
     "nameHint": "显示在登录按钮上。",
     "domain": "公司的域名",
     "domainHint": "只有此域名的 Google 账户才能进入。",
-    "claim": "包含组的声明（claim）",
+    "claim": "组声明（claim）",
     "claimHint": "请先在提供商处添加。帮助中有说明。",
     "claimEntra": "应用角色用“roles”，这是最佳选择。组用“groups”。",
     "google": "Google 不发送组",
@@ -925,7 +936,6 @@
     "testNow": "测试",
     "testAgain": "再次测试",
     "notTested": "尚未测试",
-    "testSecret": "下一步会通过真实登录检查客户端 ID 和密钥。",
     "next": "下一步：角色",
     "goBack": "返回",
     "toConnection": "连接",
@@ -938,13 +948,18 @@
       "issuer": {
         "ok": "该地址属于提供商",
         "bad": "这不是提供商的地址",
-        "help": "请从提供商处重新复制 issuer。对于 Microsoft，其中必须包含您的租户 ID。"
+        "help": {
+          "entra": "请检查租户 ID。地址形如 https://login.microsoftonline.com/TENANT-ID/v2.0，其中是您自己租户的 ID。",
+          "okta": "请使用您的 Okta 组织的地址，例如 https://acme.okta.com。",
+          "keycloak": "请检查 realm 的名称。地址形如 https://login.example.com/realms/acme。"
+        }
       },
       "unsuitable": {
         "ok": "它提供安全的登录",
         "bad": "它不提供安全的登录",
         "help": "控制面板需要支持客户端密钥、PKCE 和签名响应的 OpenID Connect。控制面板的日志会说明缺少什么。"
-      }
+      },
+      "secret": "客户端 ID 和密钥：在下一步检查"
     },
     "try": "试一试",
     "tryHint": "用您自己的账户在提供商处登录一次。这不会让任何人在此登录。",
@@ -970,7 +985,7 @@
     "noAddressHint": "提供商会把用户送回一个永不改变的地址。启动控制面板时，请将 <code>SPEC_WORKFLOW_ALLOWED_HOSTS</code> 设为其公开名称，例如 specs.example.com。快速隧道不可用，因为其名称会变化。",
     "elsewhere": "请通过公开地址打开控制面板",
     "elsewhereHint": "提供商会把用户送回此地址，因此只能在那里设置和试用公司登录。",
-    "help": "各提供商的分步说明",
+    "help": "{{name}} 分步说明",
     "continue": "使用 {{name}} 继续",
     "or": "或",
     "back": "您可以关闭此窗口",
@@ -988,6 +1003,10 @@
       "waiting": "管理员需要先为您选择角色，然后请重新登录。",
       "not-fresh": "提供商未能证明您刚刚登录。请在那里退出登录，然后重试。有些提供商从不证明这一点，此时请联系管理员。",
       "other-person": "这是另一个账户。请使用您在此登录的账户。"
-    }
+    },
+    "backFailed": "登录未得到确认",
+    "backFailedHint": "请关闭此窗口，然后在控制面板中重试。",
+    "clientIdEntra": "在那里称为“应用程序（客户端）ID”。",
+    "secretEntra": "请复制密钥的“值”，而不是其 ID。它以未加密的形式保存在运行控制面板的电脑上。"
   }
 }
