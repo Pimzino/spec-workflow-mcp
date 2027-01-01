@@ -9,6 +9,7 @@ import { AUTH_OFF, LOGIN_HELP_URL } from '../../lib/links';
 import { Button } from '../../ui/Button';
 import { frame } from '../../ui/Panel';
 import { WrappedCommand } from '../../ui/states';
+import { useStartAtLogin } from '../connect/useStartAtLogin';
 import { Commands } from '../login/LoginPages';
 
 type Mode = Session['mode'];
@@ -89,6 +90,7 @@ function Choose() {
 export function Login() {
   const { t } = useTranslation();
   const { mode, fixed } = useAuth().session!;
+  const startAtLogin = useStartAtLogin();
   const canChoose = mode === 'off' && !fixed;
   return (
     <div className="space-y-4">
@@ -108,7 +110,7 @@ export function Login() {
               <Trans i18nKey="loginSettings.fixed" components={code} />
             </p>
           )}
-          {mode === 'password' && (
+          {mode === 'password' && startAtLogin && (
             <>
               <div className="space-y-2">
                 <p>{t('loginSettings.change')}</p>
@@ -116,7 +118,7 @@ export function Login() {
               </div>
               <div className="space-y-2">
                 <p>{t('loginSettings.turnOff')}</p>
-                <WrappedCommand text={AUTH_OFF} what={t('loginSettings.modes.off.name')} />
+                <WrappedCommand text={AUTH_OFF[startAtLogin.on === null ? 'docker' : startAtLogin.on ? 'login' : 'terminal']} what={t('loginSettings.modes.off.name')} />
               </div>
             </>
           )}

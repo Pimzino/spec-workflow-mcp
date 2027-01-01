@@ -187,8 +187,8 @@ If you use another `SPEC_WORKFLOW_HOME`, set it here as well.
 - **Without a login,** requests with the traces of a proxy or a tunnel are refused. Some forwarders leave no trace, such as `ssh -R` and nginx with only `proxy_pass`. The page then shows a warning, but that does not stop anybody. Turn on a login before you forward the port.
 - **Wrong passwords:** after 5, each try has to wait, up to 5 minutes. Somebody who guesses can hold up a new device in this way, but not one that you signed in with since you last changed the password. A link from `--auth-link` always works.
 - **An agent with a terminal can still approve.** It runs as you, so it can edit the files, use your browser or ask for a link. A login stops only the easy way. To prevent it, run the agent as another user or in a container, without access to `.spec-workflow/approvals` and `~/.spec-workflow-mcp`.
-- **People and sessions** are in `auth.db` in the [shared state](CONFIGURATION.md#shared-state). Only your user can read it. The dashboard does not start if that folder is in a Git repository or in a project of the list. A container cannot see all of that, so check it yourself there. Never commit or share this file.
-- **If a file is damaged or missing,** the dashboard does not start instead of running without the login. Bring the file back, or set up the login again with `--dashboard --auth password`. Nobody gets data in between. You then need new tokens.
+- **People and sessions** are in `auth.db` in the [shared state](CONFIGURATION.md#shared-state). Only your user can read it. The dashboard does not start if that folder is in a Git repository or in a project of the list. While a login is on, such a folder cannot become a project, also not for an agent over stdio. A container cannot see all of that, so check it yourself there. Never commit or share this file.
+- **If a file is damaged or missing,** the dashboard does not start instead of running without the login. Bring the file back, or set up the login again with `--dashboard --auth password`. Nobody gets data in between. If `auth.db` is lost, you also need new tokens.
 
 ## Update from an earlier version
 

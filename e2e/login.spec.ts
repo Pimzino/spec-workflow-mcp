@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import type { BrowserContext, Page } from '@playwright/test';
 import { Dashboard, freePort } from './helpers/dashboard';
 import { RECORDED, TUNNEL_NAME } from './helpers/recorded-headers';
@@ -260,8 +261,9 @@ test.describe('the start', () => {
     await writeFile(settings, '{"auth": "pass');
     refused('settings.json cannot be read', []);
     refused('settings.json cannot be read', ['--auth', 'off']);
-    await writeFile(settings, before);
     await rm(database);
+    refused('If you never had a login, delete settings.json', []);
+    await writeFile(settings, before);
     refused('auth.db does not know about the login', []);
     await writeFile(database, 'this is not a database, but it is longer than a header would be. '.repeat(20));
     refused('auth.db cannot be read', []);
@@ -609,6 +611,71 @@ test('a project cannot contain the login, and a password that is too long keeps 
   }
   await dashboard.stop();
   await dashboard.start();
+});
+
+test('an agent over stdio cannot make the login part of a project either', async ({ dashboard }) => {
+  const entry = join(import.meta.dirname, '..', 'dist', 'cli.js');
+  const ask = async (folder: string) => {
+    const client = new Client({ name: 'e2e', version: '1.0.0' });
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [entry, folder], env: { ...process.env, SPEC_WORKFLOW_HOME: dashboard.home } as Record<string, string>, stderr: 'ignore' }));
+    const answer = await client.callTool({ name: 'spec-workflow-guide', arguments: {} }).then(({ isError, content }) => (isError ? JSON.stringify(content) : 'works'));
+    await client.close();
+    return answer;
+  };
+  expect(await ask(join(dashboard.root, 'shop'))).toBe('works');
+  expect(await ask(dashboard.root)).toContain('the login of the dashboard is stored in it');
+  await dashboard.stop();
+  await dashboard.start();
+
+  // Without a login, nothing is in the way, also when there was one before
+  await dashboard.stop();
+  await dashboard.start(['--auth', 'off']);
+  expect(await ask(dashboard.root)).toBe('works');
+  await dashboard.stop();
+  const again = dashboard.run(['--dashboard', '--no-open', '--port', String(await freePort()), '--auth', 'password']);
+  expect(again.code).toBe(REFUSED);
+  expect(again.text).toContain('remove that project under Projects');
+});
+
+test('unsaved text survives the end of the session, and signing out asks first', async ({ page, dashboard }, testInfo) => {
+  const cookie = await setPassword(dashboard);
+  await dashboard.addProject('shop', { cookie, origin: dashboard.url });
+  const signInHere = async () => {
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await page.keyboard.press('Enter');
+  };
+  await page.goto('/specs/gift-cards/requirements');
+  await signInHere();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  const field = page.getByRole('textbox', { name: 'Markdown of Requirements' });
+  await field.press('ControlOrMeta+a');
+  await field.pressSequentially('My own words');
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Keep editing' }).click();
+  await expect(field).toHaveValue('My own words');
+
+  const db = new DatabaseSync(join(dashboard.home, 'auth.db'), { timeout: 5000 });
+  db.exec('DELETE FROM session');
+  db.close();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Your unsaved text is still there.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.screenshot({ path: testInfo.outputPath('session-ended.png') });
+  await signInHere();
+  await expect(field).toBeVisible();
+  await expect(field).toHaveValue('My own words');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect.poll(() => dashboard.read('shop', 'specs/gift-cards/requirements.md')).toContain('My own words');
+
+  await field.press('ControlOrMeta+a');
+  await field.pressSequentially('To be thrown away');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(field).toHaveCount(0);
 });
 
 test.describe('the folder and the log', () => {

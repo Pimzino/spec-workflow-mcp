@@ -730,7 +730,8 @@
     "later": "Lo encontrarás más tarde en Configuración, Tokens de acceso.",
     "public": "Este panel está abierto a otras personas.",
     "publicHint": "Lo has abierto en una dirección pública y no tiene inicio de sesión. Cierra el túnel o el proxy, o inicia el panel con <code>--auth password</code>.",
-    "empty": "Escribe tu contraseña."
+    "empty": "Escribe tu contraseña.",
+    "kept": "Tu sesión ha terminado. Vuelve a iniciar sesión. Tu texto sin guardar sigue ahí."
   },
   "loginSettings": {
     "intro": "Elige quién tiene que iniciar sesión. Para desactivarlo más tarde, necesitas la línea de comandos de este ordenador.",
@@ -756,7 +757,7 @@
     "agentsHint": "Los agentes que se conectan a <code>/mcp</code> necesitan después un token de acceso. Puedes crearlo justo después de iniciar sesión. Los agentes que inician el servidor por sí mismos no necesitan cambios.",
     "turnOn": "Activar la contraseña",
     "fixed": "Esto se eligió con <code>--auth</code> o <code>SPEC_WORKFLOW_AUTH</code> al iniciar el panel, así que no se puede cambiar aquí.",
-    "turnOff": "Para desactivarlo, detén el panel. Después ejecuta esto en el ordenador donde funciona:",
+    "turnOff": "Para desactivarlo, ejecuta esto en el ordenador que tiene el panel. Si iniciaste el panel en una terminal, pulsa antes Ctrl+C en ella.",
     "help": "Ayuda sobre el inicio de sesión",
     "lock": "El panel se bloquea enseguida. Para crear la contraseña, ejecutas un comando en el ordenador que tiene el panel. Hasta entonces, nadie puede usarlo.",
     "introOn": "Inicias sesión con una contraseña. Para desactivar el inicio de sesión, necesitas la línea de comandos del ordenador que tiene el panel.",

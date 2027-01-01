@@ -58,10 +58,11 @@ export class Dashboard {
     this.log = '';
     child.stderr.on('data', (chunk) => (this.log += chunk));
     this.child = child;
+    // The page answers a moment before the last lines are printed, such as the link that sets the password
     for (let attempt = 0; attempt < 200; attempt++) {
       if (child.exitCode !== null) throw new Error(`The dashboard stopped:\n${this.log}`);
       const ready = await fetch(`${this.url}/api/test`).then((reply) => reply.ok, () => false);
-      if (ready) return;
+      if (ready && this.log.includes('Press Ctrl+C to stop the dashboard')) return;
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
     throw new Error(`The dashboard did not start:\n${this.log}`);

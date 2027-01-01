@@ -67,7 +67,7 @@ export function isLocalhostAddress(address: string): boolean {
 
 /**
  * Get security configuration with secure defaults
- * Note: Network binding validation (bindAddress/allowExternalAccess) is handled separately at the config layer
+ * Note: checkReach in auth-mode.ts decides which addresses the dashboard may listen on
  * @param userConfig - Optional user-provided security configuration overrides
  * @param port - The port the dashboard is running on (used to generate dynamic allowedOrigins)
  */

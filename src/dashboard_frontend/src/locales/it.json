@@ -730,7 +730,8 @@
     "later": "Lo trovi in seguito in Impostazioni, Token di accesso.",
     "public": "Questa dashboard è aperta ad altri.",
     "publicHint": "L’hai aperta a un indirizzo pubblico e non richiede l’accesso. Chiudi il tunnel o il proxy, oppure avvia la dashboard con <code>--auth password</code>.",
-    "empty": "Inserisci la tua password."
+    "empty": "Inserisci la tua password.",
+    "kept": "La tua sessione è terminata. Accedi di nuovo. Il testo non salvato è ancora lì."
   },
   "loginSettings": {
     "intro": "Scegli chi deve accedere. Per disattivare l’accesso in seguito ti serve la riga di comando di questo computer.",
@@ -756,7 +757,7 @@
     "agentsHint": "Dopo, gli agenti che si connettono a <code>/mcp</code> hanno bisogno di un token di accesso. Puoi crearlo subito dopo l’accesso. Per gli agenti che avviano il server da soli non cambia nulla.",
     "turnOn": "Attiva la password",
     "fixed": "È stato scelto con <code>--auth</code> o <code>SPEC_WORKFLOW_AUTH</code> all’avvio della dashboard, quindi non si può cambiare qui.",
-    "turnOff": "Per disattivarlo, ferma la dashboard. Poi esegui questo sul computer in cui è in esecuzione:",
+    "turnOff": "Per disattivarlo, esegui questo sul computer con la dashboard. Se hai avviato la dashboard in un terminale, premi prima Ctrl+C lì.",
     "help": "Aiuto sull’accesso",
     "lock": "La dashboard si blocca subito. Per impostare la password esegui un comando sul computer con la dashboard. Fino ad allora nessuno può usarla.",
     "introOn": "Accedi con una password. Per disattivare l’accesso ti serve la riga di comando del computer con la dashboard.",

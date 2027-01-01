@@ -5,6 +5,7 @@ import { ExclamationTriangleIcon, EyeIcon, EyeSlashIcon } from '@heroicons/react
 import { useAuth } from '../../api/AuthProvider';
 import { isLocal } from '../../lib/address';
 import { AUTH_LINK, AUTH_LINK_DOCKER } from '../../lib/links';
+import { useUnsaved } from '../../lib/unsaved';
 import { Button } from '../../ui/Button';
 import { Field, Input } from '../../ui/Field';
 import { IconButton } from '../../ui/IconButton';
@@ -131,6 +132,7 @@ function useProblem() {
 function SignIn() {
   const { t } = useTranslation();
   const { reload } = useAuth();
+  const unsaved = useUnsaved();
   const problem = useProblem();
   const [error, setError] = useState<string>();
   const [waiting, setWaiting] = useState(false);
@@ -147,7 +149,7 @@ function SignIn() {
     }, secondsToWait(res) * 1000);
   };
   return (
-    <Frame title={t('login.signIn')}>
+    <Frame title={t('login.signIn')} intro={unsaved && t('login.kept')}>
       <PasswordForm label={t('login.password')} submit={t('login.signIn')} error={error} waiting={waiting} onSubmit={signIn} />
       <details>
         <summary className="touch flex w-fit items-center gap-1.5 text-ink-3 before:content-['▸'] hover:text-ink in-open:before:content-['▾'] rtl:before:content-['◂'] rtl:in-open:before:content-['▾']">{t('login.forgot')}</summary>
@@ -220,8 +222,39 @@ function ConnectAgents({ onDone }: { onDone: () => void }) {
   );
 }
 
+/** Over everything, also over an open dialog. Only signing in takes it away. */
+function Cover({ children }: { children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => dialog.current?.showModal(), []);
+  return (
+    <dialog
+      ref={dialog}
+      onCancel={(e) => e.preventDefault()}
+      onKeyDown={(e) => e.key === 'Escape' && e.preventDefault()}
+      className="fixed inset-0 h-dvh max-h-none w-dvw max-w-none overflow-y-auto bg-canvas text-ink"
+    >
+      {children}
+    </dialog>
+  );
+}
+
 /** Shows the dashboard only to somebody who may see it. */
 export function LoginGate({ children }: { children: ReactNode }) {
+  const { session, left } = useAuth();
+  const unsaved = useUnsaved();
+  const screen = useLoginScreen();
+  // When the session ends by itself, text that somebody is writing waits below the sign-in
+  const keep = screen !== null && unsaved && !left && !session;
+  return (
+    <>
+      {(screen === null || keep) && children}
+      {keep ? <Cover>{screen}</Cover> : screen}
+    </>
+  );
+}
+
+/** What stands in front of the dashboard, if anything does. */
+function useLoginScreen(): ReactNode {
   const { t } = useTranslation();
   const { session, setup, error, reload } = useAuth();
   const { pathname, hash } = useLocation();
@@ -259,5 +292,5 @@ export function LoginGate({ children }: { children: ReactNode }) {
   }
   if (!session) return setup ? <GetTheLink /> : <SignIn />;
   if (pathname === '/setup') return <Navigate to="/" replace />;
-  return welcome ? <ConnectAgents onDone={() => setWelcome(false)} /> : children;
+  return welcome ? <ConnectAgents onDone={() => setWelcome(false)} /> : null;
 }

@@ -722,7 +722,8 @@
     "later": "Du findest das später unter Einstellungen, Zugriffstokens.",
     "public": "Dieses Dashboard ist für andere offen.",
     "publicHint": "Du hast es über eine öffentliche Adresse geöffnet, und es hat keine Anmeldung. Schließe den Tunnel oder den Proxy, oder starte das Dashboard mit <code>--auth password</code>.",
-    "empty": "Gib dein Passwort ein."
+    "empty": "Gib dein Passwort ein.",
+    "kept": "Deine Sitzung ist zu Ende. Melde dich wieder an. Dein nicht gespeicherter Text ist noch da."
   },
   "loginSettings": {
     "intro": "Lege fest, wer sich anmelden muss. Um eine Anmeldung später auszuschalten, brauchst du die Befehlszeile auf diesem Computer.",
@@ -748,7 +749,7 @@
     "agentsHint": "Agenten, die sich mit <code>/mcp</code> verbinden, brauchen danach ein Zugriffstoken. Du kannst es direkt nach der Anmeldung erstellen. Agenten, die den Server selbst starten, brauchen keine Änderung.",
     "turnOn": "Passwort einschalten",
     "fixed": "Das wurde beim Start des Dashboards mit <code>--auth</code> oder <code>SPEC_WORKFLOW_AUTH</code> festgelegt und lässt sich hier nicht ändern.",
-    "turnOff": "Um sie auszuschalten, stoppe das Dashboard. Führe dann das auf dem Computer aus, auf dem es läuft:",
+    "turnOff": "Um sie auszuschalten, führe das auf dem Computer mit dem Dashboard aus. Wenn du das Dashboard in einem Terminal gestartet hast, drücke dort zuerst Strg+C.",
     "help": "Hilfe zur Anmeldung",
     "lock": "Das Dashboard wird sofort gesperrt. Um das Passwort festzulegen, führst du einen Befehl auf dem Computer mit dem Dashboard aus. Bis dahin kann es niemand benutzen.",
     "introOn": "Du meldest dich mit einem Passwort an. Um die Anmeldung auszuschalten, brauchst du die Befehlszeile auf dem Computer mit dem Dashboard.",

@@ -730,7 +730,8 @@
     "later": "Vous le retrouverez dans Paramètres, Jetons d’accès.",
     "public": "Ce tableau de bord est ouvert à d’autres personnes.",
     "publicHint": "Vous l’avez ouvert à une adresse publique, et il n’a pas de connexion. Fermez le tunnel ou le proxy, ou démarrez le tableau de bord avec <code>--auth password</code>.",
-    "empty": "Saisissez votre mot de passe."
+    "empty": "Saisissez votre mot de passe.",
+    "kept": "Votre session est terminée. Reconnectez-vous. Votre texte non enregistré est toujours là."
   },
   "loginSettings": {
     "intro": "Choisissez qui doit se connecter. Pour désactiver la connexion plus tard, il vous faut la ligne de commande de cet ordinateur.",
@@ -756,7 +757,7 @@
     "agentsHint": "Les agents qui se connectent à <code>/mcp</code> auront ensuite besoin d’un jeton d’accès. Vous pouvez le créer juste après vous être connecté. Rien ne change pour les agents qui démarrent eux-mêmes le serveur.",
     "turnOn": "Activer le mot de passe",
     "fixed": "Ce choix a été fait avec <code>--auth</code> ou <code>SPEC_WORKFLOW_AUTH</code> au démarrage du tableau de bord. Il ne peut donc pas être modifié ici.",
-    "turnOff": "Pour la désactiver, arrêtez le tableau de bord. Exécutez ensuite ceci sur l’ordinateur où il tourne :",
+    "turnOff": "Pour la désactiver, exécutez ceci sur l’ordinateur où se trouve le tableau de bord. Si vous l’avez démarré dans un terminal, appuyez-y d’abord sur Ctrl+C.",
     "help": "Aide sur la connexion",
     "lock": "Le tableau de bord se verrouille aussitôt. Pour choisir le mot de passe, vous exécutez une commande sur l’ordinateur où il se trouve. D’ici là, personne ne peut l’utiliser.",
     "introOn": "Vous vous connectez avec un mot de passe. Pour désactiver la connexion, il vous faut la ligne de commande de l’ordinateur où se trouve le tableau de bord.",

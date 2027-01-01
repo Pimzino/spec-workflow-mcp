@@ -722,7 +722,8 @@
     "later": "You find this later under Settings, Access tokens.",
     "public": "This dashboard is open to others.",
     "publicHint": "You opened it on a public address, and it has no login. Close the tunnel or the proxy, or start the dashboard with <code>--auth password</code>.",
-    "empty": "Enter your password."
+    "empty": "Enter your password.",
+    "kept": "Your session ended. Sign in again. Your unsaved text is still there."
   },
   "loginSettings": {
     "intro": "Choose who has to sign in. To turn a login off later, you need the command line on this computer.",
@@ -748,7 +749,7 @@
     "agentsHint": "Agents that connect to <code>/mcp</code> need an access token afterwards. You can create one right after you sign in. Agents that start the server themselves need no change.",
     "turnOn": "Turn on the password",
     "fixed": "This was chosen with <code>--auth</code> or <code>SPEC_WORKFLOW_AUTH</code> when the dashboard started, so it cannot be changed here.",
-    "turnOff": "To turn it off, stop the dashboard. Then run this on the computer where it runs:",
+    "turnOff": "To turn it off, run this on the computer with the dashboard. If you started the dashboard in a terminal, press Ctrl+C there first.",
     "help": "Help with the login",
     "lock": "The dashboard locks right away. To set the password, you run one command on the computer with the dashboard. Until then, nobody can use it.",
     "introOn": "You sign in with a password. To turn the login off, you need the command line on the computer with the dashboard.",

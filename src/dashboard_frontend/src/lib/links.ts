@@ -3,7 +3,8 @@ export const DOCS_URL = `${GITHUB_URL}#readme`;
 const COMMAND = 'npx -y @pimzino/spec-workflow-mcp@latest';
 export const AUTH_LINK = `${COMMAND} --auth-link`;
 export const AUTH_LINK_DOCKER = 'docker compose exec spec-workflow-mcp node /app/dist/index.js --auth-link';
-export const AUTH_OFF = `${COMMAND} --dashboard --auth off`;
+/** Started by hand, at login, and in Docker. */
+export const AUTH_OFF = { terminal: `${COMMAND} --dashboard --auth off`, login: `${COMMAND} --start-at-login on --auth off`, docker: 'SPEC_WORKFLOW_AUTH=off docker compose up -d' };
 export const LOGIN_HELP_URL = `${GITHUB_URL}/blob/main/docs/LOGIN.md`;
 export const ISSUES_URL = `${GITHUB_URL}/issues`;
 export const NPM_URL = 'https://www.npmjs.com/package/@pimzino/spec-workflow-mcp';

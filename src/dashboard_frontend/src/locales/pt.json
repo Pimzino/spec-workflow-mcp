@@ -730,7 +730,8 @@
     "later": "Você encontra isto depois em Configurações, Tokens de acesso.",
     "public": "Este painel está aberto para outras pessoas.",
     "publicHint": "Você o abriu em um endereço público, e ele não tem login. Feche o túnel ou o proxy, ou inicie o painel com <code>--auth password</code>.",
-    "empty": "Digite sua senha."
+    "empty": "Digite sua senha.",
+    "kept": "Sua sessão terminou. Entre de novo. Seu texto não salvo continua lá."
   },
   "loginSettings": {
     "intro": "Escolha quem precisa entrar com login. Para desativar o login depois, você precisa da linha de comando deste computador.",
@@ -756,7 +757,7 @@
     "agentsHint": "Depois disso, os agentes que se conectam a <code>/mcp</code> precisam de um token de acesso. Você pode criá-lo logo depois de entrar. Os agentes que iniciam o servidor por conta própria não precisam de mudanças.",
     "turnOn": "Ativar a senha",
     "fixed": "Isto foi escolhido com <code>--auth</code> ou <code>SPEC_WORKFLOW_AUTH</code> quando o painel foi iniciado, então não pode ser alterado aqui.",
-    "turnOff": "Para desativar, pare o painel. Depois execute isto no computador em que ele roda:",
+    "turnOff": "Para desativar, execute isto no computador que tem o painel. Se você iniciou o painel em um terminal, pressione Ctrl+C nele antes.",
     "help": "Ajuda com o login",
     "lock": "O painel é bloqueado na hora. Para definir a senha, você executa um comando no computador que tem o painel. Até lá, ninguém pode usá-lo.",
     "introOn": "Você entra com uma senha. Para desativar o login, você precisa da linha de comando do computador que tem o painel.",

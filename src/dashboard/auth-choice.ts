@@ -1,33 +1,16 @@
 import assert from 'assert';
 import { randomBytes } from 'crypto';
-import { chmodSync, closeSync, existsSync, openSync, readFileSync, renameSync } from 'fs';
-import { join } from 'path';
+import { chmodSync, closeSync, existsSync, openSync, renameSync } from 'fs';
 import { DatabaseSync } from 'node:sqlite';
-import { AUTH_MODES, type AuthMode, hasLogin, LOGIN_HELP, StartRefused } from '../core/auth-mode.js';
+import { type AuthMode, hasLogin, LOGIN_HELP, StartRefused } from '../core/auth-mode.js';
 import { ensureGlobalDir, getGlobalDir } from '../core/global-dir.js';
-import { isRecord } from '../core/json-file.js';
-import { databasePath } from './auth-folder.js';
+import { databasePath, parseMode, readSettings } from './auth-folder.js';
 import { SettingsManager } from './settings-manager.js';
 
 export interface AuthChoice {
   mode: AuthMode;
   /** Chosen for this start, so the page cannot change it. */
   fixed: boolean;
-}
-
-function parseMode(value: unknown): AuthMode {
-  const mode = AUTH_MODES.find(known => known === value);
-  if (!mode) throw new Error(`The login must be ${AUTH_MODES.join(', ')}, not "${value}"`);
-  return mode;
-}
-
-/** Strict, unlike SettingsManager: a damaged file must not turn a login off. */
-function readSettings(): AuthMode {
-  const path = join(getGlobalDir(), 'settings.json');
-  if (!existsSync(path)) return 'off';
-  const settings: unknown = JSON.parse(readFileSync(path, 'utf-8'));
-  assert(isRecord(settings), 'expected an object with settings');
-  return parseMode(settings.auth ?? 'off');
 }
 
 /** Only the owner can read the file. */
@@ -78,7 +61,7 @@ export function chooseMode(flag?: string): AuthChoice {
 Reason: ${problem}
 Folder: ${getGlobalDir()}
 
-Bring the file back from a backup, or start once with --auth password to set up the login again.
+Bring the file back from a backup, or start once with --auth password to set up the login again.${existsSync(databasePath()) || !settings.problem ? '' : '\nIf you never had a login, delete settings.json. It has only your cleanup jobs then.'}
 Help: ${LOGIN_HELP}`);
   }
   return { mode: mode!, fixed: chosen !== undefined };

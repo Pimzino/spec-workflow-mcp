@@ -17,8 +17,10 @@ interface AuthValue {
   session: Session | null;
   /** Nobody has a password yet. */
   setup: boolean;
+  /** The person chose to sign out. Otherwise the session ended by itself, maybe in the middle of a sentence. */
+  left: boolean;
   /** Asks the server again who is signed in. */
-  reload: () => Promise<void>;
+  reload: (left?: boolean) => Promise<void>;
   /** The server shows a token only once. It stays here until the page is reloaded, so that the setups can contain it. */
   newToken: NewToken | null;
   setNewToken: (token: NewToken | null) => void;
@@ -28,16 +30,16 @@ interface AuthValue {
 const AuthContext = createContext<AuthValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<Pick<AuthValue, 'session' | 'setup' | 'error'>>();
+  const [state, setState] = useState<Pick<AuthValue, 'session' | 'setup' | 'left' | 'error'>>();
   const [newToken, setNewToken] = useState<NewToken | null>(null);
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (left = false) => {
     try {
       const session = await getJson<Session>('/api/auth/session');
-      setState({ session, setup: false });
+      setState({ session, setup: false, left: false });
     } catch (error) {
       const signedOut = error instanceof ApiError && error.status === 401;
-      setState({ session: null, setup: signedOut && error.body?.setup === true, error: signedOut ? undefined : String(error) });
+      setState((before) => ({ session: null, left: left || before?.left === true, setup: signedOut && error.body?.setup === true, error: signedOut ? undefined : String(error) }));
       if (signedOut) setNewToken(null);
     }
   }, []);
