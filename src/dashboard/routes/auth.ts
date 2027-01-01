@@ -111,6 +111,12 @@ export async function authRoutes(app: FastifyInstance, { auth, hub, url, allowed
     return { success: true };
   });
 
+  app.post<{ Params: { id: string }; Body: Proof }>('/people/:id/allow', { schema: body({}, proof) }, async request => {
+    const { params, body: proof, headers, person } = request;
+    request.about = (await team().allowAgain(person!.id, params.id, proof, headers.cookie)).username;
+    return { success: true };
+  });
+
   app.get('/tokens', async ({ person }) => accounts().listTokens(person!));
 
   app.post<{ Body: { name: string } & Proof }>('/tokens', { schema: body({ name: text(100) }, proof) }, async request => {

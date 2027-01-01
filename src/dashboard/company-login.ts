@@ -5,7 +5,7 @@ import { parseCookies } from 'better-auth/cookies';
 import { UserError } from '../core/errors.js';
 import { findRole, type GroupRole } from './group-roles.js';
 import { checkKeys, CLOCK_SECONDS, discover, identify, type Identity, toSignIn } from './oidc.js';
-import { CALLBACK_PATH, type Connection, type Problem, type Purpose, rolesByHand, SignInProblem } from './providers.js';
+import { CALLBACK_PATH, type Connection, type Problem, PROVIDERS, type Purpose, rolesByHand, SignInProblem } from './providers.js';
 
 export interface Settings extends Connection {
   /** The public address of the dashboard. The provider sends people back there and nowhere else. */
@@ -57,10 +57,12 @@ export interface Start {
 
 const FLOW_SECONDS = 10 * 60;
 const CONFIRMATION_MS = 5 * 60 * 1000;
+/** Each asks the provider once. Strangers could otherwise use up what the provider allows this dashboard. */
+const MAX_RETURNS_PER_MINUTE = 100;
 
 const hashOf = (text: string) => createHash('sha256').update(text).digest('base64url');
-/** Two with the same one are the same provider for everybody who signs in. */
-export const providerId = ({ issuer }: Connection) => `sso ${issuer}`;
+/** Two with the same one are the same provider for everybody who signs in. At Google, every company has the same address. */
+export const providerId = ({ issuer, domain }: Connection) => ['sso', issuer, ...(domain ? [domain] : [])].join(' ');
 const identifyConnection = ({ kind, issuer, clientId, address }: Settings) => hashOf(JSON.stringify([kind, issuer, clientId, address]));
 
 /** The settings of the company login, and everything on the way to the provider and back. accounts.ts decides who gets in. */
@@ -70,6 +72,7 @@ export class CompanyLogins {
   private readonly tries = new Map<string, Try>();
   /** So that nobody can use an answer twice. By the time when it is too old anyway. */
   private readonly used = new Map<string, number>();
+  private returns = { since: 0, count: 0 };
   private readonly confirmations = new Map<string, { userId: string; until: number }>();
 
   /** `sign` ends everything on its way when the mode of the login changes. */
@@ -100,9 +103,11 @@ export class CompanyLogins {
   async test(adminId: string, connection: Connection, newSecret: string | undefined, address: string): Promise<{ problem: Problem } | { tested: string }> {
     const saved = this.read();
     // Otherwise a stolen session could send the secret to an address of its own
-    const isSame = saved?.settings.issuer === connection.issuer && saved.settings.clientId === connection.clientId;
-    const secret = newSecret ?? (isSame ? saved.secret : undefined);
+    const isSame = saved?.settings.issuer === connection.issuer;
+    const secret = newSecret ?? (isSame && saved.settings.clientId === connection.clientId ? saved.secret : undefined);
     if (!secret) throw new UserError('Enter the client secret.');
+    // Everybody would have another ID then, also those who were removed
+    if (isSame && PROVIDERS[saved.settings.kind].subject !== PROVIDERS[connection.kind].subject) throw new UserError('This address belongs to another kind of provider.', 409);
     try {
       const found = await discover(connection.issuer, true);
       await checkKeys(found);
@@ -114,10 +119,10 @@ export class CompanyLogins {
     }
   }
 
-  /** The connection that was tested, or the saved one. */
+  /** The connection that was tested, or the one that is on. */
   choose(adminId: string, tested: string | undefined): Login {
     const draft = this.drafts.get(adminId);
-    const login = tested === undefined ? this.read() : draft?.id === tested ? draft.login : undefined;
+    const login = tested === undefined ? this.current : draft?.id === tested ? draft.login : undefined;
     if (!login) throw new UserError('Test the connection again.', 409);
     return login;
   }
@@ -165,7 +170,6 @@ export class CompanyLogins {
     const flow = JSON.parse(Buffer.from(text, 'base64url').toString()) as Flow;
     const until = flow.startedAt + FLOW_SECONDS * 1000;
     if (flow.state !== state || until < Date.now() || this.used.has(flow.state)) return undefined;
-    for (const [old, end] of this.used) if (end < Date.now()) this.used.delete(old);
     this.used.set(flow.state, until);
     return flow;
   }
@@ -175,8 +179,20 @@ export class CompanyLogins {
     const login = flow.purpose === 'test' ? this.tries.get(flow.userId!)?.login : this.current;
     if (!login || identifyConnection(login.settings) !== flow.connection) throw new SignInProblem('expired', 'The company login was changed in the meantime');
     if (!code) throw new SignInProblem(error === 'access_denied' ? 'cancelled' : 'failed', `The provider sent no code: ${/^[\w.-]{1,60}$/.exec(error ?? '')?.[0]}`);
+    this.countReturn();
     const identity = await identify(login.settings, login.secret, { code, iss }, this.toSecrets(flow.state, login.settings));
     return { flow, login, identity };
+  }
+
+  private countReturn(): void {
+    const now = Date.now();
+    if (now - this.returns.since > 60_000) {
+      this.returns = { since: now, count: 0 };
+      for (const [state, until] of this.used) if (until < now) this.used.delete(state);
+    }
+    this.returns.count++;
+    // One line is enough for the log
+    if (this.returns.count > MAX_RETURNS_PER_MINUTE) throw new SignInProblem('down', this.returns.count === MAX_RETURNS_PER_MINUTE + 1 ? `More than ${MAX_RETURNS_PER_MINUTE} sign-ins in a minute, so the others have to wait` : undefined);
   }
 
   /** Some providers ignore that they should ask again, or do not say when they last did. */
@@ -220,4 +236,4 @@ export const toUsername = (login: string, id?: string): string => `sso:${login.t
 const TOKEN_DAYS = 7;
 
 export const isPaused = ({ providerId: of, role, lastSignInAt }: Record<string, unknown>, login: CompanyLogin | undefined): boolean =>
-  !login || of !== providerId(login.settings) || role === 'none' || role === 'blocked' || Date.parse(String(lastSignInAt)) < Date.now() - TOKEN_DAYS * 24 * 60 * 60 * 1000;
+  !login || of !== providerId(login.settings) || role === 'none' || role === 'blocked' || !(Date.parse(String(lastSignInAt)) >= Date.now() - TOKEN_DAYS * 24 * 60 * 60 * 1000);

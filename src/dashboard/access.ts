@@ -80,6 +80,7 @@ export const ROUTES: Record<Access, string[]> = {
     'PUT /api/auth/people/:id',
     'DELETE /api/auth/people/:id',
     'POST /api/auth/people/:id/link',
+    'POST /api/auth/people/:id/allow',
     'POST /api/jobs',
     'PUT /api/jobs/:jobId',
     'DELETE /api/jobs/:jobId',

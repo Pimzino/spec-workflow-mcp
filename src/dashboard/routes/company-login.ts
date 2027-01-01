@@ -39,16 +39,16 @@ export async function companyRoutes(app: FastifyInstance, { team, hub, allowedHo
     return { redirectUri: address && address + CALLBACK_PATH, isOn: login?.isOn ?? false, settings: login?.settings, people: team().countCompanyPeople() };
   });
 
-  app.post<{ Body: Connection & { secret?: string } }>('/settings/test', {
-    schema: body({ kind: { enum: Object.keys(PROVIDERS) }, issuer: text(500), clientId: text(300), name: { ...text(60), pattern: '\\S' } }, { secret: text(1000), claim: text(200), domain: text(253) })
+  app.post<{ Body: Connection & { secret?: string } & Proof }>('/settings/test', {
+    schema: body({ kind: { enum: Object.keys(PROVIDERS) }, issuer: text(500), clientId: text(300), name: { ...text(60), pattern: '\\S' } }, { secret: text(1000), claim: text(200), domain: text(253), ...proof })
   }, async request => {
-    const { kind, issuer, clientId, name, secret, claim, domain } = request.body;
-    const address = findAddress(request.headers.origin);
+    const { body: { kind, issuer, clientId, name, secret, claim, domain, ...proof }, person, headers } = request;
+    const address = findAddress(headers.origin);
     if (!address) throw new UserError('Single sign-on needs a fixed address with https://. Set SPEC_WORKFLOW_ALLOWED_HOSTS to its name.', 409);
     if (rolesByHand({ kind }) ? !domain : !claim) throw new UserError(rolesByHand({ kind }) ? 'Enter the domain of your company.' : 'Enter the claim that has the groups.');
     request.about = issuer;
     const connection: Connection = { kind, issuer: issuer.trim(), clientId: clientId.trim(), name: name.trim(), ...(rolesByHand({ kind }) ? { domain: domain!.trim().toLowerCase() } : { claim: claim!.trim() }) };
-    return team().company.test(request.person!.id, connection, secret, address);
+    return team().testCompany(person!.id, connection, secret, address, proof, headers.cookie);
   });
 
   app.post<{ Body: { roles: GroupRole[] } }>('/settings/tried', { schema: body({ roles: groupRoles }) }, async ({ person, body: { roles } }) => team().company.describeTry(person!.id, roles));

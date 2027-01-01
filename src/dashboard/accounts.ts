@@ -12,7 +12,7 @@ import { UserError } from '../core/errors.js';
 import { openDatabase, readState } from './auth-choice.js';
 import { CompanyLogins, isPaused, providerId, type Returned, type Start, toUsername } from './company-login.js';
 import { findRole, type GroupRole } from './group-roles.js';
-import { rolesByHand, SignInProblem } from './providers.js';
+import { type Connection, rolesByHand, SignInProblem } from './providers.js';
 import { ReviewHistory } from './review-history.js';
 import { SignInTries, type TryRule } from './sign-in-tries.js';
 
@@ -482,8 +482,8 @@ export class Accounts {
   }
 
   /**
-   * Whatever makes an admin, changes one, gets somebody in as one or outlives the session needs to know that it is
-   * really this person. A session alone could be stolen.
+   * Whatever gets somebody in, gives a role that may decide, changes an admin or outlives the session needs to know
+   * that it is really this person. A session alone could be stolen.
    */
   private async confirmFor(needed: boolean, userId: string, { password, confirmation }: Proof, cookieHeader: string | undefined): Promise<void> {
     if (!needed) return;
@@ -498,27 +498,24 @@ export class Accounts {
     return person as unknown as Identity & { role: Standing; method: SignInMethod };
   }
 
-  /** Who was removed and may come back could be an admin again. */
-  private isSensitive(id: string): boolean {
-    return ['admin', 'blocked'].includes(this.getPerson(id).role);
+  private isAdmin(id: string): boolean {
+    return this.getPerson(id).role === 'admin';
   }
 
   /** Checking a password takes a moment. */
   private checkStillConfirmed(isConfirmed: boolean, id: string): void {
-    if (!isConfirmed && this.isSensitive(id)) throw new UserError('This person is an admin now. Try again.', 423);
+    if (!isConfirmed && this.isAdmin(id)) throw new UserError('This person is an admin now. Try again.', 423);
   }
 
   async invite(adminId: string, identity: Identity, role: Role, proof: Proof, cookieHeader: string | undefined): Promise<Identity & { code: string; expiresAt: string }> {
-    await this.confirmFor(role === 'admin', adminId, proof, cookieHeader);
+    await this.confirmFor(true, adminId, proof, cookieHeader);
     return this.changePeople(adminId, () => ({ ...identity, ...this.addLink(this.addPerson(identity, role), INVITATION_MS) }));
   }
 
   /** For somebody who lost the invitation or forgot the password. */
   async inviteAgain(adminId: string, id: string, proof: Proof, cookieHeader: string | undefined): Promise<Identity & { code: string; expiresAt: string }> {
-    const isConfirmed = this.isSensitive(id);
-    await this.confirmFor(isConfirmed, adminId, proof, cookieHeader);
+    await this.confirmFor(true, adminId, proof, cookieHeader);
     return this.changePeople(adminId, () => {
-      this.checkStillConfirmed(isConfirmed, id);
       const { name, username, method } = this.getPerson(id);
       if (method !== 'local') throw new UserError('This person has no password here.', 409);
       return { name, username, ...this.addLink(id, INVITATION_MS) };
@@ -526,7 +523,7 @@ export class Accounts {
   }
 
   async setRole(adminId: string, id: string, role: Role, proof: Proof, cookieHeader: string | undefined): Promise<Identity> {
-    const isConfirmed = role === 'admin' || this.isSensitive(id);
+    const isConfirmed = role !== 'viewer' || this.isAdmin(id);
     await this.confirmFor(isConfirmed, adminId, proof, cookieHeader);
     return this.changePeople(adminId, () => {
       this.checkStillConfirmed(isConfirmed, id);
@@ -541,15 +538,16 @@ export class Accounts {
 
   /**
    * Sessions, tokens and links go with the person. What they decided stays. Somebody with a company login could come
-   * straight back, so the identity stays blocked until an admin removes that too.
+   * straight back, so the identity stays blocked until an admin allows it again.
    */
   async remove(adminId: string, id: string, proof: Proof, cookieHeader: string | undefined): Promise<Identity> {
-    const isConfirmed = this.isSensitive(id);
+    const isConfirmed = this.isAdmin(id);
     await this.confirmFor(isConfirmed, adminId, proof, cookieHeader);
     return this.changePeople(adminId, () => {
       this.checkStillConfirmed(isConfirmed, id);
       const person = this.getPerson(id);
-      if (person.method === 'sso' && person.role !== 'blocked') {
+      if (person.role === 'blocked') throw new UserError('This person was removed already.', 409);
+      if (person.method === 'sso') {
         for (const table of ['session', 'token', 'person_groups']) this.db.prepare(`DELETE FROM ${table} WHERE userId = ?`).run(id);
         this.db.prepare("UPDATE user SET role = 'blocked' WHERE id = ?").run(id);
       } else this.db.prepare('DELETE FROM user WHERE id = ?').run(id);
@@ -557,20 +555,41 @@ export class Accounts {
     });
   }
 
+  /** Forgets somebody who was removed, so that the company login decides again. */
+  async allowAgain(adminId: string, id: string, proof: Proof, cookieHeader: string | undefined): Promise<Identity> {
+    await this.confirmFor(true, adminId, proof, cookieHeader);
+    return this.changePeople(adminId, () => {
+      const person = this.getPerson(id);
+      if (person.role !== 'blocked') throw new UserError('This person was not removed.', 409);
+      this.db.prepare('DELETE FROM user WHERE id = ?').run(id);
+      return person;
+    });
+  }
+
   /** Turns the company login on, or changes it, with what this admin has tested. */
   async setUpCompany(adminId: string, { tested, roles }: { tested?: string; roles: GroupRole[] }, proof: Proof, cookieHeader: string | undefined): Promise<void> {
-    const { settings, secret } = this.company.choose(adminId, tested);
-    if (rolesByHand(settings) === roles.length > 0) throw new UserError(roles.length > 0 ? 'This provider sends no groups.' : 'Add at least one group.');
     await this.confirmFor(true, adminId, proof, cookieHeader);
     await this.changePeople(adminId, () => {
+      const { settings, secret } = this.company.choose(adminId, tested);
+      const byHand = rolesByHand(settings);
+      if (byHand === roles.length > 0) throw new UserError(byHand ? 'This provider sends no groups.' : 'Add at least one group.');
+      const provider = providerId(settings);
+      const isOtherClaim = this.company.read()?.settings.claim !== settings.claim;
       this.company.save({ settings: { ...settings, roles }, secret });
       // Nobody is the same person at another provider
-      this.db.prepare("DELETE FROM session WHERE userId IN (SELECT userId FROM account WHERE providerId LIKE 'sso %' AND providerId <> ?)").run(providerId(settings));
-      if (!rolesByHand(settings)) {
-        const people = this.db.prepare("SELECT user.id, names FROM user JOIN account ON account.userId = user.id JOIN person_groups ON person_groups.userId = user.id WHERE providerId = ? AND role <> 'blocked'").all(providerId(settings));
-        for (const { id, names } of people) this.setCompanyRole(String(id), findRole(roles, JSON.parse(String(names)) as string[])?.role ?? 'none');
-      }
+      this.db.prepare("DELETE FROM session WHERE userId IN (SELECT userId FROM account WHERE providerId LIKE 'sso %' AND providerId <> ?)").run(provider);
+      if (byHand) return;
+      const people = this.db.prepare("SELECT user.id, names FROM user JOIN account ON account.userId = user.id JOIN person_groups ON person_groups.userId = user.id WHERE providerId = ? AND role <> 'blocked'").all(provider);
+      // The names from another claim mean something else
+      for (const { id, names } of people) this.setCompanyRole(String(id), isOtherClaim ? 'none' : findRole(roles, JSON.parse(String(names)) as string[])?.role ?? 'none');
     });
+  }
+
+  /** Asks another provider about itself. While the company login is on, a stolen session must not lead its admins there. */
+  async testCompany(adminId: string, connection: Connection, secret: string | undefined, address: string, proof: Proof, cookieHeader: string | undefined) {
+    const { current } = this.company;
+    await this.confirmFor(current !== undefined && current.settings.issuer !== connection.issuer, adminId, proof, cookieHeader);
+    return this.company.test(adminId, connection, secret, address);
   }
 
   /** Ends the sessions and pauses the tokens. Nobody is removed, so everybody can go on when it is on again. */
