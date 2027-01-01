@@ -1,12 +1,13 @@
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import type { Page } from '@playwright/test';
+import { ApprovalStorage } from '../src/dashboard/approval-storage';
 import type { Dashboard } from './helpers/dashboard';
 import { accept, call, codeIn, connect, createFirstAdmin, inDatabase, invite, makeOlder, PASSWORD, REFUSED, setPassword, signIn, test, type Member } from './helpers/login';
+import { DIST } from './helpers/program';
 import { expect } from './helpers/test';
 
 test.use({ args: ['--auth', 'accounts'] });
@@ -616,12 +617,11 @@ test('the history keeps who decided when an agent deletes or changes the review'
   await decide(bare, 'Approve');
   expect(inDatabase(dashboard, (db) => db.prepare("SELECT person, category FROM review WHERE title = 'No category' AND action = 'approved'").all())).toEqual([{ person: 'Tom Berg', category: null }]);
   // The extension writes the same files with the same code, without the dashboard
-  const { ApprovalStorage } = (await import(pathToFileURL(join(import.meta.dirname, '..', 'dist', 'dashboard', 'approval-storage.js')).href)) as { ApprovalStorage: new (path: string) => { updateApproval(id: string, status: string, response: string): Promise<unknown> } };
   const { approvalId: extension } = await askFor('Decided in VS Code');
   await new ApprovalStorage(shop).updateApproval(extension, 'approved', 'Approved');
   // An agent over stdio has no token, so nobody knows whose it is
   const stdio = new Client({ name: 'e2e', version: '1.0.0' });
-  await stdio.connect(new StdioClientTransport({ command: process.execPath, args: [join(import.meta.dirname, '..', 'dist', 'cli.js'), shop], env: { ...process.env, SPEC_WORKFLOW_HOME: dashboard.home } as Record<string, string>, stderr: 'ignore' }));
+  await stdio.connect(new StdioClientTransport({ command: process.execPath, args: [join(DIST, 'cli.js'), shop], env: { ...process.env, SPEC_WORKFLOW_HOME: dashboard.home } as Record<string, string>, stderr: 'ignore' }));
   await stdio.callTool({ name: 'approvals', arguments: { action: 'request', title: 'Asked over stdio', ...about } });
   await stdio.close();
 

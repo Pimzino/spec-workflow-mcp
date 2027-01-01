@@ -1,5 +1,5 @@
 import { isIP } from 'net';
-import { FastifyRequest, FastifyReply } from 'fastify';
+import type { FastifyRequest, FastifyReply } from 'fastify';
 import { hasLogin, type AuthMode } from './auth-mode.js';
 import { PathUtils } from './path-utils.js';
 import { isLocalhostAddress } from './security-utils.js';

@@ -11,12 +11,9 @@ WORKDIR /app
 # Install dumb-init for proper signal handling
 RUN apk add --no-cache dumb-init
 
-# Copy package files and install production dependencies only
-COPY package*.json ./
-# Also without the optional ones: npm counts our development tools as such, because a library could work with them
-RUN npm ci --omit=dev --omit=optional
+COPY package.json ./
 
-# Copy pre-built application (must run `npm run build` locally first)
+# Copy pre-built application (must run `npm run build` locally first). It has everything it needs inside
 COPY dist ./dist
 
 # The dashboard shows it

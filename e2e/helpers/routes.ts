@@ -1,5 +1,4 @@
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { ROUTES } from '../../src/dashboard/access';
 import { call } from './login';
 import { expect } from './test';
 
@@ -34,8 +33,7 @@ function toPath(route: string, projectId: string): string {
 }
 
 /** The program and this list must say the same. */
-export async function checkList(): Promise<void> {
-  const { ROUTES } = (await import(pathToFileURL(join(import.meta.dirname, '..', '..', 'dist', 'dashboard', 'access.js')).href)) as { ROUTES: Record<string, string[]> };
+export function checkList(): void {
   expect(Object.keys(WHO).sort()).toEqual(Object.values(ROUTES).flat().sort());
   expect(WHO).toEqual(Object.fromEntries(Object.entries(ROUTES).flatMap(([who, routes]) => routes.map((route) => [route, who]))));
 }

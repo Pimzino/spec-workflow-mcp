@@ -3,6 +3,7 @@ import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { Dashboard } from './helpers/dashboard';
+import { DIST } from './helpers/program';
 
 interface Message { type: string; data: any }
 
@@ -29,7 +30,7 @@ test('open pages learn of every change after the first agent of a project has st
       return { name, messages };
     }));
     for (const { name } of projects) {
-      agents.push(spawn(process.execPath, [join(import.meta.dirname, '..', 'dist', 'index.js'), join(dashboard.root, name)], {
+      agents.push(spawn(process.execPath, [join(DIST, 'index.js'), join(dashboard.root, name)], {
         env: { ...process.env, SPEC_WORKFLOW_HOME: dashboard.home }, stdio: ['pipe', 'ignore', 'ignore'],
       }));
     }

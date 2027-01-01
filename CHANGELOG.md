@@ -31,6 +31,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - The folder for the shared state belongs to your user alone. Entries in the audit log are shorter, and the log has a size limit for each day.
 - Calls of agents over HTTP, and checks whether the dashboard runs (`/api/test`), do not count for the rate limit of the dashboard.
 - Over HTTP, an agent counts as connected for ten minutes after its last call.
+- **The first start with `npx` is much faster, most of all on Windows.** The package now contains everything it needs, so npm installs about 300 files instead of more than 5,000. The licences of the packages inside are in `dist/licenses.md`.
 - **Versions are now year, month and number**, such as `2027.1.0`. They no longer show whether an update breaks something. That is at the top of its changelog entry, under **Breaking changes**. If your setup has a range such as `^3.3.0`, change it to `@latest` to get updates.
 
 ### Fixed

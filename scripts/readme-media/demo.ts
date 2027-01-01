@@ -1,7 +1,5 @@
 import { createHash } from 'node:crypto';
 import { utimes } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
-import { join } from 'node:path';
 import { Dashboard } from '../../e2e/helpers/dashboard';
 
 /** The dashboard shows this path instead of the temporary folder, with the path mapping made for Docker. */
@@ -161,7 +159,7 @@ export async function startDemo(): Promise<Dashboard> {
 
   // The class of the product writes the project list, so the format is always the current one
   process.env.SPEC_WORKFLOW_HOME = demo.home;
-  const { ProjectRegistry } = await import(pathToFileURL(join(import.meta.dirname, '../../dist/core/project-registry.js')).href);
+  const { ProjectRegistry } = await import('../../src/core/project-registry');
   const registry = new ProjectRegistry();
   await registry.registerProject(`${SHOWN_ROOT}/acme-shop`, process.pid);
   await registry.addProject(`${SHOWN_ROOT}/acme-payments`);

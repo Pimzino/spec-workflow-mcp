@@ -3,6 +3,7 @@ import { mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { DIST } from './helpers/program';
 import { expect, test } from './helpers/test';
 
 const SECRET = 'TOKEN=not-for-reviews';
@@ -141,7 +142,7 @@ test('an agent over stdio gets the reason when it asks for a review of such a fi
   await mkdir(join(shop, 'src'), { recursive: true });
   await writeFile(join(shop, 'src', 'a.ts'), 'export {};');
   const agent = new Client({ name: 'e2e', version: '1.0.0' });
-  await agent.connect(new StdioClientTransport({ command: process.execPath, args: [join(import.meta.dirname, '..', 'dist', 'index.js'), shop], env: { ...process.env, SPEC_WORKFLOW_HOME: dashboard.home } as Record<string, string>, stderr: 'ignore' }));
+  await agent.connect(new StdioClientTransport({ command: process.execPath, args: [join(DIST, 'index.js'), shop], env: { ...process.env, SPEC_WORKFLOW_HOME: dashboard.home } as Record<string, string>, stderr: 'ignore' }));
   try {
     const ask = async (filePath: string) => JSON.stringify(await agent.callTool({ name: 'approvals', arguments: { action: 'request', title: filePath, filePath, type: 'document', category: 'spec', categoryName: 'files' } }));
     for (const path of ['.env', ...TOOL_SETTINGS]) expect.soft(await ask(path)).toContain(REFUSED);

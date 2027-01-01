@@ -1,8 +1,8 @@
 import { EventEmitter } from 'events';
 import { promises as fs } from 'fs';
 import { join, isAbsolute, normalize, relative, resolve, basename } from 'path';
-import { diffLines, Change } from 'diff';
-import { areComments, FileSnapshotMetadata, hasKnownStatus, isApprovalRecord, readSnapshotMetadata } from '../core/approval-files.js';
+import { diffLines, type Change } from 'diff';
+import { areComments, type FileSnapshotMetadata, hasKnownStatus, isApprovalRecord, readSnapshotMetadata } from '../core/approval-files.js';
 import { runExclusive, writeFileAtomic } from '../core/atomic-file.js';
 import { type DocumentFile, readDocumentFile, readProjectText } from '../core/document-file.js';
 import { hasCode, UserError } from '../core/errors.js';

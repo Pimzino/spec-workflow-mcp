@@ -62,7 +62,7 @@ To try your version in an AI tool over stdio, run `npm run build` and use `node`
 | `npx vitest run` | Unit and server tests. Add a path to run one file |
 | `npx tsc --noEmit` | Type check of the server |
 | `npm run typecheck` | Type check of the dashboard UI, the browser tests and the recording script |
-| `npm run test:e2e` | Tests the built dashboard in Chromium. Needs `npm run build` first |
+| `npm run test:e2e` | Tests the built dashboard in Chromium. Needs `npm run build` first. Set `PACKAGE_DIR` to the folder of an unpacked npm package to test that, as CI does |
 | `npm run validate:i18n` | Compares all translations with the English text |
 | `npm run check:links` | Checks the links in all Markdown files |
 | `npm run test:release` | Checks the contents of the npm package. Needs `npm run build` first |
@@ -119,7 +119,7 @@ Over HTTP, `dashboard/routes/mcp.ts` answers with the same tools and prompts. On
 | `app.ts` | Puts the HTTP server together: security checks first, then the routes |
 | `access.ts` | The role that each route needs, and who asks |
 | `auth-choice.ts`, `auth-folder.ts` | Read and save whether there is a login, and keep its file out of projects |
-| `accounts.ts`, `sign-in-tries.ts` | People, passwords, sessions, links and tokens in `auth.db`, with better-auth. Loaded only with a login. Every change of who may do what goes through `changePeople` |
+| `accounts.ts`, `sign-in-tries.ts` | People, passwords, sessions, links and tokens in `auth.db`, with better-auth. Opened only with a login. Every change of who may do what goes through `changePeople` |
 | `company-login.ts`, `oidc.ts`, `providers.ts` | The company login: its settings and everything on the way to the provider and back, the OpenID Connect part with the functions of better-auth, and what differs between providers. `accounts.ts` decides who gets in |
 | `directory-login.ts`, `active-directory.ts` | The login with Active Directory: its settings, limits and regular checks, and the questions to a domain controller over LDAPS, with ldapts. `accounts.ts` decides who gets in |
 | `group-roles.ts` | Which role the groups of a person give |
@@ -154,6 +154,16 @@ A React app, built with Vite and Tailwind. It loads nothing from other websites.
 | `locales/` | Translations |
 
 `npm run build` puts the finished UI into `dist/dashboard/public`, where the dashboard server serves it.
+
+### npm package
+
+`npm run build` packs the server and all packages it uses into a few files in `dist`, with `scripts/vite.server.config.ts`. npm then has nothing else to install. Windows needs more than a minute to unpack the thousands of files otherwise, and AI tools do not wait that long.
+
+- **Packages belong in `devDependencies`,** also those that the server uses. The release check refuses `dependencies`.
+- **Files that the server reads** are found with `src/package-files.ts`, because `import.meta.url` of any other file is wrong after packing. `scripts/copy-static.cjs` copies them.
+- **The server loads all its code at the start,** because an update with `npx` replaces the files while it runs. The build fails when something is loaded later.
+- **Licences:** `scripts/licenses.mjs` writes the texts of all packages inside into `dist/licenses.md`. The build fails when a licence is new or has no text. Some packages contain others: `scripts/nested-packages.ts` finds those that a source map or a comment names.
+- **Stack traces:** the code is not minified, so functions keep their names, and a comment such as `// src/dashboard/app.ts` stands above each source file. Get the same version with `npm pack @pimzino/spec-workflow-mcp@<version>`, go to the line and read upwards to that comment.
 
 ### VS Code extension
 

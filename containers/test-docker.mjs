@@ -124,9 +124,8 @@ try {
     execFileSync('docker', ['stop', OWN]);
     await waitFor('it is gone', () => spawnSync('docker', ['inspect', OWN]).status !== 0);
   }
-  const packages = Number(execFileSync('docker', ['run', '--rm', '--entrypoint', 'sh', PREBUILT, '-c', 'ls -d /app/node_modules/vite /app/node_modules/react /app/node_modules/vitest 2>/dev/null | wc -l'], { encoding: 'utf8' }));
-  assert.equal(packages, 0, 'development tools are in the image');
-  console.log('ok: the prebuilt image starts, refuses to run without a login, and has no development tools');
+  assert.notEqual(spawnSync('docker', ['run', '--rm', '--entrypoint', 'ls', PREBUILT, '/app/node_modules']).status, 0, 'packages are in the image');
+  console.log('ok: the prebuilt image starts, refuses to run without a login, and has no packages next to it');
 
   // The same folder, now with a login. The link is in the log of the container.
   composeEnv.SPEC_WORKFLOW_AUTH = 'password';

@@ -5,6 +5,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import type { BrowserContext, Page } from '@playwright/test';
 import { freePort } from './helpers/dashboard';
 import { accept, call, codeIn, connect, cookieOf, createFirstAdmin, inDatabase, invite, PASSWORD, REFUSED, setPassword, signIn, test } from './helpers/login';
+import { DIST } from './helpers/program';
 import { RECORDED, TUNNEL_NAME } from './helpers/recorded-headers';
 import { askEverything, checkList, type Visitors } from './helpers/routes';
 import { expect } from './helpers/test';
@@ -20,7 +21,7 @@ test.describe('every route, by role', () => {
       test.use(options as { args: string[]; env: Record<string, string> });
       test(`${name}`, async ({ dashboard, browser }, testInfo) => {
         test.slow();
-        await checkList();
+        checkList();
         const { url } = dashboard;
         const origin = { origin: url };
         const visitors: Visitors = { nobody: { headers: origin } };
@@ -525,7 +526,7 @@ test('a project cannot contain the login, and a password that is too long keeps 
 });
 
 test('an agent over stdio cannot make the login part of a project either', async ({ dashboard }) => {
-  const entry = join(import.meta.dirname, '..', 'dist', 'cli.js');
+  const entry = join(DIST, 'cli.js');
   const ask = async (folder: string) => {
     const client = new Client({ name: 'e2e', version: '1.0.0' });
     await client.connect(new StdioClientTransport({ command: process.execPath, args: [entry, folder], env: { ...process.env, SPEC_WORKFLOW_HOME: dashboard.home } as Record<string, string>, stderr: 'ignore' }));
