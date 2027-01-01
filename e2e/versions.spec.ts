@@ -1,10 +1,11 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFile, cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { appendFile, cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { Dashboard } from './helpers/dashboard';
+import { call, setPassword } from './helpers/login';
 import { DIST } from './helpers/program';
 
 const repo = join(import.meta.dirname, '..');
@@ -86,6 +87,22 @@ test('a release passes the check, and the dashboard of the version before offers
       await dashboard.dispose();
     }
     running = next;
+  }
+});
+
+test('the login can be turned on after an update has replaced the files of a running dashboard', async () => {
+  const dashboard = await Dashboard.create({}, [], join(app.root, 'dist/index.js'));
+  try {
+    await dashboard.start();
+    // npx puts a new version into the folder of the old one, and its files have other names
+    for (const name of await readdir(join(app.root, 'dist'))) if (name.endsWith('.js')) await rm(join(app.root, 'dist', name));
+    const reply = await call(dashboard.url, 'POST', '/api/auth/mode', { origin: dashboard.url }, { mode: 'password' });
+    expect(reply.status, reply.body).toBe(200);
+    expect((await call(dashboard.url, 'GET', '/api/projects/list')).status).toBe(401);
+    const cookie = await setPassword(dashboard, (JSON.parse(reply.body) as { link: string }).link);
+    expect((await call(dashboard.url, 'GET', '/api/projects/list', { cookie })).status).toBe(200);
+  } finally {
+    await dashboard.dispose();
   }
 });
 

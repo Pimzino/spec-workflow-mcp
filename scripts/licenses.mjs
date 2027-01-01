@@ -1,6 +1,8 @@
 // Last step of `npm run build`. Writes dist/licenses.md with the licence of every package inside the built files.
 import assert from 'node:assert/strict';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { findPackageJSON } from 'node:module';
+import { dirname, join, resolve } from 'node:path';
 
 // Each of them can be part of a GPL-3.0 program. Check that before you add one. OFL-1.1 is for fonts only.
 const ALLOWED = ['MIT', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', 'BlueOak-1.0.0', '0BSD', 'OFL-1.1'];
@@ -8,34 +10,35 @@ const ALLOWED = ['MIT', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', 'Bl
 /** Vite only lists JavaScript. */
 const STYLES = ['@fontsource-variable/inter', '@fontsource-variable/jetbrains-mono', 'tailwindcss'];
 
-/** Packages that name their licence and have no text of it. */
-const TEXTS = {
-  // http://jsumners.mit-license.org
-  'abstract-logging': `The MIT License (MIT)
+/** MIT packages that are installed without their licence text, or are inside another package and not installed. */
+const TEXTS = { 'abstract-logging': 'http://jsumners.mit-license.org', 'content-type': 'https://github.com/jshttp/content-type/blob/v1.0.5/LICENSE' };
 
-Copyright © James Sumners
+const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+/** @param {string} from A file that uses the package */
+function readInstalled(name, from) {
+  const path = findPackageJSON(name, from);
+  const { version, license } = read(path);
+  const file = readdirSync(dirname(path)).find((entry) => /^licen[cs]e/i.test(entry));
+  assert(file, `${name} has no licence text`);
+  return { name, version, identifier: license, text: readFileSync(join(dirname(path), file), 'utf8') };
+}
 
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`,
-};
-
-const lists = ['dist/licenses.json', 'dist/dashboard/public/licenses.json'];
-const packages = [
-  ...lists.flatMap((list) => JSON.parse(readFileSync(list, 'utf8'))),
-  ...STYLES.map((name) => {
-    const { version, license } = JSON.parse(readFileSync(`node_modules/${name}/package.json`, 'utf8'));
-    return { name, version, identifier: license, text: readFileSync(`node_modules/${name}/LICENSE`, 'utf8') };
-  }),
-];
 const sections = new Map();
-for (const { name, version, identifier, text = TEXTS[name] } of packages) {
+function add({ name, version, identifier, text }) {
   assert(ALLOWED.includes(identifier), `${name} has the licence ${identifier}, which nobody has checked. See scripts/licenses.mjs`);
-  assert(text, `${name} has no licence text. Add it to scripts/licenses.mjs`);
-  sections.set(`${name} ${version}`, `## ${name} ${version} (${identifier})\n\n${text.trim()}\n`);
+  assert(text, `${name} has no licence text. See scripts/licenses.mjs`);
+  sections.set(name + version, `## ${[name, version].join(' ').trim()} (${identifier})\n\n${text.trim()}\n`);
+}
+
+for (const name of STYLES) add(readInstalled(name, resolve('package.json')));
+for (const name of Object.keys(TEXTS)) add({ name, version: '', identifier: 'MIT', text: readFileSync(`scripts/licenses/${name}.txt`, 'utf8') });
+for (const folder of ['dist', 'dist/dashboard/public']) {
+  const listed = read(`${folder}/licenses.json`);
+  const known = (name) => name in TEXTS || listed.some((entry) => entry.name === name);
+  listed.filter(({ name }) => !(name in TEXTS)).forEach(add);
+  for (const [name, from] of Object.entries(read(`${folder}/nested.json`))) if (!known(name)) add(readInstalled(name, from));
+  for (const list of ['licenses', 'nested']) rmSync(`${folder}/${list}.json`);
 }
 writeFileSync('dist/licenses.md', `# Licences of the packages inside Spec Workflow\n\n${[...sections.keys()].sort().map((key) => sections.get(key)).join('\n')}`);
-for (const list of lists) rmSync(list);
 console.log(`✓ Licences of ${sections.size} packages`);

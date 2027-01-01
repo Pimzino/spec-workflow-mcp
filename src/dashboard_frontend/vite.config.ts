@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
 import react from '@vitejs/plugin-react';
+import { nestedPackages } from '../../scripts/nested-packages';
 
 // Dashboard port - matches DEFAULT_DASHBOARD_PORT in security-utils.ts
 // Can be overridden via VITE_DASHBOARD_PORT environment variable
@@ -12,7 +13,7 @@ async function createConfig() {
   const { default: tailwindcss } = await import('@tailwindcss/vite');
 
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), nestedPackages],
     // Ensure Vite resolves index.html relative to this config file
     root: dirname(fileURLToPath(new URL(import.meta.url))),
     base: '/',

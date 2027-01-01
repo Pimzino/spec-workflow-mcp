@@ -139,7 +139,7 @@ If a new kind of file belongs in a package, add it to the allow list in `scripts
 
 The npm package [contains the packages it uses](DEVELOPMENT.md#npm-package). So users get a fix in one of them only with a new version of ours, and `npm audit` on their computer does not see them. When Dependabot or the audit in CI reports one that the server uses, update it and release.
 
-For GitHub, these packages are for development only. In public repositories, it closes [low-impact alerts of such packages](https://docs.github.com/en/code-security/dependabot/dependabot-auto-triage-rules/about-dependabot-auto-triage-rules) by itself, for example about requests that make a server slow. Here they concern the dashboard, so turn that off: **Settings > Advanced Security**, the gear next to **Dependabot rules**, then the rule under **GitHub presets**.
+For GitHub, these packages are for development only. In public repositories, it closes [low-impact alerts of such packages](https://docs.github.com/en/code-security/dependabot/dependabot-auto-triage-rules/about-dependabot-auto-triage-rules) by itself, for example about slow requests or [files that others can reach](https://docs.github.com/en/code-security/reference/supply-chain-security/criteria-for-preset-rules). Here they can concern the dashboard, so turn that off: **Settings > Advanced Security**, the gear next to **Dependabot rules**, then the rule under **GitHub presets**.
 
 ## References
 
