@@ -5,6 +5,12 @@ import type { Page } from '@playwright/test';
 import { Workspace } from './seed';
 import { type Editor, expect, test } from './vscode';
 
+/** The links above the first line push the text down, and a click before that is on the wrong line. */
+async function openThread(page: Page) {
+  await expect(page.locator('.codelens-decoration')).toBeVisible();
+  await page.locator('.comment-range-glyph.comment-thread').first().click();
+}
+
 test('opens every view and shows what is in the project', async ({ editor: { view, problems } }) => {
   await expect(view.getByRole('button', { name: /Pending reviews 3/ })).toBeVisible();
   await expect(view.getByRole('button', { name: /Tasks done 1 of 4/ })).toBeVisible();
@@ -396,7 +402,7 @@ test('edits and deletes a saved comment', async ({ editor: { page, view }, works
   await view.getByRole('tab', { name: 'Reviews: 3' }).click();
   await expect(view.getByRole('img', { name: 'Comments: 1' })).toBeVisible();
   await view.getByRole('button', { name: /^Gift cards: design/ }).first().click();
-  await page.locator('.comment-range-glyph.comment-thread').first().click();
+  await openThread(page);
   const widget = page.locator('.review-widget');
   await expect(widget).toContainText('From an older version');
   await widget.locator('.review-comment').hover();
@@ -558,7 +564,7 @@ test('shows text from files as text', async ({ editor: { page, view, problems },
   await expect(view.locator('dl.details')).toContainText('<script>');
   await view.getByRole('tab', { name: 'Reviews: 4' }).click();
   await view.getByRole('listitem').first().getByRole('button', { name: /^<img/ }).click();
-  await page.locator('.comment-range-glyph.comment-thread').first().click();
+  await openThread(page);
   await expect(page.locator('.review-widget')).toContainText(link);
   expect(await page.locator('.review-widget .comment-body').locator('a, img').count()).toBe(0);
   expect(await view.locator('body').getAttribute('data-hacked')).toBeNull();

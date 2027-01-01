@@ -7,15 +7,19 @@ import { dirname, join } from 'node:path';
 
 const ENTRY = join(import.meta.dirname, '..', '..', 'dist', 'index.js');
 
-export const freePort = () =>
-  new Promise<number>((resolve, reject) => {
-    const server = createServer();
-    server.on('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address() as { port: number };
-      server.close(() => resolve(port));
+/**
+ * From a range of its own for each worker, below the ports that systems give away themselves. From those, two tests
+ * can get the same one, because it is free again until the dashboard starts.
+ */
+export async function freePort(): Promise<number> {
+  for (;;) {
+    const port = 20_000 + Number(process.env.TEST_PARALLEL_INDEX ?? 0) * 1000 + Math.floor(Math.random() * 1000);
+    const isFree = await new Promise<boolean>((resolve) => {
+      const server = createServer().on('error', () => resolve(false)).listen(port, '127.0.0.1', () => server.close(() => resolve(true)));
     });
-  });
+    if (isFree) return port;
+  }
+}
 
 export interface StoredApproval {
   id: string;
