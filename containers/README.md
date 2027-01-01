@@ -37,13 +37,14 @@ Set these in the terminal before `docker compose up`, or copy `.env.example` to 
 | --- | --- | --- |
 | `HOST_PROJECT_ROOT` | your home directory | Folder that contains all your projects. The container can read and write everything in it |
 | `DASHBOARD_PORT` | `5000` | Port of the dashboard |
-| `DASHBOARD_HOST` | `127.0.0.1` | Address on your computer that the port is open on. `0.0.0.0` opens it to your network, without a login |
+| `DASHBOARD_HOST` | `127.0.0.1` | Address on your computer that the port is open on. `0.0.0.0` opens it to your network, which needs a [login](../docs/LOGIN.md#docker) |
+| `SPEC_WORKFLOW_AUTH` | the saved choice, at first `off` | Who has to sign in, see [login](../docs/LOGIN.md#docker) |
 | `SPEC_WORKFLOW_RATE_LIMIT_ENABLED` | `true` | See [environment variables](../docs/CONFIGURATION.md#environment-variables) |
 | `SPEC_WORKFLOW_ALLOWED_HOSTS` | empty | See [environment variables](../docs/CONFIGURATION.md#environment-variables) |
 
 On Windows, set `HOST_PROJECT_ROOT` and `HOME` yourself, for example in `.env`.
 
-The dashboard has no login. Read [network access](../docs/CONFIGURATION.md#network-access) before you change `DASHBOARD_HOST`. For access from outside, use a [reverse proxy](../docs/CONFIGURATION.md#reverse-proxy).
+Without a login, the dashboard starts only when the port is open on your computer alone. Read [login in Docker](../docs/LOGIN.md#docker) before you change `DASHBOARD_HOST`, and never change the line `ports:`.
 
 The container runs without root rights. It can write to `~/.spec-workflow-mcp` and to everything in `HOST_PROJECT_ROOT`, which is your whole home directory unless you change it. Set it to the folder with your projects.
 
@@ -52,6 +53,8 @@ The container runs without root rights. It can write to `~/.spec-workflow-mcp` a
 **A project is missing, or its path "does not exist".** It must be inside `HOST_PROJECT_ROOT`. For a git worktree, the main checkout must be inside it too.
 
 **"port is already allocated".** Choose another port: `DASHBOARD_PORT=8080 docker compose up -d`.
+
+**The container starts again and again.** `docker compose logs` shows why. Most likely the dashboard waits for you to choose a [login](../docs/LOGIN.md#docker).
 
 **Permission denied.** The container uses the user ID 1000. The folders must be writable for this user.
 

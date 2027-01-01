@@ -108,10 +108,31 @@ try {
   console.log('ok: an agent over HTTP uses the paths of this computer, also in a worktree');
 
   execFileSync('docker', ['build', '-q', '-f', 'containers/Dockerfile.prebuilt', '-t', PREBUILT, '.'], { cwd: repo, stdio: 'inherit' });
-  const refused = spawnSync('docker', ['run', '--rm', '-e', 'SPEC_WORKFLOW_ALLOW_EXTERNAL_ACCESS=false', PREBUILT], { encoding: 'utf8', timeout: 60_000 });
-  assert.equal(refused.status, 1);
-  assert.match(refused.stderr, /allowExternalAccess/);
-  console.log('ok: the prebuilt image starts, and refuses network access that nobody allowed');
+  const refused = spawnSync('docker', ['run', '--rm', PREBUILT], { encoding: 'utf8', timeout: 60_000 });
+  assert.equal(refused.status, 78);
+  assert.match(refused.stderr, /It listens on 0\.0\.0\.0/);
+  const packages = Number(execFileSync('docker', ['run', '--rm', '--entrypoint', 'sh', PREBUILT, '-c', 'ls -d /app/node_modules/vite /app/node_modules/react /app/node_modules/vitest 2>/dev/null | wc -l'], { encoding: 'utf8' }));
+  assert.equal(packages, 0, 'development tools are in the image');
+  console.log('ok: the prebuilt image starts, refuses to run without a login, and has no development tools');
+
+  // The same folder, now with a login. The link is in the log of the container.
+  composeEnv.SPEC_WORKFLOW_AUTH = 'password';
+  composeEnv.DASHBOARD_HOST = '0.0.0.0';
+  compose('up', '--detach');
+  await waitFor('nobody gets data before the password is set', async () => (await fetch(`${url}/api/projects/list`)).status === 401);
+  await waitFor('the log has the link', () => /\/setup#/.test(compose('logs')));
+  const link = compose('exec', '-T', 'spec-workflow-mcp', 'sh', '-c', 'node /app/dist/index.js --auth-link 2>&1');
+  const headers = { origin: url, 'content-type': 'application/json' };
+  const code = /setup#([\w-]+)/.exec(link)[1];
+  const signedIn = await fetch(`${url}/api/auth/link`, { method: 'POST', headers, body: JSON.stringify({ code, password: 'a password for docker' }) });
+  assert.equal(signedIn.status, 200);
+  const cookie = signedIn.headers.getSetCookie().map(line => line.split(';')[0]).join('; ');
+  const { token } = await (await fetch(`${url}/api/auth/tokens`, { method: 'POST', headers: { ...headers, cookie }, body: '{"name":"docker"}' })).json();
+  const withToken = new Client({ name: 'docker-test-token', version: '1.0.0' });
+  await withToken.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }));
+  assert.equal((await withToken.listTools()).tools.length, 5);
+  await withToken.close();
+  console.log('ok: with a login, the command in the container gives the link, and an agent works with a token');
 } catch (error) {
   try { console.error(compose('logs', '--tail', '80')); } catch { /* not started */ }
   throw error;
