@@ -133,6 +133,8 @@
     "retry": "Erneut versuchen",
     "loading": "Wird geladen",
     "loadFailed": "Diese Seite konnte nicht geladen werden",
+    "updated": "Das Dashboard wurde aktualisiert",
+    "updatedHint": "Die alte Version läuft noch. Beende sie, zum Beispiel mit Strg+C in ihrem Terminal, und starte das Dashboard neu. Es geht nichts verloren.",
     "crashed": "Etwas ist schiefgelaufen",
     "showAll": "Alle {{count}} anzeigen"
   },

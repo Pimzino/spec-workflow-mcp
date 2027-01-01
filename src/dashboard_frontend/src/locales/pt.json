@@ -134,6 +134,8 @@
     "retry": "Tentar de novo",
     "loading": "Carregando",
     "loadFailed": "Não foi possível carregar esta página",
+    "updated": "O painel foi atualizado",
+    "updatedHint": "A versão antiga ainda está em execução. Pare-a, por exemplo com Ctrl+C no terminal dela, e inicie o painel de novo. Nada se perde.",
     "crashed": "Algo deu errado",
     "showAll": "Mostrar tudo ({{count}})"
   },

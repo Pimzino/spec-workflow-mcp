@@ -53,6 +53,31 @@ async function checkEverywhere(page: Page, name: string, path: string, outputPat
   }
 }
 
+test.describe('after an update', () => {
+  test.use({ allowErrors: [/404|502|ERR_FAILED/] });
+  test('the page of a new version says that the old one still runs, in every language', async ({ page, dashboard }, testInfo) => {
+    test.slow();
+    const title = page.getByRole('alert').getByRole('heading');
+    // 3.3.0 has no such address. This is what a server says about one that it does not have
+    await page.route('**/api/auth/session', (route) => route.continue({ url: `${dashboard.url}/api/auth/none` }));
+    await checkEverywhere(page, 'updated', '/', (file) => testInfo.outputPath(file));
+    await page.evaluate(() => localStorage.setItem('preferred-language', 'en'));
+    await page.goto('/');
+    await expect(title).toHaveText('The dashboard was updated');
+    // Other answers, such as those of a proxy, and none at all keep their own message
+    for (const answer of [{ status: 404, body: '<h1>Not Found</h1>' }, { status: 404, json: { error: 'No such tunnel' } }, { status: 502, json: { error: 'Not found' } }, undefined]) {
+      await page.unroute('**/api/auth/session');
+      await page.route('**/api/auth/session', (route) => (answer ? route.fulfill(answer) : route.abort()));
+      await page.goto('/');
+      await expect(title).toHaveText('This page could not load');
+    }
+    // Once it has been started again, the page goes on
+    await page.unroute('**/api/auth/session');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+  });
+});
+
 /** Without a type, because there is no content. */
 async function signOut(page: Page, dashboard: Dashboard) {
   expect((await page.request.post('/api/auth/sign-out', { headers: { origin: dashboard.url } })).status()).toBe(200);

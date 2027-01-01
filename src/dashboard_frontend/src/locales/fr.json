@@ -134,6 +134,8 @@
     "retry": "Réessayer",
     "loading": "Chargement",
     "loadFailed": "Impossible de charger cette page",
+    "updated": "Le tableau de bord a été mis à jour",
+    "updatedHint": "L’ancienne version tourne encore. Arrêtez-la, par exemple avec Ctrl+C dans son terminal, puis redémarrez le tableau de bord. Rien n’est perdu.",
     "crashed": "Un problème est survenu",
     "showAll": "Tout afficher ({{count}})"
   },

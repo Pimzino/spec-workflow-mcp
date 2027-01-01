@@ -343,7 +343,7 @@ export function LoginGate({ children }: { children: ReactNode }) {
 /** What stands in front of the dashboard, if anything does. */
 function useLoginScreen(): ReactNode {
   const { t } = useTranslation();
-  const { session, setup, error, reload } = useAuth();
+  const { session, setup, error, outdated, reload } = useAuth();
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
   const isSignedInWithLogin = useHasLogin();
@@ -353,7 +353,7 @@ function useLoginScreen(): ReactNode {
   if (error) {
     return (
       <Frame title="Spec Workflow">
-        <ErrorState title={t('ui.loadFailed')} detail={error} onRetry={() => void reload()} />
+        <ErrorState title={t(outdated ? 'ui.updated' : 'ui.loadFailed')} detail={outdated ? t('ui.updatedHint') : error} onRetry={() => void reload()} />
       </Frame>
     );
   }

@@ -134,6 +134,8 @@
     "retry": "Riprova",
     "loading": "Caricamento",
     "loadFailed": "Impossibile caricare questa pagina",
+    "updated": "La dashboard è stata aggiornata",
+    "updatedHint": "La vecchia versione è ancora in esecuzione. Fermala, per esempio con Ctrl+C nel suo terminale, e avvia di nuovo la dashboard. Non si perde nulla.",
     "crashed": "Qualcosa è andato storto",
     "showAll": "Mostra tutto ({{count}})"
   },
