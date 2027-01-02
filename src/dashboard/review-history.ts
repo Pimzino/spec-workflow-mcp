@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { Person } from '../core/auth-mode.js';
+import { UserError } from '../core/errors.js';
 import type { ApprovalRequest } from './approval-storage.js';
 
 export interface ReviewRecord extends Pick<ApprovalRequest, 'title' | 'filePath' | 'category' | 'categoryName'> {
@@ -20,11 +21,18 @@ export interface ReviewRecord extends Pick<ApprovalRequest, 'title' | 'filePath'
 export class ReviewHistory {
   constructor(private readonly db: DatabaseSync) {}
 
-  add(project: string, action: ReviewRecord['action'], approval: ApprovalRequest, { id, name, token }: Person & { token?: string }): void {
+  /** Call it before the file of the review is saved. Returns how to take the entry back when that fails. */
+  add(project: string, action: ReviewRecord['action'], approval: ApprovalRequest, { id, name, token }: Person & { token?: string }): () => void {
     const at = action === 'requested' ? approval.createdAt : action === 'undone' ? new Date().toISOString() : approval.respondedAt!;
-    this.db.prepare(`INSERT INTO review (project, approvalId, action, at, version, title, filePath, category, categoryName, userId, person, agent)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(project, approval.id, action, at, approval.documentVersion ?? null, approval.title, approval.filePath, approval.category ?? null, approval.categoryName ?? null, id, name, token ?? null);
+    try {
+      const { lastInsertRowid } = this.db.prepare(`INSERT INTO review (project, approvalId, action, at, version, title, filePath, category, categoryName, userId, person, agent)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(project, approval.id, action, at, approval.documentVersion ?? null, approval.title, approval.filePath, approval.category ?? null, approval.categoryName ?? null, id, name, token ?? null);
+      return () => void this.db.prepare('DELETE FROM review WHERE id = ?').run(lastInsertRowid);
+    } catch (error) {
+      console.error('Cannot write to auth.db:', error);
+      throw new UserError('The history cannot be written right now, so nothing was saved. Try again in a moment.', 503);
+    }
   }
 
   /** Files can come from anybody, so some lack a category. In the order in which they were recorded. */

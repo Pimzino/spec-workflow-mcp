@@ -1,7 +1,7 @@
 // Common types for the spec workflow MCP server
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import type { AuthMode } from './core/auth-mode.js';
-import type { ApprovalRequest } from './dashboard/approval-storage.js';
+import type { Recorder } from './dashboard/approval-storage.js';
 
 // Automation job types
 export interface AutomationJob {
@@ -64,7 +64,7 @@ export interface ToolContext {
   workspacePath?: string; // Folder the server was started for. Differs from projectPath in a git worktree
   dashboardUrl?: string;
   onlyWorkflowFiles?: boolean; // Reviews can only be about documents in specs and steering
-  onReviewRequested?: (approval: ApprovalRequest) => void; // The dashboard remembers whose agent asked
+  recordRequest?: Recorder; // The dashboard remembers whose agent asked
 }
 
 /** Finds the project of a call. A server that works for all projects needs the path that the agent gave. */

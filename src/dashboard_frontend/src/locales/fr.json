@@ -237,6 +237,7 @@
     "batch": {
       "approved": "Documents approuvés : {{count}}",
       "rejected": "Documents rejetés : {{count}}",
+      "notUndone": "Non annulés : {{count}}",
       "failed": "Non enregistrés : {{count}}",
       "approveTitle": "Approuver les documents sélectionnés ({{count}}) ?",
       "approveBody": "Les agents continuent avec ces documents.",
@@ -288,6 +289,8 @@
     },
     "sendFailed": "Votre décision n’a pas été enregistrée",
     "undoFailed": "L’annulation a échoué",
+    "decidedSince": "Il y a une décision plus récente sur cette relecture. Elle est conservée.",
+    "unrecorded": "L’historique ne peut pas être enregistré pour le moment, donc rien n’a été modifié. Réessayez dans un instant.",
     "changesDialog": {
       "withComments_one": "L’agent reçoit {{count}} commentaire et révise le document.",
       "withComments_many": "L’agent reçoit {{count}} de commentaires et révise le document.",

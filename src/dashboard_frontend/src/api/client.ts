@@ -2,6 +2,7 @@ import type {
   Activity,
   Approval,
   BatchApprovalResult,
+  Decisions,
   DiffResult,
   DocumentState,
   DocumentSnapshot,
@@ -116,10 +117,10 @@ export function createClient(projectId: string) {
       send<{ discovery: Discovery }>('PUT', `${spec(name)}/implementation-log/${seg(logId)}/discoveries/${seg(id)}`, { decision, seen: { summary, affects, evidence, proposal } }),
 
     approvalsAction: (id: string, action: 'approve' | 'reject' | 'needs-revision', body: object) =>
-      send('POST', `${approval(id)}/${action}`, body),
+      send<{ respondedAt: string }>('POST', `${approval(id)}/${action}`, body),
     approvalsActionBatch: (ids: string[], action: 'approve' | 'reject', response?: string, versions?: Record<string, string>) =>
-      send<BatchApprovalResult>('POST', `${base}/approvals/batch/${action}`, { ids, response, versions }),
-    approvalsUndoBatch: (ids: string[]) => send<BatchApprovalResult>('POST', `${base}/approvals/batch/undo`, { ids }),
+      send<BatchApprovalResult & { decisions: Decisions }>('POST', `${base}/approvals/batch/${action}`, { ids, response, versions }),
+    approvalsUndoBatch: (decisions: Decisions) => send<BatchApprovalResult>('POST', `${base}/approvals/batch/undo`, { decisions }),
     getApprovalContent: (id: string) => getJson<{ content: string; filePath?: string; version?: string }>(`${approval(id)}/content`),
     getApprovalSnapshots: (id: string) => getJson<DocumentSnapshot[]>(`${approval(id)}/snapshots`),
     getApprovalDiff: (id: string, from: number, to: number | 'current' = 'current') =>
