@@ -4,7 +4,7 @@ import type { Browser, Page } from '@playwright/test';
 import type { Dashboard } from './helpers/dashboard';
 import { FakeProvider, strangeKey } from './helpers/fake-provider';
 import { Keycloak, SECRET, type Company } from './helpers/keycloak';
-import { accept, call, connect, createFirstAdmin, inDatabase, invite, makeOlder, openBrowser, PASSWORD, REFUSED, setPassword, shoot, signIn, test as base, type Member } from './helpers/login';
+import { accept, call, connect, cookieOf, createFirstAdmin, inDatabase, invite, makeOlder, openBrowser, PASSWORD, REFUSED, setPassword, shoot, signIn, test as base, type Member } from './helpers/login';
 import { Network } from './helpers/network';
 import { askEverything, type Visitors } from './helpers/routes';
 import { expect } from './helpers/test';
@@ -910,6 +910,24 @@ test('with another public name, nobody is sent to the old one, and the login can
   } finally {
     net.route(KEYCLOAK, keycloak.port);
   }
+});
+
+test('the company login counts for a password change that is under way', async ({ dashboard, browser, net, fake }) => {
+  const admin = await openAdmin(browser, dashboard, net);
+  await setUpWith(admin, dashboard, { kind: 'keycloak', issuer: fake.issuer, claim: 'groups' }, [{ group: 'team', role: 'reviewer' }]);
+  fake.claims = { sub: 'person-1', name: 'Tom Berg', groups: ['team'], azp: 'spec-workflow' };
+  const ask = (method: string, path: string, cookie: string, body?: object) => call(dashboard.url, method, path, { host: NAME, origin: URL_, cookie }, body);
+  const before = (await admin.headers()).cookie!;
+  // Somebody else starts to sign in, and the password changes before they are back. The browser does not know that yet.
+  const started = await ask('GET', '/api/auth/sso?to=/', before);
+  const asked = new URL(started.headers.location as string);
+  const back = await call(`http://127.0.0.1:${fake.port}`, 'GET', asked.pathname + asked.search);
+  const changed = await ask('POST', '/api/auth/password', before, { current: PASSWORD, password: 'a better password of priya' });
+  expect(changed.status, changed.body).toBe(200);
+  const finished = await ask('GET', (back.headers.location as string).replace(URL_, ''), (started.headers['set-cookie'] as string[])[0]!.split(';')[0]!);
+  expect(finished.headers.location).toBe('/');
+  expect(JSON.parse((await ask('GET', '/api/auth/session', cookieOf(finished))).body)).toMatchObject({ name: 'Tom Berg' });
+  expect((await ask('GET', '/api/auth/session', cookieOf(changed))).status).toBe(401);
 });
 
 test('before the company login is on, a session alone cannot test a provider', async ({ dashboard, browser, net, fake }) => {

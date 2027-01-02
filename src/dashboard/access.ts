@@ -13,12 +13,11 @@ type Access = 'public' | 'token' | Role;
 
 /** Every route of the dashboard. It does not start with one that is not here. */
 export const ROUTES: Record<Access, string[]> = {
-  public: ['OPTIONS *', 'POST /register', 'GET /*', 'GET /favicon.ico', 'GET /api/test', 'GET /api/auth/sso', 'GET /api/auth/callback/sso', 'POST /api/auth/sign-in', 'POST /api/auth/link', 'POST /api/auth/link/person'],
+  public: ['OPTIONS *', 'POST /register', 'GET /*', 'GET /favicon.ico', 'GET /api/test', 'GET /api/auth/sso', 'GET /api/auth/callback/sso', 'POST /api/auth/sign-in', 'POST /api/auth/sign-out', 'POST /api/auth/link', 'POST /api/auth/link/person'],
   token: ['GET /mcp', 'POST /mcp', 'DELETE /mcp'],
   viewer: [
     'GET /ws',
     'GET /api/auth/session',
-    'POST /api/auth/sign-out',
     'POST /api/auth/password',
     'GET /api/start-at-login',
     'GET /api/changelog/:version',

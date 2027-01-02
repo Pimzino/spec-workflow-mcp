@@ -76,6 +76,8 @@ export type SignInMethod = keyof typeof SESSION_SECONDS;
 export const SIGN_IN_METHODS = Object.keys(SESSION_SECONDS) as SignInMethod[];
 /** Browsers keep a cookie for 400 days at most. */
 const DEVICE_SECONDS = 400 * 24 * 60 * 60;
+/** Longer than the page waits for the answer to a new password, see ChangePassword.tsx. */
+const RENEWED_MS = 60 * 1000;
 const LINK_MS = 30 * 60 * 1000;
 /** The other person may read the message tomorrow. */
 const INVITATION_MS = 24 * 60 * 60 * 1000;
@@ -196,6 +198,8 @@ export class Accounts {
   private readonly cookies: { local: string; secure: string };
   private readonly local: Library;
   private readonly secure: Library;
+  /** The session that came after a new password, by the cookie and by the ID of the one before. The browser may not have the answer yet. */
+  private readonly renewed = new Map<string, string>();
 
   private constructor(private readonly db: DatabaseSync, port: number, private readonly mode: AuthMode) {
     this.secret = readState(db, 'secret');
@@ -322,10 +326,20 @@ export class Accounts {
     });
   }
 
-  async changePassword(userId: string, current: string, password: string, cookieHeader: string | undefined, isSecure: boolean): Promise<SignedIn> {
+  async changePassword(userId: string, current: string, password: string, cookieHeader: string | undefined, isLocal: boolean, isSecure: boolean): Promise<SignedIn> {
     return this.exclusive(async () => {
+      // This may have waited behind a sign-out
+      const before = await this.findSession(cookieHeader, isLocal);
+      if (!before) throw new UserError('Sign in first.', 401);
       await this.confirm(userId, current, cookieHeader);
-      return this.setPassword(userId, password, await this.hashPassword(password), isSecure);
+      const signedIn = await this.setPassword(userId, password, await this.hashPassword(password), isSecure);
+      // The only one, because all others have just ended
+      const id = String(this.db.prepare('SELECT id FROM session WHERE userId = ?').get(userId)!.id);
+      for (const key of [this.findCookie(cookieHeader, isLocal)!.value, before.session.id]) {
+        this.renewed.set(key, id);
+        setTimeout(() => this.renewed.delete(key), RENEWED_MS).unref();
+      }
+      return signedIn;
     });
   }
 
@@ -437,13 +451,14 @@ export class Accounts {
   }
 
   private async findSession(cookieHeader: string | undefined, isLocal: boolean) {
-    return this.findLibrary(cookieHeader, isLocal)?.api.getSession({ headers: new Headers({ cookie: cookieHeader! }) });
+    return this.findCookie(cookieHeader, isLocal)?.library.api.getSession({ headers: new Headers({ cookie: cookieHeader! }) });
   }
 
-  private findLibrary(cookieHeader: string | undefined, isLocal: boolean): Library | undefined {
+  private findCookie(cookieHeader: string | undefined, isLocal: boolean): { library: Library; value: string } | undefined {
     const cookies = parseCookies(cookieHeader ?? '');
-    if (cookies.has(this.cookies.secure)) return this.secure;
-    return isLocal && cookies.has(this.cookies.local) ? this.local : undefined;
+    const [secure, local] = [cookies.get(this.cookies.secure), isLocal ? cookies.get(this.cookies.local) : undefined];
+    if (secure !== undefined) return { library: this.secure, value: secure };
+    return local === undefined ? undefined : { library: this.local, value: local };
   }
 
   private toPerson({ id, name, username, role }: Omit<Person, 'role'> & { role: string }): Person {
@@ -452,17 +467,21 @@ export class Accounts {
     return { id, name, username, role: known };
   }
 
-  /** When somebody signs in over another session in the same browser. Tabs that still show the person before then ask again who is signed in. */
-  async endSession(cookieHeader: string | undefined, isLocal: boolean): Promise<void> {
-    const library = this.findLibrary(cookieHeader, isLocal);
-    await library?.api.signOut({ headers: new Headers({ cookie: cookieHeader! }) });
+  /**
+   * When somebody signs out, or signs in over another session in the same browser. Tabs that still show the person
+   * before then ask again who is signed in. Returns the cookies that delete those of the session.
+   */
+  async endSession(cookieHeader: string | undefined, isLocal: boolean): Promise<string[]> {
+    return this.exclusive(async () => {
+      const cookie = this.findCookie(cookieHeader, isLocal);
+      if (!cookie) return [];
+      this.deleteSession(this.renewed.get(cookie.value));
+      return (await cookie.library.api.signOut({ headers: new Headers({ cookie: cookieHeader! }), returnHeaders: true })).headers.getSetCookie();
+    });
   }
 
-  /** Returns the cookies that delete those of the session. */
-  async signOut(cookieHeader: string | undefined, isLocal: boolean): Promise<string[]> {
-    const library = this.findLibrary(cookieHeader, isLocal);
-    assert(library, 'Only somebody who is signed in gets here');
-    return (await library.api.signOut({ headers: new Headers({ cookie: cookieHeader! }), returnHeaders: true })).headers.getSetCookie();
+  private deleteSession(id = ''): void {
+    this.db.prepare('DELETE FROM session WHERE id = ?').run(id);
   }
 
   listPeople(): Account[] {
@@ -688,7 +707,7 @@ export class Accounts {
         const userId = this.admit(returned);
         if (purpose === 'sign-in') {
           // Its cookie does not come along from another site, so the one who started remembers it
-          if (flow.session) this.db.prepare('DELETE FROM session WHERE id = ?').run(flow.session);
+          for (const id of [flow.session, this.renewed.get(flow.session ?? '')]) this.deleteSession(id);
           return this.openSession(userId, true);
         }
         return { person: this.toPerson({ id: userId, ...this.getPerson(userId) }), cookies: [] };

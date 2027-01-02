@@ -37,11 +37,14 @@ export async function authRoutes(app: FastifyInstance, { auth, hub, url, allowed
     const publicName = isLocalHost(new URL(origin).host) && allowedHosts.find(host => !host.startsWith('.'));
     return `${publicName ? `https://${publicName}` : origin}/setup#${code}`;
   };
+  const sendCookies = (reply: FastifyReply, cookies: string[]) => {
+    void hub.checkAccess();
+    return reply.header('set-cookie', cookies).send({ success: true });
+  };
   const welcome = async (request: FastifyRequest, reply: FastifyReply, { person, cookies }: { person: Person; cookies: string[] }) => {
     request.person = person; // For the log
     await accounts().endSession(request.headers.cookie, isLocalHost(request.headers.host));
-    void hub.checkAccess();
-    return reply.header('set-cookie', cookies).send({ success: true });
+    return sendCookies(reply, cookies);
   };
 
   app.get('/session', async ({ person }) => ({
@@ -69,14 +72,10 @@ export async function authRoutes(app: FastifyInstance, { auth, hub, url, allowed
 
   app.post<{ Body: { current: string; password: string } }>('/password', { schema: body({ current: password, password: newPassword }) }, async (request, reply) => {
     const { body: { current, password }, headers, person } = request;
-    return welcome(request, reply, await accounts().changePassword(person!.id, current, password, headers.cookie, isSecure(request)));
+    return sendCookies(reply, (await accounts().changePassword(person!.id, current, password, headers.cookie, isLocalHost(headers.host), isSecure(request))).cookies);
   });
 
-  app.post('/sign-out', async ({ headers }, reply) => {
-    const cookies = await accounts().signOut(headers.cookie, isLocalHost(headers.host));
-    void hub.checkAccess();
-    return reply.header('set-cookie', cookies).send({ success: true });
-  });
+  app.post('/sign-out', async ({ headers }, reply) => sendCookies(reply, await accounts().endSession(headers.cookie, isLocalHost(headers.host))));
 
   app.post<{ Body: { mode: string } }>('/mode', { schema: body({ mode: { enum: AUTH_MODES.filter(hasLogin) } }) }, async ({ body: { mode } }) => {
     const turnedOn = await auth.turnOn(AUTH_MODES.find(known => known === mode)!);

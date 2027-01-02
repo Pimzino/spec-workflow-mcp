@@ -33,6 +33,8 @@ export function WebSocketProvider({ children, projectId }: { children: ReactNode
       let opened = false;
       socket.onopen = () => {
         opened = true;
+        // Somebody else may have signed in while there was no connection
+        if (delay > FIRST_RETRY) dispatchEvent(new Event(SIGNED_OUT_EVENT));
         delay = FIRST_RETRY;
         setConnected(true);
       };

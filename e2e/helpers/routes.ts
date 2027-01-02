@@ -5,9 +5,9 @@ import { expect } from './test';
 /** From the approved design. A route that is not here, or that the program knows and this list does not, fails the test. */
 export const WHO: Record<string, 'public' | 'token' | 'viewer' | 'reviewer' | 'admin'> = {
   'POST /register': 'public',
-  'GET /*': 'public', 'GET /favicon.ico': 'public', 'OPTIONS *': 'public', 'GET /api/test': 'public', 'POST /api/auth/sign-in': 'public', 'GET /api/auth/sso': 'public', 'GET /api/auth/callback/sso': 'public', 'POST /api/auth/link': 'public', 'POST /api/auth/link/person': 'public',
+  'GET /*': 'public', 'GET /favicon.ico': 'public', 'OPTIONS *': 'public', 'GET /api/test': 'public', 'POST /api/auth/sign-in': 'public', 'POST /api/auth/sign-out': 'public', 'GET /api/auth/sso': 'public', 'GET /api/auth/callback/sso': 'public', 'POST /api/auth/link': 'public', 'POST /api/auth/link/person': 'public',
   'GET /mcp': 'token', 'POST /mcp': 'token', 'DELETE /mcp': 'token',
-  'GET /ws': 'viewer', 'GET /api/auth/session': 'viewer', 'POST /api/auth/sign-out': 'viewer', 'POST /api/auth/password': 'viewer', 'GET /api/start-at-login': 'viewer', 'GET /api/changelog/:version': 'viewer',
+  'GET /ws': 'viewer', 'GET /api/auth/session': 'viewer', 'POST /api/auth/password': 'viewer', 'GET /api/start-at-login': 'viewer', 'GET /api/changelog/:version': 'viewer',
   'GET /api/jobs': 'viewer', 'GET /api/jobs/:jobId': 'viewer', 'GET /api/jobs/:jobId/history': 'viewer', 'GET /api/jobs/:jobId/stats': 'viewer',
   'GET /api/projects/list': 'viewer', 'GET /api/projects/summary': 'viewer',
   'GET /api/projects/:projectId/activity': 'viewer', 'GET /api/projects/:projectId/approvals': 'viewer', 'GET /api/projects/:projectId/approvals/:id/content': 'viewer',

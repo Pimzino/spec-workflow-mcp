@@ -11,8 +11,8 @@ const USERNAME = /^[A-Za-z0-9._-]{2,30}$/;
 export const isUsername = (text: string) => USERNAME.test(text);
 
 /** Not through the client: it would wait and try again by itself when there were too many tries. */
-export const sendOnce = (path: string, body: object, method = 'POST') =>
-  fetch(`/api/auth/${path}`, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+export const sendOnce = (path: string, body: object, method = 'POST', signal?: AbortSignal) =>
+  fetch(`/api/auth/${path}`, { method, signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
 
 export const secondsToWait = (res: Response) => Number(res.headers.get('Retry-After'));
 
