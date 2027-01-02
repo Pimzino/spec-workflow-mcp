@@ -42,6 +42,7 @@ function expectMapped(markup: string, source: string) {
 /**
  * With 16 times the text, linear work grows 16 times and quadratic work 256 times. The limit is in the middle, so
  * a computer that is four times slower for a moment changes nothing. Counts the processor time of this thread.
+ * The sizes take turns, so that a slower moment does not hit all runs of one of them, and the best of each counts.
  */
 function expectLinear(size: number, run: (size: number) => unknown) {
   // Windows counts in steps of 16 ms, so repeat until one step makes little difference
@@ -53,8 +54,9 @@ function expectLinear(size: number, run: (size: number) => unknown) {
       if (user + system >= 60_000) return (user + system) / runs;
     }
   };
-  const best = (n: number) => Math.min(cost(n), cost(n), cost(n));
-  expect(best(16 * size) / best(size)).toBeLessThan(64);
+  const rounds = Array.from({ length: 5 }, () => [cost(size), cost(16 * size)] as const);
+  const [small, large] = [0, 1].map((i) => Math.min(...rounds.map((round) => round[i]!)));
+  expect(large! / small!).toBeLessThan(64);
 }
 
 describe('Markdown', () => {
