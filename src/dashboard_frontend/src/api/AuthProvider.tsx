@@ -86,6 +86,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => removeEventListener(SIGNED_OUT_EVENT, onSignedOut);
   }, [reload]);
 
+  // The tabs of a browser tell each other, because one without a project or a connection does not hear it from the server
+  const id = state?.session?.id;
+  useEffect(() => {
+    if (!id) return;
+    const channel = new BroadcastChannel('swm-person');
+    channel.onmessage = ({ data }) => data !== id && void reload();
+    channel.postMessage(id);
+    return () => channel.close();
+  }, [id, reload]);
+
   // Somebody may have signed in, or set the password, in another tab
   const waiting = state?.session === null;
   useEffect(() => {

@@ -20,7 +20,7 @@ import type { Discovery, DiscoveryDecision } from '../types';
 /** Fired on window with the number of seconds to wait. */
 export const RATE_LIMIT_EVENT = 'swm:rate-limit';
 
-/** Fired on window when the page has to ask again who is signed in, such as after the session ended. */
+/** Fired on window when the server does not know who is asking, such as after the session ended. */
 export const SIGNED_OUT_EVENT = 'swm:signed-out';
 
 /** A way to sign in, and what it asks for. The company login has one fixed address, which may not be the one of this page. It is missing when the dashboard has another one now. */

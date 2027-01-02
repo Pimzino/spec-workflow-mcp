@@ -12,7 +12,7 @@ import { type AuthMode, hasRole, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type 
 import { TooManyTries, UserError } from '../core/errors.js';
 import { DirectoryError, type DirectoryGroup, type DirectoryPerson, type DomainController, type LockRule } from './active-directory.js';
 import { openDatabase, readState } from './auth-choice.js';
-import { CompanyLogins, isPaused, providerId, type Returned, type Start } from './company-login.js';
+import { CompanyLogins, FLOW_SECONDS, isPaused, providerId, type Returned, type Start } from './company-login.js';
 import { describeCertificate, directoryId, DirectoryLogins, type DirectoryRole, readCertificate, type Settings as DirectorySettings, toRule } from './directory-login.js';
 import { findRole, type GroupRole } from './group-roles.js';
 import { type Connection, rolesByHand, SignInProblem } from './providers.js';
@@ -76,8 +76,8 @@ export type SignInMethod = keyof typeof SESSION_SECONDS;
 export const SIGN_IN_METHODS = Object.keys(SESSION_SECONDS) as SignInMethod[];
 /** Browsers keep a cookie for 400 days at most. */
 const DEVICE_SECONDS = 400 * 24 * 60 * 60;
-/** Longer than the page waits for the answer to a new password, see ChangePassword.tsx. */
-const RENEWED_MS = 60 * 1000;
+/** As long as a company login may take, and longer than the page waits for the answer to a new password, see ChangePassword.tsx. */
+const RENEWED_MS = FLOW_SECONDS * 1000;
 const LINK_MS = 30 * 60 * 1000;
 /** The other person may read the message tomorrow. */
 const INVITATION_MS = 24 * 60 * 60 * 1000;
@@ -480,8 +480,11 @@ export class Accounts {
     });
   }
 
-  private deleteSession(id = ''): void {
+  /** Also those that came after it. */
+  private deleteSession(id: string | undefined): void {
+    if (!id) return;
     this.db.prepare('DELETE FROM session WHERE id = ?').run(id);
+    this.deleteSession(this.renewed.get(id));
   }
 
   listPeople(): Account[] {
@@ -685,10 +688,10 @@ export class Accounts {
 
   /** Where to send a browser that goes to the company login, and the cookie for the way back. */
   async startCompanyLogin(start: Start, cookieHeader: string | undefined): Promise<{ url: string; cookie: string }> {
-    const session = await this.findSession(cookieHeader, false);
+    const [session, next] = await this.exclusive(async () => [await this.findSession(cookieHeader, false), this.renewed.get(this.findCookie(cookieHeader, false)?.value ?? '')]);
     // The provider sends people back to the public address, where a session of localhost does not count
     if (!session && start.purpose !== 'sign-in') throw new UserError('Open the dashboard on its public address for this.', 409);
-    return this.company.start(start, session ? { userId: session.user.id, session: session.session.id } : undefined);
+    return this.company.start(start, session?.user.id, session?.session.id ?? next);
   }
 
   /** What a browser brings back from there. Returns the page that it goes to next. */
@@ -707,7 +710,7 @@ export class Accounts {
         const userId = this.admit(returned);
         if (purpose === 'sign-in') {
           // Its cookie does not come along from another site, so the one who started remembers it
-          for (const id of [flow.session, this.renewed.get(flow.session ?? '')]) this.deleteSession(id);
+          this.deleteSession(flow.session);
           return this.openSession(userId, true);
         }
         return { person: this.toPerson({ id: userId, ...this.getPerson(userId) }), cookies: [] };

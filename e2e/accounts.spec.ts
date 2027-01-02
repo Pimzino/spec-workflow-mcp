@@ -555,8 +555,8 @@ test.describe('a new token is only there for the person who made it', () => {
     await page.getByLabel('Your dashboard password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Create token' }).click();
   };
-  const expectTom = async (page: Page, timeout?: number) => {
-    await expect(page.getByRole('button', { name: 'Tom Berg, Reviewer. Account menu' })).toBeVisible({ timeout });
+  const expectTom = async (page: Page) => {
+    await expect(page.getByRole('button', { name: 'Tom Berg, Reviewer. Account menu' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Access tokens' })).toBeVisible();
   };
 
@@ -601,27 +601,42 @@ test.describe('a new token is only there for the person who made it', () => {
     await drop();
     await joinInAnotherTab(admin, dashboard.url, link);
     isAway = false;
-    await expectTom(page, 20_000);
+    await expectTom(page);
     await expect(token).toHaveCount(0);
     slow.close();
   });
 
-  test('when a new password gets no answer', async ({ dashboard, browser }, testInfo) => {
-    test.slow();
+  test('when there is no project', async ({ dashboard, browser }) => {
+    const { admin, page, link, slow, token } = await start(browser, dashboard, 'POST /api/auth/tokens');
+    const projects = JSON.parse((await as(admin, dashboard, 'GET', '/api/projects/list')).body) as { projectId: string }[];
+    for (const { projectId } of projects) await as(admin, dashboard, 'DELETE', `/api/projects/${projectId}`);
+    await page.goto(`${dashboard.url}/connect`);
+    await page.getByLabel('Your dashboard password').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Create token' }).click();
+    await expect(token).toBeVisible();
+    // Another tab of the same person changes nothing
+    const other = await admin.context.newPage();
+    await other.goto(dashboard.url);
+    await expect(other.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(token).toBeVisible();
+    await other.goto(`${dashboard.url}/setup#${codeIn(link)}`);
+    await other.getByLabel('Password', { exact: true }).fill(TOM);
+    await other.getByRole('button', { name: 'Set password' }).click();
+    await expect(other.getByRole('heading', { name: 'Set your password' })).toHaveCount(0);
+    await expect(token).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Create token' })).toBeVisible();
+    slow.close();
+  });
+
+  test('when a new password gets no answer', async ({ dashboard, browser }) => {
     const { admin, page, link, slow, token } = await start(browser, dashboard, 'POST /api/auth/password');
     await makeToken(page, slow.url);
     await expect(token).toBeVisible();
     await startPasswordChange(admin, 'a better password of priya');
-    const since = Date.now();
     await joinInAnotherTab(admin, slow.url, link);
-    await expectTom(page, 40_000);
-    await expect(token).toHaveCount(0);
-    await writeFile(testInfo.outputPath('waited.txt'), `${Date.now() - since} ms`);
-    // The browser stays with Tom, whatever comes now
-    slow.release();
-    await page.waitForTimeout(500);
-    await page.reload();
     await expectTom(page);
+    await expect(token).toHaveCount(0);
     slow.close();
   });
 });

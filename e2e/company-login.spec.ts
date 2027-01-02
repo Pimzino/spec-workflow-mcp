@@ -4,7 +4,7 @@ import type { Browser, Page } from '@playwright/test';
 import type { Dashboard } from './helpers/dashboard';
 import { FakeProvider, strangeKey } from './helpers/fake-provider';
 import { Keycloak, SECRET, type Company } from './helpers/keycloak';
-import { accept, call, connect, cookieOf, createFirstAdmin, inDatabase, invite, makeOlder, openBrowser, PASSWORD, REFUSED, setPassword, shoot, signIn, test as base, type Member } from './helpers/login';
+import { accept, call, connect, cookieOf, createFirstAdmin, inDatabase, invite, makeOlder, openBrowser, PASSWORD, REFUSED, setPassword, shoot, signIn, test as base, type Member, type Reply } from './helpers/login';
 import { Network } from './helpers/network';
 import { askEverything, type Visitors } from './helpers/routes';
 import { expect } from './helpers/test';
@@ -917,17 +917,38 @@ test('the company login counts for a password change that is under way', async (
   await setUpWith(admin, dashboard, { kind: 'keycloak', issuer: fake.issuer, claim: 'groups' }, [{ group: 'team', role: 'reviewer' }]);
   fake.claims = { sub: 'person-1', name: 'Tom Berg', groups: ['team'], azp: 'spec-workflow' };
   const ask = (method: string, path: string, cookie: string, body?: object) => call(dashboard.url, method, path, { host: NAME, origin: URL_, cookie }, body);
-  const before = (await admin.headers()).cookie!;
-  // Somebody else starts to sign in, and the password changes before they are back. The browser does not know that yet.
-  const started = await ask('GET', '/api/auth/sso?to=/', before);
-  const asked = new URL(started.headers.location as string);
-  const back = await call(`http://127.0.0.1:${fake.port}`, 'GET', asked.pathname + asked.search);
-  const changed = await ask('POST', '/api/auth/password', before, { current: PASSWORD, password: 'a better password of priya' });
-  expect(changed.status, changed.body).toBe(200);
-  const finished = await ask('GET', (back.headers.location as string).replace(URL_, ''), (started.headers['set-cookie'] as string[])[0]!.split(';')[0]!);
-  expect(finished.headers.location).toBe('/');
-  expect(JSON.parse((await ask('GET', '/api/auth/session', cookieOf(finished))).body)).toMatchObject({ name: 'Tom Berg' });
-  expect((await ask('GET', '/api/auth/session', cookieOf(changed))).status).toBe(401);
+  const start = async (cookie: string) => {
+    const started = await ask('GET', '/api/auth/sso?to=/', cookie);
+    const asked = new URL(started.headers.location as string);
+    const back = await call(`http://127.0.0.1:${fake.port}`, 'GET', asked.pathname + asked.search);
+    return () => ask('GET', (back.headers.location as string).replace(URL_, ''), (started.headers['set-cookie'] as string[])[0]!.split(';')[0]!);
+  };
+  let password = PASSWORD;
+  const change = async (cookie: string) => {
+    const changed = await ask('POST', '/api/auth/password', cookie, { current: password, password: (password += '!') });
+    expect(changed.status, changed.body).toBe(200);
+    return cookieOf(changed);
+  };
+  // The browser does not have the answers yet when somebody else starts to sign in, or comes back
+  const orders: Record<string, (before: string) => Promise<[after: string, finish: () => Promise<Reply>]>> = {
+    'the login starts first': async (before) => {
+      const finish = await start(before);
+      return [await change(before), finish];
+    },
+    'the change is first': async (before) => [await change(before), await start(before)],
+    'two changes': async (before) => {
+      const finish = await start(before);
+      return [await change(await change(before)), finish];
+    },
+  };
+  for (const [order, run] of Object.entries(orders)) {
+    const [after, finish] = await run(cookieOf(await ask('POST', '/api/auth/sign-in', '', { method: 'local', username: 'priya', password })));
+    expect((await ask('GET', '/api/auth/session', after)).status, order).toBe(200);
+    const finished = await finish();
+    expect(finished.headers.location, order).toBe('/');
+    expect(JSON.parse((await ask('GET', '/api/auth/session', cookieOf(finished))).body), order).toMatchObject({ name: 'Tom Berg' });
+    expect.soft((await ask('GET', '/api/auth/session', after)).status, order).toBe(401);
+  }
 });
 
 test('before the company login is on, a session alone cannot test a provider', async ({ dashboard, browser, net, fake }) => {
