@@ -1,4 +1,5 @@
 import { chmod } from 'node:fs/promises';
+import type { Page } from '@playwright/test';
 import { expect, test } from './helpers/test';
 
 const document = 'specs/saved-addresses/requirements.md';
@@ -88,22 +89,52 @@ test('a log with 3,000 files opens at once', async ({ page, dashboard }) => {
 });
 
 test.describe('a document that nobody may read', () => {
-  test.use({ allowErrors: [/500/] });
   test.skip(process.platform === 'win32', 'Windows has no such permissions');
+  const problem = (page: Page) => page.getByRole('tabpanel').getByRole('alert');
 
   for (const [file, address, text, missing] of [
     ['steering/product.md', '/steering/product', 'Acme sells home goods.', 'Product not written yet'],
-    ['specs/saved-addresses/requirements.md', '/specs/saved-addresses/requirements', 'This feature makes checkout fast', 'Requirements not written yet'],
-  ] as const) test(`does not look as if it was not written yet: ${file}`, async ({ page, dashboard }) => {
-    const path = dashboard.path('shop', ...file.split('/'));
-    await chmod(path, 0);
-    await page.goto(address);
-    const problem = page.getByRole('tabpanel').getByRole('alert');
-    await expect(problem).toContainText('This page could not load');
-    await expect(page.getByText(missing)).toHaveCount(0);
-    await chmod(path, 0o644);
-    await problem.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.getByText(text)).toBeVisible();
-    await expect(problem).toHaveCount(0);
+    ['specs/checkout-redesign/requirements.md', '/specs/checkout-redesign/requirements', 'This feature makes checkout fast', 'Requirements not written yet'],
+  ] as const) test.describe(file, () => {
+    test.use({ allowErrors: file.startsWith('steering') ? [/500/] : [] });
+
+    test('does not look as if it was not written yet', async ({ page, dashboard }) => {
+      const path = dashboard.path('shop', ...file.split('/'));
+      await chmod(path, 0);
+      await page.goto(address);
+      await expect(problem(page)).toContainText('The document cannot be read right now');
+      await expect(page.getByText(missing)).toHaveCount(0);
+      await chmod(path, 0o644);
+      await problem(page).getByRole('button', { name: 'Try again' }).click();
+      await expect(page.getByText(text)).toBeVisible();
+      await expect(problem(page)).toHaveCount(0);
+    });
+  });
+
+  test('leaves the rest of its spec as it is, and an open editor', async ({ page, dashboard }) => {
+    const path = (doc: string) => dashboard.path('shop', 'specs', 'checkout-redesign', `${doc}.md`);
+    await page.goto('/specs/checkout-redesign/design');
+    await page.getByRole('button', { name: 'Edit' }).click();
+    const field = page.getByRole('textbox', { name: 'Markdown of Design' });
+    await field.pressSequentially('X');
+    await chmod(path('design'), 0);
+    // Another change, so that the page reads all of them again
+    await dashboard.write('shop', 'specs/checkout-redesign/requirements.md', '# Changed\n');
+    await expect(problem(page)).toBeVisible();
+    await expect(field).toHaveValue(/^X/);
+    await chmod(path('design'), 0o644);
+    await problem(page).getByRole('button', { name: 'Try again' }).click();
+    await expect(problem(page)).toHaveCount(0);
+    await expect(field).toHaveValue(/^X/);
+
+    await chmod(path('requirements'), 0);
+    await page.goto('/specs/checkout-redesign/requirements');
+    await expect(problem(page)).toBeVisible();
+    await page.getByRole('tab', { name: 'Design' }).click();
+    await expect(page.getByRole('article', { name: 'Design' })).toBeVisible();
+    await expect(problem(page)).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Tasks' }).click();
+    await expect(page.getByRole('link', { name: 'Send the confirmation email' })).toBeVisible();
+    await chmod(path('requirements'), 0o644);
   });
 });

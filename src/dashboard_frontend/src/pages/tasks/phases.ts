@@ -24,7 +24,7 @@ export function usePhases(specName: string | null, revision?: string): ReadonlyM
     if (!specName) return;
     let live = true;
     getAllSpecDocuments(specName).then(
-      ({ tasks }) => live && setPhases({ specName, map: phaseOfTasks(tasks?.content ?? '') }),
+      ({ tasks }) => live && setPhases({ specName, map: phaseOfTasks(typeof tasks === 'object' ? (tasks?.content ?? '') : '') }),
       () => undefined, // the list works without the headings
     );
     return () => {

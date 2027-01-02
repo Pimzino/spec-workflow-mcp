@@ -711,6 +711,30 @@ test('whoever signs in again in another tab during the own password change stays
   slow.close();
 });
 
+test('whoever signs in stays signed in when two password changes still have no answer', async ({ dashboard, browser }) => {
+  const admin = await createFirstAdmin(browser, dashboard);
+  await dashboard.addProject('shop', await admin.headers());
+  const link = await invite(admin, 'Tom Berg', 'tom', 'Reviewer');
+  const { page } = admin;
+  const slow = await openSlowly(admin, dashboard, 'POST /api/auth/password');
+  await startPasswordChange(admin, 'a better password of priya');
+  // Another one before the first is answered. It never gets to the dashboard
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.route('**/api/auth/password', () => undefined);
+  await page.getByRole('button', { name: /Account menu/ }).click();
+  await page.getByRole('menuitem', { name: 'Change password' }).click();
+  await page.getByLabel('Current password').fill('a better password of priya');
+  await page.getByLabel('New password').fill('the third password of priya');
+  await page.keyboard.press('Enter');
+  await joinInAnotherTab(admin, slow.url, link);
+  await expect(page.getByRole('button', { name: 'Tom Berg, Reviewer. Account menu' })).toBeVisible();
+  const ofTom = await sessionCookie(admin, dashboard);
+  slow.release();
+  await page.waitForTimeout(500);
+  expect(await sessionCookie(admin, dashboard)).toBe(ofTom);
+  slow.close();
+});
+
 test('a proxy that lost the answer to a new password does not make it look refused', async ({ dashboard, browser }) => {
   const admin = await createFirstAdmin(browser, dashboard);
   await dashboard.addProject('shop', await admin.headers());

@@ -43,6 +43,8 @@ interface AuthValue {
   turn: number;
   /** Asks the server again who is signed in. */
   reload: (left?: boolean) => Promise<void>;
+  /** After somebody has signed in on this page. */
+  begin: () => Promise<void>;
   /** For a request that ends this session and begins another one. Until its answer is here, the page may hear that it is signed out, and does not believe it. */
   renewSession: (send: (signal: AbortSignal) => Promise<Response | null>) => Promise<Response | null>;
   /** A new password got no answer, so nobody knows which one counts. */
@@ -59,6 +61,17 @@ interface AuthValue {
 const MAX_WAIT_MS = 30_000;
 /** The tabs of a browser tell each other, because one without a project or a connection does not hear it from the server. */
 const CHANNEL = 'swm-person';
+interface News {
+  /** Who is signed in. */
+  id: string;
+  /** With a session that has just begun. */
+  isNew?: boolean;
+}
+function tellTabs(news: News) {
+  const channel = new BroadcastChannel(CHANNEL);
+  channel.postMessage(news);
+  channel.close();
+}
 
 const AuthContext = createContext<AuthValue | undefined>(undefined);
 
@@ -68,8 +81,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [unsure, setUnsure] = useState(false);
   const renewing = useRef({ answer: Promise.resolve<unknown>(undefined), end: () => {} });
   const signedIn = useRef('');
-  /** The page was signed out, so the next session is a new one. */
-  const wasOut = useRef(false);
 
   const reload = useCallback(async (left = false) => {
     try {
@@ -90,7 +101,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUnsure(false);
       }
       const signedOut = error instanceof ApiError && error.status === 401;
-      wasOut.current = signedOut;
       // The words of our own server about an address that it does not have. A proxy has others.
       const outdated = error instanceof ApiError && error.status === 404 && error.body?.error === 'Not found';
       setState((before) => ({ person: before?.person, turn: before?.turn ?? 0, session: null, left: left || before?.left === true, setup: signedOut && error.body?.setup === true, methods: (signedOut && error.body?.methods) || [], error: signedOut ? undefined : error instanceof ApiError ? String(error) : i18n.t('login.failed'), outdated }));
@@ -101,7 +111,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const request = new AbortController();
     let isOver = false;
     const answer = send(request.signal);
+    const { end: endEarlier } = renewing.current;
     const end = () => {
+      endEarlier();
       isOver = true;
       request.abort();
     };
@@ -110,13 +122,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const res = await answer;
     clearTimeout(timer);
     setUnsure(!res && !isOver);
-    if (res?.ok) {
-      const channel = new BroadcastChannel(CHANNEL);
-      channel.postMessage({ id: signedIn.current });
-      channel.close();
-    }
+    if (res?.ok) tellTabs({ id: signedIn.current });
     return res;
   }, []);
+  const begin = useCallback(async () => {
+    await reload();
+    tellTabs({ id: signedIn.current, isNew: true });
+  }, [reload]);
   useEffect(() => {
     void reload();
     const onSignedOut = () => void renewing.current.answer.then(() => reload());
@@ -127,11 +139,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const id = state?.session?.id;
   useEffect(() => {
     const channel = new BroadcastChannel(CHANNEL);
-    channel.onmessage = ({ data }: MessageEvent<{ id: string; isNew?: boolean }>) => {
+    channel.onmessage = ({ data }: MessageEvent<News>) => {
       if (data.isNew) renewing.current.end();
       if (data.id !== id) void reload();
     };
-    if (id) channel.postMessage({ id, isNew: wasOut.current });
+    if (id) channel.postMessage({ id });
     return () => channel.close();
   }, [id, reload]);
 
@@ -149,12 +161,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       state && {
         ...state,
         reload,
+        begin,
         renewSession,
         unsure,
         newToken: made && made.owner === state.session?.id ? made : null,
         setNewToken: (token: NewToken | null) => setMade(token && { ...token, owner: state.session!.id }),
       },
-    [state, reload, renewSession, unsure, made],
+    [state, reload, begin, renewSession, unsure, made],
   );
   return value ? <AuthContext.Provider value={value}>{children}</AuthContext.Provider> : null;
 }

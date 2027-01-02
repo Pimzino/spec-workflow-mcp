@@ -160,7 +160,8 @@ export interface DocumentState {
   version: string;
 }
 export type DocumentVersion = { content: string } & DocumentState;
-export type StoredDocument = DocumentVersion | null;
+/** Null when there is no such file. */
+export type StoredDocument = DocumentVersion | null | 'unreadable';
 
 export interface Result<T = unknown> {
   ok: boolean;

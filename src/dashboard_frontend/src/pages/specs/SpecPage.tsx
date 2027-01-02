@@ -7,7 +7,7 @@ import { useMay } from '../../api/AuthProvider';
 import { approvalDoc, currentDocument, DOCS, specStatus, specSteps } from '../../api/phases';
 import type { DocName, DocumentVersion, StoredDocument } from '../../api/types';
 import { Page, useDocumentTitle, useItemTitle } from '../../app/Page';
-import { DocumentView } from '../../editor/DocumentView';
+import { DocumentView, readable } from '../../editor/DocumentView';
 import { keepAsking, mayLeave, useUnsaved } from '../../lib/unsaved';
 import { ButtonLink } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
@@ -110,6 +110,7 @@ export default function SpecPage() {
       label={t(`phase.${doc}`)}
       path={`.spec-workflow/${archived ? 'archive/' : ''}specs/${name}/${doc}.md`}
       document={documents && (documents[doc] ?? null)}
+      onRetry={load}
       assetUrl={resolveAsset}
       note={archived ? <Badge>{t('spec.readOnly')}</Badge> : undefined}
       empty={() => (
@@ -126,7 +127,7 @@ export default function SpecPage() {
                 return result.status === 404 ? { ...result, error: t('spec.gone') } : result;
               },
               onSaved: (version) => replace(doc, version),
-              reload: async () => (await load())?.[doc] ?? null,
+              reload: async () => readable((await load())?.[doc]),
             }
       }
     />

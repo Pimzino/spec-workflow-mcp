@@ -5,9 +5,9 @@ import { PlusIcon } from '@heroicons/react/24/outline';
 import { useApi } from '../../api/ApiProvider';
 import type { StoredDocument } from '../../api/types';
 import { Page, PageHeader } from '../../app/Page';
-import { DocumentView } from '../../editor/DocumentView';
+import { DocumentView, readable } from '../../editor/DocumentView';
 import { Button, ButtonLink } from '../../ui/Button';
-import { EmptyState, ErrorState } from '../../ui/states';
+import { EmptyState } from '../../ui/states';
 import { StatusDot } from '../../ui/StatusBadge';
 import { Tabs } from '../../ui/Tabs';
 import { reviewHref } from '../reviews/columns';
@@ -19,17 +19,10 @@ function SteeringDocument({ doc, exists }: { doc: SteeringDoc; /** Undefined unt
   const { t } = useTranslation();
   const { getSteeringDocument, saveSteeringDocument, steeringRevision, reloadAll } = useApi();
   const [document, setDocument] = useState<StoredDocument>();
-  const [error, setError] = useState<string>();
   const load = useCallback(async () => {
-    try {
-      const next = await getSteeringDocument(doc);
-      setDocument(next);
-      setError(undefined);
-      return next;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      return null;
-    }
+    const next = await getSteeringDocument(doc).catch(() => 'unreadable' as const);
+    setDocument(next);
+    return readable(next);
   }, [getSteeringDocument, doc]);
   useEffect(() => {
     // A document that does not exist is answered as an empty one
@@ -37,39 +30,34 @@ function SteeringDocument({ doc, exists }: { doc: SteeringDoc; /** Undefined unt
     else if (exists === false) setDocument(null);
   }, [load, exists, steeringRevision]);
 
-  const failed = error && <ErrorState title={t('ui.loadFailed')} detail={error} onRetry={() => void load()} />;
-  // What is already there stays, with text that somebody is writing
-  if (failed && document === undefined) return failed;
   return (
-    <>
-      {failed}
-      <DocumentView
-        label={t(`steering.${doc}.title`)}
-        path={`.spec-workflow/steering/${doc}.md`}
-        document={document}
-        empty={(create) => (
-          <EmptyState
-            title={t('spec.missing', { doc: t(`steering.${doc}.title`) })}
-            command={t('steering.prompt')}
-            action={
-              create && <Button icon={<PlusIcon className="size-4" />} onClick={create}>
-                {t('steering.create')}
-              </Button>
-            }
-          >
-            {t(`steering.${doc}.hint`)}
-          </EmptyState>
-        )}
-        editing={{
-          save: (content, version) => saveSteeringDocument(doc, content, version),
-          onSaved: (version) => {
-            setDocument(version);
-            if (!exists) void reloadAll();
-          },
-          reload: load,
-        }}
-      />
-    </>
+    <DocumentView
+      label={t(`steering.${doc}.title`)}
+      path={`.spec-workflow/steering/${doc}.md`}
+      document={document}
+      onRetry={load}
+      empty={(create) => (
+        <EmptyState
+          title={t('spec.missing', { doc: t(`steering.${doc}.title`) })}
+          command={t('steering.prompt')}
+          action={
+            create && <Button icon={<PlusIcon className="size-4" />} onClick={create}>
+              {t('steering.create')}
+            </Button>
+          }
+        >
+          {t(`steering.${doc}.hint`)}
+        </EmptyState>
+      )}
+      editing={{
+        save: (content, version) => saveSteeringDocument(doc, content, version),
+        onSaved: (version) => {
+          setDocument(version);
+          if (!exists) void reloadAll();
+        },
+        reload: load,
+      }}
+    />
   );
 }
 

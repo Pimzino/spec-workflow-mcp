@@ -83,7 +83,7 @@ function CardForm({ error, submit, waiting, first, children, onSubmit }: { error
 
 function SignIn() {
   const { t } = useTranslation();
-  const { reload, methods, unsure } = useAuth();
+  const { begin, methods, unsure } = useAuth();
   const unsaved = useUnsaved();
   const problem = useProblem();
   const [username, setUsername] = useState('');
@@ -107,7 +107,7 @@ function SignIn() {
     if (!password || (asksUsername && !username)) return setError(t(asksUsername ? 'login.emptyBoth' : 'login.empty'));
     if (isWindows && /[@\\]/.test(username)) return setError(t('directory.usernameHint'));
     const res = await sendOnce('sign-in', { method: isWindows ? 'ad' : 'local', password, ...(asksUsername && { username: username.trim() }) });
-    if (res?.ok) return reload();
+    if (res?.ok) return begin();
     if (res?.status !== 401) setInvalid(undefined);
     // Sending the same one again would only use up a try
     if (isWindows) setPassword('');
@@ -344,7 +344,7 @@ export function LoginGate({ children }: { children: ReactNode }) {
 /** What stands in front of the dashboard, if anything does. */
 function useLoginScreen(): ReactNode {
   const { t } = useTranslation();
-  const { session, setup, error, outdated, unsure, reload } = useAuth();
+  const { session, setup, error, outdated, unsure, reload, begin } = useAuth();
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
   const isSignedInWithLogin = useHasLogin();
@@ -376,7 +376,7 @@ function useLoginScreen(): ReactNode {
         onDone={async () => {
           setWelcome(isFirst);
           navigate('/', { replace: true });
-          await reload();
+          await begin();
         }}
       />
     );

@@ -50,7 +50,10 @@ function getLogs(project: ProjectContext, name: string): ImplementationLogManage
 
 async function readDocuments(project: ProjectContext, specDir: string) {
   const documents = await Promise.all(DOCUMENTS.map(async document => {
-    const content = await readIfThere(project, join(specDir, `${document}.md`));
+    const content = await readIfThere(project, join(specDir, `${document}.md`)).catch((error: Error) => {
+      console.error(`${document}.md cannot be read:`, error.stack);
+      return 'unreadable' as const;
+    });
     return [document, content] as const;
   }));
   return Object.fromEntries(documents);

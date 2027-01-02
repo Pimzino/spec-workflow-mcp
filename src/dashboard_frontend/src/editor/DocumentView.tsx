@@ -9,7 +9,7 @@ import { SourceView } from '../markdown/SourceView';
 import { Button } from '../ui/Button';
 import { CopyButton } from '../ui/CopyButton';
 import { frame } from '../ui/Panel';
-import { SkeletonRows } from '../ui/states';
+import { ErrorState, SkeletonRows } from '../ui/states';
 import { SegmentedControl } from '../ui/Tabs';
 import { Time } from '../ui/Time';
 import { MarkdownEditor } from './MarkdownEditor';
@@ -20,8 +20,9 @@ interface Props {
   label: string;
   /** Path inside the project. */
   path: string;
-  /** Undefined while it loads, null when there is no such file. */
+  /** Undefined while it loads. */
   document: StoredDocument | undefined;
+  onRetry: () => Promise<unknown>;
   empty: (create: (() => void) | undefined) => ReactNode;
   assetUrl?: (path: string) => string;
   /** Leave out for a document that cannot be changed. */
@@ -33,8 +34,10 @@ interface Props {
   note?: ReactNode;
 }
 
+export const readable = (document: StoredDocument | undefined) => (document === 'unreadable' ? null : (document ?? null));
+
 /** Reads a document and, where that is allowed, edits it in the same place. */
-export function DocumentView({ label, path, document, empty, assetUrl, editing, note }: Props) {
+export function DocumentView({ label, path, document: current, onRetry, empty, assetUrl, editing, note }: Props) {
   const { t } = useTranslation();
   const [view, setView] = useStoredState<'document' | 'markdown'>('swm:document:view', 'document');
   const [open, setOpen] = useState(false);
@@ -42,15 +45,23 @@ export function DocumentView({ label, path, document, empty, assetUrl, editing, 
   const mayEdit = useMay('reviewer');
   const edit = editing && mayEdit ? () => setOpen(true) : undefined;
 
-  if (document === undefined) return <SkeletonRows rows={6} />;
-  if (editing && open) {
+  // While a document cannot be read, an open editor stays with what somebody is writing
+  const [document, setDocument] = useState(current === 'unreadable' ? undefined : current);
+  if (current !== 'unreadable' && current !== document) setDocument(current);
+  const problem = current === 'unreadable' && <ErrorState title={t('ui.loadFailed')} detail={t('review.unreadable')} onRetry={() => void onRetry()} />;
+  if (editing && open && document !== undefined) {
     return (
-      <div className="h-[calc(100dvh-13rem)] min-h-96">
-        {/* A file that does not exist yet has an empty version. Any other that appears is then a conflict. */}
-        <MarkdownEditor label={label} latest={document ?? { content: '', lastModified: '', version: '' }} assetUrl={assetUrl} onClose={() => setOpen(false)} {...editing} />
-      </div>
+      <>
+        {problem}
+        <div className="h-[calc(100dvh-13rem)] min-h-96">
+          {/* A file that does not exist yet has an empty version. Any other that appears is then a conflict. */}
+          <MarkdownEditor label={label} latest={document ?? { content: '', lastModified: '', version: '' }} assetUrl={assetUrl} onClose={() => setOpen(false)} {...editing} />
+        </div>
+      </>
     );
   }
+  if (problem) return problem;
+  if (document === undefined) return <SkeletonRows rows={6} />;
   if (document === null) return empty(edit);
   return (
     <article aria-label={label} className={frame}>
