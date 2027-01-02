@@ -460,6 +460,25 @@ test('decides several reviews at once', async ({ editor: { page, view }, workspa
   }
 });
 
+test('brings comments back into an open document when several decisions are undone', async ({ editor: { page, view }, workspace }) => {
+  await workspace.review('approval_2_gift', 'gift-cards', 'specs/gift-cards/design.md', 'Gift cards: design', 9, { comments: [{ id: 'c', type: 'general', comment: 'Too short', timestamp: '2026-01-01T00:00:00Z' }] });
+  await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+  await view.getByRole('button', { name: /^Gift cards: design/ }).click();
+  const links = page.locator('.codelens-decoration');
+  await expect(links).toContainText('Request changes (1)');
+  await view.getByRole('button', { name: 'Select' }).click();
+  await view.getByRole('checkbox', { name: 'Select Gift cards: design' }).check();
+  await view.getByRole('checkbox', { name: 'Select Order tracking: requirements' }).check();
+  await view.getByRole('button', { name: 'Reject', exact: true }).click();
+  const input = page.locator('.quick-input-widget .quick-input-box input').first();
+  await input.fill('The scope changed');
+  await input.press('Enter');
+  await expect(links).toHaveCount(0);
+  await page.locator('.notification-list-item').filter({ hasText: 'Rejected: Documents: 2' }).getByRole('button', { name: 'Undo' }).click();
+  await expect(links).toContainText('Request changes (1)');
+  expect((await workspace.stored('gift-cards', 'approval_2_gift')).comments).toMatchObject([{ comment: 'Too short' }]);
+});
+
 test('asks what should change before any of several reviews is sent', async ({ editor: { page, view }, workspace }) => {
   await workspace.review('approval_2_gift', 'gift-cards', 'specs/gift-cards/design.md', 'Gift cards: design', 9, { comments: [{ id: 'c', type: 'general', comment: 'Too short', timestamp: '2026-01-01T00:00:00Z' }] });
   await view.getByRole('tab', { name: 'Reviews: 3' }).click();

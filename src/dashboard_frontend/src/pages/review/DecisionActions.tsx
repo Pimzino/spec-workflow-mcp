@@ -5,7 +5,7 @@ import { cn } from '../../lib/cn';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Field, Textarea } from '../../ui/Field';
-import { useStoredState } from '../../lib/useStoredState';
+import { useSharedState } from '../../lib/useStoredState';
 import { noteKey } from './comments';
 import type { Decision } from './useDecision';
 
@@ -27,7 +27,7 @@ export function DecisionActions({ review, ready, rejectOnly, commentCount, sendi
   const { t } = useTranslation();
   const [dialog, setDialog] = useState<Decision | null>(null);
   // Stays when the dialog is closed or the page is left
-  const [note, setNote] = useStoredState(noteKey(review), '');
+  const [note, setNote] = useSharedState(noteKey(review), '');
 
   const ask = setDialog;
   // Another text has come up behind the dialog. It has to be read first.
@@ -88,7 +88,7 @@ export function DecisionActions({ review, ready, rejectOnly, commentCount, sendi
         }
       >
         <Field label={commentCount ? t('review.changesDialog.optionalNote') : t('review.commentPlaceholder')}>
-          {(props) => <Textarea {...props} value={note} onChange={(e) => setNote(e.target.value)} />}
+          {(props) => <Textarea {...props} value={note} onChange={(e) => setNote(() => e.target.value)} />}
         </Field>
       </Dialog>
 
@@ -108,7 +108,7 @@ export function DecisionActions({ review, ready, rejectOnly, commentCount, sendi
         }
       >
         {commentCount > 0 && <p className="mb-3">{t('review.commentsLost', { count: commentCount })}</p>}
-        <Field label={t('review.rejectDialog.reason')}>{(props) => <Textarea {...props} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
+        <Field label={t('review.rejectDialog.reason')}>{(props) => <Textarea {...props} value={note} onChange={(e) => setNote(() => e.target.value)} />}</Field>
       </Dialog>
 
       <Dialog

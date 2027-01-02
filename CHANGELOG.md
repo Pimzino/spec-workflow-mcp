@@ -11,6 +11,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - **Switch the project from the search.** Press Ctrl+K, or Cmd+K on a Mac, and type the name of a project, or choose **Switch project** to see all of them with their folders.
 
 ### Fixed
+- **Undo** now also brings your unsent comments and the reason of a rejection back to a review that you have opened again in the meantime. Before, they only appeared after you reloaded the page, and comments that you had written since were lost.
 - After you changed your password, the dashboard sometimes showed the sign-in page instead of "Password changed". The new password was saved, and now you stay signed in.
 - After you close the search with Escape, or choose **Keep editing** when a search result would leave unsaved text, you can type on at once. Before, the editor did not react to the keyboard until you clicked in it.
 - Signing out, or signing in as somebody else, now also counts for a password change that is still under way in the same browser.

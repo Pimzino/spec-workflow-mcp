@@ -6,9 +6,9 @@ import { useProjects } from '../../api/ProjectProvider';
 import { waitingReviews } from '../../api/phases';
 import type { Approval, ReviewComment } from '../../api/types';
 import { feedbackSummary } from '../../lib/feedback';
-import { clearStored, writeStored } from '../../lib/useStoredState';
+import { clearStored } from '../../lib/useStoredState';
 import { useNotifications } from '../../notifications/NotificationProvider';
-import { createComment, noteKey, replaceUnsent, reviewKey } from './comments';
+import { clearUnsent, createComment, noteKey, restoreNote, restoreUnsent, reviewKey } from './comments';
 
 export type Decision = 'approve' | 'needs-revision' | 'reject';
 
@@ -79,7 +79,7 @@ export function useDecision({ approval, version, unsent, seen, isCurrent }: Opti
     } finally {
       setSending(null);
     }
-    replaceUnsent(review, []);
+    clearUnsent(review);
     clearStored(noteKey(review));
     toast({
       tone: decision === 'approve' ? 'success' : 'info',
@@ -89,8 +89,8 @@ export function useDecision({ approval, version, unsent, seen, isCurrent }: Opti
         label: t('ui.undo'),
         run: () =>
           void undo(id, () => {
-            replaceUnsent(review, all);
-            if (decision === 'reject') writeStored(noteKey(review), note);
+            restoreUnsent(review, all);
+            if (decision === 'reject') restoreNote(review, note);
           }),
       },
     });

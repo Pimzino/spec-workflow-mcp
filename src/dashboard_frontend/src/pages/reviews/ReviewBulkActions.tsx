@@ -8,7 +8,7 @@ import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Field, Textarea } from '../../ui/Field';
 import type { Approval, ReviewComment } from '../../api/types';
-import { readUnsent, replaceUnsent, reviewKey } from '../review/comments';
+import { clearUnsent, readUnsent, restoreUnsent, reviewKey } from '../review/comments';
 import { seenVersion } from '../review/useSeen';
 
 type Action = 'approve' | 'reject';
@@ -59,7 +59,7 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
   const undo = async (done: string[], unsent: Asking['unsent']) => {
     const result = await approvalsUndoBatch(done);
     if (!result.ok || result.data?.failed.length) toast({ tone: 'error', message: t('review.undoFailed'), detail: result.error });
-    else for (const [id, list] of unsent) replaceUnsent(keyOf(id), list);
+    else for (const [id, list] of unsent) restoreUnsent(keyOf(id), list);
     await reloadAll();
   };
   const run = async ({ action, reviews: chosen, unsent }: Asking) => {
@@ -75,7 +75,7 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
       if (cause === 'changed') return t(seenVersion(keyOf(id)) ? 'review.changed' : 'reviews.batch.changed');
       return cause === 'missing' ? t('review.missing') : cause === 'unreadable' ? t('review.unreadable') : '';
     });
-    for (const id of succeeded) if (unsent.has(id)) replaceUnsent(keyOf(id), []);
+    for (const id of succeeded) if (unsent.has(id)) clearUnsent(keyOf(id));
     toast({
       tone: failed.length ? 'error' : action === 'approve' ? 'success' : 'info',
       message: t(action === 'approve' ? 'reviews.batch.approved' : 'reviews.batch.rejected', { count: succeeded.length }),
