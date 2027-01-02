@@ -69,7 +69,9 @@ export function useDecision({ approval, version, unsent, seen, isCurrent }: Opti
       // It can still change on the way to the server
       if (result.status === 409 && !(await isCurrent().catch(() => true))) return false;
       if (!result.ok) {
-        const known = { 410: t('review.missing'), 423: t('review.unreadable'), 415: t('review.refused') }[result.status];
+        // Somebody else was faster, and this page does not know yet
+        if (result.status === 422) void reloadAll();
+        const known = { 410: t('review.missing'), 422: t('review.closed'), 423: t('review.unreadable'), 415: t('review.refused') }[result.status];
         toast({ tone: 'error', message: t('review.sendFailed'), detail: known ?? result.error });
         return false;
       }

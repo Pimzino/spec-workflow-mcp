@@ -46,6 +46,11 @@ function isSnapshot(value: unknown): value is DocumentSnapshot {
     ['id', 'approvalId', 'approvalTitle', 'timestamp', 'trigger', 'content'].every(key => typeof value[key] === 'string');
 }
 
+/** One decision per review. To decide again, a person takes the first one back. */
+function assertPending({ status }: ApprovalRequest): void {
+  if (status !== 'pending') throw new UserError('This review already has a decision', 422);
+}
+
 export interface DiffResult {
   additions: number;
   deletions: number;
@@ -294,8 +299,8 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   }
 
   /**
-   * Records a decision. `version` names the text the person has read. When the document is another one by now,
-   * nothing changes. The snapshot is made from the text that was checked, not from a second look at the file.
+   * Records a decision. Nothing changes when there is one already. `version` names the text the person has read.
+   * When the document is another one by now, nothing changes either. The snapshot is made from the text that was checked, not from a second look at the file.
    */
   async updateApproval(
     id: string,
@@ -306,6 +311,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     version?: string
   ): Promise<ApprovalRequest> {
     return this.changeApproval(id, async approval => {
+      assertPending(approval);
       const document = await this.readForDecision(approval, status, version);
       try {
         if (status === 'rejected') await this.revokeSnapshots(approval);
@@ -328,7 +334,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   /** Changes the comments of a review that is not decided yet. Another window may have added some in the meantime. */
   async changeComments(id: string, change: (current: ApprovalComment[]) => ApprovalComment[]): Promise<void> {
     await this.changeApproval(id, async approval => {
-      if (approval.status !== 'pending') throw new UserError('This review already has a decision', 409);
+      assertPending(approval);
       approval.comments = change(approval.comments ?? []);
     });
   }

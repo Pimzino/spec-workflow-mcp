@@ -9,6 +9,9 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 ### Added
 - **Choose Project Folder** and **Use Workspace Folder** in the Command Palette. They do the same as the buttons under **Folder** on the **Overview** view.
 
+### Fixed
+- A decision that another program saves at the last moment is no longer replaced. The message then says that the review has a decision.
+
 ## [2027.1.0] - 2027-01-01
 
 ### Breaking changes
