@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CheckCircleIcon, ExclamationCircleIcon, EyeIcon, InformationCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '../lib/cn';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
+import { MessageRegion, MESSAGES, useDialogRegion } from '../ui/MessageRegion';
 import { SupportReminder } from '../app/SupportReminder';
 
 export interface ToastData {
@@ -26,22 +28,34 @@ const LOOK = {
   attention: { icon: EyeIcon, className: 'rounded-full bg-mark p-0.5 text-on-mark' },
 };
 
+const isInMessage = (element: Element | null) => Boolean(element?.closest('[aria-live]'));
+
 export function Toaster({ toasts, onDismiss }: { toasts: ToastData[]; onDismiss: (id: number) => void }) {
-  const { t } = useTranslation();
+  const dialog = useDialogRegion();
+  /** What had the focus before a message took it. */
+  const before = useRef<HTMLElement>(null);
+  const messages = toasts.map((toast) => (
+    <Toast
+      key={toast.id}
+      toast={toast}
+      onEnter={(from) => isInMessage(from) || (before.current = from)}
+      onDismiss={() => {
+        // The button that has the focus goes away with the message
+        if (isInMessage(document.activeElement)) before.current?.focus();
+        onDismiss(toast.id);
+      }}
+    />
+  ));
   return (
-    <div className="pointer-events-none fixed end-4 bottom-[calc(1rem+var(--bar,0px))] z-40 w-[min(24rem,calc(100vw-2rem))]">
+    <div className={cn(MESSAGES, 'bottom-[calc(1rem+var(--bar,0px))]')}>
       {/* The card is not a message: outside the live region, a screen reader only reads it on request */}
-      <section aria-label={t('notify.region')} aria-live="polite" className="flex flex-col gap-2 not-empty:mb-2">
-        {toasts.map((toast) => (
-          <Toast key={toast.id} toast={toast} onDismiss={() => onDismiss(toast.id)} />
-        ))}
-      </section>
+      {dialog ? createPortal(messages, dialog) : <MessageRegion>{messages}</MessageRegion>}
       <SupportReminder />
     </div>
   );
 }
 
-export function Toast({ toast, onDismiss }: { toast: ToastData; onDismiss: () => void }) {
+export function Toast({ toast, onEnter, onDismiss }: { toast: ToastData; onEnter?: (from: HTMLElement | null) => void; onDismiss: () => void }) {
   const { t } = useTranslation();
   const [held, setHeld] = useState(false);
   const { icon: Icon, className } = LOOK[toast.tone];
@@ -60,7 +74,10 @@ export function Toast({ toast, onDismiss }: { toast: ToastData; onDismiss: () =>
       className="toast-in pointer-events-auto flex items-start gap-3 rounded-panel bg-raised p-3 shadow-float"
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
+      onFocus={(e) => {
+        setHeld(true);
+        onEnter?.(e.relatedTarget as HTMLElement | null);
+      }}
       onBlur={() => setHeld(false)}
     >
       <Icon className={cn('mt-1 size-5 shrink-0', className)} aria-hidden />

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '../lib/cn';
 import { IconButton } from './IconButton';
+import { DialogMessages } from './MessageRegion';
 
 interface ModalProps {
   open: boolean;
@@ -105,6 +106,7 @@ function Modal({ open, onClose, title, children, className, width, side, hideTit
           {footer && (
             <footer onClickCapture={guarded ? ignoreSecondClick : undefined} className="flex shrink-0 flex-wrap justify-end gap-2 px-4 pb-4">{footer}</footer>
           )}
+          <DialogMessages />
         </>
       )}
     </dialog>

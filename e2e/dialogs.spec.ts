@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './helpers/test';
 
 // Playwright hides scroll bars unless it is told not to
@@ -69,6 +70,66 @@ for (const hasTouch of [false, true]) test.describe(hasTouch ? 'with a finger' :
     // Without a dialog, they take the focus
     await field.click();
     await expect(field).toBeFocused();
+  });
+});
+
+test.describe('a message while a dialog is open', () => {
+  test.use({ allowErrors: [/ERR_CONNECTION_REFUSED|ERR_EMPTY|ERR_CONNECTION_RESET|WebSocket/] });
+  const messages = (page: Page) => page.getByRole('region', { name: 'Messages' });
+
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 390, height: 500 }]) test(`can be read and dismissed, and keeps the dialog with its text: ${viewport.width} x ${viewport.height}`, async ({ page, dashboard }, testInfo) => {
+    await page.setViewportSize(viewport);
+    await page.goto(`/reviews/${(await dashboard.approval('shop', 'order-tracking')).id}`);
+    await page.getByRole('group', { name: 'Decision' }).getByRole('button', { name: 'Reject' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Reject' });
+    const note = dialog.getByRole('textbox');
+    await expect(note).toBeFocused();
+    await note.fill('Too early');
+    await expect(messages(page), 'It is there before the first message, or a screen reader says nothing').toHaveCount(1);
+    await dashboard.stop();
+    for (const way of ['mouse', 'keyboard'] as const) {
+      await dialog.getByRole('button', { name: 'Reject' }).click();
+      await expect(messages(page)).toContainText('Your decision was not saved');
+      await note.focus();
+      const dismiss = messages(page).getByRole('button', { name: 'Dismiss' });
+      if (way === 'mouse') {
+        // Another try, with the same answer and the message still there
+        await dialog.getByRole('button', { name: 'Reject' }).click();
+        await expect(dialog.getByRole('button', { name: 'Reject' })).toBeEnabled();
+        await expect(dismiss).toHaveCount(1);
+        await note.focus();
+        for (const colorScheme of ['light', 'dark'] as const) {
+          await page.emulateMedia({ colorScheme });
+          await page.screenshot({ path: testInfo.outputPath(`refused-${viewport.width}-${viewport.height}-${colorScheme}.png`), animations: 'disabled' });
+        }
+        await dismiss.click();
+      } else {
+        for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+        await expect(dismiss).toBeFocused();
+        await page.keyboard.press('Enter');
+      }
+      await expect(messages(page).locator('p')).toHaveCount(0);
+      // Back to where it was: Tab leads from the note over both buttons to the message
+      await expect(way === 'mouse' ? note : dialog.getByRole('button', { name: 'Reject' })).toBeFocused();
+      await expect(note).toHaveValue('Too early');
+    }
+  });
+
+  test('that came before the dialog can still undo', async ({ page, dashboard }) => {
+    await page.goto('/specs');
+    await page.getByRole('button', { name: 'Actions for Saved addresses' }).click();
+    await page.getByRole('menuitem', { name: 'Archive' }).click();
+    await expect(messages(page)).toContainText('Archived: Saved addresses');
+    await page.keyboard.press('Control+k');
+    const search = page.getByRole('combobox', { name: 'Search' });
+    await expect(search).toBeFocused();
+    await page.keyboard.type('gift');
+    await messages(page).getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => dashboard.exists('shop', 'specs/saved-addresses/requirements.md')).toBe(true);
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('gift');
+    await page.keyboard.press('Escape');
+    await expect(search).toHaveCount(0);
   });
 });
 
