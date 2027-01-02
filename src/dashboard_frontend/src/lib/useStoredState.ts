@@ -40,6 +40,12 @@ export function useStoredState<T>(key: string, fallback: T): [T, (value: T) => v
   return [value, update];
 }
 
+/** Changes a value of useSharedState from outside. The browser only tells the other windows, so this one is told here. */
+export function changeShared<T>(key: string, fallback: T, change: (newest: T) => T) {
+  writeStored(key, change(readStored(key, fallback)));
+  dispatchEvent(new StorageEvent('storage', { key }));
+}
+
 /** Like useStoredState, for a value that several windows change. Each change starts from the newest version. */
 export function useSharedState<T>(key: string, fallback: T): [T, (change: (newest: T) => T) => void] {
   const [value, setValue] = useState<T>(() => readStored(key, fallback));
@@ -47,7 +53,8 @@ export function useSharedState<T>(key: string, fallback: T): [T, (change: (newes
   const unsaved = useRef<{ value: T } | null>(null);
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === key || e.key === null) setValue(readStored(key, fallback));
+      // What could not be stored is newer than what is stored
+      if (!unsaved.current && (e.key === key || e.key === null)) setValue(readStored(key, fallback));
     };
     addEventListener('storage', onStorage);
     return () => removeEventListener('storage', onStorage);

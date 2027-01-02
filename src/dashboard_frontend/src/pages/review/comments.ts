@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { ReviewComment } from '../../api/types';
 import { find, select, type Selection } from '../../lib/anchor';
-import { clearStored, readStored, useSharedState, writeStored } from '../../lib/useStoredState';
+import { changeShared, clearStored, readStored, useSharedState, writeStored } from '../../lib/useStoredState';
 import { ofWriter } from '../../lib/writer';
 import type { SourceMark, SourceRange } from '../../markdown/sourceMap';
 
@@ -74,12 +74,15 @@ const NO_DRAFTS: Drafts = {};
 /** What a person wrote about a review and did not send yet. `review` is a reviewKey, here and below. */
 export const readUnsent = (review: string): ReviewComment[] => withDrafts(readStored(storageKey(review), NO_COMMENTS), readStored(draftsKey(review), NO_DRAFTS));
 
-/** After a decision nothing is left, after an undo the comments are back. */
-export function replaceUnsent(review: string, comments: ReviewComment[]) {
+/** After a decision nothing is left. */
+export function clearUnsent(review: string) {
   clearStored(draftsKey(review));
-  if (comments.length) writeStored(storageKey(review), comments);
-  else clearStored(storageKey(review));
+  clearStored(storageKey(review));
 }
+
+/** After an undo it is back. The review can be open again by then, so what was written since stays too. */
+export const restoreUnsent = (review: string, comments: ReviewComment[]) => changeShared(storageKey(review), NO_COMMENTS, (since) => [...comments, ...since]);
+export const restoreNote = (review: string, note: string) => changeShared(noteKey(review), '', (since) => since || note);
 
 /** Comments and half-typed text stay in the browser until the decision is sent. Every window works on the same comments. */
 export function useComments(review: string, source: string) {

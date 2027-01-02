@@ -8,7 +8,7 @@ import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Field, Textarea } from '../../ui/Field';
 import type { Approval, ReviewComment } from '../../api/types';
-import { readUnsent, replaceUnsent, reviewKey } from '../review/comments';
+import { clearUnsent, readUnsent, restoreUnsent, reviewKey } from '../review/comments';
 import { seenVersion } from '../review/useSeen';
 
 type Action = 'approve' | 'reject';
@@ -19,8 +19,8 @@ interface Asking {
   reviews: Approval[];
   /** Nobody knows which text these would be about, so they cannot be approved from here. */
   toOpen: Approval[];
-  /** Written, but not sent. */
-  unsent: Map<string, ReviewComment[]>;
+  /** Written, but not sent. `review` is the reviewKey that it is stored under. */
+  unsent: { id: string; review: string; written: ReviewComment[] }[];
 }
 
 const Titles = ({ reviews }: { reviews: Approval[] }) => (
@@ -50,7 +50,7 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const count = asking?.reviews.length ?? reviews.length;
-  const comments = [...(asking?.unsent.values() ?? [])].flat().length;
+  const comments = asking?.unsent.flatMap(({ written }) => written).length ?? 0;
 
   const keyOf = (id: string) => reviewKey(projectId, id);
   /** What was read counts. For a document that was not opened, it is the one the list is about. */
@@ -59,7 +59,7 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
   const undo = async (done: string[], unsent: Asking['unsent']) => {
     const result = await approvalsUndoBatch(done);
     if (!result.ok || result.data?.failed.length) toast({ tone: 'error', message: t('review.undoFailed'), detail: result.error });
-    else for (const [id, list] of unsent) replaceUnsent(keyOf(id), list);
+    else for (const { review, written } of unsent) restoreUnsent(review, written);
     await reloadAll();
   };
   const run = async ({ action, reviews: chosen, unsent }: Asking) => {
@@ -75,12 +75,13 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
       if (cause === 'changed') return t(seenVersion(keyOf(id)) ? 'review.changed' : 'reviews.batch.changed');
       return cause === 'missing' ? t('review.missing') : cause === 'decided' ? t('review.closed') : cause === 'unreadable' ? t('review.unreadable') : '';
     });
-    for (const id of succeeded) if (unsent.has(id)) replaceUnsent(keyOf(id), []);
+    const sent = unsent.filter(({ id }) => succeeded.includes(id));
+    for (const { review } of sent) clearUnsent(review);
     toast({
       tone: failed.length ? 'error' : action === 'approve' ? 'success' : 'info',
       message: t(action === 'approve' ? 'reviews.batch.approved' : 'reviews.batch.rejected', { count: succeeded.length }),
       detail: failed.length ? [t('reviews.batch.failed', { count: failed.length }), ...new Set(why.filter(Boolean))].join(' · ') : currentProject?.instances.length ? undefined : t('review.agentLater'),
-      action: succeeded.length ? { label: t('ui.undo'), run: () => void undo(succeeded, new Map([...unsent].filter(([id]) => succeeded.includes(id)))) } : undefined,
+      action: succeeded.length ? { label: t('ui.undo'), run: () => void undo(succeeded, sent) } : undefined,
     });
     onDone();
     await reloadAll();
@@ -89,8 +90,8 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
   const isBare = (review: Approval) => asking?.action === 'approve' && versionOf(review) === '';
   const ask = (action: Action) => {
     const known = reviews.filter((review) => action === 'reject' || versionOf(review) !== undefined);
-    const written = known.map(({ id }) => [id, readUnsent(keyOf(id))] as const).filter(([, list]) => list.length);
-    setAsking({ action, reviews: known, toOpen: reviews.filter((review) => !known.includes(review)), unsent: new Map(written) });
+    const unsent = known.map(({ id }) => ({ id, review: keyOf(id), written: readUnsent(keyOf(id)) })).filter(({ written }) => written.length);
+    setAsking({ action, reviews: known, toOpen: reviews.filter((review) => !known.includes(review)), unsent });
   };
 
   return (
