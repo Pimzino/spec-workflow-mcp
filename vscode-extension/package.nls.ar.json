@@ -1,6 +1,7 @@
 {
   "displayName": "Spec Workflow MCP",
   "description": "راجع المواصفات وتابع المهام وعلّق على مستندات وكيل البرمجة دون مغادرة المحرر.",
+  "trust.description": "يقرأ Spec Workflow الملفات الموجودة في .spec-workflow ويغيّرها، ويمكن لإعدادات المجلد أن تحدد مجلد مشروع آخر. ثق بالمجلد لاستخدامه.",
   "command.openDashboard": "فتح لوحة المعلومات",
   "command.refreshData": "تحديث",
   "command.openSpec": "فتح مواصفة",

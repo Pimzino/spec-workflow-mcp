@@ -1,6 +1,7 @@
 {
   "displayName": "Spec Workflow MCP",
   "description": "无需离开编辑器，即可审阅规格、跟踪任务，并对编码助手写的文档发表评论。",
+  "trust.description": "Spec Workflow 会读取和修改 .spec-workflow 中的文件，而且文件夹的设置可以指定另一个项目文件夹。要使用它，请信任此文件夹。",
   "command.openDashboard": "打开仪表板",
   "command.refreshData": "刷新",
   "command.openSpec": "打开规格",

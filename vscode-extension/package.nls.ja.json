@@ -1,6 +1,7 @@
 {
   "displayName": "Spec Workflow MCP",
   "description": "エディターを離れずに、コーディングエージェントの仕様をレビューし、タスクを追い、文書にコメントできます。",
+  "trust.description": "Spec Workflow は .spec-workflow のファイルを読み書きします。また、フォルダーの設定で別のプロジェクトフォルダーを指定できます。使用するには、このフォルダーを信頼してください。",
   "command.openDashboard": "ダッシュボードを開く",
   "command.refreshData": "更新",
   "command.openSpec": "仕様を開く",
