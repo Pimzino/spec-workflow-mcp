@@ -12,10 +12,17 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 
 ### Fixed
 - **Undo** now also brings your unsent comments and the reason of a rejection back to a review that you have opened again in the meantime. Before, they only appeared after you reloaded the page, and comments that you had written since were lost.
+- **Undo** now takes back only the decision that it belongs to. Before, an old **Undo** could also remove a decision that somebody made after it. Now that one stays, and a message says so.
+- **Undo** on a review that is already open again no longer deletes the comments that were written in VS Code, and no longer adds an entry to **History**.
+- When **Undo** works only for some of several decisions, the unsent comments of those come back, and the message says how many were not undone and why. If the connection was lost, you can press **Undo** again.
+- With accounts, a decision is now saved only together with its entry in **History**. Before, the entry was missing when `auth.db` was in use at that moment. Now the message says that nothing was saved, and you can try again. The same counts for the request of an agent.
 - After you changed your password, the dashboard sometimes showed the sign-in page instead of "Password changed". The new password was saved, and now you stay signed in.
 - After you close the search with Escape, or choose **Keep editing** when a search result would leave unsaved text, you can type on at once. Before, the editor did not react to the keyboard until you clicked in it.
 - Signing out, or signing in as somebody else, now also counts for a password change that is still under way in the same browser.
 - A new access token is now shown only to the person who created it, also when several people use the same browser.
+- **Change password** and the other questions for your password open with the cursor in the password field. Before, the **Close** button had the focus.
+- A click next to a dialog, such as the search, now brings you back to where you were, as Escape does. Before, the keyboard did nothing until you clicked somewhere.
+- When something fails while a dialog is open, such as **Reject**, the message is now in front of the dimmed page, and you can use its buttons without closing the dialog.
 - A second decision no longer replaces the first one. Before, a page that did not know about a decision yet could turn an approval into a rejection. Now it says that the review is decided, and you can still take a decision back with **Undo**.
 
 ## [2027.1.0] - 2027-01-01

@@ -1,6 +1,6 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useMay } from '../api/AuthProvider';
 import { useShortcuts } from '../lib/useShortcuts';
 import { Dialog } from '../ui/Dialog';
@@ -45,6 +45,8 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const mayDecide = useMay('reviewer');
   const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => setOpen(false), [pathname]);
   useShortcuts({
     'g o': () => navigate('/'),
     'g r': () => navigate('/reviews'),

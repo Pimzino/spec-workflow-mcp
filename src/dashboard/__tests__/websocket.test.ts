@@ -59,9 +59,9 @@ describe('WebSocket', () => {
   it('reports actions taken in another tab', async () => {
     const { next } = await dashboard.connect();
     await next('initial');
-    await dashboard.send('POST', `${dashboard.base}/approvals/batch/approve`, { ids: ['one'] });
+    const { body: { decisions } } = await dashboard.send('POST', `${dashboard.base}/approvals/batch/approve`, { ids: ['one'] });
     expect(await next('batch-approval-update')).toMatchObject({ action: 'approve', ids: ['one'], count: 1 });
-    await dashboard.send('POST', `${dashboard.base}/approvals/batch/undo`, { ids: ['one'] });
+    await dashboard.send('POST', `${dashboard.base}/approvals/batch/undo`, { decisions });
     expect(await next('batch-approval-undo')).toMatchObject({ ids: ['one'], count: 1 });
 
     await dashboard.send('POST', `${dashboard.base}/specs/demo/implementation-log`, {

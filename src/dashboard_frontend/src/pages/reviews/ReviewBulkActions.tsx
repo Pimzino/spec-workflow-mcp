@@ -10,6 +10,7 @@ import { Field, Textarea } from '../../ui/Field';
 import type { Approval, ReviewComment } from '../../api/types';
 import { clearUnsent, readUnsent, restoreUnsent, reviewKey } from '../review/comments';
 import { seenVersion } from '../review/useSeen';
+import { useUndo } from '../review/useUndo';
 
 type Action = 'approve' | 'reject';
 
@@ -43,7 +44,7 @@ const WithReason = ({ reason, reviews = [] }: { reason: string; reviews?: Approv
 
 export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; onDone: () => void }) {
   const { t } = useTranslation();
-  const { projectId, approvalsActionBatch, approvalsUndoBatch, reloadAll } = useApi();
+  const { projectId, approvalsActionBatch, reloadAll } = useApi();
   const { toast } = useNotifications();
   const { currentProject } = useProjects();
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -56,12 +57,7 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
   /** What was read counts. For a document that was not opened, it is the one the list is about. */
   const versionOf = ({ id, version }: Approval) => seenVersion(keyOf(id)) ?? version ?? undefined;
 
-  const undo = async (done: string[], unsent: Asking['unsent']) => {
-    const result = await approvalsUndoBatch(done);
-    if (!result.ok || result.data?.failed.length) toast({ tone: 'error', message: t('review.undoFailed'), detail: result.error });
-    else for (const { review, written } of unsent) restoreUnsent(review, written);
-    await reloadAll();
-  };
+  const undo = useUndo();
   const run = async ({ action, reviews: chosen, unsent }: Asking) => {
     setBusy(true);
     const versions = Object.fromEntries(chosen.flatMap((review) => { const version = versionOf(review); return version === undefined ? [] : [[review.id, version]]; }));
@@ -69,11 +65,12 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
     setBusy(false);
     setAsking(null);
     if (!result.ok || !result.data) return toast({ tone: 'error', message: t('review.sendFailed'), detail: result.error });
-    const { succeeded, failed } = result.data;
+    const { succeeded, failed, decisions } = result.data;
     if (!failed.length) setReason('');
     const why = failed.map(({ id, reason: cause }) => {
       if (cause === 'changed') return t(seenVersion(keyOf(id)) ? 'review.changed' : 'reviews.batch.changed');
-      return cause === 'missing' ? t('review.missing') : cause === 'decided' ? t('review.closed') : cause === 'unreadable' ? t('review.unreadable') : '';
+      const known: Partial<Record<string, string>> = { missing: t('review.missing'), decided: t('review.closed'), unreadable: t('review.unreadable'), gone: t('review.notFound'), unrecorded: t('review.unrecorded') };
+      return known[cause ?? ''];
     });
     const sent = unsent.filter(({ id }) => succeeded.includes(id));
     for (const { review } of sent) clearUnsent(review);
@@ -81,7 +78,7 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
       tone: failed.length ? 'error' : action === 'approve' ? 'success' : 'info',
       message: t(action === 'approve' ? 'reviews.batch.approved' : 'reviews.batch.rejected', { count: succeeded.length }),
       detail: failed.length ? [t('reviews.batch.failed', { count: failed.length }), ...new Set(why.filter(Boolean))].join(' · ') : currentProject?.instances.length ? undefined : t('review.agentLater'),
-      action: succeeded.length ? { label: t('ui.undo'), run: () => void undo(succeeded, sent) } : undefined,
+      action: succeeded.length ? { label: t('ui.undo'), run: () => void undo(decisions, (id) => sent.filter((one) => one.id === id).forEach(({ review, written }) => restoreUnsent(review, written))) } : undefined,
     });
     onDone();
     await reloadAll();

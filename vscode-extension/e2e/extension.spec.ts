@@ -13,9 +13,8 @@ const question = (page: Page) => page.locator('.quick-input-widget .quick-input-
 const message = (page: Page, text: string) => page.locator('.notification-list-item').filter({ hasText: text });
 /** VS Code shows three at most. */
 async function closeMessage(page: Page, text: string): Promise<void> {
-  // It slides in, away from a mouse that is too early, and only shows its buttons under the mouse
-  await page.locator('.notification-fade-in-done').filter({ has: message(page, text) }).hover();
-  await message(page, text).getByRole('button', { name: 'Clear Notification' }).click();
+  // The button only shows under the mouse, and a real one can move away at any time
+  await message(page, text).locator('.codicon-notifications-clear').dispatchEvent('click');
   await expect(message(page, text)).toHaveCount(0);
 }
 /** A text of the extension or the dashboard, as people with this language see it. */
@@ -403,6 +402,14 @@ test.describe('in another language', () => {
     const undo = message(page, 'Abgelehnt: Settings').getByRole('button', { name: await textOf('de', 'ui.undo') });
     await expect(undo).toBeVisible();
     await workspace.review('approval_9_env', 'gift-cards', '', 'Settings', 1, { filePath: '.env' });
+    await undo.click();
+    await says(editor, 'host.reviewChanged');
+
+    await view.getByRole('button', { name: /^Ablehnen: Settings/ }).click();
+    await question(page).fill('x');
+    await question(page).press('Enter');
+    await expect(undo).toBeVisible();
+    await workspace.review('approval_9_env', 'gift-cards', '', 'Settings', 1, { filePath: '.env', status: 'approved', respondedAt: '2027-01-01T00:00:00Z' });
     await undo.click();
     await says(editor, 'host.reviewChanged');
   });

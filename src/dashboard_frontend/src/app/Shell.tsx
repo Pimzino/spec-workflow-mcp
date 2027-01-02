@@ -50,6 +50,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setMenuOpen(false);
+    setSearchOpen(false); // a link in a message leads to another page
     main.current?.scrollTo(0, 0);
   }, [pathname]);
 

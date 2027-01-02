@@ -235,6 +235,7 @@
     "batch": {
       "approved": "已批准的文档：{{count}}",
       "rejected": "已拒绝的文档：{{count}}",
+      "notUndone": "未撤销：{{count}}",
       "failed": "未保存：{{count}}",
       "approveTitle": "批准所选文档（{{count}}）？",
       "approveBody": "助手会继续处理这些文档。",
@@ -286,6 +287,8 @@
     },
     "sendFailed": "你的决定未保存",
     "undoFailed": "撤销失败",
+    "decidedSince": "已有更新的决定，该决定保持不变。",
+    "unrecorded": "目前无法保存历史记录。请稍后重试。",
     "changesDialog": {
       "withComments_other": "助手会收到 {{count}} 条评论并修改文档。",
       "noComments": "助手会收到这条说明并修改文档。",
