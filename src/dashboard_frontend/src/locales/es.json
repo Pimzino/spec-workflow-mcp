@@ -440,7 +440,7 @@
   },
   "search": {
     "open": "Buscar",
-    "placeholder": "Buscar especificaciones, documentos, tareas, revisiones y páginas",
+    "placeholder": "Buscar especificaciones, documentos, tareas, revisiones, proyectos y páginas",
     "results": "Resultados",
     "pages": "Páginas",
     "actions": "Acciones",
@@ -448,6 +448,8 @@
     "nextReview": "Abrir la revisión más antigua",
     "useLight": "Usar el tema claro",
     "useDark": "Usar el tema oscuro",
+    "switchProject": "Cambiar de proyecto",
+    "currentProject": "Proyecto actual",
     "changeLanguage": "Cambiar idioma",
     "none": "Sin resultados"
   },

@@ -62,6 +62,30 @@ test('changes the language from the Command Palette', async ({ editor: { page, v
   expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ 'specWorkflow.language': 'ar' });
 });
 
+test('chooses another project folder from the Command Palette and goes back', async ({ editor: { page, view, command }, workspace }, testInfo) => {
+  const other = new Workspace(join(workspace.folder, '..', 'other'));
+  await other.write('specs/loyalty/design.md', '# Design\n');
+  const input = page.locator('.quick-input-widget .quick-input-box input').first();
+  const lines = page.locator('.quick-input-list .monaco-list-row');
+  // There is nothing to go back from
+  await page.keyboard.press('F1');
+  await input.fill('>Spec Workflow: ');
+  await expect(lines.filter({ hasText: 'Choose Project Folder' })).toBeVisible();
+  await expect(lines.filter({ hasText: 'Use Workspace Folder' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await command('Spec Workflow: Choose Project Folder');
+  await expect(page.locator('.quick-input-title')).toHaveText('Choose folder');
+  await input.fill(other.folder);
+  await page.locator('.quick-input-widget').getByRole('button', { name: 'OK' }).click();
+  await expect(view.locator('code')).toHaveText(other.folder);
+  await page.screenshot({ path: testInfo.outputPath('chosen.png') });
+
+  await command('Spec Workflow: Use Workspace Folder');
+  await expect(view.locator('code')).toHaveText(workspace.folder);
+  await expect(view.getByRole('button', { name: /Pending reviews 3/ })).toBeVisible();
+});
+
 test('approves a review in the side bar and takes it back', async ({ editor: { page, view }, workspace }) => {
   await view.getByRole('tab', { name: 'Reviews: 3' }).click();
   await view.getByRole('button', { name: 'Approve: Order tracking: requirements' }).click();

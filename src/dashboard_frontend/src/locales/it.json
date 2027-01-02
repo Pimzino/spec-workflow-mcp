@@ -440,7 +440,7 @@
   },
   "search": {
     "open": "Cerca",
-    "placeholder": "Cerca specifiche, documenti, attività, revisioni e pagine",
+    "placeholder": "Cerca specifiche, documenti, attività, revisioni, progetti e pagine",
     "results": "Risultati",
     "pages": "Pagine",
     "actions": "Azioni",
@@ -448,6 +448,8 @@
     "nextReview": "Apri la revisione più vecchia",
     "useLight": "Usa il tema chiaro",
     "useDark": "Usa il tema scuro",
+    "switchProject": "Cambia progetto",
+    "currentProject": "Progetto attuale",
     "changeLanguage": "Cambia lingua",
     "none": "Nessun risultato"
   },

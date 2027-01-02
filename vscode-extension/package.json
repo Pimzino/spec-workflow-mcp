@@ -46,6 +46,18 @@
         "category": "Spec Workflow"
       },
       {
+        "command": "spec-workflow.chooseFolder",
+        "title": "%command.chooseFolder%",
+        "category": "Spec Workflow",
+        "enablement": "workbenchState != empty"
+      },
+      {
+        "command": "spec-workflow.resetFolder",
+        "title": "%command.resetFolder%",
+        "category": "Spec Workflow",
+        "enablement": "config.specWorkflow.workflowRoot"
+      },
+      {
         "command": "spec-workflow.changeLanguage",
         "title": "%command.changeLanguage%",
         "category": "Spec Workflow"

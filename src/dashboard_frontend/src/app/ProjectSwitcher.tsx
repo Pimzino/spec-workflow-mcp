@@ -1,20 +1,18 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CheckIcon, ChevronUpDownIcon } from '@heroicons/react/24/outline';
 import { projectState, useProjects } from '../api/ProjectProvider';
 import { SearchInput } from '../ui/Field';
 import { cn } from '../lib/cn';
-import { mayLeave } from '../lib/unsaved';
 import { Popover } from '../ui/Popover';
 import { ProjectStateText } from '../ui/ProjectStateText';
-import { sectionOf } from './navigation';
+import { useSwitchProject } from './useSwitchProject';
 
 export function ProjectSwitcher({ collapsed }: { collapsed?: boolean }) {
   const { t } = useTranslation();
-  const { projects, currentProject, setCurrentProject } = useProjects();
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { projects, currentProject } = useProjects();
+  const switchProject = useSwitchProject();
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
   const shown = projects.filter((p) => `${p.projectName} ${p.projectPath}`.toLowerCase().includes(needle));
@@ -74,12 +72,9 @@ export function ProjectSwitcher({ collapsed }: { collapsed?: boolean }) {
                     type="button"
                     data-testid={`project-dropdown-item-${project.projectId}`}
                     aria-current={current || undefined}
-                    onClick={async () => {
+                    onClick={() => {
                       close();
-                      if (!(await mayLeave())) return;
-                      setCurrentProject(project.projectId);
-                      // A review or spec of the old project does not exist in the new one
-                      navigate(sectionOf(pathname)?.path ?? '/');
+                      void switchProject(project.projectId);
                     }}
                     className="flex w-full items-center gap-2 rounded-control px-2.5 py-2 text-start hover:bg-hover"
                   >

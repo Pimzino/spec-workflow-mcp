@@ -69,12 +69,19 @@ test('Cancel asks when there are changes', async ({ page }) => {
   await expect(field).toHaveCount(0);
 });
 
-test('asks before another project is opened', async ({ page, dashboard }) => {
+for (const way of ['menu', 'search']) test(`asks before another project is opened from the ${way}`, async ({ page, dashboard }) => {
   await dashboard.write('other', 'specs/refunds/requirements.md', '# Refunds\n');
   const id = await dashboard.addProject('other');
   const field = await open(page);
   await field.pressSequentially('X');
   const change = async () => {
+    if (way === 'search') {
+      await page.keyboard.press('Control+k');
+      await expect(page.getByRole('combobox', { name: 'Search' })).toBeFocused();
+      await page.keyboard.type('switch project');
+      await expect(page.getByRole('option').first()).toContainText('other');
+      return page.keyboard.press('Enter');
+    }
     await page.getByTestId('project-dropdown-toggle').click();
     await page.getByTestId(`project-dropdown-item-${id}`).click();
   };

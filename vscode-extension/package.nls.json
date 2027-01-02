@@ -4,6 +4,8 @@
   "command.openDashboard": "Open Dashboard",
   "command.refreshData": "Refresh",
   "command.openSpec": "Open Spec",
+  "command.chooseFolder": "Choose Project Folder",
+  "command.resetFolder": "Use Workspace Folder",
   "command.changeLanguage": "Change Language",
   "command.openSettings": "Open Settings",
   "command.connect": "Connect an AI Tool",

@@ -4,6 +4,8 @@
   "command.openDashboard": "Открыть панель",
   "command.refreshData": "Обновить",
   "command.openSpec": "Открыть спецификацию",
+  "command.chooseFolder": "Выбрать папку проекта",
+  "command.resetFolder": "Использовать рабочую папку",
   "command.changeLanguage": "Изменить язык",
   "command.openSettings": "Открыть настройки",
   "command.connect": "Подключить ИИ-инструмент",

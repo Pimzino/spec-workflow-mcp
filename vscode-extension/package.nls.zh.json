@@ -4,6 +4,8 @@
   "command.openDashboard": "打开仪表板",
   "command.refreshData": "刷新",
   "command.openSpec": "打开规格",
+  "command.chooseFolder": "选择项目文件夹",
+  "command.resetFolder": "使用工作区文件夹",
   "command.changeLanguage": "更改语言",
   "command.openSettings": "打开设置",
   "command.connect": "连接 AI 工具",

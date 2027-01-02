@@ -4,6 +4,8 @@
   "command.openDashboard": "Dashboard öffnen",
   "command.refreshData": "Aktualisieren",
   "command.openSpec": "Spezifikation öffnen",
+  "command.chooseFolder": "Projektordner wählen",
+  "command.resetFolder": "Ordner des Arbeitsbereichs verwenden",
   "command.changeLanguage": "Sprache ändern",
   "command.openSettings": "Einstellungen öffnen",
   "command.connect": "KI-Tool verbinden",

@@ -4,6 +4,8 @@
   "command.openDashboard": "Abrir el panel",
   "command.refreshData": "Actualizar",
   "command.openSpec": "Abrir especificación",
+  "command.chooseFolder": "Elegir carpeta del proyecto",
+  "command.resetFolder": "Usar la carpeta del área de trabajo",
   "command.changeLanguage": "Cambiar idioma",
   "command.openSettings": "Abrir ajustes",
   "command.connect": "Conectar una herramienta de IA",

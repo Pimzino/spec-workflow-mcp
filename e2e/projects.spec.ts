@@ -55,6 +55,88 @@ test('what is written about a review stays in its project', async ({ page, dashb
   await expect(page.getByRole('textbox', { name: 'Your comment' })).toHaveValue('Half a thought');
 });
 
+test('the search switches the project with the keyboard and with a click', async ({ page, dashboard }, testInfo) => {
+  const first = await shop(page);
+  await dashboard.write('client/shop', 'specs/refunds/requirements.md', '# Refunds\n');
+  const namesake = await dashboard.addProject('client/shop');
+  const options = page.getByRole('option');
+  const open = async () => {
+    await page.keyboard.press('Control+k');
+    await expect(page.getByRole('combobox', { name: 'Search' })).toBeFocused();
+  };
+  const isOpen = async (projectId: string, url: string) => {
+    await expect(page).toHaveURL(url);
+    await expect(options).toHaveCount(0);
+    expect(await shop(page)).toBe(projectId);
+  };
+
+  // A review of this project, which the other one does not have to have
+  await page.getByRole('row').getByRole('link', { name: 'Order tracking requirements' }).click();
+  await expect(page.locator('.doc h1')).toBeVisible();
+  await open();
+  await expect(options.filter({ hasText: 'Switch project' })).toHaveText('Switch projectshop');
+  await expect(page.getByRole('group', { name: 'Projects' })).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('1-search.png') });
+  await options.filter({ hasText: 'Switch project' }).click();
+  // The full folders tell the two with the same name apart, and the open one is last
+  await expect(options).toHaveCount(3);
+  await expect(options.last()).toHaveText(`shopCurrent project${dashboard.root}/shop`);
+  await expect(options.filter({ hasText: 'client' })).toHaveText(`shopNo agent connected${dashboard.root}/client/shop`);
+  await page.screenshot({ path: testInfo.outputPath('2-projects.png') });
+  await page.keyboard.type('other');
+  await expect(options).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await isOpen(other, '/reviews');
+  await expect(page.getByTestId('project-dropdown-toggle')).toContainText('other');
+  await expect(page.getByRole('row')).toHaveCount(4);
+
+  // Typed instead of chosen, and with a part of the folder
+  await page.goto('/specs/gift-cards/design');
+  await expect(page.locator('.doc h1')).toBeVisible();
+  await open();
+  await page.keyboard.type('switch project client');
+  await options.click();
+  await isOpen(namesake, '/specs');
+  await expect(page.getByRole('link', { name: 'Refunds' })).toBeVisible();
+  await expect(page.getByRole('row')).toHaveCount(2);
+  await page.screenshot({ path: testInfo.outputPath('3-switched.png') });
+
+  await open();
+  await page.keyboard.type('switch project');
+  await expect(options.last()).toContainText('Current project');
+  for (const option of await options.all()) {
+    if ((await option.textContent())!.endsWith(`${dashboard.root}/shop`)) break;
+    await page.keyboard.press('ArrowDown');
+  }
+  await page.keyboard.press('Enter');
+  await isOpen(first, '/specs');
+  await expect(page.getByRole('row')).toHaveCount(5);
+});
+
+test('the search finds a project by its name, and the other results stay in reach', async ({ page, dashboard }) => {
+  for (let i = 1; i <= 6; i++) {
+    await dashboard.write(`gift-${i}`, 'specs/a/requirements.md', '# A\n');
+    await dashboard.addProject(`gift-${i}`);
+  }
+  const options = page.getByRole('option');
+  const found = page.getByRole('group', { name: 'Projects' }).getByRole('option');
+  const field = page.getByRole('combobox', { name: 'Search' });
+  await page.keyboard.press('Control+k');
+  await field.fill('switch project');
+  await expect(found).toHaveCount(8);
+  await field.fill('project');
+  await expect(found).toHaveCount(6);
+  await field.fill('gift');
+  await expect(found).toHaveCount(6);
+  await expect(options.filter({ hasText: 'Gift cards design' })).toBeAttached();
+  // A word in the folder of every project
+  await field.fill('specwf');
+  await expect(options).toHaveCount(0);
+  await field.fill('gift-3');
+  await field.press('Enter');
+  await expect(page.getByTestId('project-dropdown-toggle')).toContainText('gift-3');
+});
+
 test('a review in every project reaches the inbox', async ({ page }) => {
   const inbox = page.getByRole('button', { name: /^Notifications/ });
   await inbox.click();

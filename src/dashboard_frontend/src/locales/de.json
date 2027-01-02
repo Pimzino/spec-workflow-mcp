@@ -436,7 +436,7 @@
   },
   "search": {
     "open": "Suchen",
-    "placeholder": "Spezifikationen, Dokumente, Aufgaben, Reviews und Seiten suchen",
+    "placeholder": "Spezifikationen, Dokumente, Aufgaben, Reviews, Projekte und Seiten suchen",
     "results": "Ergebnisse",
     "pages": "Seiten",
     "actions": "Aktionen",
@@ -444,6 +444,8 @@
     "nextReview": "Das älteste Review öffnen",
     "useLight": "Helles Design verwenden",
     "useDark": "Dunkles Design verwenden",
+    "switchProject": "Projekt wechseln",
+    "currentProject": "Aktuelles Projekt",
     "changeLanguage": "Sprache ändern",
     "none": "Keine Ergebnisse"
   },

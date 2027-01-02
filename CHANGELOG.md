@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up to 3.3.0, they followed [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Switch the project from the search.** Press Ctrl+K, or Cmd+K on a Mac, and type the name of a project, or choose **Switch project** to see all of them with their folders.
+
 ## [2027.1.0] - 2027-01-01
 
 ### Breaking changes

@@ -156,7 +156,7 @@ Read the discoveries marked plan-change in the logs of user-auth. Update the req
 
 ## Find your way around the dashboard
 
-Press Ctrl+K, or Cmd+K on a Mac, and type a few letters. The search finds specs, documents, tasks, reviews and pages. It also changes the theme and the language: choose **Change language**, or type the name of a language, such as `Deutsch` or `German`. Press `?` to see all keyboard shortcuts.
+Press Ctrl+K, or Cmd+K on a Mac, and type a few letters. The search finds specs, documents, tasks, reviews, projects and pages. It also changes the theme and the language: choose **Change language**, or type the name of a language, such as `Deutsch` or `German`. Press `?` to see all keyboard shortcuts.
 
 | Page | Shows |
 | --- | --- |
@@ -213,7 +213,7 @@ Ask the agent to update them when the project changes.
 
 ## Several projects
 
-One dashboard shows all projects. A project appears when an agent makes its first call there, or over stdio when your AI tool starts the server. It stays in the list after the agent has closed, until you remove it. Switch projects with the menu at the top left.
+One dashboard shows all projects. A project appears when an agent makes its first call there, or over stdio when your AI tool starts the server. It stays in the list after the agent has closed, until you remove it. Switch projects with the menu at the top left, or with the search: press Ctrl+K, or Cmd+K on a Mac, and type the name of the project. **Switch project** in the search lists all projects with their folders. Type on to filter them by name or folder.
 
 **All projects** in that menu opens a list with the state of each project: whether an agent is connected and how many reviews wait. To take a project off the list, open the menu in its row and choose **Remove from list**. This deletes no files, and the project returns when an agent opens it again.
 
