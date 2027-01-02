@@ -1,29 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { promises as fs } from 'fs';
-import net from 'net';
 import { join } from 'path';
 import { tmpdir } from 'os';
+import { freePort } from '../../__tests__/free-port.js';
 import { MultiProjectDashboardServer } from '../multi-server.js';
 import { ApprovalStorage } from '../approval-storage.js';
 import { ProjectRegistry, generateProjectId } from '../../core/project-registry.js';
 import { SPEC_WORKFLOW_HOME_ENV } from '../../core/global-dir.js';
-
-async function getFreePort(): Promise<number> {
-  return await new Promise((resolvePort, reject) => {
-    const server = net.createServer();
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      if (!address || typeof address === 'string') {
-        server.close();
-        reject(new Error('Failed to get free port'));
-        return;
-      }
-      const port = address.port;
-      server.close(() => resolvePort(port));
-    });
-    server.on('error', reject);
-  });
-}
 
 describe('MultiProjectDashboardServer approvals content resolution', () => {
   let tempDir: string;
@@ -82,7 +65,7 @@ describe('MultiProjectDashboardServer approvals content resolution', () => {
     });
     const approvalId = await approvalStorage.createApproval('Review service', relativePath, 'spec', 'test-spec');
 
-    const port = await getFreePort();
+    const port = await freePort();
     server = new MultiProjectDashboardServer({ autoOpen: false, port });
     await server.start();
 
@@ -105,7 +88,7 @@ describe('MultiProjectDashboardServer approvals content resolution', () => {
     });
     const approvalId = await approvalStorage.createApproval('Review requirements', relativePath, 'spec', 'test-spec');
 
-    const port = await getFreePort();
+    const port = await freePort();
     server = new MultiProjectDashboardServer({ autoOpen: false, port });
     await server.start();
 

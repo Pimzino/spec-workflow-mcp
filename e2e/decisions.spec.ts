@@ -104,6 +104,7 @@ test('a list decision leaves out what changed since it was read', async ({ page,
   await expect(page.getByText('Documents approved: 2')).toBeVisible();
   await expect(page.getByText('The document has changed')).toBeVisible();
   expect(await statuses(dashboard)).toEqual(['pending', 'approved', 'approved']);
+  await expect(page.getByRole('row')).toHaveCount(2); // The approved ones stay in the list until it has loaded again
   // The new text has not been read yet, so asking again does not help
   await approveAll(1);
   await expect(page.getByText('Documents approved: 0')).toBeVisible();
@@ -157,6 +158,7 @@ test('a large document has to be opened before it is decided', async ({ page, da
   await expect(page.getByText('Documents approved: 2')).toBeVisible();
   expect(await statuses(dashboard)).toEqual(['pending', 'approved', 'approved']);
 
+  await expect(page.getByRole('row')).toHaveCount(2); // The approved ones stay in the list until it has loaded again
   await page.getByRole('checkbox', { name: 'Select all rows' }).check();
   await page.getByRole('group', { name: 'Selected rows' }).getByRole('button', { name: 'Approve' }).click();
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Approve' })).toBeDisabled();
@@ -305,8 +307,11 @@ test('approving a list warns about unsent comments and undo brings them back', a
   await expect(dialog).toContainText('Unsent comments: 1');
   await dialog.getByRole('button', { name: 'Approve and discard' }).click();
   await expect(page.getByText('Documents approved: 3')).toBeVisible();
+  await expect(page.getByRole('row')).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('row')).toHaveCount(4);
+  // The rows can be back before the answer to the undo, and only that brings back the comments
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith('swm:comments:')))).toBe(true);
   await page.goto(`/reviews/${id}`);
   await expect(page.locator('article[id^="note-"]')).toContainText('On which device?');
 });

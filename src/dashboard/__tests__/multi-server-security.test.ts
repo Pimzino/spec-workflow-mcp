@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { promises as fs } from 'fs';
 import http from 'http';
-import net from 'net';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { WebSocket } from 'ws';
+import { freePort } from '../../__tests__/free-port.js';
 import { SPEC_WORKFLOW_HOME_ENV } from '../../core/global-dir.js';
 import { ProjectRegistry } from '../../core/project-registry.js';
 import { MultiProjectDashboardServer } from '../multi-server.js';
@@ -70,12 +70,7 @@ beforeAll(async () => {
 
   const projectId = await new ProjectRegistry().registerProject(project, process.pid);
   base = `/api/projects/${projectId}`;
-  port = await new Promise<number>(resolve => {
-    const probe = net.createServer().listen(0, '127.0.0.1', () => {
-      const { port: free } = probe.address() as net.AddressInfo;
-      probe.close(() => resolve(free));
-    });
-  });
+  port = await freePort();
   server = new MultiProjectDashboardServer({ autoOpen: false, port, security: { rateLimitEnabled: false, auditLogEnabled: false } });
   await server.start();
 });

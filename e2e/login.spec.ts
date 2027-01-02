@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import type { BrowserContext, Page } from '@playwright/test';
-import { freePort } from './helpers/dashboard';
+import { freePort } from '../src/__tests__/free-port';
 import { accept, call, codeIn, connect, cookieOf, createFirstAdmin, inDatabase, invite, PASSWORD, REFUSED, setPassword, signIn, test } from './helpers/login';
 import { DIST } from './helpers/program';
 import { RECORDED, TUNNEL_NAME } from './helpers/recorded-headers';

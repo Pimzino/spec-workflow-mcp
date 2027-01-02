@@ -1,9 +1,9 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { cp, mkdtemp, realpath, rm } from 'node:fs/promises';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { freePort } from '../../src/__tests__/free-port';
 import { Workspace } from '../e2e/seed';
 import { Project } from '../src/host/project';
 
@@ -11,14 +11,6 @@ import { Project } from '../src/host/project';
 let root: string;
 let url: string;
 let server: ChildProcess;
-
-const freePort = () =>
-  new Promise<number>((resolve) => {
-    const probe = createServer().listen(0, '127.0.0.1', () => {
-      const { port } = probe.address() as { port: number };
-      probe.close(() => resolve(port));
-    });
-  });
 
 beforeAll(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), 'swm-both-')));

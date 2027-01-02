@@ -7,7 +7,7 @@ import { tmpdir } from 'os';
 import { delimiter, dirname, join, resolve, sep } from 'path';
 import { pathToFileURL } from 'url';
 import { transformWithOxc } from 'vite';
-import { getFreePort } from '../dashboard/__tests__/dashboard-harness.js';
+import { freePort } from './free-port.js';
 
 const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'specwf-stdio-')));
 
@@ -317,7 +317,7 @@ describe('MCP over stdio', { timeout: 60_000, concurrent: true }, () => {
     expect(await run(['', '.', modules], [], connect)).toEqual([]);
     expect(await run(['', '.', modules, tools], [], connect)).toEqual([program('git')]);
 
-    const port = await getFreePort();
+    const port = await freePort();
     const args = ['--dashboard', '--port', String(port), ...(names.includes('open') ? [] : ['--no-open'])];
     expect(await run(['', '.', modules, tools], args, async server => {
       await vi.waitFor(() => expect(server.stderr()).toContain('Dashboard started at'), 20_000);

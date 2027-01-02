@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { join } from 'node:path';
-import { freePort } from './dashboard';
+import { freePort } from '../../src/__tests__/free-port';
 
 const ADMIN = { username: 'keycloak-admin', password: 'keycloak-admin' };
 

@@ -217,6 +217,9 @@ test('wrong names and passwords look the same, and the password for a new admin 
   for (const username of ['tom', 'nobody', 'x y']) expect(fastest(username)).toBeGreaterThan(fastest('priya') / 3);
 
   await page.goto('/');
+  // On a slow computer, the wait from above is over by now. One more wrong password starts the next one.
+  inDatabase(dashboard, (db) => db.exec('UPDATE try SET until = 0'));
+  expect((await signIn(dashboard, 'not the password', {}, 'priya')).status).toBe(401);
   await signInOn(page, 'priya', 'not the password');
   await expect(page.getByRole('alert')).toContainText('Too many tries.');
   await page.getByText('Forgot the password?').click();
