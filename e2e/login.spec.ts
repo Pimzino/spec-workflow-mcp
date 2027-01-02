@@ -618,6 +618,75 @@ test('unsaved text survives the end of the session, and signing out asks first',
   await expect(field).toHaveCount(0);
 });
 
+test.describe('a sign-out that does not work', () => {
+  test.use({ allowErrors: [/401|409|500|502|ERR_CONNECTION_REFUSED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|WebSocket/], args: ['--auth', 'accounts'] });
+  for (const [screen, viewport] of Object.entries({ desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 844 } })) test(`says so and offers it again, on a ${screen}`, async ({ dashboard, browser }, testInfo) => {
+    const member = await createFirstAdmin(browser, dashboard);
+    const { page } = member;
+    await page.setViewportSize(viewport);
+    const fail = () => page.route('**/api/auth/sign-out', (route) => route.fulfill({ status: 500, json: { error: 'Internal server error' } }), { times: 1 });
+    const dialog = page.getByRole('dialog', { name: 'Sign out' });
+    const expectProblem = async (name: string) => {
+      await expect(dialog).toContainText('That did not work. Check that the dashboard is running, and try again.');
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        await page.waitForTimeout(250); // The colours fade
+        await expect(dialog).toBeVisible();
+        await page.screenshot({ path: testInfo.outputPath(`${name}-${colorScheme}.png`) });
+      }
+    };
+
+    // The page without a project
+    await page.goto('/');
+    await fail();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expectProblem('without-project');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    await dashboard.addProject('shop', await member.headers());
+    await page.goto('/');
+    await expect(page.getByText('Pending reviews').first()).toBeVisible();
+    if (screen === 'phone') await page.getByRole('button', { name: 'Open menu' }).click();
+    await fail();
+    await page.getByRole('button', { name: /Account menu/ }).click();
+    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    await expectProblem('with-project');
+    // Also when it is not running, with and without a proxy that says so
+    const retry = dialog.getByRole('button', { name: 'Sign out' });
+    const failAgain = async () => {
+      await retry.click();
+      await expect(retry).toBeEnabled();
+      await expect(dialog).toContainText('That did not work.');
+    };
+    await page.route('**/api/**', (route) => route.fulfill({ status: 502, body: 'Bad gateway' }));
+    await failAgain();
+    await page.unroute('**/api/**');
+    await dashboard.stop();
+    await failAgain();
+    await dashboard.start();
+    await retry.click();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test('goes on without a login when there is none any more', async ({ dashboard, browser }) => {
+    const member = await createFirstAdmin(browser, dashboard);
+    await dashboard.addProject('shop', await member.headers());
+    const { page } = member;
+    // The page does not hear about it
+    await page.routeWebSocket(/\/ws\?/, (socket) => socket.connectToServer().onClose(() => undefined));
+    await page.goto('/');
+    await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+    await dashboard.stop();
+    await dashboard.start(['--auth', 'off']);
+    await page.getByRole('button', { name: /Account menu/ }).click();
+    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    await expect(page.getByRole('button', { name: /Account menu/ })).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+});
+
 test.describe('a login that is turned on in another tab', () => {
   test.use({ args: [] });
 

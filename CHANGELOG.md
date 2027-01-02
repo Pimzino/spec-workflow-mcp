@@ -25,6 +25,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - When something fails while a dialog is open, such as **Reject**, the message is now in front of the dimmed page, and you can use its buttons without closing the dialog.
 - A second decision no longer replaces the first one. Before, a page that did not know about a decision yet could turn an approval into a rejection. Now it says that the review is decided, and you can still take a decision back with **Undo**.
 - `--auth-link` now waits up to 10 seconds for a busy dashboard. Before, it gave up after 1 second and said that the dashboard was not running.
+- When signing out does not work, the page now says so. Before, it showed nothing, and you stayed signed in.
 - After you decide about a discovery with the keyboard, the focus goes on to **Change choice**. Before, it was sometimes lost, and Tab started again at the top of the page. When somebody else decided first and your choice was not saved, the page now says so.
 
 ## [2027.1.0] - 2027-01-01
