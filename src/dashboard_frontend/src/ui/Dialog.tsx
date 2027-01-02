@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '../lib/cn';
 import { IconButton } from './IconButton';
-import { DialogMessages } from './MessageRegion';
+import { MESSAGES, showMessagesIn, takeMessagesFrom } from './messages';
 
 interface ModalProps {
   open: boolean;
@@ -38,6 +38,7 @@ const isOutside = (e: MouseEvent<HTMLDialogElement>) => {
 function Modal({ open, onClose, title, children, className, width, side, hideTitle, description, footer, bodyClassName, guarded }: ModalProps) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
+  const region = useRef<HTMLDivElement>(null);
   const id = useId();
 
   useEffect(() => {
@@ -47,7 +48,10 @@ function Modal({ open, onClose, title, children, className, width, side, hideTit
       dialog.showModal();
       // The browser would pick the close button. A field is what people came for, otherwise the dialog itself.
       (dialog.querySelector<HTMLElement>('textarea, input:not([hidden])') ?? dialog).focus();
+      region.current!.parentElement!.showPopover();
     }
+    // Not before: the dialog has to remember a message that has the focus
+    if (open) showMessagesIn(region.current!);
   }, [open]);
   // Layout effects run first: a dialog that closes gives the focus back before another one opens and remembers where it was
   useLayoutEffect(() => {
@@ -56,8 +60,14 @@ function Modal({ open, onClose, title, children, className, width, side, hideTit
     // Chrome reports no selection once the field with the caret is removed, but keeps it. The field that gets the focus back would ignore the keyboard
     const selection = getSelection();
     if (selection?.rangeCount === 0) selection.removeAllRanges();
+    takeMessagesFrom(region.current!);
+    region.current!.parentElement!.hidePopover();
     dialog.close();
   }, [open]);
+  useLayoutEffect(() => {
+    const own = region.current!;
+    return () => takeMessagesFrom(own);
+  }, []);
 
   return (
     <dialog
@@ -106,9 +116,12 @@ function Modal({ open, onClose, title, children, className, width, side, hideTit
           {footer && (
             <footer onClickCapture={guarded ? ignoreSecondClick : undefined} className="flex shrink-0 flex-wrap justify-end gap-2 px-4 pb-4">{footer}</footer>
           )}
-          <DialogMessages />
         </>
       )}
+      {/* A popover, because fixed elements move along while the dialog slides in */}
+      <div popover="manual" className={cn(MESSAGES, 'inset-auto end-4 bottom-4 m-0 overflow-visible border-0 bg-transparent p-0 text-ink')}>
+        <div ref={region} aria-live="polite" />
+      </div>
     </dialog>
   );
 }

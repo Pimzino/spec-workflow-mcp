@@ -85,7 +85,6 @@ test.describe('a message while a dialog is open', () => {
     const note = dialog.getByRole('textbox');
     await expect(note).toBeFocused();
     await note.fill('Too early');
-    await expect(messages(page), 'It is there before the first message, or a screen reader says nothing').toHaveCount(1);
     await dashboard.stop();
     for (const way of ['mouse', 'keyboard'] as const) {
       await dialog.getByRole('button', { name: 'Reject' }).click();
@@ -115,21 +114,76 @@ test.describe('a message while a dialog is open', () => {
     }
   });
 
-  test('that came before the dialog can still undo', async ({ page, dashboard }) => {
+  const archive = async (page: Page) => {
     await page.goto('/specs');
     await page.getByRole('button', { name: 'Actions for Saved addresses' }).click();
     await page.getByRole('menuitem', { name: 'Archive' }).click();
     await expect(messages(page)).toContainText('Archived: Saved addresses');
+    return messages(page).getByRole('button', { name: 'Undo' });
+  };
+  const search = (page: Page) => page.getByRole('combobox', { name: 'Search' });
+  const openSearch = async (page: Page) => {
     await page.keyboard.press('Control+k');
-    const search = page.getByRole('combobox', { name: 'Search' });
-    await expect(search).toBeFocused();
+    await expect(search(page)).toBeFocused();
+  };
+
+  test('that came before the dialog can still undo', async ({ page, dashboard }) => {
+    const undo = await archive(page);
+    await openSearch(page);
     await page.keyboard.type('gift');
-    await messages(page).getByRole('button', { name: 'Undo' }).click();
+    await undo.click();
     await expect.poll(() => dashboard.exists('shop', 'specs/saved-addresses/requirements.md')).toBe(true);
-    await expect(search).toBeFocused();
-    await expect(search).toHaveValue('gift');
+    await expect(search(page)).toBeFocused();
+    await expect(search(page)).toHaveValue('gift');
+  });
+
+  test('gets the focus back from the search, and keeps it while another message goes', async ({ page, dashboard }) => {
+    const undo = await archive(page);
+    await dashboard.requestApproval('shop', { spec: 'gift-cards', doc: 'design', title: 'Second message', hoursAgo: 0 });
+    await expect(messages(page)).toContainText('Second message');
+    await page.getByRole('link', { name: 'Gift cards' }).focus();
+    await undo.focus();
+    await openSearch(page);
     await page.keyboard.press('Escape');
-    await expect(search).toHaveCount(0);
+    await expect(search(page)).toHaveCount(0);
+    await expect(undo).toBeFocused();
+    // Its time goes on, although it was in the search for a moment
+    await expect(messages(page)).not.toContainText('Second message');
+    await expect(undo).toBeFocused();
+  });
+
+  test('leads to its page, and the search closes', async ({ page, dashboard }) => {
+    await page.goto('/specs');
+    await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+    await openSearch(page);
+    const id = await dashboard.requestApproval('shop', { spec: 'gift-cards', doc: 'design', title: 'Needs you', hoursAgo: 0 });
+    await messages(page).getByRole('link', { name: 'Open review' }).click();
+    await expect(page).toHaveURL(`/reviews/${id}`);
+    await expect(search(page)).toHaveCount(0);
+  });
+
+  test('is added to a live region that is there, also when its dialog closes', async ({ page, dashboard }) => {
+    await page.goto(`/reviews/${(await dashboard.approval('shop', 'order-tracking')).id}`);
+    await page.getByRole('group', { name: 'Decision' }).getByRole('button', { name: 'Reject' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Reject' });
+    await dialog.getByRole('textbox').fill('No');
+    await page.locator('[aria-live]').evaluateAll((all) => all.forEach((one) => one.setAttribute('data-before', '')));
+    await dialog.getByRole('button', { name: 'Reject' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('[data-before]').getByText(/^Rejected/)).toBeVisible();
+  });
+
+  test('can be dismissed without moving the page', async ({ page, dashboard }) => {
+    await dashboard.write('shop', 'specs/checkout-redesign/tasks.md', `# Tasks\n\n${Array.from({ length: 80 }, (_, i) => `- [ ] ${i + 1}. Job ${i + 1}\n`).join('')}`);
+    await page.goto('/specs/checkout-redesign/tasks');
+    await page.getByRole('button', { name: 'Status of task 1: To do' }).focus();
+    const last = page.getByRole('link', { name: /^Job/ }).last();
+    await last.scrollIntoViewIfNeeded();
+    await dashboard.requestApproval('shop', { spec: 'gift-cards', doc: 'design', title: 'Needs you', hoursAgo: 0 });
+    await messages(page).getByRole('button', { name: 'Dismiss' }).click();
+    await expect(messages(page).locator('p')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Status of task 1: To do' })).toBeFocused();
+    await expect(last).toBeInViewport();
   });
 });
 
