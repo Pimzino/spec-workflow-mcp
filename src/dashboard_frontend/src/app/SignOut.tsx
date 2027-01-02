@@ -22,9 +22,9 @@ function useSignOut() {
     setBusy(false);
     setFailed(!ok);
     if (!ok) keepAsking();
-    // Nobody answers the next question either when the dashboard is down, and that would replace this page.
-    // The person has just said that unsaved text may go
-    if (status !== 0) await reload(ok);
+    // The person has just said that unsaved text may go. 409 is a dashboard without a login by now.
+    // After other failures, the question who is signed in would fail too, and replace this page
+    if (ok || status === 409) await reload(ok);
   };
   // Not a toast: the page without a project has none, and somebody may be about to leave this computer
   const problem = (

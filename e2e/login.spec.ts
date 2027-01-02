@@ -593,7 +593,7 @@ test('unsaved text survives the end of the session, and signing out asks first',
 });
 
 test.describe('a sign-out that does not work', () => {
-  test.use({ allowErrors: [/401|409|500|ERR_CONNECTION_REFUSED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|WebSocket/], args: ['--auth', 'accounts'] });
+  test.use({ allowErrors: [/401|409|500|502|ERR_CONNECTION_REFUSED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|WebSocket/], args: ['--auth', 'accounts'] });
   for (const [screen, viewport] of Object.entries({ desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 844 } })) test(`says so and offers it again, on a ${screen}`, async ({ dashboard, browser }, testInfo) => {
     const member = await createFirstAdmin(browser, dashboard);
     const { page } = member;
@@ -626,12 +626,18 @@ test.describe('a sign-out that does not work', () => {
     await page.getByRole('button', { name: /Account menu/ }).click();
     await page.getByRole('menuitem', { name: 'Sign out' }).click();
     await expectProblem('with-project');
-    // Also when it is not running
-    await dashboard.stop();
+    // Also when it is not running, with and without a proxy that says so
     const retry = dialog.getByRole('button', { name: 'Sign out' });
-    await retry.click();
-    await expect(retry).toBeEnabled();
-    await expect(dialog).toContainText('That did not work.');
+    const failAgain = async () => {
+      await retry.click();
+      await expect(retry).toBeEnabled();
+      await expect(dialog).toContainText('That did not work.');
+    };
+    await page.route('**/api/**', (route) => route.fulfill({ status: 502, body: 'Bad gateway' }));
+    await failAgain();
+    await page.unroute('**/api/**');
+    await dashboard.stop();
+    await failAgain();
     await dashboard.start();
     await retry.click();
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
