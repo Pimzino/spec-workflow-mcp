@@ -64,13 +64,14 @@ export class ReviewEditor implements Reader, vscode.Disposable {
   private readonly subscriptions: vscode.Disposable[];
 
   constructor(private readonly session: Session) {
-    this.controller.options = { prompt: session.t('review.addComment'), placeHolder: session.t('review.commentPlaceholder') };
+    this.translate();
     this.allowComments();
     const command = (id: string, action: (argument: unknown) => unknown) => vscode.commands.registerCommand(`spec-workflow.${id}`, action);
     this.subscriptions = [
       this.controller,
       this.highlight,
       session.onDidChange(() => void this.update()),
+      session.onDidChangeLanguage(() => this.translate()),
       this.lensesChanged,
       vscode.languages.registerCodeLensProvider({ scheme: 'file' }, { onDidChangeCodeLenses: this.lensesChanged.event, provideCodeLenses: (document) => this.lenses(document) }),
       vscode.workspace.onDidOpenTextDocument((document) => (document.uri.scheme === 'comment' ? this.noteDraft(document) : void this.update())),
@@ -89,6 +90,22 @@ export class ReviewEditor implements Reader, vscode.Disposable {
       command('saveEditedComment', (note: unknown) => note instanceof Note && this.change(note)),
       command('deleteComment', (note: unknown) => note instanceof Note && this.remove(note)),
     ];
+  }
+
+  /** Everything here that VS Code keeps showing until it gets another text. */
+  private translate(): void {
+    const { t } = this.session;
+    this.controller.options = { prompt: t('review.addComment'), placeHolder: t('review.commentPlaceholder') };
+    this.lensesChanged.fire();
+    for (const { comments, threads } of this.reviews.values()) {
+      const document = vscode.workspace.textDocuments.find(({ uri }) => uri.toString() === threads[0]?.uri.toString());
+      if (!document) continue;
+      threads.forEach((thread, i) => {
+        this.place(thread, comments[i]!, document);
+        // Somebody may be editing the text
+        if (thread.comments[0]!.mode === vscode.CommentMode.Preview) this.fill(thread, comments[i]!);
+      });
+    }
   }
 
   /** VS Code asks once per file where comments are allowed, and again when the provider is another one. */
@@ -185,7 +202,7 @@ export class ReviewEditor implements Reader, vscode.Disposable {
   }
 
   private fill(thread: vscode.CommentThread, comment: ReviewComment): void {
-    thread.comments = [new Note(comment, { name: this.session.t('review.comment') }, thread)];
+    thread.comments = [new Note(comment, { name: this.session.t('host.comment') }, thread)];
     thread.canReply = false;
   }
 

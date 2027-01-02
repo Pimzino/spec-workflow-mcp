@@ -54,7 +54,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         return session.run(async (project) => {
           let reason: string | undefined;
           if (message.status === 'blocked') {
-            reason = await askForText({ title: t('tasks.blockTitle', { id: message.task }), prompt: t('tasks.blockHint'), placeHolder: t('tasks.blockReason') });
+            reason = await askForText({ title: t('tasks.blockTitle', { id: message.task }), prompt: t('tasks.blockHint'), placeholder: t('tasks.blockReason') });
           }
           // Reads again also after Escape, so the list shows the old status
           await session.own(async () => {
@@ -69,7 +69,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             // The list shows what is saved now
             await session.refresh();
             if (!(error instanceof UserError)) throw error;
-            throw new UserError(`${t('logs.discoveries.failed')}: ${error.statusCode === 412 ? t('logs.discoveries.changed') : error.message}`);
+            throw new UserError(`${t('logs.discoveries.failed')}: ${session.explain(error)}`);
           }
         });
       case 'copy-task-prompt':

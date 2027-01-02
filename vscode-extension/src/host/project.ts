@@ -209,8 +209,8 @@ export class Project {
   private async getPending(id: string): Promise<ApprovalRequest> {
     PathUtils.validateSimplePathSegment(id, 'review');
     const approval = await this.storage.getApproval(id);
-    if (!approval) throw new UserError('This review does not exist any more');
-    if (approval.status !== 'pending') throw new UserError('This review already has a decision');
+    if (!approval) throw new UserError('This review does not exist any more', 404);
+    if (approval.status !== 'pending') throw new UserError('This review already has a decision', 422);
     return approval;
   }
 
@@ -220,7 +220,7 @@ export class Project {
     const request = { id, title: approval.title, comments: readComments(approval.comments), document: null };
     try {
       const file = await this.storage.readApprovalFile(approval.filePath);
-      if (!file) return { ...request, version: '', problem: new UserError(`File not found in project: ${approval.filePath}`) };
+      if (!file) return { ...request, version: '', problem: new UserError(`File not found in project: ${approval.filePath}`, 400, ['host.notInProject', { path: approval.filePath }]) };
       const { filePath: path, content, version } = file;
       return { ...request, version, document: { path, content, version } };
     } catch (error) {
@@ -259,27 +259,30 @@ export class Project {
       this.storage.updateApproval(id, args[0], args[1], args[2], args[3], version).catch((error: unknown) => {
         throw error instanceof UserError && error.statusCode === 409 ? new DocumentChanged(title) : error;
       });
+    // What an undo brings back
+    let written = comments;
     if (decision === 'approve') await record('approved', 'Approved in VS Code', undefined, []);
     else if (decision === 'reject') await record('rejected', note);
     else {
       const timestamp = new Date().toISOString();
       // The text may have moved since the comments were written
       const placed = comments.map((comment) => (document ? moveTo(comment, document.content) : comment));
-      const all: ReviewComment[] = note ? [{ id: `comment_${Date.now()}`, type: 'general', comment: note, timestamp }, ...placed] : placed;
-      if (all.length === 0) throw new UserError('Write what should change first');
-      const summary = feedbackSummary(all);
-      await record('needs-revision', summary, JSON.stringify({ decision, comments: all, summary, timestamp }, null, 2), all);
+      written = note ? [{ id: `comment_${Date.now()}`, type: 'general', comment: note, timestamp }, ...placed] : placed;
+      if (written.length === 0) throw new UserError('Write what should change first', 400, ['host.required']);
+      const summary = feedbackSummary(written);
+      await record('needs-revision', summary, JSON.stringify({ decision, comments: written, summary, timestamp }, null, 2), written);
     }
-    return { id, title, comments, respondedAt: (await this.storage.getApproval(id))?.respondedAt };
+    return { id, title, comments: written, respondedAt: (await this.storage.getApproval(id))?.respondedAt };
   }
 
   /** Only takes back the decision it belongs to, not one that somebody made later. */
   async undo({ id, respondedAt, comments }: Decided): Promise<void> {
     const approval = await this.storage.getApproval(id);
-    if (!approval) throw new UserError('This review does not exist any more');
-    if (approval.status === 'pending' || approval.respondedAt !== respondedAt) throw new UserError('This review has changed since then');
+    if (!approval) throw new UserError('This review does not exist any more', 404);
+    if (approval.status === 'pending' || approval.respondedAt !== respondedAt) throw new UserError('This review has changed since then', 409, ['host.reviewChanged']);
     await this.storage.revertToPending(id);
-    if (comments.length) await this.storage.changeComments(id, () => comments);
+    // Another window can have added some since the line above
+    if (comments.length) await this.storage.changeComments(id, (since) => [...comments, ...since]);
   }
 }
 

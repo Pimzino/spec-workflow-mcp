@@ -85,11 +85,17 @@ export async function decide(session: Session, ids: string[], decision: Decision
         // Comments say what should change. Without any, the agent would not know what to do.
         const optional = decision === 'needs-revision' && reviews.every((review) => review.comments.length > 0);
         const prompt = decision === 'reject' ? t('review.rejectDialog.body') : t(optional ? 'review.changesDialog.withComments' : 'review.changesDialog.noComments', { count: comments });
+        // Only where the text on screen came from. A review with another text keeps that one.
+        const notes = reviews.map(({ id }) => session.getNote(project, id));
+        const value = notes.every((text) => text === notes[0]) ? notes[0]! : '';
+        const shown = reviews.filter((_, i) => notes[i] === value);
         const answer = await askForText({
           title: `${t(decision === 'reject' ? 'review.reject' : 'review.requestChanges')}: ${title}`,
           prompt: decision === 'reject' && comments ? `${prompt} ${t('review.commentsLost', { count: comments })}` : prompt,
-          placeHolder: t(optional ? 'review.changesDialog.optionalNote' : decision === 'reject' ? 'review.rejectDialog.reason' : 'review.commentPlaceholder'),
-          validateInput: (value) => (optional || value.trim() ? undefined : t('host.required')),
+          placeholder: t(optional ? 'review.changesDialog.optionalNote' : decision === 'reject' ? 'review.rejectDialog.reason' : 'review.commentPlaceholder'),
+          value,
+          validate: (text) => (optional || text.trim() ? undefined : t('host.required')),
+          onChange: (text) => shown.forEach(({ id }) => session.setNote(project, id, text)),
         });
         if (answer === undefined) return;
         note = answer.trim();
@@ -109,6 +115,7 @@ export async function decide(session: Session, ids: string[], decision: Decision
           // Somebody went on typing while a question was open
           if (decision !== 'reject' && document && (await findUnsaved(document.path)).length > 0) throw new DocumentChanged(name);
           done.push(await project.decide(id, decision, version, note));
+          if (note) session.setNote(project, id, '');
         } catch (error) {
           if (error instanceof DocumentChanged) changed.push(name);
           else problem = error;
@@ -122,7 +129,13 @@ export async function decide(session: Session, ids: string[], decision: Decision
           if (choice !== undo) return;
           const ids = new Set(done.map(({ id }) => id));
           await session.own(async () => {
-            for (const decided of done) await session.run(() => project.undo(decided));
+            for (const decided of done) {
+              await session.run(async () => {
+                await project.undo(decided);
+                // Somebody can have written a new reason by now
+                if (decision === 'reject' && !session.getNote(project, decided.id)) session.setNote(project, decided.id, note);
+              });
+            }
           }, ({ id }) => ids.has(id));
         });
       }

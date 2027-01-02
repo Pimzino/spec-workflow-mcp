@@ -51,10 +51,10 @@ export async function writeProjectFile(
       await delay(20);
       current = await read();
     }
-    if (!current && mustExist) throw new UserError('The file was removed. Nothing was saved.', 404);
+    if (!current && mustExist) throw new UserError('The file was removed. Nothing was saved.', 404, ['host.fileMissing']);
     const isSame = !current ||
       (expected.version !== undefined ? current.version === expected.version : current.modifiedAt.toISOString() === expected.lastModified);
-    if (!isSame) throw new UserError('The file changed on disk after you opened it', 409);
+    if (!isSame) throw new UserError('The file changed on disk after you opened it', 409, ['host.fileChanged']);
   });
   return { lastModified: modifiedAt.toISOString(), version: getVersion(content) };
 }

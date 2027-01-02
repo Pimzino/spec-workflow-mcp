@@ -23,7 +23,7 @@ export class NotAFileError extends Error {
 
 /** Specs and steering documents are Markdown. A link can have such a name and lead to another kind of file. */
 export function checkMarkdown(realPath: string): string {
-  if (!/\.md$/i.test(realPath)) throw new UserError('This document is a link to a file that does not end in .md, so it is not opened.', 404);
+  if (!/\.md$/i.test(realPath)) throw new UserError('This document is a link to a file that does not end in .md, so it is not opened.', 404, ['host.notMarkdown']);
   return realPath;
 }
 

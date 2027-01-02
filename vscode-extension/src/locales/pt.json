@@ -54,6 +54,19 @@
     "unsaved": "Estes documentos têm alterações não salvas. Elas são salvas primeiro:",
     "saveAndApprove": "Salvar e aprovar",
     "saveAndRequest": "Salvar e pedir alterações",
-    "notSaved": "Não foi possível salvar: {{name}}. Nenhuma decisão foi registrada."
+    "notSaved": "Não foi possível salvar: {{name}}. Nenhuma decisão foi registrada.",
+    "decided": "Esta revisão já foi decidida.",
+    "reviewChanged": "Esta revisão mudou desde então.",
+    "specIsLink": "\"{{name}}\" é um link para outra pasta. Ao arquivar, essa pasta faltaria para outras pessoas que a usam.",
+    "noSpecsFolder": "Não é possível restaurar \"{{name}}\", porque a pasta das especificações ativas não existe ou está fora do projeto.",
+    "specExists": "Já existe uma especificação ativa chamada \"{{name}}\". Arquive ou renomeie essa primeiro.",
+    "specChanged": "A especificação mudou durante a cópia. Nada foi movido. Tente de novo.",
+    "lockFolder": "Nada foi salvo, porque existe uma pasta chamada {{name}}. Exclua-a e tente de novo.",
+    "notMarkdown": "Este documento é um link para um arquivo que não termina em .md, por isso não é aberto.",
+    "fileChanged": "O arquivo mudou no mesmo momento. Nada foi salvo. Tente de novo.",
+    "taskGone": "A tarefa {{id}} não existe mais.",
+    "discoveryGone": "Esta descoberta não existe mais.",
+    "notInProject": "Arquivo não encontrado no projeto: {{path}}",
+    "comment": "Comentário"
   }
 }

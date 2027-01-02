@@ -10,6 +10,10 @@ import { findWatched } from './watched';
 
 const EMPTY: ProjectState = { folder: null, specs: [], archived: [], reviews: [], steering: [], selected: null };
 const SELECTED = 'selectedSpec';
+/** A copied project has the same review IDs. */
+const noteKey = ({ folder }: Project, review: string) => `note:${folder}:${review}`;
+/** The code for reviews tells its errors apart by status. The dashboard shows these texts as well. */
+const REVIEW_ERRORS: Record<number, string> = { 404: 'review.notFound', 410: 'review.missing', 415: 'review.refused', 422: 'host.decided', 423: 'review.unreadable' };
 /** Agents write several files at once. */
 const SETTLE_MS = 200;
 
@@ -144,6 +148,22 @@ export class Session implements vscode.Disposable {
     await this.refresh();
   }
 
+  /** What somebody wrote to the agent about a review and did not send yet. As in the dashboard, it outlives the window. */
+  getNote(project: Project, review: string): string {
+    return this.memory.get(noteKey(project, review), '');
+  }
+
+  setNote(project: Project, review: string, text: string): void {
+    void this.memory.update(noteKey(project, review), text || undefined);
+  }
+
+  /** In the language of the person. */
+  explain({ text, statusCode, message }: UserError): string {
+    if (text) return this.t(...text);
+    const key = REVIEW_ERRORS[statusCode];
+    return key ? this.t(key) : message;
+  }
+
   /** Runs something a person asked for, and tells them when it does not work. */
   async run(action: (project: Project) => Promise<unknown>): Promise<void> {
     try {
@@ -157,7 +177,7 @@ export class Session implements vscode.Disposable {
     this.log.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
     const known = error instanceof UserError || (error instanceof Error && 'code' in error && error.code === 'ENOENT');
     const show = this.t('host.showLog');
-    const message = error instanceof UserError ? error.message : this.t(known ? 'host.fileMissing' : 'host.failed');
+    const message = error instanceof UserError ? this.explain(error) : this.t(known ? 'host.fileMissing' : 'host.failed');
     void showError(message, ...(known ? [] : [show])).then((choice) => choice === show && this.log.show());
   }
 
