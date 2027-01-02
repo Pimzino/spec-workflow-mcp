@@ -291,6 +291,7 @@
     "undoFailed": "Ripristino non riuscito",
     "decidedSince": "C’è una decisione più recente. Resta valida.",
     "unrecorded": "Al momento la cronologia non può essere salvata. Riprova tra poco.",
+    "busy": "Un altro programma sta modificando le revisioni in questo momento. Riprova tra poco.",
     "changesDialog": {
       "withComments_one": "L’agente riceve {{count}} commento e rivede il documento.",
       "withComments_many": "L’agente riceve {{count}} di commenti e rivede il documento.",

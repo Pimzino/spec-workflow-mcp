@@ -1,6 +1,7 @@
 import { existsSync, promises as fs } from 'fs';
 import { join } from 'path';
 import * as cron from 'node-cron';
+import { changeReviews } from '../core/approval-files.js';
 import { hasCode, UserError } from '../core/errors.js';
 import { PathUtils } from '../core/path-utils.js';
 import { maySpecBeCleanedUp, readApprovalTraces } from '../core/spec-retention.js';
@@ -230,10 +231,10 @@ export class JobScheduler {
   private async deleteOldArchivedSpecs({ parser, projectPath }: ProjectContext, cutoff: number): Promise<CleanupResult> {
     const names = (await parser.getAllArchivedSpecs()).map(spec => spec.name);
     const { unused, specsDir } = await this.findUnused(projectPath, PathUtils.getArchiveSpecsPath(projectPath), names, cutoff);
-    const { done, failed } = await this.forEachSpec(unused, async name => {
+    const { done, failed } = await this.forEachSpec(unused, name => changeReviews(projectPath, async () => {
       await fs.rm(join(specsDir, name), { recursive: true, force: true });
       await this.deleteApprovals(PathUtils.getArchiveApprovalPath(projectPath, name), PathUtils.getProjectBases(projectPath));
-    });
+    }));
     return { processed: names.length, deleted: done, failed };
   }
 

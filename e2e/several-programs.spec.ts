@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { Dashboard } from './helpers/dashboard';
-import { call, createFirstAdmin, test as withLogin } from './helpers/login';
+import { call, connect, createFirstAdmin, test as withLogin } from './helpers/login';
 import { DIST } from './helpers/program';
 import { expect, test } from './helpers/test';
 
@@ -44,7 +44,7 @@ async function race(dashboard: Dashboard, ways: [Way, Way]) {
   return rounds;
 }
 const isOne = ({ won, status }: { won: boolean[]; status: string }) => won.filter(Boolean).length === 1 && status === (won[0] ? 'approved' : 'rejected');
-const lockOf = (dashboard: Dashboard) => dashboard.path('shop', 'approvals', 'changes.lock');
+const lockOf = (dashboard: Dashboard) => dashboard.path('shop', 'approvals.lock');
 const exists = (path: string) => stat(path).then(() => true, () => false);
 
 /** A second dashboard with its own settings, for the same project. VS Code takes part in the same way, with the same code. */
@@ -107,7 +107,55 @@ withSecond('everything that changes reviews at once gets an answer, and no lock 
   ]);
   expect(undone.filter(({ ok }) => !ok)).toEqual([]);
   expect(await dashboard.exists('shop', 'archive/approvals/gift-cards')).toBe(true);
-  expect(await readdir(dashboard.path('shop', 'approvals'))).not.toContainEqual(expect.stringContaining('.lock'));
+  expect(await readdir(dashboard.path('shop'))).not.toContainEqual(expect.stringContaining('.lock'));
+});
+
+withSecond('a spec and its review stay together when one program archives it and another one restores it', async ({ dashboard, second }, testInfo) => {
+  const shop = join(dashboard.root, 'shop');
+  const [one, two] = [await open(dashboard.url, shop), await open(second.url, shop)];
+  const { id } = await dashboard.approval('shop', SPEC);
+  const restore = async () => (await call(second.url, 'POST', `${two.base}/specs/${SPEC}/unarchive`, {}, {})).status === 200;
+  // It is not in the archive at first. Without a pause, one try comes in the middle of the move.
+  const restoreSoon = async () => {
+    for (const from = Date.now(); Date.now() - from < 5000; ) if (await restore()) return true;
+    return false;
+  };
+  const rounds: { archived: number; restored: boolean; active: boolean[] }[] = [];
+  while (rounds.length < ROUNDS && rounds.every(({ active }) => active[0] && active[1])) {
+    const [archived, restored] = await Promise.all([call(dashboard.url, 'POST', `${one.base}/specs/${SPEC}/archive`, {}, {}), restoreSoon()]);
+    const active = [await dashboard.exists('shop', `specs/${SPEC}/requirements.md`), await dashboard.exists('shop', `approvals/${SPEC}/${id}.json`)];
+    rounds.push({ archived: archived.status, restored, active });
+  }
+  await writeFile(testInfo.outputPath('rounds.json'), JSON.stringify(rounds, null, 1));
+  expect(rounds.at(-1)).toEqual({ archived: 200, restored: true, active: [true, true] });
+});
+
+test('a request cannot take the place of the lock', async ({ dashboard }) => {
+  const shop = join(dashboard.root, 'shop');
+  const way = await open(dashboard.url, shop);
+  const agent = await connect(dashboard.url);
+  for (const categoryName of ['approvals.lock', 'changes.lock', 'approvals']) {
+    await agent.callTool({ name: 'approvals', arguments: { projectPath: shop, action: 'request', title: 'Gift cards', filePath: '.spec-workflow/specs/gift-cards/design.md', type: 'document', category: 'spec', categoryName } });
+  }
+  await agent.close();
+  expect(await way.decide((await dashboard.approval('shop', SPEC)).id, 'approve')).toMatchObject({ ok: true });
+});
+
+test.describe('a lock that never goes away', () => {
+  test.use({ allowErrors: [/504/] });
+
+  test('ends the wait with a reason', async ({ page, dashboard }, testInfo) => {
+    await page.goto(`/reviews/${(await dashboard.approval('shop', SPEC)).id}`);
+    await writeFile(lockOf(dashboard), 'somebody');
+    const renewal = setInterval(() => void utimes(lockOf(dashboard), new Date(), new Date()), 1000);
+    const answer = page.waitForResponse('**/approve');
+    await page.getByRole('group', { name: 'Decision' }).getByRole('button', { name: 'Approve' }).click();
+    expect((await answer).status()).toBe(504);
+    clearInterval(renewal);
+    await expect(page.getByRole('region', { name: 'Messages' })).toContainText('Another program is changing the reviews right now. Try again in a moment.');
+    await page.screenshot({ path: testInfo.outputPath('busy.png'), animations: 'disabled' });
+    expect((await dashboard.approval('shop', SPEC)).status).toBe('pending');
+  });
 });
 
 test('a lock of another computer that is gone delays a decision by seconds only', async ({ dashboard }) => {

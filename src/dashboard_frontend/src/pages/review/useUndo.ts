@@ -21,7 +21,7 @@ export function useUndo() {
     const failed = answers.filter((answer) => !isOpen(answer));
     succeeded.forEach(restore);
     if (failed.length) {
-      const known: Partial<Record<string, string>> = { gone: t('review.notFound'), changed: t('review.decidedSince'), unrecorded: t('review.unrecorded') };
+      const known: Partial<Record<string, string>> = { gone: t('review.notFound'), changed: t('review.decidedSince'), unrecorded: t('review.unrecorded'), busy: t('review.busy') };
       const reasons = failed.map(({ reason, error: text }) => known[reason ?? ''] ?? text);
       const different = [...new Set(reasons)];
       const again = failed.filter(({ reason }) => reason !== 'changed' && reason !== 'gone').map(({ id }) => [id, decisions[id]]);

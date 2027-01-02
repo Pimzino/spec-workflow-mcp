@@ -93,7 +93,7 @@ export interface BatchApprovalResult {
   success: boolean;
   total: number;
   succeeded: string[];
-  failed: { id: string; error: string; reason?: 'gone' | 'changed' | 'missing' | 'open' | 'decided' | 'unreadable' | 'unknown' | 'unrecorded' }[];
+  failed: { id: string; error: string; reason?: 'gone' | 'changed' | 'missing' | 'open' | 'decided' | 'unreadable' | 'unknown' | 'unrecorded' | 'busy' }[];
 }
 
 export type TaskStatus = 'pending' | 'in-progress' | 'completed' | 'blocked';

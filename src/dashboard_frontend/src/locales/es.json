@@ -291,6 +291,7 @@
     "undoFailed": "No se pudo deshacer",
     "decidedSince": "Hay una decisión más reciente. Se mantiene.",
     "unrecorded": "El historial no se puede guardar en este momento. Inténtalo de nuevo en un momento.",
+    "busy": "Otro programa está cambiando las revisiones en este momento. Inténtalo de nuevo en un momento.",
     "changesDialog": {
       "withComments_one": "El agente recibe {{count}} comentario y revisa el documento.",
       "withComments_many": "El agente recibe {{count}} de comentarios y revisa el documento.",

@@ -69,7 +69,7 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
     if (!failed.length) setReason('');
     const why = failed.map(({ id, reason: cause }) => {
       if (cause === 'changed') return t(seenVersion(keyOf(id)) ? 'review.changed' : 'reviews.batch.changed');
-      const known: Partial<Record<string, string>> = { missing: t('review.missing'), decided: t('review.closed'), unreadable: t('review.unreadable'), gone: t('review.notFound'), unrecorded: t('review.unrecorded') };
+      const known: Partial<Record<string, string>> = { missing: t('review.missing'), decided: t('review.closed'), unreadable: t('review.unreadable'), gone: t('review.notFound'), unrecorded: t('review.unrecorded'), busy: t('review.busy') };
       return known[cause ?? ''];
     });
     const sent = unsent.filter(({ id }) => succeeded.includes(id));

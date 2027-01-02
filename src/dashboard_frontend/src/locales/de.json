@@ -290,6 +290,7 @@
     "undoFailed": "Rückgängig machen hat nicht geklappt",
     "decidedSince": "Es gibt eine neuere Entscheidung. Sie bleibt bestehen.",
     "unrecorded": "Der Verlauf kann gerade nicht gespeichert werden. Versuche es gleich noch einmal.",
+    "busy": "Ein anderes Programm ändert gerade die Reviews. Versuche es gleich noch einmal.",
     "changesDialog": {
       "withComments_one": "Der Agent erhält {{count}} Kommentar und überarbeitet das Dokument.",
       "withComments_other": "Der Agent erhält {{count}} Kommentare und überarbeitet das Dokument.",

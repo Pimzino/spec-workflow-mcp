@@ -1,4 +1,4 @@
-import { promises as fs } from 'fs';
+import { existsSync, promises as fs } from 'fs';
 import { join, posix } from 'path';
 import { withFileLock } from './atomic-file.js';
 import { readProjectText } from './document-file.js';
@@ -65,11 +65,14 @@ export function refersToSpec(filePath: string, specName: string): boolean {
 }
 
 /**
- * Runs one change of the approvals of a project at a time. The dashboard, VS Code and agents wait for each other, whatever
- * path each of them has for the project. The lock is a file in the folder, so that has to exist in the project.
+ * Runs one change of the reviews of a project at a time, also when a spec moves together with them. The dashboard, VS Code
+ * and agents wait for each other, whatever path each of them has for the project. The lock is .spec-workflow/approvals.lock:
+ * in the folder itself, a spec could have the same name.
  */
-export function changeApprovals<T>(approvalsDir: string, bases: string[], task: () => Promise<T>): Promise<T> {
-  return withFileLock(join(approvalsDir, 'changes'), task, () => PathUtils.outsideAsMissing(PathUtils.resolveRealPathWithinBases(approvalsDir, bases)));
+export async function changeReviews<T>(projectPath: string, task: () => Promise<T>): Promise<T> {
+  // Without .spec-workflow there is nothing to change, and the task knows how to say that
+  if (!existsSync(PathUtils.getWorkflowRoot(projectPath))) return task();
+  return withFileLock(PathUtils.getApprovalsPath(projectPath), task);
 }
 
 /** Approval files may be half-written or edited by hand. Such files are skipped. */

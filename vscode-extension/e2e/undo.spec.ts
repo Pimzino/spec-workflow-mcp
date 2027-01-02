@@ -24,7 +24,7 @@ test('a decision waits for another program that is saving one, and does not repl
   const input = page.locator('.quick-input-widget .quick-input-box input').first();
   await input.fill('Too simple');
   // The dashboard is in the middle of its change
-  const lock = workspace.path('approvals/changes.lock');
+  const lock = workspace.path('approvals.lock');
   await writeFile(lock, JSON.stringify({ pid: 1, host: 'dashboard', token: 'x' }));
   await input.press('Enter');
   await expect(input).toBeHidden();
