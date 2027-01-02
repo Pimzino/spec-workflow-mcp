@@ -289,8 +289,8 @@
     },
     "sendFailed": "La tua decisione non è stata salvata",
     "undoFailed": "Ripristino non riuscito",
-    "decidedSince": "C’è una decisione più recente su questa revisione. Resta valida.",
-    "unrecorded": "Al momento la cronologia non può essere salvata, quindi non è stato modificato nulla. Riprova tra poco.",
+    "decidedSince": "C’è una decisione più recente. Resta valida.",
+    "unrecorded": "Al momento la cronologia non può essere salvata. Riprova tra poco.",
     "changesDialog": {
       "withComments_one": "L’agente riceve {{count}} commento e rivede il documento.",
       "withComments_many": "L’agente riceve {{count}} di commenti e rivede il documento.",

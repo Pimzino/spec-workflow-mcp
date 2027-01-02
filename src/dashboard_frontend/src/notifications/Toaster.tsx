@@ -66,7 +66,7 @@ export function Toast({ toast, onDismiss }: { toast: ToastData; onDismiss: () =>
       <Icon className={cn('mt-1 size-5 shrink-0', className)} aria-hidden />
       <div className="min-w-0 flex-1 py-1">
         <p className="break-words">{toast.message}</p>
-        {toast.detail && <p className="mt-0.5 text-sm break-words text-ink-3"><bdi>{toast.detail}</bdi></p>}
+        {toast.detail && <p className="mt-0.5 text-sm break-words whitespace-pre-line text-ink-3"><bdi>{toast.detail}</bdi></p>}
         {toast.href && (
           <Link to={toast.href} onClick={onDismiss} className="mt-1 inline-block font-medium underline underline-offset-3">
             {toast.linkText}

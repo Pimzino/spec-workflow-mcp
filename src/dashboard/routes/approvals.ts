@@ -44,14 +44,10 @@ interface ApprovalRoute { Params: { id: string } }
 async function runBatch(ids: string[], change: (id: string) => Promise<ApprovalRequest>) {
   const changed: ApprovalRequest[] = [];
   const failed: { id: string; error: string; reason?: string }[] = [];
-  let locked: UserError | undefined;
   for (const id of ids) {
     try {
-      // Each try waits for seconds, and nobody gets an answer until then
-      if (locked) throw locked;
       changed.push(await change(id));
     } catch (error) {
-      if (error instanceof UserError && error.statusCode === 503) locked = error;
       if (!(error instanceof UserError)) console.error(`Approval ${id} failed:`, error);
       failed.push({
         id,
@@ -65,9 +61,19 @@ async function runBatch(ids: string[], change: (id: string) => Promise<ApprovalR
 
 /** Review requests with their decisions and document versions. */
 export async function approvalRoutes(app: FastifyInstance, { hub, auth }: { hub: WebSocketHub; auth: Auth }) {
-  /** Remembers who did it. */
-  const recorder = ({ project, person }: Pick<FastifyRequest, 'project' | 'person'>, action: ReviewRecord['action']): Recorder | undefined =>
-    auth.history && (approval => auth.history!.add(project.approvalStorage.projectPath, action, approval, person!));
+  /** Remembers who did it. One for each request: a locked history makes everybody wait for seconds, so the rest of a batch does not try again. */
+  const recorder = ({ project, person }: Pick<FastifyRequest, 'project' | 'person'>, action: ReviewRecord['action']): Recorder | undefined => {
+    const { history } = auth;
+    let refused: unknown;
+    return history && (approval => {
+      if (refused) throw refused;
+      try {
+        return history.add(project.approvalStorage.projectPath, action, approval, person!);
+      } catch (error) {
+        throw refused = error;
+      }
+    });
+  };
 
   app.get('/approvals', async ({ project }) => project.approvalStorage.getAllPendingApprovals());
 
@@ -94,8 +100,9 @@ export async function approvalRoutes(app: FastifyInstance, { hub, auth }: { hub:
     schema: { body: { type: 'object', required: ['decisions'], properties: { decisions } } }
   }, async request => {
     const { project, body } = request;
+    const record = recorder(request, 'undone');
     const { changed: _, ...result } = await runBatch(Object.keys(body.decisions), id =>
-      project.approvalStorage.revertToPending(id, body.decisions[id]!, undefined, recorder(request, 'undone')));
+      project.approvalStorage.revertToPending(id, body.decisions[id]!, undefined, record));
     const { succeeded } = result;
     if (succeeded.length > 0) {
       hub.sendToProject(project.projectId, { type: 'batch-approval-undo', ids: succeeded, count: succeeded.length });
@@ -111,12 +118,13 @@ export async function approvalRoutes(app: FastifyInstance, { hub, auth }: { hub:
   }, async request => {
     const { project, params: { action }, body } = request;
     const response = body.response || `Batch ${action}d`;
+    const status = STATUS_BY_ACTION[action];
+    const record = recorder(request, status);
     const versions = new Map(Object.entries(body.versions ?? {}));
     const { changed, ...result } = await runBatch(body.ids, async id => {
       // Whoever names versions has read something. Then a document without one was not seen.
       if (action === 'approve' && body.versions && !versions.has(id)) throw new UserError('The version of this document is unknown. Open the review to decide.', 428);
-      const status = STATUS_BY_ACTION[action];
-      return project.approvalStorage.updateApproval(id, status, response, undefined, undefined, versions.get(id), recorder(request, status));
+      return project.approvalStorage.updateApproval(id, status, response, undefined, undefined, versions.get(id), record);
     });
     const { succeeded } = result;
     if (succeeded.length > 0) {

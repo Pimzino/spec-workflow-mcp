@@ -289,8 +289,8 @@
     },
     "sendFailed": "Tu decisión no se guardó",
     "undoFailed": "No se pudo deshacer",
-    "decidedSince": "Hay una decisión más reciente sobre esta revisión. Se mantiene.",
-    "unrecorded": "El historial no se puede guardar en este momento, así que no se cambió nada. Inténtalo de nuevo en un momento.",
+    "decidedSince": "Hay una decisión más reciente. Se mantiene.",
+    "unrecorded": "El historial no se puede guardar en este momento. Inténtalo de nuevo en un momento.",
     "changesDialog": {
       "withComments_one": "El agente recibe {{count}} comentario y revisa el documento.",
       "withComments_many": "El agente recibe {{count}} de comentarios y revisa el documento.",

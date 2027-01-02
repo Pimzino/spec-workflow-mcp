@@ -22,12 +22,14 @@ export function useUndo() {
     succeeded.forEach(restore);
     if (failed.length) {
       const known: Partial<Record<string, string>> = { gone: t('review.notFound'), changed: t('review.decidedSince'), unrecorded: t('review.unrecorded') };
+      const reasons = failed.map(({ reason, error: text }) => known[reason ?? ''] ?? text);
+      const different = [...new Set(reasons)];
       const again = failed.filter(({ reason }) => !data || reason === 'unrecorded').map(({ id }) => [id, decisions[id]]);
       toast({
         tone: 'error',
         message: succeeded.length ? t('reviews.batch.notUndone', { count: failed.length }) : t('review.undoFailed'),
-        detail: [...new Set(failed.map(({ reason, error: text }) => known[reason ?? ''] ?? text))].join(' · '),
-        action: again.length ? { label: t('ui.undo'), run: () => void undo(Object.fromEntries(again), restore, done) } : undefined,
+        detail: different.map((text) => (different.length > 1 ? `${reasons.filter((reason) => reason === text).length}: ${text}` : text)).join('\n'),
+        action: again.length ? { label: again.length < failed.length ? `${t('ui.undo')} (${again.length})` : t('ui.undo'), run: () => void undo(Object.fromEntries(again), restore, done) } : undefined,
       });
     }
     await reloadAll();

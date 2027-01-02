@@ -287,8 +287,8 @@
     },
     "sendFailed": "你的决定未保存",
     "undoFailed": "撤销失败",
-    "decidedSince": "此审阅已有更新的决定，该决定保持不变。",
-    "unrecorded": "目前无法保存历史记录，因此未作任何更改。请稍后重试。",
+    "decidedSince": "已有更新的决定，该决定保持不变。",
+    "unrecorded": "目前无法保存历史记录。请稍后重试。",
     "changesDialog": {
       "withComments_other": "助手会收到 {{count}} 条评论并修改文档。",
       "noComments": "助手会收到这条说明并修改文档。",

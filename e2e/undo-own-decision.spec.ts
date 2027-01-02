@@ -6,8 +6,8 @@ import type { Dashboard } from './helpers/dashboard';
 import { call, connect, createFirstAdmin, inDatabase, type Member, PASSWORD, test as withLogin } from './helpers/login';
 import { commentOn, expect, test } from './helpers/test';
 
-const SINCE = 'There is a newer decision on this review. It stays.';
-const LOCKED = 'The history cannot be written right now, so nothing was changed. Try again in a moment.';
+const SINCE = 'There is a newer decision. It stays.';
+const LOCKED = 'The history cannot be written right now. Try again in a moment.';
 const messages = (page: Page) => page.getByRole('region', { name: 'Messages' });
 const note = (page: Page) => page.locator('article[id^="note-"]');
 const undo = (page: Page) => messages(page).getByRole('button', { name: 'Undo' }).click();
@@ -190,6 +190,28 @@ withLogin.describe('with accounts', () => {
     await expect(note(page)).toContainText('On which device?');
     expect(historyOf(dashboard, id)).toEqual(['needs-revision', 'undone']);
     expect((await dashboard.approval('shop', 'order-tracking')).status).toBe('pending');
+  });
+
+  withLogin('an undo of a list says how many cannot be tried again', async ({ dashboard, browser }, testInfo) => {
+    const admin = await start(browser, dashboard);
+    const { page } = admin;
+    await page.goto('/reviews');
+    await approveAll(page);
+    await expect(messages(page)).toContainText('Documents approved: 3');
+    const other = await somebodyElse(dashboard, await admin.headers());
+    await other.undo('gift-cards');
+    await other.reject('gift-cards');
+
+    const release = lock(dashboard);
+    await undo(page);
+    await expect(messages(page)).toContainText('Undo did not work');
+    await expect(messages(page)).toContainText(`1: ${SINCE}`);
+    await expect(messages(page)).toContainText(`2: ${LOCKED}`);
+    await page.screenshot({ path: testInfo.outputPath('mixed.png'), animations: 'disabled' });
+    release();
+    await messages(page).getByRole('button', { name: 'Undo (2)' }).click();
+    await expect(page.getByRole('row')).toHaveCount(3);
+    expect((await dashboard.approval('shop', 'gift-cards')).status).toBe('rejected');
   });
 
   withLogin('a decision that cannot be saved is not in the history either', async ({ dashboard, browser }) => {
