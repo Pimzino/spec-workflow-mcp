@@ -154,7 +154,8 @@ test.describe('a message while a dialog is open', () => {
 
   test('leads to its page, and the search closes', async ({ page, dashboard }) => {
     await page.goto('/specs');
-    await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+    // With the first list of reviews, which brings no messages
+    await expect(page.getByRole('link', { name: 'Gift cards' })).toBeVisible();
     await openSearch(page);
     const id = await dashboard.requestApproval('shop', { spec: 'gift-cards', doc: 'design', title: 'Needs you', hoursAgo: 0 });
     await messages(page).getByRole('link', { name: 'Open review' }).click();
