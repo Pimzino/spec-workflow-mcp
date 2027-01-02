@@ -9,7 +9,15 @@ import { type Editor, expect, test } from './vscode';
 const END = process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End';
 
 const question = (page: Page) => page.locator('.quick-input-widget .quick-input-box input').first();
+/** VS Code has messages of its own, so a test always names the one it means. */
 const message = (page: Page, text: string) => page.locator('.notification-list-item').filter({ hasText: text });
+/** VS Code shows three at most. */
+async function closeMessage(page: Page, text: string): Promise<void> {
+  // It slides in, away from a mouse that is too early, and only shows its buttons under the mouse
+  await page.locator('.notification-fade-in-done').filter({ has: message(page, text) }).hover();
+  await message(page, text).getByRole('button', { name: 'Clear Notification' }).click();
+  await expect(message(page, text)).toHaveCount(0);
+}
 /** A text of the extension or the dashboard, as people with this language see it. */
 async function textOf(language: string, key: string, values: Record<string, string> = {}): Promise<string> {
   const files = await Promise.all(['../src/locales', '../../src/dashboard_frontend/src/locales'].map((folder) => readFile(join(__dirname, folder, `${language}.json`), 'utf8')));
@@ -139,7 +147,7 @@ test('does not decide about a text that changed while it asked', async ({ editor
   await input.fill('Too simple');
   await workspace.write('specs/gift-cards/design.md', '# Another design\n');
   await input.press('Enter');
-  await expect(page.locator('.notification-list-item')).toContainText('The document has changed');
+  await expect(message(page, 'The document has changed')).toBeVisible();
   expect((await workspace.stored('gift-cards', 'approval_2_gift')).status).toBe('pending');
 });
 
@@ -152,7 +160,7 @@ test('does not replace a decision that somebody made while it asked', async ({ e
   await workspace.review('approval_2_gift', 'gift-cards', 'specs/gift-cards/design.md', 'Gift cards: design', 9, { status: 'approved', response: 'Approved via dashboard', respondedAt: new Date().toISOString() });
   const before = await workspace.stored('gift-cards', 'approval_2_gift');
   await input.press('Enter');
-  await expect(page.locator('.notification-list-item')).toContainText('This review already has a decision');
+  await expect(message(page, 'This review already has a decision')).toBeVisible();
   await expect(view.getByRole('tab', { name: 'Reviews: 2' })).toBeVisible();
   expect(await workspace.stored('gift-cards', 'approval_2_gift')).toEqual(before);
 });
@@ -264,7 +272,7 @@ test('brings the note of a change request back as a comment', async ({ editor: {
   expect(await workspace.stored('gift-cards', 'approval_2_gift')).toMatchObject({ status: 'pending', comments: [{ type: 'general', comment: 'Codes must expire' }] });
 });
 
-test('says in every language that a review has a decision', async ({ editor: { page, view, command, configure }, workspace }, testInfo) => {
+test('says in every language that a review has a decision', async ({ editor: { page, view, configure }, workspace }, testInfo) => {
   test.setTimeout(180_000);
   const input = question(page);
   const review = (more = {}) => workspace.review('approval_2_gift', 'gift-cards', 'specs/gift-cards/design.md', 'Gift cards: design', 9, more);
@@ -279,13 +287,12 @@ test('says in every language that a review has a decision', async ({ editor: { p
     await review({ status: 'approved', respondedAt: new Date().toISOString() });
     await input.press('Enter');
     const decided = await textOf(language, 'host.decided');
-    await expect(page.locator('.notification-list-item-message')).toHaveText([decided]);
+    await expect(message(page, decided)).toBeVisible();
     seen.push(decided);
     await review();
     // The message that there is a review again
-    await expect(page.locator('.notification-list-item')).toHaveCount(2);
-    await command('Notifications: Clear All Notifications');
-    await expect(page.locator('.notification-list-item')).toHaveCount(0);
+    await closeMessage(page, await textOf(language, 'host.newReview', { name: 'Gift cards: design' }));
+    await closeMessage(page, decided);
   }
   expect(new Set(seen).size).toBe(11);
   await writeFile(testInfo.outputPath('messages.json'), JSON.stringify(seen, null, 2));
@@ -293,11 +300,10 @@ test('says in every language that a review has a decision', async ({ editor: { p
 
 test.describe('in another language', () => {
   test.use({ settings: { 'specWorkflow.language': 'de' } });
-  const says = async ({ page, command }: Editor, key: string, values?: Record<string, string>) => {
-    await expect(page.locator('.notification-list-item-message').filter({ hasText: await textOf('de', key, values) })).toBeVisible();
-    // VS Code only shows as many as there is room for
-    await command('Notifications: Clear All Notifications');
-    await expect(page.locator('.notification-list-item')).toHaveCount(0);
+  const says = async ({ page }: Editor, key: string, values?: Record<string, string>) => {
+    const text = await textOf('de', key, values);
+    await expect(message(page, text)).toBeVisible();
+    await closeMessage(page, text);
   };
 
   test.describe('when VS Code does not report changes of files', () => {
@@ -444,7 +450,9 @@ test('decides from the links above a document, once per double click', async ({ 
   await expect(links).toHaveCount(0);
   await page.waitForTimeout(1500);
   await expect(page.locator('.monaco-dialog-box')).toHaveCount(0);
-  await expect(page.locator('.notification-list-item')).toHaveCount(1);
+  // The only message of the extension
+  await expect(page.getByRole('dialog', { name: 'source: Spec Workflow MCP' })).toHaveCount(1);
+  await expect(message(page, 'Approved: Steering: product direction')).toBeVisible();
   expect(await workspace.stored('steering', 'approval_3_product')).toMatchObject({ status: 'approved', response: 'Approved in VS Code' });
   expect((await workspace.stored('gift-cards', 'approval_2_gift')).status).toBe('pending');
 
@@ -1026,7 +1034,7 @@ test('says when a decision on a discovery is not saved', async ({ editor: { page
   await chmod(workspace.path(folder), 0o555);
   try {
     await first.getByRole('button', { name: 'Only a detail' }).click();
-    await expect(page.locator('.notification-list-item-message')).toContainText('did not work');
+    await expect(message(page, 'did not work')).toBeVisible();
     await expect(first).toContainText('New');
   } finally {
     await chmod(workspace.path(folder), 0o755);
@@ -1049,7 +1057,7 @@ test('shows the new text when a discovery changed before the decision on it was 
   await second.getByRole('button', { name: 'Not right' }).click();
   await workspace.write(file, changed);
   await rm(workspace.path(`${file}.lock`));
-  await expect(page.locator('.notification-list-item-message')).toContainText('Your choice was not saved: This discovery has changed.');
+  await expect(message(page, 'Your choice was not saved: This discovery has changed.')).toBeVisible();
   await expect(second).toContainText('Write a new one');
   expect(await workspace.read(file)).toBe(changed);
 

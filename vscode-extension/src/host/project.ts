@@ -279,10 +279,9 @@ export class Project {
   async undo({ id, respondedAt, comments }: Decided): Promise<void> {
     const approval = await this.storage.getApproval(id);
     if (!approval) throw new UserError('This review does not exist any more', 404);
-    if (approval.status === 'pending' || approval.respondedAt !== respondedAt) throw new UserError('This review has changed since then', 409, ['host.reviewChanged']);
+    if (approval.status === 'pending' || approval.respondedAt !== respondedAt) throw new UserError('This review has changed since then', 409);
     await this.storage.revertToPending(id);
-    // Another window can have added some since the line above
-    if (comments.length) await this.storage.changeComments(id, (since) => [...comments, ...since]);
+    if (comments.length) await this.storage.changeComments(id, () => comments);
   }
 }
 

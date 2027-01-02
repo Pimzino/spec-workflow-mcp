@@ -13,7 +13,15 @@ const SELECTED = 'selectedSpec';
 /** A copied project has the same review IDs. */
 const noteKey = ({ folder }: Project, review: string) => `note:${folder}:${review}`;
 /** The code for reviews tells its errors apart by status. The dashboard shows these texts as well. */
-const REVIEW_ERRORS: Record<number, string> = { 404: 'review.notFound', 410: 'review.missing', 415: 'review.refused', 422: 'host.decided', 423: 'review.unreadable' };
+const REVIEW_ERRORS: Record<number, string> = {
+  404: 'review.notFound',
+  409: 'host.reviewChanged',
+  410: 'review.missing',
+  412: 'host.reviewChanged',
+  415: 'review.refused',
+  422: 'host.decided',
+  423: 'review.unreadable',
+};
 /** Agents write several files at once. */
 const SETTLE_MS = 200;
 
