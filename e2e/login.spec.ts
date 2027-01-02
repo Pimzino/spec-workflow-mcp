@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import { chmod, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
@@ -368,6 +369,31 @@ test.describe('the browser', () => {
   });
 });
 
+test('the command for a link waits for a busy dashboard', async ({ dashboard }, testInfo) => {
+  test.skip(process.platform === 'win32', 'The test holds the dashboard with a signal');
+  const file = join(dashboard.home, 'activeSession.json');
+  const session = JSON.parse(await readFile(file, 'utf8')) as { pid: number };
+  const answers = [];
+  // From this computer, and from a container that shares the folder
+  for (const change of [{}, { host: 'a-container' }]) {
+    await writeFile(file, JSON.stringify({ ...session, ...change }));
+    dashboard.signal('SIGSTOP');
+    // Another process, because the command blocks this one
+    spawn(process.execPath, ['-e', `setTimeout(() => process.kill(${session.pid}, 'SIGCONT'), 3000)`]);
+    answers.push(dashboard.run(['--auth-link']));
+  }
+  dashboard.signal('SIGSTOP');
+  const silent = dashboard.run(['--auth-link']);
+  dashboard.signal('SIGCONT');
+  await writeFile(file, JSON.stringify(session));
+  await dashboard.stop();
+  const gone = dashboard.run(['--auth-link']);
+  await writeFile(testInfo.outputPath('transcript.txt'), [...answers, silent, gone].map(({ code, text }) => `${text}exit code ${code}\n`).join('\n'));
+  for (const { code, text } of answers) expect(code, text).toBe(0);
+  expect(silent).toMatchObject({ code: 1, text: expect.stringContaining('has not answered for 10 seconds') });
+  expect(gone).toMatchObject({ code: 1, text: expect.stringContaining('The dashboard is not running.') });
+});
+
 test('wrong passwords wait longer each time, but not for a browser that is known', async ({ dashboard }) => {
   const cookie = await setPassword(dashboard);
   const device = cookie.split('; ').find((part) => part.includes('-device='))!;
@@ -393,7 +419,7 @@ test('wrong passwords wait longer each time, but not for a browser that is known
   expect(await isSignedIn(cookie)).toBe(200);
   const older = dashboard.run(['--auth-link']);
   const newer = dashboard.run(['--auth-link']);
-  expect(newer.code).toBe(0);
+  expect(newer.code, newer.text).toBe(0);
   const next = await setPassword(dashboard, newer.text, 'an entirely new password');
   expect(await isSignedIn(cookie)).toBe(401);
   expect(await isSignedIn(next)).toBe(200);
@@ -545,7 +571,7 @@ test('an agent over stdio cannot make the login part of a project either', async
   expect(await ask(dashboard.root)).toBe('works');
   await dashboard.stop();
   const again = dashboard.run(['--dashboard', '--no-open', '--port', String(await freePort()), '--auth', 'password']);
-  expect(again.code).toBe(REFUSED);
+  expect(again.code, again.text).toBe(REFUSED);
   expect(again.text).toContain('remove that project under Projects');
 });
 

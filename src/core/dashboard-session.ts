@@ -32,15 +32,17 @@ function parseAddress(url: unknown): string | null {
   return protocol === 'http:' && isLocalOrIp && href === `${origin}/` ? origin : null;
 }
 
+/** What a dashboard says at an address. Undefined or an error when it is not one, and an error when nobody answers in time. */
+export async function askDashboard(url: string, waitMs: number): Promise<{ pid?: unknown } | undefined> {
+  const response = await fetch(`${url}/api/test`, { redirect: 'error', signal: AbortSignal.timeout(waitMs) });
+  const answer = await response.json() as { message?: unknown; pid?: unknown };
+  return response.ok && answer.message === DASHBOARD_TEST_MESSAGE ? answer : undefined;
+}
+
 /** Whether a dashboard answers at an address, and is this process if you give one. */
 export async function isDashboardAt(url: string, pid?: number): Promise<boolean> {
-  try {
-    const response = await fetch(`${url}/api/test`, { redirect: 'error', signal: AbortSignal.timeout(1000) });
-    const answer = await response.json() as { message?: unknown; pid?: unknown };
-    return response.ok && answer.message === DASHBOARD_TEST_MESSAGE && (pid === undefined || answer.pid === pid);
-  } catch {
-    return false;
-  }
+  const answer = await askDashboard(url, 1000).catch(() => undefined);
+  return answer !== undefined && (pid === undefined || answer.pid === pid);
 }
 
 /**
@@ -85,8 +87,8 @@ export class DashboardSessionManager {
     if (session && isSameProcess(session, identifyProcess())) await fs.rm(this.sessionPath, { force: true });
   }
 
-  /** The running dashboard, or null when none can be reached. Removes only a session that is certainly over. */
-  async getDashboardSession(): Promise<DashboardSessionEntry | null> {
+  /** The running dashboard, or null when none can be reached, which only `isThere` can tell for one that runs elsewhere. Removes only a session that is certainly over. */
+  async getDashboardSession(isThere: (url: string) => Promise<boolean> = isDashboardAt): Promise<DashboardSessionEntry | null> {
     const session = await this.readSession();
     if (!session) return null;
 
@@ -97,6 +99,6 @@ export class DashboardSessionManager {
     }
     // Dashboards before 3.0 did not write where they run. A process with their id is a good sign.
     if (isHere(session) || (session.host === undefined && isRunning(session.pid))) return session;
-    return await isDashboardAt(session.url) ? session : null;
+    return await isThere(session.url) ? session : null;
   }
 }

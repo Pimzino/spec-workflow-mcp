@@ -439,9 +439,9 @@ test('a new password, by oneself and with the command, ends the other sessions',
 
   // The command needs to know whose password it is
   expect(dashboard.run(['--auth-link'])).toMatchObject({ code: 1, text: expect.stringContaining('The usernames are: priya, tom') });
-  expect(dashboard.run(['--auth-link', 'nobody']).code).toBe(1);
+  expect(dashboard.run(['--auth-link', 'nobody'])).toMatchObject({ code: 1, text: expect.stringContaining('The usernames are: priya, tom') });
   const { code, text } = dashboard.run(['--auth-link', 'Priya']);
-  expect(code).toBe(0);
+  expect(code, text).toBe(0);
   expect(text).toContain('set the password of priya');
   await page.goto(`/setup#${codeIn(text)}`);
   await expect(page.getByText('For Priya Shah. Your username is priya.')).toBeVisible();
