@@ -194,7 +194,7 @@ test('projects: no agent, a missing folder, and removal from the list', async ({
 });
 
 test.describe('trouble with the server', () => {
-  test.use({ allowErrors: [/ERR_CONNECTION_REFUSED|429|WebSocket|ERR_EMPTY|ERR_CONNECTION_RESET/] });
+  test.use({ allowErrors: [/ERR_CONNECTION_REFUSED|429|WebSocket|ERR_EMPTY|ERR_CONNECTION_RESET|establish a connection to the server at ws:|Could not connect|connection was lost|Connection refused/] });
 
   test('says when the connection is lost and comes back', async ({ page, dashboard }) => {
     await page.goto('/');

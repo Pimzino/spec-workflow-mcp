@@ -71,7 +71,7 @@ export const test = base.extend<{ args: string[]; env: Record<string, string>; s
     await dashboard.dispose();
   },
   // The browser reports every refused request
-  allowErrors: [/401|403|404|409|410|429|no valid credentials available/],
+  allowErrors: [/401|403|404|409|410|429|no valid credentials available|establish a connection to the server at ws:|bad response from the server/],
 });
 
 /** Reads or changes what only the program should, to check it or to skip time. */

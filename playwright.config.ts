@@ -17,6 +17,6 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     // Set CHROME_PATH to use a browser that is already installed
-    launchOptions: { executablePath: process.env.CHROME_PATH, firefoxUserPrefs: { 'dom.events.testing.asyncClipboard': true } },
+    launchOptions: { executablePath: process.env.CHROME_PATH, firefoxUserPrefs: { 'dom.events.testing.asyncClipboard': true, 'ui.useOverlayScrollbars': 0 } },
   },
 });
