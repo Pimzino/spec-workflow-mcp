@@ -201,7 +201,7 @@ test.describe('the start', () => {
 });
 
 test.describe('the browser', () => {
-  test.use({ args: [], permissions: ['clipboard-read', 'clipboard-write'] });
+  test.use({ args: [], permissions: process.env.PW_DEVICE ? [] : ['clipboard-read', 'clipboard-write'] });
 
   test('from no login to a password, for two browsers that race for the link', async ({ page, dashboard, browser }, testInfo) => {
     await dashboard.addProject('shop');

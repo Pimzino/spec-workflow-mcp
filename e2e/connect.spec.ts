@@ -12,7 +12,7 @@ const test = base.extend({
     await use(dashboard);
     await dashboard.dispose();
   },
-  permissions: ['clipboard-read', 'clipboard-write'],
+  permissions: process.env.PW_DEVICE ? [] : ['clipboard-read', 'clipboard-write'],
 });
 
 test('the first page leads to a setup that works, for every tool in the guide', async ({ page, dashboard }, testInfo) => {

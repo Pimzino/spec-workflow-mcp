@@ -11,11 +11,12 @@ export default defineConfig({
   expect: { timeout: 8_000 },
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    ...devices['Desktop Chrome'],
+    ...devices[process.env.PW_DEVICE ?? 'Desktop Chrome'],
     viewport: { width: 1440, height: 900 },
     locale: 'en-US',
     trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
     // Set CHROME_PATH to use a browser that is already installed
-    launchOptions: { executablePath: process.env.CHROME_PATH },
+    launchOptions: { executablePath: process.env.CHROME_PATH, firefoxUserPrefs: { 'dom.events.testing.asyncClipboard': true } },
   },
 });

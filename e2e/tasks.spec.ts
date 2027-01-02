@@ -56,7 +56,7 @@ test('moves a card on the board with the mouse', async ({ page, dashboard }) => 
 });
 
 test('copies the prompt', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  if (!process.env.PW_DEVICE) await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/tasks?spec=checkout-redesign&task=2');
   await page.getByRole('button', { name: 'Copy prompt' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Role: Developer | Task: Build the form | Success: Tests pass');
