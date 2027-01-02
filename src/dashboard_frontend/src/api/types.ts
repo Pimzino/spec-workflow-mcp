@@ -86,11 +86,14 @@ export interface DiffResult {
   chunks: { oldStart: number; oldLines: number; newStart: number; newLines: number; lines: DiffLine[] }[];
 }
 
+/** When each review was decided, by its ID. That names the decision for an undo. */
+export type Decisions = Record<string, string>;
+
 export interface BatchApprovalResult {
   success: boolean;
   total: number;
   succeeded: string[];
-  failed: { id: string; error: string; reason?: 'changed' | 'missing' | 'decided' | 'unreadable' | 'unknown' }[];
+  failed: { id: string; error: string; reason?: 'gone' | 'changed' | 'missing' | 'open' | 'decided' | 'unreadable' | 'unknown' | 'unrecorded' }[];
 }
 
 export type TaskStatus = 'pending' | 'in-progress' | 'completed' | 'blocked';

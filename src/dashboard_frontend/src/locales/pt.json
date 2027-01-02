@@ -237,6 +237,7 @@
     "batch": {
       "approved": "Documentos aprovados: {{count}}",
       "rejected": "Documentos rejeitados: {{count}}",
+      "notUndone": "Não desfeitos: {{count}}",
       "failed": "Não salvos: {{count}}",
       "approveTitle": "Aprovar os documentos selecionados ({{count}})?",
       "approveBody": "Os agentes continuam com estes documentos.",
@@ -288,6 +289,8 @@
     },
     "sendFailed": "Sua decisão não foi salva",
     "undoFailed": "Não foi possível desfazer",
+    "decidedSince": "Há uma decisão mais recente. Ela permanece.",
+    "unrecorded": "O histórico não pode ser salvo no momento. Tente de novo em instantes.",
     "changesDialog": {
       "withComments_one": "O agente recebe {{count}} comentário e revisa o documento.",
       "withComments_many": "O agente recebe {{count}} de comentários e revisa o documento.",

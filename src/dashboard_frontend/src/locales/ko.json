@@ -235,6 +235,7 @@
     "batch": {
       "approved": "승인된 문서: {{count}}",
       "rejected": "거부된 문서: {{count}}",
+      "notUndone": "실행 취소되지 않음: {{count}}",
       "failed": "저장되지 않음: {{count}}",
       "approveTitle": "선택한 문서({{count}})를 승인할까요?",
       "approveBody": "에이전트가 이 문서들의 작업을 계속합니다.",
@@ -286,6 +287,8 @@
     },
     "sendFailed": "결정이 저장되지 않았습니다",
     "undoFailed": "실행 취소하지 못했습니다",
+    "decidedSince": "더 최근의 결정이 있습니다. 그 결정은 그대로 유지됩니다.",
+    "unrecorded": "지금은 기록을 저장할 수 없습니다. 잠시 후 다시 시도하세요.",
     "changesDialog": {
       "withComments_other": "에이전트가 댓글 {{count}}개를 받아 문서를 수정합니다.",
       "noComments": "에이전트가 이 메모를 받아 문서를 수정합니다.",

@@ -150,7 +150,7 @@ test('answers the same for every name when the folders are links to another plac
     restore: (name) => ask('POST', `/specs/${name}/unarchive`),
     approve: (name) => ask('POST', `/approvals/${name}/approve`, {}),
     approveAll: (name) => ask('POST', '/approvals/batch/approve', { ids: [name] }),
-    undo: (name) => ask('POST', '/approvals/batch/undo', { ids: [name] }),
+    undo: (name) => ask('POST', '/approvals/batch/undo', { decisions: { [name]: 'x' } }),
     log: (name) => log('linked', name),
     logInner: (name) => log('inner', name),
     request: async (name) => JSON.stringify(await agent.callTool({ name: 'approvals', arguments: {

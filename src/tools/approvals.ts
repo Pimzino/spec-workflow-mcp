@@ -254,9 +254,10 @@ async function handleRequestApproval(
       filePath,
       args.category,
       args.categoryName,
-      args.type
+      args.type,
+      undefined,
+      context.recordRequest
     );
-    context.onReviewRequested?.((await storage.getApproval(approvalId))!);
 
     // Build deeplink URL that navigates directly to this specific approval
     const deeplink = context.dashboardUrl

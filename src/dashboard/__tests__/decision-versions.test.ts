@@ -162,8 +162,8 @@ describe('the checked text', () => {
   });
 
   it('is forgotten when the decision is undone', async () => {
-    await post('batch/approve', { ids: ['one'] });
-    await post('batch/undo', { ids: ['one'] });
+    const { body: { decisions } } = await post('batch/approve', { ids: ['one'] });
+    await post('batch/undo', { decisions });
     expect(JSON.parse(await stored())).not.toHaveProperty('documentVersion');
   });
 
@@ -346,9 +346,8 @@ describe('decisions about several documents', () => {
     const { status, body } = await post('batch/approve', { ids: ['one', 'two', 'three', 'none'], versions: { ...versions, none: 'x' } });
     expect({ status, body }).toMatchObject({
       status: 200,
-      body: { success: false, succeeded: ['two', 'three'], failed: [{ id: 'one', reason: 'changed', error: expect.stringContaining('changed') }, { id: 'none' }] }
+      body: { success: false, succeeded: ['two', 'three'], failed: [{ id: 'one', reason: 'changed', error: expect.stringContaining('changed') }, { id: 'none', reason: 'gone' }] }
     });
-    expect(body.failed[1]).not.toHaveProperty('reason');
     expect(JSON.parse(await stored('one')).status).toBe('pending');
     expect((await post('batch/approve', { ids: ['one'] })).body.succeeded).toEqual(['one']);
     expect((await post('batch/approve', { ids: ['one'], versions: { one: 5 } })).status).toBe(400);

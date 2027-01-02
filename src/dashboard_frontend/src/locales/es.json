@@ -237,6 +237,7 @@
     "batch": {
       "approved": "Documentos aprobados: {{count}}",
       "rejected": "Documentos rechazados: {{count}}",
+      "notUndone": "Sin deshacer: {{count}}",
       "failed": "Sin guardar: {{count}}",
       "approveTitle": "¿Aprobar los documentos seleccionados ({{count}})?",
       "approveBody": "Los agentes continúan con estos documentos.",
@@ -288,6 +289,8 @@
     },
     "sendFailed": "Tu decisión no se guardó",
     "undoFailed": "No se pudo deshacer",
+    "decidedSince": "Hay una decisión más reciente. Se mantiene.",
+    "unrecorded": "El historial no se puede guardar en este momento. Inténtalo de nuevo en un momento.",
     "changesDialog": {
       "withComments_one": "El agente recibe {{count}} comentario y revisa el documento.",
       "withComments_many": "El agente recibe {{count}} de comentarios y revisa el documento.",
