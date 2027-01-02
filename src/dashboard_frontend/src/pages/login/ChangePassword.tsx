@@ -10,7 +10,7 @@ import { HiddenUsername, MIN_PASSWORD_LENGTH, PasswordField, Problem, sendOnce, 
 export function ChangePassword({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const { toast } = useNotifications();
-  const { session } = useAuth();
+  const { session, renewSession } = useAuth();
   const problem = useProblem();
   const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
@@ -29,7 +29,7 @@ export function ChangePassword({ open, onClose }: { open: boolean; onClose: () =
     if (password.length < MIN_PASSWORD_LENGTH) return setErrors({ password: t('login.tooShort', { min: MIN_PASSWORD_LENGTH }) });
     setErrors({});
     setBusy(true);
-    const res = await sendOnce('password', { current, password });
+    const res = await renewSession(sendOnce('password', { current, password }));
     setBusy(false);
     if (res?.status === 401) {
       setErrors({ current: t('login.wrong') });

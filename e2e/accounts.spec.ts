@@ -7,6 +7,7 @@ import type { Page } from '@playwright/test';
 import { ApprovalStorage } from '../src/dashboard/approval-storage';
 import type { Dashboard } from './helpers/dashboard';
 import { accept, call, codeIn, connect, createFirstAdmin, inDatabase, invite, makeOlder, PASSWORD, REFUSED, setPassword, signIn, test, type Member } from './helpers/login';
+import { holdAnswer } from './helpers/network';
 import { DIST } from './helpers/program';
 import { expect } from './helpers/test';
 
@@ -444,6 +445,29 @@ test('a new password, by oneself and with the command, ends the other sessions',
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Priya Shah, Admin. Account menu' })).toBeVisible();
   await expect(admin.page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+});
+
+test('a new password keeps its own page signed in when the live updates end before the answer comes', async ({ dashboard, browser }) => {
+  const { page, headers } = await createFirstAdmin(browser, dashboard);
+  await dashboard.addProject('shop', await headers());
+  const slow = await holdAnswer(Number(new URL(dashboard.url).port), 'POST /api/auth/password');
+  const live = page.waitForEvent('websocket');
+  await page.goto(`http://localhost:${slow.port}/`);
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  const ended = (await live).waitForEvent('close');
+  await page.getByRole('button', { name: /Account menu/ }).click();
+  await page.getByRole('menuitem', { name: 'Change password' }).click();
+  await page.getByLabel('Current password').fill(PASSWORD);
+  await page.getByLabel('New password').fill('a better password of priya');
+  await page.keyboard.press('Enter');
+  await ended;
+  // Long enough to ask who is signed in, with the cookie of the session that has ended
+  await page.waitForTimeout(500);
+  slow.release();
+  await expect(page.getByText('Password changed')).toBeVisible();
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCount(0);
+  slow.close();
 });
 
 test('between a password and accounts, nobody gets in who should not', async ({ dashboard, browser }, testInfo) => {

@@ -1,7 +1,8 @@
+import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
-import { createServer, connect, type Server, type Socket } from 'node:net';
+import { createServer, connect, type AddressInfo, type Server, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer as createTlsServer, type TLSSocket } from 'node:tls';
@@ -68,4 +69,29 @@ export class Network {
     await Promise.all(this.servers.map((server) => new Promise((resolve) => server.close(resolve))));
     await rm(this.folder, { recursive: true });
   }
+}
+
+/** Another port of this computer that leads to `port`. It keeps the answer to `request`, such as `POST /api/example`, until `release`. */
+export async function holdAnswer(port: number, request: string): Promise<{ port: number; release: () => void; close: () => void }> {
+  const sockets: Socket[] = [];
+  let release: () => void = () => assert.fail(`Nobody sent ${request}`);
+  const server = createServer((browser) => {
+    const dashboard = connect(port, '127.0.0.1');
+    for (const socket of [browser, dashboard]) sockets.push(socket.on('error', () => socket.destroy()));
+    browser.on('data', (data) => {
+      if (!data.toString().startsWith(`${request} `)) return;
+      dashboard.unpipe(browser);
+      release = () => dashboard.pipe(browser);
+    });
+    browser.pipe(dashboard).pipe(browser);
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return {
+    port: (server.address() as AddressInfo).port,
+    release: () => release(),
+    close: () => {
+      server.close();
+      for (const socket of sockets) socket.destroy();
+    },
+  };
 }
