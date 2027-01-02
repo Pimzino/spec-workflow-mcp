@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Browser, Page } from '@playwright/test';
 import type { Dashboard } from './helpers/dashboard';
 import { DC1, DC2, Domain, Routes, SERVICE } from './helpers/domain';
-import { accept, call, connect, createFirstAdmin, inDatabase, invite, makeOlder, openBrowser, PASSWORD, setPassword, shoot, signIn, test as base, type Member } from './helpers/login';
+import { accept, call, connect, cookieOf, createFirstAdmin, inDatabase, invite, makeOlder, openBrowser, PASSWORD, setPassword, shoot, signIn, test as base, type Member } from './helpers/login';
 import { askEverything, type Visitors } from './helpers/routes';
 import { expect } from './helpers/test';
 
@@ -915,6 +915,27 @@ test('off and on again removes nobody, another domain is other people, and it wo
   expect(await ask(dashboard, token)).toContain('403');
   await page.goto('/settings/people');
   await expect(page.getByRole('row', { name: /Tom Berg/ })).toContainText('Earlier domain');
+});
+
+test('signing in with Windows counts for a password change that is under way', async ({ dashboard, browser, domain }) => {
+  const admin = await openAdmin(browser, dashboard);
+  await setUp(admin, dashboard, domain);
+  const nameOf = async (cookie: string) => {
+    const reply = await call(dashboard.url, 'GET', '/api/auth/session', { origin: dashboard.url, cookie });
+    return reply.status === 200 ? (JSON.parse(reply.body) as { name: string }).name : reply.status;
+  };
+  let password = PASSWORD;
+  // Tom signs in on the browser of Priya, whose new password has no answer there yet
+  for (const isWindowsFirst of [true, false]) {
+    const headers = { origin: dashboard.url, cookie: cookieOf(await signIn(dashboard, password, {}, 'priya')) };
+    const enterTom = () => signInWith(dashboard, 'tberg', WINDOWS, headers);
+    const early = isWindowsFirst ? enterTom() : undefined;
+    const changed = await call(dashboard.url, 'POST', '/api/auth/password', headers, { current: password, password: (password += '!') });
+    expect(changed.status, changed.body).toBe(200);
+    const entered = await (early ?? enterTom());
+    expect(entered.status, entered.body).toBe(200);
+    expect([await nameOf(cookieOf(entered)), await nameOf(cookieOf(changed))], `Windows first: ${isWindowsFirst}`).toEqual(['Tom Berg', 401]);
+  }
 });
 
 test('the mode of the login, a quick tunnel, and a database from before', async ({ dashboard, browser, domain }, testInfo) => {
