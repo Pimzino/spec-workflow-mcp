@@ -4,11 +4,12 @@ import { useNavigate } from 'react-router-dom';
 import { useApi } from '../../api/ApiProvider';
 import { useProjects } from '../../api/ProjectProvider';
 import { waitingReviews } from '../../api/phases';
-import type { Approval, ReviewComment } from '../../api/types';
+import type { Approval, Decisions, ReviewComment } from '../../api/types';
 import { feedbackSummary } from '../../lib/feedback';
 import { clearStored } from '../../lib/useStoredState';
 import { useNotifications } from '../../notifications/NotificationProvider';
 import { clearUnsent, createComment, noteKey, restoreNote, restoreUnsent, reviewKey } from './comments';
+import { useUndo } from './useUndo';
 
 export type Decision = 'approve' | 'needs-revision' | 'reject';
 
@@ -28,21 +29,12 @@ interface Options {
 export function useDecision({ approval, version, unsent, seen, isCurrent }: Options) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { projectId, approvals, approvalsAction, approvalsUndoBatch, reloadAll } = useApi();
+  const { projectId, approvals, approvalsAction, reloadAll } = useApi();
   const { toast } = useNotifications();
   const { currentProject } = useProjects();
   const [sending, setSending] = useState<Decision | null>(null);
 
-  const undo = async (id: string, restore: () => void) => {
-    const result = await approvalsUndoBatch([id]);
-    if (!result.ok || result.data?.failed.length) {
-      toast({ tone: 'error', message: t('review.undoFailed'), detail: result.error ?? result.data?.failed[0]?.error });
-      return;
-    }
-    restore();
-    await reloadAll();
-    navigate(`/reviews/${encodeURIComponent(id)}`);
-  };
+  const undo = useUndo();
 
   const decide = async (decision: Decision, note = ''): Promise<boolean> => {
     if (!approval || !seen || sending) return false;
@@ -60,6 +52,7 @@ export function useDecision({ approval, version, unsent, seen, isCurrent }: Opti
       },
     }[decision];
 
+    let decisions: Decisions;
     setSending(decision);
     try {
       // The live update may be late or lost. The page then shows the new text and says so.
@@ -71,10 +64,11 @@ export function useDecision({ approval, version, unsent, seen, isCurrent }: Opti
       if (!result.ok) {
         // Somebody else was faster, and this page does not know yet
         if (result.status === 422) void reloadAll();
-        const known = { 410: t('review.missing'), 422: t('review.closed'), 423: t('review.unreadable'), 415: t('review.refused') }[result.status];
+        const known = { 404: t('review.notFound'), 410: t('review.missing'), 422: t('review.closed'), 423: t('review.unreadable'), 415: t('review.refused'), 503: t('review.unrecorded') }[result.status];
         toast({ tone: 'error', message: t('review.sendFailed'), detail: known ?? result.error });
         return false;
       }
+      decisions = { [id]: result.data!.respondedAt };
     } catch (error) {
       toast({ tone: 'error', message: t('review.sendFailed'), detail: error instanceof Error ? error.message : String(error) });
       return false;
@@ -90,10 +84,10 @@ export function useDecision({ approval, version, unsent, seen, isCurrent }: Opti
       action: {
         label: t('ui.undo'),
         run: () =>
-          void undo(id, () => {
+          void undo(decisions, () => {
             restoreUnsent(review, all);
             if (decision === 'reject') restoreNote(review, note);
-          }),
+          }, () => navigate(`/reviews/${encodeURIComponent(id)}`)),
       },
     });
     const next = waitingReviews(approvals).find((a) => a.id !== id);

@@ -68,8 +68,8 @@ describe('review status', () => {
 
   it('forgets an approval that was undone or followed by a rejection', async () => {
     const undone = await request('design');
-    await storage.updateApproval(undone, 'approved', 'ok');
-    await storage.revertToPending(undone);
+    const { respondedAt } = await storage.updateApproval(undone, 'approved', 'ok');
+    await storage.revertToPending(undone, respondedAt!);
     expect(await status()).toBe('in-review');
     await storage.deleteApproval(undone);
     expect(await status()).toBe('draft');
