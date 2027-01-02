@@ -311,7 +311,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
         const prepare = async () => {
           if (JSON.stringify(await this.readApproval(path).catch(() => null)) !== before) return false;
           // Whoever sees the decision finds the version of the document too
-          await updateVersions?.().catch(error => console.warn(`Failed to update the versions of the document for approval ${id}:`, error));
+          await updateVersions?.().catch(error => console.warn(`Failed to record the snapshot for approval ${id}:`, error));
           return true;
         };
         if (!await this.saveRecorded(path, approval, record, prepare)) continue;
