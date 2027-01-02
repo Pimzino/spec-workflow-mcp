@@ -295,7 +295,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   /** Changes one approval while no other request can. What `change` returns updates the document versions, just before the approval is saved. */
   private changeApproval(id: string, change: (approval: ApprovalRequest) => Promise<void | (() => Promise<void>)>, record?: Recorder): Promise<ApprovalRequest> {
     return runExclusive(this.approvalsDir, async () => {
-      for (;;) {
+      for (let left = 5; ; left--) {
         const path = await this.findApprovalPath(id);
         const approval = path && await this.readApproval(path);
         if (!approval) throw new UserError(`Approval ${id} not found`, 404);
@@ -305,11 +305,11 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
         const prepare = async () => {
           if (JSON.stringify(await this.readApproval(path).catch(() => null)) !== before) return false;
           // Whoever sees the decision finds the version of the document too
-          await updateVersions?.().catch(error => console.warn(`Failed to record the snapshot for approval ${id}:`, error));
+          await updateVersions?.();
           return true;
         };
-        if (!await this.saveRecorded(path, approval, record, prepare)) continue;
-        return approval;
+        if (await this.saveRecorded(path, approval, record, prepare)) return approval;
+        if (left === 0) throw new UserError('Another program keeps changing this review. Try again.', 409);
       }
     });
   }
@@ -353,11 +353,16 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
       approval.response = response;
       approval.annotations = annotations;
       approval.respondedAt = new Date().toISOString();
-      if (comments) {
-        approval.commentsBefore = approval.comments ?? [];
-        approval.comments = comments;
-      }
-      return () => status === 'rejected' ? this.revokeSnapshots(undecided) : this.takeSnapshot(undecided, status === 'approved' ? 'approved' : 'revision_requested', document);
+      approval.commentsBefore = approval.comments ?? [];
+      if (comments) approval.comments = comments;
+      return async () => {
+        try {
+          if (status === 'rejected') await this.revokeSnapshots(undecided);
+          else await this.takeSnapshot(undecided, status === 'approved' ? 'approved' : 'revision_requested', document);
+        } catch (error) {
+          console.warn(`Failed to record the snapshot for approval ${id}:`, error);
+        }
+      };
     }, record);
   }
 

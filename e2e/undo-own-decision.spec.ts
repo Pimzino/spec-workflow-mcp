@@ -104,7 +104,7 @@ for (const button of ['Approve', 'Reject', 'Request changes'] as const) {
   test(`comments that somebody wrote in VS Code are still there after a decision and its undo: ${button}`, async ({ page, dashboard }) => {
     const { id } = await dashboard.approval('shop', 'order-tracking');
     const comments = [{ id: 'c', type: 'general', comment: 'On which device?', timestamp: '2027-01-01T00:00:00Z' }];
-    await writeFile(await fileOf(dashboard, 'order-tracking'), JSON.stringify({ ...JSON.parse(await textOf(dashboard, 'order-tracking')), comments }));
+    await writeFile(await fileOf(dashboard, 'order-tracking'), JSON.stringify({ ...JSON.parse(await textOf(dashboard, 'order-tracking')), comments, commentsBefore: [] }));
     await page.goto(`/reviews/${id}`);
     await page.getByRole('group', { name: 'Decision' }).getByRole('button', { name: button }).click();
     if (button !== 'Approve') {
@@ -116,6 +116,22 @@ for (const button of ['Approve', 'Reject', 'Request changes'] as const) {
     expect(JSON.parse(await textOf(dashboard, 'order-tracking'))).toMatchObject({ status: 'pending', comments });
   });
 }
+
+test('an undo that cannot take back the approved version of the document does not count, and works later', async ({ page, dashboard }) => {
+  test.skip(process.platform === 'win32' || process.getuid!() === 0, 'Needs a folder that nobody may write to');
+  await approve(page, (await dashboard.approval('shop', 'order-tracking')).id);
+  const approved = await textOf(dashboard, 'order-tracking');
+  const versions = dashboard.path('shop', 'approvals', 'order-tracking', '.snapshots', 'requirements.md');
+  const valid = async () => (JSON.parse(await readFile(join(versions, 'metadata.json'), 'utf8')) as { snapshots: { revoked?: boolean }[] }).snapshots.filter(({ revoked }) => !revoked).length;
+  await chmod(versions, 0o555);
+  await undo(page);
+  await expect(messages(page)).toContainText('Undo did not work');
+  await chmod(versions, 0o755);
+  expect([await textOf(dashboard, 'order-tracking'), await valid()]).toEqual([approved, 1]);
+  await undo(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Order tracking requirements' })).toBeVisible();
+  expect([(await dashboard.approval('shop', 'order-tracking')).status, await valid()]).toEqual(['pending', 0]);
+});
 
 test.describe('a lost answer', () => {
   test.use({ allowErrors: [/ERR_CONNECTION_RESET/] });
