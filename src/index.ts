@@ -204,11 +204,11 @@ export async function printAuthLink(username?: string, onlyFirst = false): Promi
   const { saved: mode } = chooseMode();
   if (!hasLogin(mode) && onlyFirst) return;
   if (!hasLogin(mode)) throw new Error('The dashboard has no login. Start it with --dashboard --auth password, or --auth accounts for a team, to turn one on.');
-  const session = await new DashboardSessionManager().getDashboardSession();
-  const answer = session && await askDashboard(session.url, 10_000).catch((error: Error) => {
-    if (error.name === 'TimeoutError') throw new Error(`The dashboard at ${session.url} has not answered for 10 seconds. It can be busy, so try again in a moment.`);
-  });
-  if (!session || !answer) throw new Error('The dashboard is not running. Start it, then run this again.');
+  const isThere = async (url: string) => await askDashboard(url, 10_000).catch((error: Error) => {
+    if (error.name === 'TimeoutError') throw new Error(`The dashboard at ${url} has not answered for 10 seconds. It can be busy, so try again in a moment.`);
+  }) !== undefined;
+  const session = await new DashboardSessionManager().getDashboardSession(isThere);
+  if (!session || !await isThere(session.url)) throw new Error('The dashboard is not running. Start it, then run this again.');
   const { Accounts } = await import('./dashboard/accounts.js');
   const { describeLink } = await import('./dashboard/utils.js');
   const accounts = await Accounts.open(session.port, mode);

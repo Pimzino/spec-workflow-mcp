@@ -371,19 +371,25 @@ test.describe('the browser', () => {
 
 test('the command for a link waits for a busy dashboard', async ({ dashboard }, testInfo) => {
   test.skip(process.platform === 'win32', 'The test holds the dashboard with a signal');
-  const hold = async (ms: number) => {
-    const { pid } = JSON.parse(await readFile(join(dashboard.home, 'activeSession.json'), 'utf8')) as { pid: number };
+  const file = join(dashboard.home, 'activeSession.json');
+  const session = JSON.parse(await readFile(file, 'utf8')) as { pid: number };
+  const answers = [];
+  // From this computer, and from a container that shares the folder
+  for (const change of [{}, { host: 'a-container' }]) {
+    await writeFile(file, JSON.stringify({ ...session, ...change }));
     dashboard.signal('SIGSTOP');
     // Another process, because the command blocks this one
-    spawn(process.execPath, ['-e', `setTimeout(() => process.kill(${pid}, 'SIGCONT'), ${ms})`]);
-    return dashboard.run(['--auth-link']);
-  };
-  const busy = await hold(3000);
-  const silent = await hold(12_000);
+    spawn(process.execPath, ['-e', `setTimeout(() => process.kill(${session.pid}, 'SIGCONT'), 3000)`]);
+    answers.push(dashboard.run(['--auth-link']));
+  }
+  dashboard.signal('SIGSTOP');
+  const silent = dashboard.run(['--auth-link']);
+  dashboard.signal('SIGCONT');
+  await writeFile(file, JSON.stringify(session));
   await dashboard.stop();
   const gone = dashboard.run(['--auth-link']);
-  await writeFile(testInfo.outputPath('transcript.txt'), [busy, silent, gone].map(({ code, text }) => `${text}exit code ${code}\n`).join('\n'));
-  expect(busy.code, busy.text).toBe(0);
+  await writeFile(testInfo.outputPath('transcript.txt'), [...answers, silent, gone].map(({ code, text }) => `${text}exit code ${code}\n`).join('\n'));
+  for (const { code, text } of answers) expect(code, text).toBe(0);
   expect(silent).toMatchObject({ code: 1, text: expect.stringContaining('has not answered for 10 seconds') });
   expect(gone).toMatchObject({ code: 1, text: expect.stringContaining('The dashboard is not running.') });
 });
