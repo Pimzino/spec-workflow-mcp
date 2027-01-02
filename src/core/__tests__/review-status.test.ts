@@ -37,7 +37,7 @@ describe('review status', () => {
 
     await storage.updateApproval(first, 'needs-revision', 'fix');
     expect(await status()).toBe('changes-requested');
-    await storage.deleteApproval(first);
+    await storage.deleteDecided(first);
     expect(await status()).toBe('changes-requested');
     await write('design', '# Design 2\n');
     expect(await status()).toBe('draft');
@@ -46,7 +46,7 @@ describe('review status', () => {
     await storage.updateApproval(second, 'approved', 'ok');
     expect(await status()).toBe('approved');
     expect((await parser.getSpec('demo'))?.phases.design.approved).toBe(true);
-    await storage.deleteApproval(second);
+    await storage.deleteDecided(second);
     expect(await status()).toBe('approved');
 
     await write('design', '# Design 3\n');
@@ -71,15 +71,15 @@ describe('review status', () => {
     const { respondedAt } = await storage.updateApproval(undone, 'approved', 'ok');
     await storage.revertToPending(undone, respondedAt!);
     expect(await status()).toBe('in-review');
-    await storage.deleteApproval(undone);
+    await fs.rm(join(project, `.spec-workflow/approvals/demo/${undone}.json`));
     expect(await status()).toBe('draft');
 
     const approved = await request('design');
     await storage.updateApproval(approved, 'approved', 'ok');
-    await storage.deleteApproval(approved);
+    await storage.deleteDecided(approved);
     const rejected = await request('design');
     await storage.updateApproval(rejected, 'rejected', 'no');
-    await storage.deleteApproval(rejected);
+    await storage.deleteDecided(rejected);
     expect(await status()).toBe('draft');
   });
 
@@ -87,7 +87,7 @@ describe('review status', () => {
     await write('tasks', '- [ ] 1. First\n- [ ] 2. Second\n');
     const id = await request('tasks');
     await storage.updateApproval(id, 'approved', 'ok');
-    await storage.deleteApproval(id);
+    await storage.deleteDecided(id);
     await write('tasks', '- [x] 1. First\n- [~] 2. Second\n  - _Blocked: waiting_\n');
     expect(await status('tasks')).toBe('approved');
     await write('tasks', '- [x] 1. First\n- [ ] 2. Something else\n');

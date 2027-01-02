@@ -1,6 +1,6 @@
 import { promises as fs } from 'fs';
 import { basename, dirname, join } from 'path';
-import { refersToSpec } from './approval-files.js';
+import { changeApprovals, refersToSpec } from './approval-files.js';
 import { runExclusive, writeFileAtomic } from './atomic-file.js';
 import { readProjectText } from './document-file.js';
 import { hasCode, UserError } from './errors.js';
@@ -35,11 +35,16 @@ export class SpecArchiveService {
 
     const archivedName = await this.findFreeArchiveName(specName);
     await this.moveSpec(source, PathUtils.getArchiveSpecPath(this.projectPath, archivedName));
-    await this.collectStrayApprovals(specName);
-    await this.moveApprovals(
-      { name: specName, dir: PathUtils.getSpecApprovalPath(this.projectPath, specName) },
-      { name: archivedName, dir: PathUtils.getArchiveApprovalPath(this.projectPath, archivedName) }
-    );
+    const approvalsDir = PathUtils.getApprovalsPath(this.projectPath);
+    if (!(await exists(approvalsDir))) return archivedName;
+    await changeApprovals(approvalsDir, this.bases, async () => {
+      await this.collectStrayApprovals(specName);
+      await this.moveApprovals(
+        { name: specName, dir: PathUtils.getSpecApprovalPath(this.projectPath, specName) },
+        { name: archivedName, dir: PathUtils.getArchiveApprovalPath(this.projectPath, archivedName) }
+      );
+      // The spec itself has moved, so this is no reason to report a failure
+    }).catch(error => console.error(`Could not move the approvals of ${specName}:`, error));
     return archivedName;
   }
 

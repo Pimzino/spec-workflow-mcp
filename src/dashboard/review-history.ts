@@ -1,3 +1,4 @@
+import { existsSync, realpathSync } from 'fs';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Person } from '../core/auth-mode.js';
 import { UserError } from '../core/errors.js';
@@ -27,7 +28,7 @@ export class ReviewHistory {
     try {
       const { lastInsertRowid } = this.db.prepare(`INSERT INTO review (project, approvalId, action, at, version, title, filePath, category, categoryName, userId, person, agent)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(project, approval.id, action, at, approval.documentVersion ?? null, approval.title, approval.filePath, approval.category ?? null, approval.categoryName ?? null, id, name, token ?? null);
+        .run(realFolder(project), approval.id, action, at, approval.documentVersion ?? null, approval.title, approval.filePath, approval.category ?? null, approval.categoryName ?? null, id, name, token ?? null);
       return () => {
         try {
           this.db.prepare('DELETE FROM review WHERE id = ?').run(lastInsertRowid);
@@ -42,10 +43,15 @@ export class ReviewHistory {
     }
   }
 
-  /** Files can come from anybody, so some lack a category. In the order in which they were recorded. */
+  /** Files can come from anybody, so some lack a category. In the order in which they were recorded. Older entries have the path as it was in the list. */
   list(project: string): ReviewRecord[] {
-    return this.db.prepare('SELECT * FROM review WHERE project = ? ORDER BY id').all(project) as unknown as ReviewRecord[];
+    return this.db.prepare('SELECT * FROM review WHERE project IN (?, ?) ORDER BY id').all(project, realFolder(project)) as unknown as ReviewRecord[];
   }
+}
+
+/** A project can be in the list under several paths. */
+function realFolder(project: string): string {
+  return existsSync(project) ? realpathSync.native(project) : project;
 }
 
 /** Whether a record is about what the file of the review says now. */

@@ -40,7 +40,7 @@ describe('archiving', () => {
   it('takes the approvals along and brings them back', async () => {
     const approved = await request('login');
     await storage.updateApproval(approved, 'approved', 'ok');
-    await storage.deleteApproval(approved);
+    await storage.deleteDecided(approved);
     await archive.archiveSpec('login');
     expect((await parser.getArchivedSpec('login'))?.phases.requirements.status).toBe('approved');
     await archive.unarchiveSpec('login');

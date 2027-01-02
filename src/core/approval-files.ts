@@ -1,5 +1,6 @@
 import { promises as fs } from 'fs';
 import { join, posix } from 'path';
+import { withFileLock } from './atomic-file.js';
 import { readProjectText } from './document-file.js';
 import { isRecord } from './json-file.js';
 import { PathUtils } from './path-utils.js';
@@ -61,6 +62,14 @@ export function hasKnownStatus(status: unknown): boolean {
 /** Whether a path names a file of this spec, with either kind of slash. */
 export function refersToSpec(filePath: string, specName: string): boolean {
   return `/${posix.normalize(filePath.replace(/\\/g, '/'))}`.includes(`/specs/${specName}/`);
+}
+
+/**
+ * Runs one change of the approvals of a project at a time. The dashboard, VS Code and agents wait for each other, whatever
+ * path each of them has for the project. The lock is a file in the folder, so that has to exist in the project.
+ */
+export function changeApprovals<T>(approvalsDir: string, bases: string[], task: () => Promise<T>): Promise<T> {
+  return withFileLock(join(approvalsDir, 'changes'), task, () => PathUtils.outsideAsMissing(PathUtils.resolveRealPathWithinBases(approvalsDir, bases)));
 }
 
 /** Approval files may be half-written or edited by hand. Such files are skipped. */

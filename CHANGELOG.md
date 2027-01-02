@@ -16,6 +16,8 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - **Undo** on a review that is already open again no longer deletes the comments that were written in VS Code, and no longer adds an entry to **History**.
 - When **Undo** works only for some of several decisions, the unsent comments of those come back, and the message says how many were not undone and why. If the connection was lost, you can press **Undo** again.
 - With accounts, a decision is now saved only together with its entry in **History**. Before, the entry was missing when `auth.db` was in use at that moment. Now the message says that nothing was saved, and you can try again. The same counts for the request of an agent.
+- The dashboard, VS Code and agents now wait for each other when they change a review. Before, two decisions at the same moment could both be saved when they came from two programs, or from a project that is in the list under two paths. And when an agent deleted a review while somebody took its decision back, the review could disappear or come back. Update the extension too, because 2027.1.0 does not wait.
+- **Activity** names who decided, also when the project is in the list under another path as well.
 - After you changed your password, the dashboard sometimes showed the sign-in page instead of "Password changed". The new password was saved, and now you stay signed in.
 - After you close the search with Escape, or choose **Keep editing** when a search result would leave unsaved text, you can type on at once. Before, the editor did not react to the keyboard until you clicked in it.
 - Signing out, or signing in as somebody else, now also counts for a password change that is still under way in the same browser.

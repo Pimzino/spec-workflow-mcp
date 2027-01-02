@@ -11,6 +11,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ### Fixed
 - A decision that another program saves at the last moment is no longer replaced. The message then says that the review has a decision.
+- The extension, the dashboard and agents now wait for each other when they change a review. Before, two decisions at the same moment could both be saved. Update the dashboard too, because 2027.1.0 does not wait.
 
 ## [2027.1.0] - 2027-01-01
 
