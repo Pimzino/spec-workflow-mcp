@@ -47,6 +47,31 @@ test('a dialog that is too tall scrolls, its scroll bar keeps it open and a clic
   await expect(dialog).toBeHidden();
 });
 
+for (const hasTouch of [false, true]) test.describe(hasTouch ? 'with a finger' : 'with a mouse', () => {
+  test.use({ hasTouch });
+
+  test('a click next to a dialog gives the focus back and presses nothing below it', async ({ page }) => {
+    await page.goto('/specs');
+    const link = page.getByRole('link', { name: 'Gift cards' });
+    const search = page.getByRole('combobox', { name: 'Search' });
+    const field = page.getByRole('searchbox', { name: 'Search specs' });
+    const tab = page.getByRole('tab', { name: 'Archived' });
+    for (const below of [field, tab]) {
+      const { x, y, height } = (await below.boundingBox())!;
+      await link.focus();
+      await page.keyboard.press('Control+k');
+      await expect(search).toBeFocused();
+      await (hasTouch ? page.touchscreen.tap(x + 10, y + height / 2) : page.mouse.click(x + 10, y + height / 2));
+      await expect(search).toHaveCount(0);
+      await expect(link).toBeFocused();
+      await expect(tab).toHaveAttribute('aria-selected', 'false');
+    }
+    // Without a dialog, they take the focus
+    await field.click();
+    await expect(field).toBeFocused();
+  });
+});
+
 for (const { size, name, bar } of [
   { size: { width: 390, height: 844 }, name: 'customer_portal_frontend_service_monorepo_v2', bar: false },
   { size: { width: 320, height: 256 }, name: 'long_name_'.repeat(20), bar: true },

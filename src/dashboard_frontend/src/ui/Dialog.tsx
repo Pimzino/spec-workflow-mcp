@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '../lib/cn';
@@ -28,7 +28,7 @@ const ignoreSecondClick = (e: MouseEvent) => {
 };
 
 /** The backdrop and the dialog's own scroll bars both report the dialog as target. Only the backdrop is outside its box. */
-const isOutside = (e: PointerEvent<HTMLDialogElement>) => {
+const isOutside = (e: MouseEvent<HTMLDialogElement>) => {
   const box = e.currentTarget.getBoundingClientRect();
   return e.target === e.currentTarget && (e.clientX < box.left || e.clientX >= box.right || e.clientY < box.top || e.clientY >= box.bottom);
 };
@@ -45,7 +45,7 @@ function Modal({ open, onClose, title, children, className, width, side, hideTit
     if (open && !dialog.open) {
       dialog.showModal();
       // The browser would pick the close button. A field is what people came for, otherwise the dialog itself.
-      (dialog.querySelector<HTMLElement>('textarea, input') ?? dialog).focus();
+      (dialog.querySelector<HTMLElement>('textarea, input:not([hidden])') ?? dialog).focus();
     }
   }, [open]);
   // Layout effects run first: a dialog that closes gives the focus back before another one opens and remembers where it was
@@ -73,7 +73,12 @@ function Modal({ open, onClose, title, children, className, width, side, hideTit
         // A key that is still held from before must not confirm
         if (e.repeat && (e.key === 'Enter' || e.key === ' ') && (e.target as Element).closest('button')) e.preventDefault();
       }}
-      onPointerDown={(e) => isOutside(e) && onClose()}
+      onMouseDown={(e) => {
+        if (!isOutside(e)) return;
+        // The dialog gives the focus back. The browser would then move it to the page around the dialog
+        e.preventDefault();
+        onClose();
+      }}
       style={width ? ({ '--w': width } as React.CSSProperties) : undefined}
       className={cn('modal focus-visible:outline-none', className)}
     >
