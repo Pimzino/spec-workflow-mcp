@@ -116,6 +116,12 @@ const STEPS = [
    CREATE TABLE directory_person (userId TEXT PRIMARY KEY REFERENCES user (id) ON DELETE CASCADE, passwordSetAt TEXT NOT NULL, checkedAt INTEGER NOT NULL);`
 ];
 
+/**
+ * The session that came after a new password, by the hash of the cookie and by the ID of the one before. The browser may
+ * not have the answer yet, also after a restart. Not a step, because 2027.1.0 can use the file with this table in it.
+ */
+const RENEWED = 'CREATE TABLE IF NOT EXISTS renewed (before TEXT PRIMARY KEY, session TEXT NOT NULL, until INTEGER NOT NULL)';
+
 function runSteps(db: DatabaseSync): void {
   const readVersion = () => Number(db.prepare('PRAGMA user_version').get()!.user_version);
   if (readVersion() > STEPS.length) throw new Error('auth.db is from a newer version of this program. Update it.');
@@ -198,8 +204,6 @@ export class Accounts {
   private readonly cookies: { local: string; secure: string };
   private readonly local: Library;
   private readonly secure: Library;
-  /** The session that came after a new password, by the cookie and by the ID of the one before. The browser may not have the answer yet. */
-  private readonly renewed = new Map<string, string>();
 
   private constructor(private readonly db: DatabaseSync, port: number, private readonly mode: AuthMode) {
     this.secret = readState(db, 'secret');
@@ -218,6 +222,7 @@ export class Accounts {
     const accounts = new Accounts(openDatabase(), port, mode);
     await (await getMigrations(accounts.local.options)).runMigrations();
     runSteps(accounts.db);
+    accounts.db.exec(RENEWED);
     return accounts;
   }
 
@@ -335,10 +340,8 @@ export class Accounts {
       const signedIn = await this.setPassword(userId, password, await this.hashPassword(password), isSecure);
       // The only one, because all others have just ended
       const id = String(this.db.prepare('SELECT id FROM session WHERE userId = ?').get(userId)!.id);
-      for (const key of [this.findCookie(cookieHeader, isLocal)!.value, before.session.id]) {
-        this.renewed.set(key, id);
-        setTimeout(() => this.renewed.delete(key), RENEWED_MS).unref();
-      }
+      this.db.prepare('DELETE FROM renewed WHERE until <= ?').run(Date.now());
+      for (const key of [hashOf(this.findCookie(cookieHeader, isLocal)!.value), before.session.id]) this.db.prepare('INSERT INTO renewed (before, session, until) VALUES (?, ?, ?)').run(key, id, Date.now() + RENEWED_MS);
       return signedIn;
     });
   }
@@ -475,7 +478,7 @@ export class Accounts {
     return this.exclusive(async () => {
       const cookie = this.findCookie(cookieHeader, isLocal);
       if (!cookie) return [];
-      this.deleteSession(this.renewed.get(cookie.value));
+      this.deleteSession(this.findRenewed(hashOf(cookie.value)));
       return (await cookie.library.api.signOut({ headers: new Headers({ cookie: cookieHeader! }), returnHeaders: true })).headers.getSetCookie();
     });
   }
@@ -484,7 +487,11 @@ export class Accounts {
   private deleteSession(id: string | undefined): void {
     if (!id) return;
     this.db.prepare('DELETE FROM session WHERE id = ?').run(id);
-    this.deleteSession(this.renewed.get(id));
+    this.deleteSession(this.findRenewed(id));
+  }
+
+  private findRenewed(before: string): string | undefined {
+    return this.db.prepare('SELECT session FROM renewed WHERE before = ? AND until > ?').get(before, Date.now())?.session as string | undefined;
   }
 
   listPeople(): Account[] {
@@ -688,7 +695,7 @@ export class Accounts {
 
   /** Where to send a browser that goes to the company login, and the cookie for the way back. */
   async startCompanyLogin(start: Start, cookieHeader: string | undefined): Promise<{ url: string; cookie: string }> {
-    const [session, next] = await this.exclusive(async () => [await this.findSession(cookieHeader, false), this.renewed.get(this.findCookie(cookieHeader, false)?.value ?? '')]);
+    const [session, next] = await this.exclusive(async () => [await this.findSession(cookieHeader, false), this.findRenewed(hashOf(this.findCookie(cookieHeader, false)?.value ?? ''))]);
     // The provider sends people back to the public address, where a session of localhost does not count
     if (!session && start.purpose !== 'sign-in') throw new UserError('Open the dashboard on its public address for this.', 409);
     return this.company.start(start, session?.user.id, session?.session.id ?? next);

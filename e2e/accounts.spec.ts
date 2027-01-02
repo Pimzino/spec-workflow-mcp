@@ -548,6 +548,35 @@ test('a password change and a sign-out at the same moment end signed out', async
   expect((await signIn(dashboard, current, {}, 'priya')).status).toBe(200);
 });
 
+test('auth.db keeps what follows a password change, without anything that signs somebody in', async ({ dashboard, browser }, testInfo) => {
+  const admin = await createFirstAdmin(browser, dashboard);
+  const tablesIn = () => inDatabase(dashboard, (db) => db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(({ name }) => name));
+  const versionIn = () => inDatabase(dashboard, (db) => db.prepare('PRAGMA user_version').get()!.user_version);
+  const version = versionIn();
+  // As 2027.1.0 leaves it
+  await dashboard.stop();
+  inDatabase(dashboard, (db) => db.exec('DROP TABLE renewed'));
+  await dashboard.start();
+  const headers = await admin.headers();
+  const changed = await call(dashboard.url, 'POST', '/api/auth/password', headers, { current: PASSWORD, password: 'a better password of priya' });
+  expect(changed.status, changed.body).toBe(200);
+  const rows = inDatabase(dashboard, (db) => db.prepare('SELECT * FROM renewed').all());
+  await writeFile(testInfo.outputPath('renewed.json'), JSON.stringify({ version, tables: tablesIn(), rows }, null, 1));
+  await dashboard.stop();
+  await dashboard.start();
+  expect(inDatabase(dashboard, (db) => db.prepare('SELECT * FROM renewed').all())).toEqual(rows);
+  expect((await call(dashboard.url, 'GET', '/api/auth/session', { ...headers, cookie: cookieOf(changed) })).status).toBe(200);
+  // 2027.1.0 refuses a file with a higher version
+  expect(versionIn()).toBe(version);
+  const tokens = [headers.cookie!, cookieOf(changed)].map((cookie) => decodeURIComponent(/swm-\d+=([^;]+)/.exec(cookie)![1]!).split('.')[0]!);
+  for (const token of tokens) expect(JSON.stringify(rows)).not.toContain(token);
+  // Ten minutes later, the next change forgets them
+  inDatabase(dashboard, (db) => db.exec('UPDATE renewed SET until = 0'));
+  const again = await call(dashboard.url, 'POST', '/api/auth/password', { ...headers, cookie: cookieOf(changed) }, { current: 'a better password of priya', password: PASSWORD });
+  expect(again.status, again.body).toBe(200);
+  expect(inDatabase(dashboard, (db) => db.prepare('SELECT MIN(until) AS until, COUNT(*) AS count FROM renewed').get())).toMatchObject({ until: expect.any(Number), count: 2 });
+});
+
 test.describe('a new token is only there for the person who made it', () => {
   const start = async (browser: Browser, dashboard: Dashboard, held: string) => {
     const admin = await createFirstAdmin(browser, dashboard);
