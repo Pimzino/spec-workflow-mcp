@@ -84,7 +84,8 @@ export const test = base.extend<Options & { workspace: Workspace; editor: Editor
     const app = await _electron.launch({
       executablePath: installed.executable,
       args: ['--no-sandbox', '--disable-gpu', '--skip-welcome', '--skip-release-notes', '--disable-updates', `--user-data-dir=${join(root, 'user')}`, `--extensions-dir=${join(root, 'extensions')}`, workspace.folder],
-      env: env as Record<string, string>,
+      // As started in a terminal. Otherwise VS Code runs the login shell of the person, and shows a message when that is slow.
+      env: { ...env, VSCODE_CLI: '1' } as Record<string, string>,
     });
     const page = await app.firstWindow();
     const problems: string[] = [];

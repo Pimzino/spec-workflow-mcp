@@ -5,6 +5,9 @@ import type { Page } from '@playwright/test';
 import { Workspace } from './seed';
 import { type Editor, expect, test } from './vscode';
 
+/** The key for the end of a document. */
+const END = process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End';
+
 /** The links above the first line push the text down, and a click before that is on the wrong line. */
 async function openThread(page: Page) {
   await expect(page.locator('.codelens-decoration')).toBeVisible();
@@ -263,7 +266,7 @@ test.describe('a document with unsaved changes', () => {
     await view.getByRole('button', { name }).click();
     await expect(page.locator('.codelens-decoration')).toBeVisible();
     await page.locator('.monaco-editor .view-line').first().click();
-    await page.keyboard.press('Control+End');
+    await page.keyboard.press(END);
     await page.keyboard.type(text);
     await expect(page.locator('.tab.dirty.active')).toHaveCount(1);
     await page.waitForTimeout(1500);
@@ -287,7 +290,7 @@ test.describe('a document with unsaved changes', () => {
     await expect(page.locator('.tab.dirty')).toHaveCount(1);
 
     // Right after the last key
-    await page.keyboard.press('Control+End');
+    await page.keyboard.press(END);
     await page.keyboard.type(' And more.');
     await link(page, 'Approve');
     await expect(dialog).toContainText('unsaved changes');
@@ -446,7 +449,7 @@ test('edits and deletes a saved comment', async ({ editor: { page, view }, works
   await widget.locator('.review-comment').hover();
   await widget.getByRole('button', { name: 'Edit Comment' }).click();
   await expect(page.locator('.review-widget .monaco-editor.focused')).toBeVisible();
-  await page.keyboard.press('Control+a');
+  await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.type('Now with a new text');
   await widget.getByRole('button', { name: 'Save' }).click();
   await expect.poll(async () => (await workspace.stored('gift-cards', 'approval_2_gift')).comments).toMatchObject([{ id: 'c1', comment: 'Now with a new text' }]);
