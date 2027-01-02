@@ -58,8 +58,8 @@ export interface Decided {
   id: string;
   title: string;
   respondedAt: string;
-  /** The comments of a change request, with its note. They come back together. */
-  sent?: ReviewComment[];
+  /** The note of a change request, as the comment that the agent got. */
+  note?: ReviewComment;
 }
 
 /** The folder that holds .spec-workflow. People also set the path of .spec-workflow itself, because the setting used to ask for that. */
@@ -261,24 +261,25 @@ export class Project {
         throw error instanceof UserError && error.statusCode === 409 && !error.text ? new DocumentChanged(title) : error;
       });
     let decided: ApprovalRequest;
-    let sent: ReviewComment[] | undefined;
+    let written: ReviewComment | undefined;
     if (decision === 'approve') decided = await record('approved', 'Approved in VS Code', undefined, []);
     else if (decision === 'reject') decided = await record('rejected', note);
     else {
       const timestamp = new Date().toISOString();
       // The text may have moved since the comments were written
       const placed = comments.map((comment) => (document ? moveTo(comment, document.content) : comment));
-      sent = note ? [{ id: `comment_${Date.now()}`, type: 'general', comment: note, timestamp }, ...placed] : placed;
+      if (note) written = { id: `comment_${Date.now()}`, type: 'general', comment: note, timestamp };
+      const sent = written ? [written, ...placed] : placed;
       if (sent.length === 0) throw new UserError('Write what should change first', 400, ['host.required']);
       const summary = feedbackSummary(sent);
       decided = await record('needs-revision', summary, JSON.stringify({ decision, comments: sent, summary, timestamp }, null, 2), sent);
     }
-    return { id, title, respondedAt: decided.respondedAt!, sent };
+    return { id, title, respondedAt: decided.respondedAt!, note: written };
   }
 
   /** Only takes back the decision it belongs to, not one that somebody made later. */
-  async undo({ id, respondedAt, sent }: Decided): Promise<void> {
-    await this.storage.revertToPending(id, respondedAt, undefined, sent);
+  async undo({ id, respondedAt, note }: Decided): Promise<void> {
+    await this.storage.revertToPending(id, respondedAt, undefined, note && [note]);
   }
 }
 
