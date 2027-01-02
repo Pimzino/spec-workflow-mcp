@@ -69,6 +69,39 @@ test('the keyboard goes on after a decision, also when the live update comes bef
   await expect(search).toBeFocused();
 });
 
+test('the keyboard goes on after a decision, also when the page is busy', async ({ page, dashboard }, testInfo) => {
+  await seed(dashboard);
+  // The page uses the answer as soon as it shows the live update, and before React runs its effects, which it does in a message to itself
+  await page.addInitScript(() => {
+    const { postMessage } = MessagePort.prototype;
+    MessagePort.prototype.postMessage = function (...args: unknown[]) {
+      setTimeout(() => Reflect.apply(postMessage, this, args), 50);
+    };
+    const { fetch } = window;
+    window.fetch = async (...args) => {
+      const answer = await fetch(...args);
+      if (answer.url.includes('/discoveries/')) await new Promise((resolve) => new MutationObserver(resolve).observe(document.querySelector('[role=group]')!.parentElement!, { childList: true }));
+      return answer;
+    };
+  });
+  const answer = page.waitForResponse('**/discoveries/*');
+  let decided = false;
+  await page.routeWebSocket(/\/ws\?/, (socket) => {
+    socket.connectToServer().onMessage(async (message) => {
+      if (decided) await answer;
+      socket.send(message);
+    });
+  });
+  await page.goto('/logs?log=22222222-0000-4000-8000-000000000000');
+  const first = page.getByRole('complementary', { name: 'Log of task 2' }).getByRole('listitem').filter({ hasText: 'Cards need' });
+  const button = first.getByRole('button', { name: 'Plan should change' });
+  await expect(button).toBeVisible();
+  decided = true;
+  await button.press('Enter');
+  await expect(first.getByRole('button', { name: 'Change choice' })).toBeFocused();
+  await page.screenshot({ path: testInfo.outputPath('focus.png') });
+});
+
 test('shows discoveries and saves what a person decides', async ({ page, dashboard }) => {
   await seed(dashboard);
   const requirements = await dashboard.read('shop', 'specs/checkout-redesign/requirements.md');
