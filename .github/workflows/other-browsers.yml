@@ -2,9 +2,8 @@
 name: Other browsers
 
 on:
-  schedule:
-    - cron: '41 2 * * *'
-  workflow_dispatch:
+  push:
+    branches: [probe/nightly]
 
 permissions:
   contents: read
