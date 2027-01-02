@@ -726,6 +726,7 @@
     "wrong": "Senha incorreta.",
     "tooMany": "Muitas tentativas. Tente de novo em {{time}}.",
     "failed": "Não funcionou. Verifique se o painel está em execução e tente de novo.",
+    "unsure": "Nenhuma resposta chegou, então sua nova senha talvez já esteja valendo. Ao entrar, tente primeiro a nova e depois a antiga.",
     "forgot": "Esqueceu a senha?",
     "forgotHint": "Execute isto no computador que tem o painel. O comando mostra um link para definir uma nova.",
     "withNpx": "Instalado com npx",

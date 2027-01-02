@@ -718,6 +718,7 @@
     "wrong": "Falsches Passwort.",
     "tooMany": "Zu viele Versuche. Wartezeit: {{time}}.",
     "failed": "Das hat nicht geklappt. Prüfe, ob das Dashboard läuft, und versuche es noch einmal.",
+    "unsure": "Es kam keine Antwort, also gilt dein neues Passwort vielleicht schon. Versuche beim Anmelden zuerst das neue und dann das alte.",
     "forgot": "Passwort vergessen?",
     "forgotHint": "Führe das auf dem Computer mit dem Dashboard aus. Es gibt einen Link aus, mit dem du ein neues setzt.",
     "withNpx": "Mit npx installiert",

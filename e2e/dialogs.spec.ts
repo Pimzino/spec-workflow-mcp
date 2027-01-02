@@ -77,7 +77,7 @@ test.describe('a message while a dialog is open', () => {
   test.use({ allowErrors: [/ERR_CONNECTION_REFUSED|ERR_EMPTY|ERR_CONNECTION_RESET|WebSocket/] });
   const messages = (page: Page) => page.getByRole('region', { name: 'Messages' });
 
-  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 390, height: 500 }]) test(`can be read and dismissed, and keeps the dialog with its text: ${viewport.width} x ${viewport.height}`, async ({ page, dashboard }, testInfo) => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 390, height: 500 }, { width: 844, height: 390 }]) test(`can be read and dismissed, and keeps the dialog with its text: ${viewport.width} x ${viewport.height}`, async ({ page, dashboard }, testInfo) => {
     await page.setViewportSize(viewport);
     await page.goto(`/reviews/${(await dashboard.approval('shop', 'order-tracking')).id}`);
     await page.getByRole('group', { name: 'Decision' }).getByRole('button', { name: 'Reject' }).click();

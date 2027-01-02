@@ -6,7 +6,7 @@ import type { DiscoveryDecision, DiscoveryInput, NewImplementationLogEntry } fro
 import { decideDiscovery } from '../decide-discovery.js';
 import { DECISIONS } from '../discoveries.js';
 import { ImplementationLogManager } from '../implementation-log-manager.js';
-import { type DocumentState, readProjectFile, saveSpecDocument } from '../project-files.js';
+import { type DocumentState, readIfThere, saveSpecDocument } from '../project-files.js';
 import type { ProjectContext } from '../project-manager.js';
 import { readSpecAsset, SPEC_ASSET_CSP } from '../spec-assets.js';
 import { discoveriesSchema } from '../../tools/log-implementation.js';
@@ -50,7 +50,10 @@ function getLogs(project: ProjectContext, name: string): ImplementationLogManage
 
 async function readDocuments(project: ProjectContext, specDir: string) {
   const documents = await Promise.all(DOCUMENTS.map(async document => {
-    const content = await readProjectFile(project, join(specDir, `${document}.md`)).catch(() => null);
+    const content = await readIfThere(project, join(specDir, `${document}.md`)).catch((error: Error) => {
+      console.error(`${document}.md cannot be read:`, error.stack);
+      return 'unreadable' as const;
+    });
     return [document, content] as const;
   }));
   return Object.fromEntries(documents);

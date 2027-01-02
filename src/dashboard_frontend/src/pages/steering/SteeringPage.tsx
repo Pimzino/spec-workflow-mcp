@@ -5,7 +5,7 @@ import { PlusIcon } from '@heroicons/react/24/outline';
 import { useApi } from '../../api/ApiProvider';
 import type { StoredDocument } from '../../api/types';
 import { Page, PageHeader } from '../../app/Page';
-import { DocumentView } from '../../editor/DocumentView';
+import { DocumentView, readable } from '../../editor/DocumentView';
 import { Button, ButtonLink } from '../../ui/Button';
 import { EmptyState } from '../../ui/states';
 import { StatusDot } from '../../ui/StatusBadge';
@@ -15,19 +15,19 @@ import { reviewHref } from '../reviews/columns';
 const DOCUMENTS = ['product', 'tech', 'structure'] as const;
 type SteeringDoc = (typeof DOCUMENTS)[number];
 
-function SteeringDocument({ doc, exists }: { doc: SteeringDoc; exists: boolean }) {
+function SteeringDocument({ doc, exists }: { doc: SteeringDoc; /** Undefined until the list is here. */ exists?: boolean }) {
   const { t } = useTranslation();
   const { getSteeringDocument, saveSteeringDocument, steeringRevision, reloadAll } = useApi();
   const [document, setDocument] = useState<StoredDocument>();
   const load = useCallback(async () => {
-    const next = await getSteeringDocument(doc);
+    const next = await getSteeringDocument(doc).catch(() => 'unreadable' as const);
     setDocument(next);
-    return next;
+    return readable(next);
   }, [getSteeringDocument, doc]);
   useEffect(() => {
     // A document that does not exist is answered as an empty one
-    if (exists) load().catch(() => setDocument(null));
-    else setDocument(null);
+    if (exists) void load();
+    else if (exists === false) setDocument(null);
   }, [load, exists, steeringRevision]);
 
   return (
@@ -35,6 +35,7 @@ function SteeringDocument({ doc, exists }: { doc: SteeringDoc; exists: boolean }
       label={t(`steering.${doc}.title`)}
       path={`.spec-workflow/steering/${doc}.md`}
       document={document}
+      onRetry={load}
       empty={(create) => (
         <EmptyState
           title={t('spec.missing', { doc: t(`steering.${doc}.title`) })}
@@ -67,7 +68,7 @@ export default function SteeringPage() {
   const { doc } = useParams();
   const { steeringDocuments, approvals } = useApi();
   const active = DOCUMENTS.find((id) => id === doc) ?? 'product';
-  const exists = (id: SteeringDoc) => Boolean(steeringDocuments?.documents[id]);
+  const exists = (id: SteeringDoc) => steeringDocuments && Boolean(steeringDocuments.documents[id]);
   const review = approvals.find((a) => a.category === 'steering' && new RegExp(`[\\\\/]${active}\\.md$`).test(a.filePath ?? ''));
   return (
     <Page>

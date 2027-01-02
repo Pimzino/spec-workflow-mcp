@@ -726,6 +726,7 @@
     "wrong": "Contraseña incorrecta.",
     "tooMany": "Demasiados intentos. Vuelve a probar en {{time}}.",
     "failed": "No ha funcionado. Comprueba que el panel está en marcha e inténtalo de nuevo.",
+    "unsure": "No ha llegado ninguna respuesta, así que puede que tu contraseña nueva ya sea válida. Al iniciar sesión, prueba primero la nueva y luego la anterior.",
     "forgot": "¿Has olvidado la contraseña?",
     "forgotHint": "Ejecuta esto en el ordenador que tiene el panel. Muestra un enlace para crear una nueva.",
     "withNpx": "Instalado con npx",

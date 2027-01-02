@@ -4,10 +4,7 @@ import { useAuth } from '../../api/AuthProvider';
 import { useNotifications } from '../../notifications/NotificationProvider';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
-import { HiddenUsername, MIN_PASSWORD_LENGTH, PasswordField, Problem, sendOnce, useProblem } from './fields';
-
-/** Until then, the page does not believe that it is signed out. Shorter than RENEWED_MS in accounts.ts. */
-const MAX_WAIT_MS = 30_000;
+import { HiddenUsername, MIN_PASSWORD_LENGTH, PasswordField, Problem, sendPassword, useProblem } from './fields';
 
 /** For somebody who knows the current one. Everywhere else, it ends the sessions. */
 export function ChangePassword({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -32,13 +29,13 @@ export function ChangePassword({ open, onClose }: { open: boolean; onClose: () =
     if (password.length < MIN_PASSWORD_LENGTH) return setErrors({ password: t('login.tooShort', { min: MIN_PASSWORD_LENGTH }) });
     setErrors({});
     setBusy(true);
-    const res = await renewSession(sendOnce('password', { current, password }, 'POST', AbortSignal.timeout(MAX_WAIT_MS)));
+    const res = await renewSession((signal) => sendPassword('password', { current, password }, 'POST', signal));
     setBusy(false);
     if (res?.status === 401) {
       setErrors({ current: t('login.wrong') });
       return field.current?.focus();
     }
-    if (!res?.ok) return setErrors({ other: problem(res) });
+    if (!res?.ok) return setErrors({ other: res ? problem(res) : t('login.unsure') });
     toast({ tone: 'success', message: t('login.changed') });
     onClose();
   };

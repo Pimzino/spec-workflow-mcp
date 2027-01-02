@@ -726,6 +726,7 @@
     "wrong": "Mot de passe incorrect.",
     "tooMany": "Trop d’essais. Réessayez dans {{time}}.",
     "failed": "Cela n’a pas fonctionné. Vérifiez que le tableau de bord est en marche, puis réessayez.",
+    "unsure": "Aucune réponse n’est arrivée, votre nouveau mot de passe est donc peut-être déjà valable. Pour vous connecter, essayez d’abord le nouveau, puis l’ancien.",
     "forgot": "Mot de passe oublié ?",
     "forgotHint": "Exécutez ceci sur l’ordinateur où se trouve le tableau de bord. La commande affiche un lien pour en choisir un nouveau.",
     "withNpx": "Installé avec npx",

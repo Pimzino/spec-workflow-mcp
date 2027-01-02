@@ -118,8 +118,8 @@ function Modal({ open, onClose, title, children, className, width, side, hideTit
           )}
         </>
       )}
-      {/* A popover, because fixed elements move along while the dialog slides in */}
-      <div popover="manual" className={cn(MESSAGES, 'inset-auto end-4 bottom-4 m-0 overflow-visible border-0 bg-transparent p-0 text-ink')}>
+      {/* A popover, because fixed elements move along while the dialog slides in. On a phone on its side, the buttons of the dialog are at the bottom */}
+      <div popover="manual" className={cn(MESSAGES, 'inset-auto end-4 bottom-4 m-0 [@media(max-height:30rem)]:top-4 [@media(max-height:30rem)]:bottom-auto overflow-visible border-0 bg-transparent p-0 text-ink')}>
         <div ref={region} aria-live="polite" />
       </div>
     </dialog>
