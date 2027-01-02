@@ -593,7 +593,7 @@ test('unsaved text survives the end of the session, and signing out asks first',
 });
 
 test.describe('a sign-out that does not work', () => {
-  test.use({ allowErrors: [/401|500|ERR_CONNECTION_REFUSED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|WebSocket/], args: ['--auth', 'accounts'] });
+  test.use({ allowErrors: [/401|409|500|ERR_CONNECTION_REFUSED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|WebSocket/], args: ['--auth', 'accounts'] });
   for (const [screen, viewport] of Object.entries({ desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 844 } })) test(`says so and offers it again, on a ${screen}`, async ({ dashboard, browser }, testInfo) => {
     const member = await createFirstAdmin(browser, dashboard);
     const { page } = member;
@@ -636,6 +636,21 @@ test.describe('a sign-out that does not work', () => {
     await retry.click();
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
     await expect(dialog).toHaveCount(0);
+  });
+
+  test('goes on without a login when there is none any more', async ({ dashboard, browser }) => {
+    const member = await createFirstAdmin(browser, dashboard);
+    await dashboard.addProject('shop', await member.headers());
+    const { page } = member;
+    // The page does not hear about it
+    await page.routeWebSocket(/\/ws\?/, () => undefined);
+    await page.goto('/');
+    await dashboard.stop();
+    await dashboard.start(['--auth', 'off']);
+    await page.getByRole('button', { name: /Account menu/ }).click();
+    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    await expect(page.getByRole('button', { name: /Account menu/ })).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 });
 
