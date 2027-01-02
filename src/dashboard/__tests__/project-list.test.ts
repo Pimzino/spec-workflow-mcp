@@ -5,7 +5,8 @@ import { pathToFileURL } from 'url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectRegistry } from '../../core/project-registry.js';
 import { MultiProjectDashboardServer } from '../multi-server.js';
-import { DashboardHarness, getFreePort } from './dashboard-harness.js';
+import { freePort } from '../../__tests__/free-port.js';
+import { DashboardHarness } from './dashboard-harness.js';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
@@ -36,7 +37,7 @@ const closed = (agent: ChildProcess) => new Promise(resolve => agent.once('exit'
 
 async function restartDashboard() {
   await dashboard.server.stop();
-  dashboard.port = await getFreePort();
+  dashboard.port = await freePort();
   dashboard.server = new MultiProjectDashboardServer({ autoOpen: false, port: dashboard.port, security: { rateLimitEnabled: false, auditLogEnabled: false } });
   await dashboard.server.start();
 }

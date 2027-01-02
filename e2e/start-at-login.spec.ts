@@ -6,7 +6,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { expect, test as base } from '@playwright/test';
-import { freePort } from './helpers/dashboard';
+import { freePort } from '../src/__tests__/free-port';
 import { DIST } from './helpers/program';
 
 /**

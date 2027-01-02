@@ -1,26 +1,12 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { freePort } from '../../src/__tests__/free-port';
 import { DIST } from './program';
 
 const ENTRY = join(DIST, 'index.js');
-
-/**
- * From a range of its own for each worker, below the ports that systems give away themselves. From those, two tests
- * can get the same one, because it is free again until the dashboard starts.
- */
-export async function freePort(): Promise<number> {
-  for (;;) {
-    const port = 20_000 + Number(process.env.TEST_PARALLEL_INDEX ?? 0) * 1000 + Math.floor(Math.random() * 1000);
-    const isFree = await new Promise<boolean>((resolve) => {
-      const server = createServer().on('error', () => resolve(false)).listen(port, '127.0.0.1', () => server.close(() => resolve(true)));
-    });
-    if (isFree) return port;
-  }
-}
 
 export interface StoredApproval {
   id: string;

@@ -1,9 +1,9 @@
 import { promises as fs } from 'fs';
-import net from 'net';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { vi } from 'vitest';
 import { WebSocket } from 'ws';
+import { freePort } from '../../__tests__/free-port.js';
 import { SPEC_WORKFLOW_HOME_ENV } from '../../core/global-dir.js';
 import { ProjectRegistry } from '../../core/project-registry.js';
 import { SecurityConfig } from '../../types.js';
@@ -11,15 +11,6 @@ import { MultiProjectDashboardServer } from '../multi-server.js';
 
 export interface Reply { status: number; body: any; headers: Headers }
 export interface Message { type: string; projectId?: string; data?: any; [key: string]: any }
-
-export async function getFreePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const probe = net.createServer().on('error', reject).listen(0, '127.0.0.1', () => {
-      const { port } = probe.address() as net.AddressInfo;
-      probe.close(() => resolve(port));
-    });
-  });
-}
 
 /** Lets somebody else act at the moment when the dashboard has written its temporary file. */
 export function whileSaving(act: () => Promise<unknown>) {
@@ -59,7 +50,7 @@ export class DashboardHarness {
     vi.stubGlobal('fetch', vi.fn(async (url: string | URL, init?: RequestInit) =>
       String(url).includes('registry.npmjs.org') ? npm() : harness.fetch(url, init)));
     harness.projectId = await new ProjectRegistry().registerProject(harness.project, process.pid);
-    harness.port = await getFreePort();
+    harness.port = await freePort();
     harness.server = new MultiProjectDashboardServer({ autoOpen: false, port: harness.port, security: { rateLimitEnabled: false, auditLogEnabled: false, ...security } });
     await harness.server.start();
     return harness;

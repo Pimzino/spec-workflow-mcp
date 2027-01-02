@@ -157,6 +157,7 @@ test('a large document has to be opened before it is decided', async ({ page, da
   await expect(page.getByText('Documents approved: 2')).toBeVisible();
   expect(await statuses(dashboard)).toEqual(['pending', 'approved', 'approved']);
 
+  await expect(page.getByRole('row')).toHaveCount(2); // The approved ones stay in the list until it has loaded again
   await page.getByRole('checkbox', { name: 'Select all rows' }).check();
   await page.getByRole('group', { name: 'Selected rows' }).getByRole('button', { name: 'Approve' }).click();
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Approve' })).toBeDisabled();
