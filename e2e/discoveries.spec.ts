@@ -364,4 +364,21 @@ test.describe('a discovery that changed before the decision was saved', () => {
     await expect(message).toHaveCount(0);
     expect(await dashboard.read('shop', file)).toContain('- **Proposal:** Write a new one\n- **Decision:** not-right\n');
   });
+
+  test('is shown with the decision of somebody else, and the choice was not saved', async ({ page, dashboard }, testInfo) => {
+    await seed(dashboard);
+    await page.goto('/logs?log=22222222-0000-4000-8000-000000000000');
+    const second = page.getByRole('listitem').filter({ hasText: 'The form exists' });
+    const changed = LOG.replace('Reuse it', 'Write a new one\n- **Decision:** detail\n- **Decided:** 2026-01-06T11:00:00.000Z');
+    await page.route('**/discoveries/2', async (route) => {
+      await dashboard.write('shop', file, changed);
+      await route.continue();
+    });
+    await second.getByRole('button', { name: 'Not right' }).press('Enter');
+    await expect(second.getByRole('alert')).toContainText('Your choice was not saved');
+    await expect(second.getByRole('button', { name: 'Change choice' })).toBeFocused();
+    await expect(second).toContainText('Only a detail');
+    await page.screenshot({ path: testInfo.outputPath('not-saved.png') });
+    expect(await dashboard.read('shop', file)).toBe(changed);
+  });
 });
