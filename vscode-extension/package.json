@@ -27,6 +27,12 @@
     "onStartupFinished"
   ],
   "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "%trust.description%"
+    }
+  },
   "contributes": {
     "commands": [
       {

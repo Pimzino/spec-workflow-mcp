@@ -1,6 +1,7 @@
 {
   "displayName": "Spec Workflow MCP",
   "description": "Revisa especificaciones, sigue tareas y comenta los documentos de tu agente sin salir del editor.",
+  "trust.description": "Spec Workflow lee y modifica los archivos de .spec-workflow, y la configuración de una carpeta puede indicar otra carpeta de proyecto. Confía en la carpeta para usarlo.",
   "command.openDashboard": "Abrir el panel",
   "command.refreshData": "Actualizar",
   "command.openSpec": "Abrir especificación",

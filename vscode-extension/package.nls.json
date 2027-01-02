@@ -1,6 +1,7 @@
 {
   "displayName": "Spec Workflow MCP",
   "description": "Review specs, follow tasks and comment on documents from your coding agent, without leaving the editor.",
+  "trust.description": "Spec Workflow reads and changes the files in .spec-workflow, and the settings of a folder can name another project folder. Trust the folder to use it.",
   "command.openDashboard": "Open Dashboard",
   "command.refreshData": "Refresh",
   "command.openSpec": "Open Spec",

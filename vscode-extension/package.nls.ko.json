@@ -1,6 +1,7 @@
 {
   "displayName": "Spec Workflow MCP",
   "description": "에디터를 벗어나지 않고 코딩 에이전트의 스펙을 리뷰하고, 작업을 확인하고, 문서에 댓글을 남기세요.",
+  "trust.description": "Spec Workflow는 .spec-workflow의 파일을 읽고 변경하며, 폴더의 설정에서 다른 프로젝트 폴더를 지정할 수 있습니다. 사용하려면 이 폴더를 신뢰하세요.",
   "command.openDashboard": "대시보드 열기",
   "command.refreshData": "새로 고침",
   "command.openSpec": "스펙 열기",

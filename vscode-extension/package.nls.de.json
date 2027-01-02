@@ -1,6 +1,7 @@
 {
   "displayName": "Spec Workflow MCP",
   "description": "Prüfe Spezifikationen, verfolge Aufgaben und kommentiere Dokumente deines Coding-Agenten, ohne den Editor zu verlassen.",
+  "trust.description": "Spec Workflow liest und ändert die Dateien in .spec-workflow, und die Einstellungen eines Ordners können einen anderen Projektordner nennen. Vertraue dem Ordner, um es zu verwenden.",
   "command.openDashboard": "Dashboard öffnen",
   "command.refreshData": "Aktualisieren",
   "command.openSpec": "Spezifikation öffnen",
