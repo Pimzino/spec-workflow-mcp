@@ -316,6 +316,8 @@ test.describe('in another language', () => {
     const text = await textOf('de', key, values);
     await expect(message(page, text)).toBeVisible();
     await closeMessage(page, text);
+    // After three messages in 800 ms, VS Code only puts more of them in its list. A person is never that fast.
+    await page.waitForTimeout(800);
   };
 
   test.describe('when VS Code does not report changes of files', () => {
