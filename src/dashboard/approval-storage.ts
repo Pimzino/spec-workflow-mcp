@@ -51,8 +51,8 @@ function assertPending({ status }: ApprovalRequest): void {
   if (status !== 'pending') throw new UserError('This review already has a decision', 422);
 }
 
-/** Writes down who did it. Returns how to take that back. */
-export type Recorder = (approval: ApprovalRequest) => () => void;
+/** Writes down who does it. Returns what to call afterwards, with whether it was saved. */
+export type Recorder = (approval: ApprovalRequest) => (saved: boolean) => void;
 
 export interface DiffResult {
   additions: number;
@@ -314,14 +314,14 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
           return true;
         };
         if (await this.saveRecorded(path, approval, record, prepare)) return approval;
-        if (left === 0) throw new UserError('Another program keeps changing this review. Try again.', 409);
+        if (left === 0) throw new UserError('Another program keeps changing this review. Nothing was saved. Try again in a moment.', 504);
       }
     });
   }
 
   /** The record comes first: when that fails, nothing is saved, so nothing happens that nobody did. Says whether it was saved. */
   private async saveRecorded(path: string, approval: ApprovalRequest, record?: Recorder, prepare = async () => true): Promise<boolean> {
-    const takeBack = record?.(approval);
+    const finish = record?.(approval);
     let saved = false;
     try {
       if (await prepare()) {
@@ -330,7 +330,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
       }
       return saved;
     } finally {
-      if (!saved) takeBack?.();
+      finish?.(saved);
     }
   }
 

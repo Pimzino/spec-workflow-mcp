@@ -1,10 +1,12 @@
-import { mkdir, readdir, stat, symlink, utimes, writeFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdir, readdir, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { Dashboard } from './helpers/dashboard';
-import { call, connect, createFirstAdmin, test as withLogin } from './helpers/login';
+import { call, connect, createFirstAdmin, inDatabase, test as withLogin } from './helpers/login';
 import { DIST } from './helpers/program';
 import { expect, test } from './helpers/test';
 
@@ -130,6 +132,27 @@ withSecond('a spec and its review stay together when one program archives it and
   expect(rounds.at(-1)).toEqual({ archived: 200, restored: true, active: [true, true] });
 });
 
+test('a program that changes a review all the time ends a decision with a true reason', async ({ dashboard }) => {
+  test.slow();
+  const way = await open(dashboard.url, join(dashboard.root, 'shop'));
+  const { id } = await dashboard.approval('shop', SPEC);
+  const file = dashboard.path('shop', 'approvals', SPEC, `${id}.json`);
+  // To read a large document takes longer than the other program needs to change the review
+  await dashboard.write('shop', `specs/${SPEC}/requirements.md`, 'A long line of text.\n'.repeat(2_000_000));
+  const meanwhile = async <T>(task: () => Promise<T>) => {
+    const writer = spawn(process.execPath, ['-e', `const fs = require('fs'), review = JSON.parse(fs.readFileSync(process.argv[1]));
+      for (let n = 0; ; n++) { fs.writeFileSync(process.argv[1] + '.new', JSON.stringify({ ...review, metadata: { n } })); fs.renameSync(process.argv[1] + '.new', process.argv[1]); if (n === 0) console.log('ready'); }`, file], { stdio: ['ignore', 'pipe', 'inherit'] });
+    await once(writer.stdout, 'data');
+    const result = await task();
+    writer.kill('SIGKILL');
+    await once(writer, 'exit');
+    return result;
+  };
+  expect(await meanwhile(() => way.decide(id, 'approve'))).toMatchObject({ ok: false, reason: 'busy' });
+  expect((await dashboard.approval('shop', SPEC)).status).toBe('pending');
+  expect(await way.decide(id, 'approve')).toMatchObject({ ok: true });
+});
+
 test('a request cannot take the place of the lock', async ({ dashboard }) => {
   const shop = join(dashboard.root, 'shop');
   const way = await open(dashboard.url, shop);
@@ -144,17 +167,35 @@ test('a request cannot take the place of the lock', async ({ dashboard }) => {
 test.describe('a lock that never goes away', () => {
   test.use({ allowErrors: [/504/] });
 
-  test('ends the wait with a reason', async ({ page, dashboard }, testInfo) => {
+  test('ends the wait with a reason, and both a decision and an undo can be tried again', async ({ page, dashboard }, testInfo) => {
+    test.slow(); // Each wait takes 30 seconds
+    const messages = page.getByRole('region', { name: 'Messages' });
+    const reason = 'Another program is changing the reviews right now. Try again in a moment.';
+    const approve = () => page.getByRole('group', { name: 'Decision' }).getByRole('button', { name: 'Approve' }).click();
+    const whileLocked = async (action: () => Promise<void>, path: string) => {
+      await writeFile(lockOf(dashboard), 'somebody');
+      const renewal = setInterval(() => void utimes(lockOf(dashboard), new Date(), new Date()), 1000);
+      const answer = page.waitForResponse(path);
+      await action();
+      const status = (await answer).status();
+      clearInterval(renewal);
+      await expect(messages).toContainText(reason);
+      await rm(lockOf(dashboard));
+      return status;
+    };
     await page.goto(`/reviews/${(await dashboard.approval('shop', SPEC)).id}`);
-    await writeFile(lockOf(dashboard), 'somebody');
-    const renewal = setInterval(() => void utimes(lockOf(dashboard), new Date(), new Date()), 1000);
-    const answer = page.waitForResponse('**/approve');
-    await page.getByRole('group', { name: 'Decision' }).getByRole('button', { name: 'Approve' }).click();
-    expect((await answer).status()).toBe(504);
-    clearInterval(renewal);
-    await expect(page.getByRole('region', { name: 'Messages' })).toContainText('Another program is changing the reviews right now. Try again in a moment.');
+    expect(await whileLocked(approve, '**/approve')).toBe(504);
     await page.screenshot({ path: testInfo.outputPath('busy.png'), animations: 'disabled' });
     expect((await dashboard.approval('shop', SPEC)).status).toBe('pending');
+    await messages.getByRole('button', { name: 'Dismiss' }).click();
+    await approve();
+    await expect(messages).toContainText('Approved');
+
+    const undo = () => messages.getByRole('button', { name: 'Undo' }).click();
+    await whileLocked(undo, '**/batch/undo');
+    expect((await dashboard.approval('shop', SPEC)).status).toBe('approved');
+    await undo();
+    await expect.poll(async () => (await dashboard.approval('shop', SPEC)).status).toBe('pending');
   });
 });
 
@@ -199,6 +240,34 @@ withLogin.describe('with accounts', () => {
     } finally {
       await second.dispose();
     }
+  });
+
+  withLogin('a dashboard that was killed after the history and before the review leaves no decision that nobody made', async ({ dashboard, browser }) => {
+    const admin = await createFirstAdmin(browser, dashboard);
+    const headers = await admin.headers();
+    const way = await open(dashboard.url, join(dashboard.root, 'shop'), headers);
+    const { id } = await dashboard.approval('shop', SPEC);
+    const rows = () => inDatabase(dashboard, (db) => db.prepare("SELECT action FROM review WHERE approvalId = ? ORDER BY id").all(id).map(({ action }) => action));
+    const shown = async () => (JSON.parse((await call(dashboard.url, 'GET', `${way.base}/activity`, headers)).body) as { events: { type: string; approvalId?: string }[] }).events.filter(({ type, approvalId }) => type === 'review-decided' && approvalId === id).length;
+    // A document with many versions takes a while to get one more, and that is between the two
+    const snapshots = Array.from({ length: 300_000 }, (_, index) => ({ version: index + 1, filename: 'snapshot-001.json', timestamp: '2027-01-01T00:00:00.000Z', trigger: 'manual', approvalId: 'x', approvalTitle: 'x' }));
+    const metadata = JSON.stringify({ filePath: `.spec-workflow/specs/${SPEC}/requirements.md`, currentVersion: snapshots.length, snapshots });
+    await dashboard.write('shop', `approvals/${SPEC}/.snapshots/requirements.md/metadata.json`, metadata);
+
+    const lost = way.decide(id, 'approve').catch(() => 'lost');
+    await expect.poll(rows, { intervals: [1] }).toEqual(['approved']);
+    dashboard.signal('SIGKILL');
+    expect(await lost).toBe('lost');
+    expect([(await dashboard.approval('shop', SPEC)).status, rows()]).toEqual(['pending', ['approved']]);
+    await dashboard.start();
+    expect([await shown(), rows()]).toEqual([0, []]);
+
+    // Killed a moment later, it was saved, so the entry has to stay
+    expect(await way.decide(id, 'approve')).toMatchObject({ ok: true });
+    await dashboard.stop();
+    inDatabase(dashboard, (db) => db.prepare("UPDATE review SET project = 'unsaved: ' || project WHERE approvalId = ?").run(id));
+    await dashboard.start();
+    expect([await shown(), rows()]).toEqual([1, ['approved']]);
   });
 
   withLogin('the history of a project names the person under each of its paths', async ({ dashboard, browser }) => {

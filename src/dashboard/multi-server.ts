@@ -11,6 +11,7 @@ import { Auth } from './access.js';
 import { buildApp } from './app.js';
 import { JobScheduler } from './job-scheduler.js';
 import { ProjectManager } from './project-manager.js';
+import { realFolder } from './review-history.js';
 import { describeLink, toDashboardUrl, validateAndCheckPort } from './utils.js';
 import { WebSocketHub } from './websocket-hub.js';
 
@@ -62,6 +63,11 @@ export class MultiProjectDashboardServer {
     await this.projects.initialize();
     await this.jobs.initialize();
     this.auth = await Auth.open({ mode: this.options.auth ?? 'off', fixed: this.options.authFixed ?? false }, port);
+    await this.auth.history?.finishAll(async (folder, approvalId) => {
+      const project = this.projects.getProjectsList().map(({ projectId }) => this.projects.getProject(projectId)!)
+        .find(({ available, projectPath }) => available && realFolder(projectPath) === folder);
+      return project?.approvalStorage.getApproval(approvalId);
+    });
     const logins = this.auth.accounts?.company;
     if (logins?.current && logins.hasMoved(logins.current.settings)) {
       console.error(`Nobody can sign in with the company login, because ${new URL(logins.current.settings.address).hostname} is not in SPEC_WORKFLOW_ALLOWED_HOSTS. Add it, or change the company login under Settings > Login.`);
