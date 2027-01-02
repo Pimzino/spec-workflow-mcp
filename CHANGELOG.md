@@ -10,6 +10,9 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 ### Added
 - **Switch the project from the search.** Press Ctrl+K, or Cmd+K on a Mac, and type the name of a project, or choose **Switch project** to see all of them with their folders.
 
+### Fixed
+- After you changed your password, the dashboard sometimes showed the sign-in page instead of "Password changed". The new password was saved, and now you stay signed in.
+
 ## [2027.1.0] - 2027-01-01
 
 ### Breaking changes

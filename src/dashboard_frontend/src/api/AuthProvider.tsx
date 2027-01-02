@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { setWriter } from '../lib/writer';
 import { ApiError, getJson, SIGNED_OUT_EVENT, type SignInMethod } from './client';
 
@@ -42,6 +42,8 @@ interface AuthValue {
   turn: number;
   /** Asks the server again who is signed in. */
   reload: (left?: boolean) => Promise<void>;
+  /** For a request that ends this session and begins another one. Until its answer is here, the page may hear that it is signed out, and does not believe it. */
+  renewSession: <T>(answer: Promise<T>) => Promise<T>;
   /** The server shows a token only once. It stays here until the page is reloaded, so that the setups can contain it. */
   newToken: NewToken | null;
   setNewToken: (token: NewToken | null) => void;
@@ -72,9 +74,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (signedOut) setNewToken(null);
     }
   }, []);
+  const renewing = useRef<Promise<unknown>>(Promise.resolve());
+  const renewSession = useCallback(<T,>(answer: Promise<T>) => {
+    renewing.current = answer;
+    return answer;
+  }, []);
   useEffect(() => {
     void reload();
-    const onSignedOut = () => void reload();
+    const onSignedOut = () => void renewing.current.then(() => reload());
     addEventListener(SIGNED_OUT_EVENT, onSignedOut);
     return () => removeEventListener(SIGNED_OUT_EVENT, onSignedOut);
   }, [reload]);
@@ -88,7 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => removeEventListener('focus', onFocus);
   }, [waiting, reload]);
 
-  const value = useMemo(() => state && { ...state, reload, newToken, setNewToken }, [state, reload, newToken]);
+  const value = useMemo(() => state && { ...state, reload, renewSession, newToken, setNewToken }, [state, reload, renewSession, newToken]);
   return value ? <AuthContext.Provider value={value}>{children}</AuthContext.Provider> : null;
 }
 
