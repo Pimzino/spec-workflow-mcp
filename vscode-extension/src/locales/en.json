@@ -54,6 +54,19 @@
     "unsaved": "These documents have unsaved changes. They are saved first:",
     "saveAndApprove": "Save and approve",
     "saveAndRequest": "Save and request changes",
-    "notSaved": "Could not save: {{name}}. No decision was recorded."
+    "notSaved": "Could not save: {{name}}. No decision was recorded.",
+    "decided": "This review already has a decision.",
+    "reviewChanged": "This review has changed since then.",
+    "specIsLink": "\"{{name}}\" is a link to another folder. Archiving would take that folder away from others who use it.",
+    "noSpecsFolder": "\"{{name}}\" cannot be restored, because the folder of the active specs is missing or outside the project.",
+    "specExists": "There is already an active spec named \"{{name}}\". Archive or rename that one first.",
+    "specChanged": "The spec changed while it was being copied. Nothing was moved. Try again.",
+    "lockFolder": "Nothing was saved, because there is a folder named {{name}}. Delete it and try again.",
+    "notMarkdown": "This document is a link to a file that does not end in .md, so it is not opened.",
+    "fileChanged": "The file changed at the same moment. Nothing was saved. Try again.",
+    "taskGone": "Task {{id}} does not exist any more.",
+    "discoveryGone": "This discovery does not exist any more.",
+    "notInProject": "File not found in the project: {{path}}",
+    "comment": "Comment"
   }
 }

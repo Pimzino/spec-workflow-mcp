@@ -29,7 +29,7 @@ export function changeTaskStatus(
   const attempt = async () => {
     const { content, version, parsed } = await readTasks(project, specName);
     const task = parsed.tasks.find(candidate => candidate.id === taskId);
-    if (!task) throw new UserError(`Task ${taskId} not found`, 404);
+    if (!task) throw new UserError(`Task ${taskId} not found`, 404, ['host.taskGone', { id: taskId }]);
 
     const hasNewReason = status === 'blocked' && Boolean(reason) && reason !== task.blockedReason;
     if (task.status === status && !hasNewReason) return { task, changed: false };
@@ -40,6 +40,6 @@ export function changeTaskStatus(
     return { task: { ...task, status }, changed: true };
   };
   return changeProjectFile(project, path, attempt).catch(error => {
-    throw hasCode(error, 'ENOENT') ? new UserError('Tasks file not found', 404) : error;
+    throw hasCode(error, 'ENOENT') ? new UserError('Tasks file not found', 404, ['host.fileMissing']) : error;
   });
 }

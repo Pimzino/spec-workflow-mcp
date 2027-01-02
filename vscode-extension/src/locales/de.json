@@ -54,6 +54,19 @@
     "unsaved": "Diese Dokumente haben ungespeicherte Änderungen. Sie werden zuerst gespeichert:",
     "saveAndApprove": "Speichern und genehmigen",
     "saveAndRequest": "Speichern und Änderungen anfordern",
-    "notSaved": "Speichern nicht möglich: {{name}}. Es wurde keine Entscheidung festgehalten."
+    "notSaved": "Speichern nicht möglich: {{name}}. Es wurde keine Entscheidung festgehalten.",
+    "decided": "Dieses Review ist bereits entschieden.",
+    "reviewChanged": "Dieses Review hat sich seitdem geändert.",
+    "specIsLink": "„{{name}}“ ist ein Link zu einem anderen Ordner. Beim Archivieren würde dieser Ordner anderen fehlen, die ihn verwenden.",
+    "noSpecsFolder": "„{{name}}“ kann nicht wiederhergestellt werden, weil der Ordner der aktiven Spezifikationen fehlt oder außerhalb des Projekts liegt.",
+    "specExists": "Es gibt bereits eine aktive Spezifikation namens „{{name}}“. Archiviere sie zuerst oder benenne sie um.",
+    "specChanged": "Die Spezifikation hat sich beim Kopieren geändert. Es wurde nichts verschoben. Versuche es noch einmal.",
+    "lockFolder": "Es wurde nichts gespeichert, weil es einen Ordner namens {{name}} gibt. Lösche ihn und versuche es noch einmal.",
+    "notMarkdown": "Dieses Dokument ist ein Link zu einer Datei, die nicht auf .md endet. Deshalb wird es nicht geöffnet.",
+    "fileChanged": "Die Datei hat sich im selben Moment geändert. Es wurde nichts gespeichert. Versuche es noch einmal.",
+    "taskGone": "Aufgabe {{id}} existiert nicht mehr.",
+    "discoveryGone": "Diese Erkenntnis existiert nicht mehr.",
+    "notInProject": "Datei nicht im Projekt gefunden: {{path}}",
+    "comment": "Kommentar"
   }
 }

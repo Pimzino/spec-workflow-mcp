@@ -54,6 +54,19 @@
     "unsaved": "Questi documenti hanno modifiche non salvate. Prima vengono salvate:",
     "saveAndApprove": "Salva e approva",
     "saveAndRequest": "Salva e chiedi modifiche",
-    "notSaved": "Impossibile salvare: {{name}}. Nessuna decisione è stata registrata."
+    "notSaved": "Impossibile salvare: {{name}}. Nessuna decisione è stata registrata.",
+    "decided": "Questa revisione è già decisa.",
+    "reviewChanged": "Questa revisione è cambiata da allora.",
+    "specIsLink": "«{{name}}» è un collegamento a un’altra cartella. Archiviandola, quella cartella mancherebbe ad altri che la usano.",
+    "noSpecsFolder": "Impossibile ripristinare «{{name}}», perché la cartella delle specifiche attive manca o si trova fuori dal progetto.",
+    "specExists": "Esiste già una specifica attiva chiamata «{{name}}». Prima archiviala o rinominala.",
+    "specChanged": "La specifica è cambiata durante la copia. Non è stato spostato nulla. Riprova.",
+    "lockFolder": "Non è stato salvato nulla, perché esiste una cartella chiamata {{name}}. Eliminala e riprova.",
+    "notMarkdown": "Questo documento è un collegamento a un file che non termina con .md, quindi non viene aperto.",
+    "fileChanged": "Il file è cambiato nello stesso momento. Non è stato salvato nulla. Riprova.",
+    "taskGone": "L’attività {{id}} non esiste più.",
+    "discoveryGone": "Questa scoperta non esiste più.",
+    "notInProject": "File non trovato nel progetto: {{path}}",
+    "comment": "Commento"
   }
 }

@@ -28,9 +28,9 @@ export class SpecArchiveService {
 
   private async archive(specName: string): Promise<string> {
     const source = PathUtils.getSpecPath(this.projectPath, specName);
-    if (!(await this.isThere(source))) throw new UserError(`Spec '${specName}' not found in active specs`);
+    if (!(await this.isThere(source))) throw new UserError(`Spec '${specName}' not found in active specs`, 400, ['spec.notFound']);
     if (await isLink(source)) {
-      throw new UserError(`Spec '${specName}' is a link to another folder. Archiving would take that folder away from others who use it.`);
+      throw new UserError(`Spec '${specName}' is a link to another folder. Archiving would take that folder away from others who use it.`, 400, ['host.specIsLink', { name: specName }]);
     }
 
     const archivedName = await this.findFreeArchiveName(specName);
@@ -46,12 +46,12 @@ export class SpecArchiveService {
   private async unarchive(specName: string): Promise<void> {
     const source = PathUtils.getArchiveSpecPath(this.projectPath, specName);
     const target = PathUtils.getSpecPath(this.projectPath, specName);
-    if (!(await this.isThere(source))) throw new UserError(`Spec '${specName}' not found in archive`);
+    if (!(await this.isThere(source))) throw new UserError(`Spec '${specName}' not found in archive`, 400, ['spec.notFound']);
     await PathUtils.outsideAsMissing(PathUtils.ensureDirWithinBases(dirname(target), this.bases)).catch(error => {
-      throw hasCode(error, 'ENOENT') ? new UserError(`Spec '${specName}' cannot be restored, because the folder of the active specs is missing or outside the project.`) : error;
+      throw hasCode(error, 'ENOENT') ? new UserError(`Spec '${specName}' cannot be restored, because the folder of the active specs is missing or outside the project.`, 400, ['host.noSpecsFolder', { name: specName }]) : error;
     });
     if (await isLink(target) || await containsFiles(target)) {
-      throw new UserError(`Spec '${specName}' already exists in active specs. Archive or rename that one first.`);
+      throw new UserError(`Spec '${specName}' already exists in active specs. Archive or rename that one first.`, 400, ['host.specExists', { name: specName }]);
     }
 
     await removeEmptyFolders(target);
@@ -146,7 +146,7 @@ export class SpecArchiveService {
     try {
       await fs.cp(source, target, { recursive: true, force: merge, errorOnExist: !merge, preserveTimestamps: true, verbatimSymlinks: true });
       if (await getLastChange(source) !== lastChange) {
-        throw new UserError('The spec changed while it was being copied. Nothing was moved, please try again.', 409);
+        throw new UserError('The spec changed while it was being copied. Nothing was moved, please try again.', 409, ['host.specChanged']);
       }
     } catch (error) {
       if (isNew) await fs.rm(target, { recursive: true, force: true });

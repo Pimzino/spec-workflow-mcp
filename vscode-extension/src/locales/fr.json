@@ -54,6 +54,19 @@
     "unsaved": "Ces documents contiennent des modifications non enregistrées. Elles seront d’abord enregistrées :",
     "saveAndApprove": "Enregistrer et approuver",
     "saveAndRequest": "Enregistrer et demander des modifications",
-    "notSaved": "Enregistrement impossible : {{name}}. Aucune décision n’a été prise en compte."
+    "notSaved": "Enregistrement impossible : {{name}}. Aucune décision n’a été prise en compte.",
+    "decided": "Cette relecture est déjà tranchée.",
+    "reviewChanged": "Cette relecture a changé depuis.",
+    "specIsLink": "« {{name}} » est un lien vers un autre dossier. L’archiver retirerait ce dossier aux autres personnes qui l’utilisent.",
+    "noSpecsFolder": "Impossible de restaurer « {{name}} », car le dossier des spécifications actives est absent ou se trouve hors du projet.",
+    "specExists": "Il existe déjà une spécification active nommée « {{name}} ». Archivez-la ou renommez-la d’abord.",
+    "specChanged": "La spécification a changé pendant la copie. Rien n’a été déplacé. Réessayez.",
+    "lockFolder": "Rien n’a été enregistré, car il existe un dossier nommé {{name}}. Supprimez-le, puis réessayez.",
+    "notMarkdown": "Ce document est un lien vers un fichier qui ne se termine pas par .md. Il n’est donc pas ouvert.",
+    "fileChanged": "Le fichier a changé au même moment. Rien n’a été enregistré. Réessayez.",
+    "taskGone": "La tâche {{id}} n’existe plus.",
+    "discoveryGone": "Cette découverte n’existe plus.",
+    "notInProject": "Fichier introuvable dans le projet : {{path}}",
+    "comment": "Commentaire"
   }
 }
