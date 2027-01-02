@@ -292,7 +292,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     return null;
   }
 
-  /** Changes one approval while no other request can. What `change` returns updates the document versions, once the approval is saved. */
+  /** Changes one approval while no other request can. What `change` returns updates the document versions, just before the approval is saved. */
   private changeApproval(id: string, change: (approval: ApprovalRequest) => Promise<void | (() => Promise<void>)>, record?: Recorder): Promise<ApprovalRequest> {
     return runExclusive(this.approvalsDir, async () => {
       for (;;) {
@@ -302,20 +302,24 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
         const before = JSON.stringify(approval);
         const updateVersions = await change(approval);
         // To record it can take seconds, and other programs do not wait for that. What they saved meanwhile is looked at again.
-        const isSame = async () => JSON.stringify(await this.readApproval(path).catch(() => null)) === before;
-        if (!await this.saveRecorded(path, approval, record, isSame)) continue;
-        await updateVersions?.().catch(error => console.warn(`Failed to update the versions of the document for approval ${id}:`, error));
+        const prepare = async () => {
+          if (JSON.stringify(await this.readApproval(path).catch(() => null)) !== before) return false;
+          // Whoever sees the decision finds the version of the document too
+          await updateVersions?.().catch(error => console.warn(`Failed to update the versions of the document for approval ${id}:`, error));
+          return true;
+        };
+        if (!await this.saveRecorded(path, approval, record, prepare)) continue;
         return approval;
       }
     });
   }
 
   /** The record comes first: when that fails, nothing is saved, so nothing happens that nobody did. Says whether it was saved. */
-  private async saveRecorded(path: string, approval: ApprovalRequest, record?: Recorder, mayStillSave = async () => true): Promise<boolean> {
+  private async saveRecorded(path: string, approval: ApprovalRequest, record?: Recorder, prepare = async () => true): Promise<boolean> {
     const takeBack = record?.(approval);
     let saved = false;
     try {
-      if (await mayStillSave()) {
+      if (await prepare()) {
         await this.writeJson(path, approval);
         saved = true;
       }
