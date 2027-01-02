@@ -71,6 +71,8 @@
     display: flex;
     flex-direction: column;
     opacity: 1;
+    /* Only on the way out. A dialog that opens again in the moment when it has faded out would start hidden, and its field could not take the focus. */
+    transition-property: opacity, translate;
     /* Not 0: that would shift fixed elements that browser extensions add, such as a password manager's menu. */
     translate: none;
   }
