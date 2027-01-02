@@ -23,38 +23,28 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: Decide }) {
   const [outdated, setOutdated] = useState(false);
   const change = useRef<HTMLButtonElement>(null);
   const pressed = useRef<HTMLButtonElement>(null);
-  const answered = useRef(false);
   const mayDecide = useMay('reviewer');
   const asking = mayDecide && (!decision || changing);
 
-  // The pressed button is gone once the answer is saved, so the keyboard goes on from here.
-  // The live update can come before the answer, so this also waits for the end of saving
+  // A button that is off loses the focus, and it is gone once there is a decision. The keyboard goes on where it was, or from the button that stays.
+  // The live update can come before the answer, so this waits for the end of saving
   useEffect(() => {
-    if (asking || !answered.current) return;
-    answered.current = false;
+    if (saving || !pressed.current) return;
     // Somebody who is somewhere else by now stays there
-    if (document.activeElement === document.body) change.current?.focus();
+    if (document.activeElement === document.body) (asking ? pressed : change).current?.focus();
+    if (!asking) pressed.current = null;
   }, [asking, saving]);
-
-  // A button that is off loses the focus. When nothing was saved, the keyboard goes on where it was.
-  useEffect(() => {
-    if (!saving && document.activeElement === document.body) pressed.current?.focus();
-  }, [saving]);
 
   const decide = async (next: DiscoveryDecision, button: HTMLButtonElement) => {
     pressed.current = button;
     setOutdated(false);
     // The choice stays as it is
-    if (next === decision) {
-      answered.current = true;
-      return setChanging(false);
-    }
+    if (next === decision) return setChanging(false);
     setSaving(next);
     const result = await onDecide(item, next);
-    answered.current = result === 'saved';
     setOutdated(result === 'changed');
     setSaving(undefined);
-    if (answered.current) setChanging(false);
+    if (result === 'saved') setChanging(false);
   };
 
   const facts = [
@@ -81,7 +71,7 @@ function Item({ item, onDecide }: { item: Discovery; onDecide: Decide }) {
         className="text-xs"
         items={facts.filter(({ value }) => value).map(({ label, value }) => ({ label, value: <p className="break-words"><bdi>{value}</bdi></p> }))}
       />
-      {asking && outdated && (
+      {outdated && (
         // Here and not in a toast: on a phone the panel covers those
         <p role="alert" className="text-xs">
           <strong className="block font-medium text-bad">{t('logs.discoveries.failed')}</strong>
