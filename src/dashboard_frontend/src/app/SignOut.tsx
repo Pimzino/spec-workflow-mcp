@@ -5,27 +5,46 @@ import { useAuth } from '../api/AuthProvider';
 import { send } from '../api/client';
 import { keepAsking, mayLeave } from '../lib/unsaved';
 import { ChangePassword } from '../pages/login/ChangePassword';
+import { Problem } from '../pages/login/fields';
+import { Button } from '../ui/Button';
+import { Dialog } from '../ui/Dialog';
 import { Menu } from '../ui/Menu';
 
 function useSignOut() {
+  const { t } = useTranslation();
   const { reload } = useAuth();
-  return async () => {
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const signOut = async () => {
     if (!(await mayLeave())) return;
+    setBusy(true);
     const { ok } = await send('POST', '/api/auth/sign-out');
+    setBusy(false);
     if (!ok) keepAsking();
+    setFailed(!ok);
     // The person has just said that unsaved text may go
     await reload(ok);
   };
+  // Not a toast: the page without a project has none, and somebody may be about to leave this computer
+  const problem = (
+    <Dialog open={failed} onClose={() => setFailed(false)} title={t('login.signOut')} footer={<Button variant="primary" loading={busy} onClick={() => void signOut()}>{t('login.signOut')}</Button>}>
+      <Problem text={t('login.failed')} />
+    </Dialog>
+  );
+  return { signOut, problem };
 }
 
 export function SignOut({ className }: { className: string }) {
   const { t } = useTranslation();
-  const signOut = useSignOut();
+  const { signOut, problem } = useSignOut();
   return (
-    <button type="button" className={className} onClick={() => void signOut()}>
-      <ArrowRightStartOnRectangleIcon aria-hidden className="size-4 rtl:rotate-180" />
-      {t('login.signOut')}
-    </button>
+    <>
+      <button type="button" className={className} onClick={() => void signOut()}>
+        <ArrowRightStartOnRectangleIcon aria-hidden className="size-4 rtl:rotate-180" />
+        {t('login.signOut')}
+      </button>
+      {problem}
+    </>
   );
 }
 
@@ -33,7 +52,7 @@ export function SignOut({ className }: { className: string }) {
 export function AccountMenu({ className }: { className: string }) {
   const { t } = useTranslation();
   const { session } = useAuth();
-  const signOut = useSignOut();
+  const { signOut, problem } = useSignOut();
   const [changing, setChanging] = useState(false);
   if (!session) return null;
   const { name, role } = session;
@@ -55,6 +74,7 @@ export function AccountMenu({ className }: { className: string }) {
         ]}
       />
       <ChangePassword open={changing} onClose={() => setChanging(false)} />
+      {problem}
     </>
   );
 }

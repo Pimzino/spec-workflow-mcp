@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [Desktop Safari]
+        device: [Desktop Firefox, Desktop Safari]
         shard: [1/1]
     env:
       PW_DEVICE: ${{ matrix.device }}
@@ -59,51 +59,15 @@ jobs:
           echo "$SHA256  $RUNNER_TEMP/claude" | sha256sum --check
           chmod +x "$RUNNER_TEMP/claude"
           echo "CLAUDE_PATH=$RUNNER_TEMP/claude" >> "$GITHUB_ENV"
-      - run: free -m; npx playwright test e2e/login.spec.ts e2e/projects.spec.ts e2e/second-decision.spec.ts e2e/support-reminder.spec.ts e2e/undo-while-open.spec.ts e2e/company-login.spec.ts e2e/reviews.spec.ts e2e/tasks.spec.ts e2e/versions.spec.ts e2e/live-updates.spec.ts e2e/editor.spec.ts e2e/decisions.spec.ts e2e/keyboard.spec.ts e2e/unusual-files.spec.ts e2e/start-at-login.spec.ts
-      - if: always()
+      - if: matrix.device == 'Desktop Firefox'
+        run: npx playwright test e2e/dialogs.spec.ts e2e/editor.spec.ts e2e/keyboard.spec.ts e2e/accounts.spec.ts e2e/support-reminder.spec.ts e2e/login.spec.ts e2e/discoveries.spec.ts
+      - if: matrix.device == 'Desktop Safari'
+        run: free -m; npx playwright test e2e/dialogs.spec.ts e2e/editor.spec.ts e2e/keyboard.spec.ts e2e/accounts.spec.ts e2e/support-reminder.spec.ts e2e/login.spec.ts e2e/discoveries.spec.ts e2e/projects.spec.ts e2e/second-decision.spec.ts e2e/undo-while-open.spec.ts e2e/company-login.spec.ts e2e/decisions.spec.ts e2e/reviews.spec.ts e2e/tasks.spec.ts e2e/versions.spec.ts e2e/live-updates.spec.ts e2e/unusual-files.spec.ts e2e/start-at-login.spec.ts
+      - if: always() && matrix.device == 'Desktop Safari'
         run: (while true; do free -m | sed -n 2p; sleep 5; done) & npx playwright test e2e/languages.spec.ts --workers 1 --output languages; kill %1
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-${{ matrix.device == 'Desktop Firefox' && 'firefox' || 'webkit' }}-${{ strategy.job-index }}
-          path: test-results
-          retention-days: 3
-  mac:
-    name: Desktop Safari on macOS
-    runs-on: macos-latest
-    timeout-minutes: 60
-    env:
-      PW_DEVICE: Desktop Safari
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm run build
-      - name: Unpack the npm package, to test it without other packages around it
-        run: |
-          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
-          tar -xzf "$RUNNER_TEMP"/pimzino-spec-workflow-mcp-*.tgz -C "$RUNNER_TEMP"
-          echo "PACKAGE_DIR=$RUNNER_TEMP/package" >> "$GITHUB_ENV"
-      - run: npx playwright install webkit
-      - name: Get Keycloak, for the company login
-        env:
-          VERSION: 26.8.4
-          SHA256: 2668ac3b86df262d3ee1356ab90610606d2648ef7f0cce7b718d62be52e9f9cd
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/keycloak.tar.gz" "https://github.com/keycloak/keycloak/releases/download/$VERSION/keycloak-$VERSION.tar.gz"
-          echo "$SHA256  $RUNNER_TEMP/keycloak.tar.gz" | shasum -a 256 --check
-          tar -xzf "$RUNNER_TEMP/keycloak.tar.gz" -C "$RUNNER_TEMP"
-          echo "KEYCLOAK_HOME=$RUNNER_TEMP/keycloak-$VERSION" >> "$GITHUB_ENV"
-          echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
-      - run: npx playwright test --workers 1 e2e/accounts.spec.ts e2e/company-login.spec.ts e2e/editor.spec.ts e2e/projects.spec.ts e2e/console.spec.ts e2e/support-reminder.spec.ts e2e/decisions.spec.ts e2e/login.spec.ts e2e/second-decision.spec.ts e2e/undo-while-open.spec.ts e2e/start-at-login.spec.ts
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mac-webkit
           path: test-results
           retention-days: 3

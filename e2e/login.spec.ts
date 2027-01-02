@@ -592,6 +592,46 @@ test('unsaved text survives the end of the session, and signing out asks first',
   await expect(field).toHaveCount(0);
 });
 
+test.describe('a sign-out that does not work', () => {
+  test.use({ allowErrors: [/401|500/], args: ['--auth', 'accounts'] });
+  for (const [screen, viewport] of Object.entries({ desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 844 } })) test(`says so and offers it again, on a ${screen}`, async ({ dashboard, browser }, testInfo) => {
+    const member = await createFirstAdmin(browser, dashboard);
+    const { page } = member;
+    await page.setViewportSize(viewport);
+    const fail = () => page.route('**/api/auth/sign-out', (route) => route.fulfill({ status: 500, json: { error: 'Internal server error' } }), { times: 1 });
+    const dialog = page.getByRole('dialog', { name: 'Sign out' });
+    const expectProblem = async (name: string) => {
+      await expect(dialog).toContainText('That did not work. Check that the dashboard is running, and try again.');
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        await page.waitForTimeout(250); // The colours fade
+        await expect(dialog).toBeVisible();
+        await page.screenshot({ path: testInfo.outputPath(`${name}-${colorScheme}.png`) });
+      }
+    };
+
+    // The page without a project
+    await page.goto('/');
+    await fail();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expectProblem('without-project');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    await dashboard.addProject('shop', await member.headers());
+    await page.goto('/');
+    await expect(page.getByText('Pending reviews').first()).toBeVisible();
+    if (screen === 'phone') await page.getByRole('button', { name: 'Open menu' }).click();
+    await fail();
+    await page.getByRole('button', { name: /Account menu/ }).click();
+    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    await expectProblem('with-project');
+    await dialog.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+  });
+});
+
 test.describe('a login that is turned on in another tab', () => {
   test.use({ args: [] });
 
