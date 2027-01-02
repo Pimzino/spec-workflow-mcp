@@ -53,7 +53,8 @@ export function Toaster({ toasts, onDismiss }: { toasts: ToastData[]; onDismiss:
       {/* The card is not a message: outside the live region, a screen reader only reads it on request */}
       <div ref={region} aria-live="polite" />
       {createPortal(
-        <section aria-label={t('notify.region')} className="flex flex-col gap-2 not-empty:mb-2">
+        // A click on a button leaves the focus where it is. Safari would move it to what is around the message
+        <section aria-label={t('notify.region')} onMouseDown={(e) => (e.target as Element).closest('button') && e.preventDefault()} className="flex flex-col gap-2 not-empty:mb-2">
           {toasts.map((toast) => (
             <Toast key={toast.id} toast={toast} onDismiss={() => dismiss(toast.id)} />
           ))}
