@@ -643,8 +643,9 @@ test.describe('a sign-out that does not work', () => {
     await dashboard.addProject('shop', await member.headers());
     const { page } = member;
     // The page does not hear about it
-    await page.routeWebSocket(/\/ws\?/, () => undefined);
+    await page.routeWebSocket(/\/ws\?/, (socket) => socket.connectToServer().onClose(() => undefined));
     await page.goto('/');
+    await expect(page.getByText('Connected', { exact: true })).toBeVisible();
     await dashboard.stop();
     await dashboard.start(['--auth', 'off']);
     await page.getByRole('button', { name: /Account menu/ }).click();
