@@ -64,7 +64,7 @@ export function useDecision({ approval, version, unsent, seen, isCurrent }: Opti
       if (!result.ok) {
         // Somebody else was faster, and this page does not know yet
         if (result.status === 422) void reloadAll();
-        const known = { 404: t('review.notFound'), 410: t('review.missing'), 422: t('review.closed'), 423: t('review.unreadable'), 415: t('review.refused'), 503: t('review.unrecorded'), 504: t('review.busy') }[result.status];
+        const known = { 404: t('review.notFound'), 410: t('review.missing'), 422: t('review.closed'), 423: t('review.unreadable'), 415: t('review.refused'), 503: t('review.unrecorded'), 504: t('review.busy'), 507: t('review.readOnly') }[result.status];
         toast({ tone: 'error', message: t('review.sendFailed'), detail: known ?? result.error });
         return false;
       }

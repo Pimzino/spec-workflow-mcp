@@ -290,6 +290,7 @@
     "decidedSince": "더 최근의 결정이 있습니다. 그 결정은 그대로 유지됩니다.",
     "unrecorded": "지금은 기록을 저장할 수 없습니다. 잠시 후 다시 시도하세요.",
     "busy": "지금 다른 프로그램이 리뷰를 변경하고 있습니다. 잠시 후 다시 시도하세요.",
+    "readOnly": "이 프로젝트의 .spec-workflow 폴더는 읽기 전용입니다.",
     "changesDialog": {
       "withComments_other": "에이전트가 댓글 {{count}}개를 받아 문서를 수정합니다.",
       "noComments": "에이전트가 이 메모를 받아 문서를 수정합니다.",

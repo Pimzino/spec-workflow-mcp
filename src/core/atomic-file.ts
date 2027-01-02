@@ -77,7 +77,7 @@ export function withFileLock<T>(filePath: string, task: () => Promise<T>, check?
       await pause(10 + Math.random() * 30);
     }
     // To copy a large spec to another disk takes a while. Without the file, somebody has taken over, and that is not for this to repair.
-    const renewal = setInterval(() => void fs.utimes(lockPath, new Date(), new Date()).catch(() => {}), STALE_LOCK_MS / 4);
+    const renewal = setInterval(() => void fs.lutimes(lockPath, new Date(), new Date()).catch(() => {}), STALE_LOCK_MS / 4);
     try {
       return await task();
     } finally {

@@ -25,6 +25,7 @@ export type ActivityEvent = { at: string } & (
 
 /** Everything that left a trace in the files of a project, newest first. With accounts, also who asked for reviews and decided. */
 export async function getActivity({ parser, approvalStorage, projectPath }: ProjectContext, history?: ReviewHistory): Promise<ActivityEvent[]> {
+  await history?.finishAll(approvalStorage).catch(error => console.error('The history has entries that are not finished:', error));
   const [specs, approvals] = await Promise.all([parser.getAllSpecs(), approvalStorage.getAllApprovals()]);
   const events: ActivityEvent[] = [];
 

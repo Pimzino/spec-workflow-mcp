@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdir, readdir, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readdir, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
@@ -153,6 +153,57 @@ test('a program that changes a review all the time ends a decision with a true r
   expect(await way.decide(id, 'approve')).toMatchObject({ ok: true });
 });
 
+test('a list waits once for a lock that never goes away, and a folder that is read-only says so', async ({ dashboard }) => {
+  const way = await open(dashboard.url, join(dashboard.root, 'shop'));
+  const ids = await Promise.all([SPEC, 'gift-cards', 'steering'].map(async (spec) => (await dashboard.approval('shop', spec)).id));
+  const approveAll = async () => (JSON.parse((await call(dashboard.url, 'POST', `${way.base}/approvals/batch/approve`, {}, { ids })).body) as { failed: { reason: string }[] }).failed.map(({ reason }) => reason);
+  await writeFile(lockOf(dashboard), 'somebody');
+  const renewal = setInterval(() => void utimes(lockOf(dashboard), new Date(), new Date()), 1000);
+  const from = Date.now();
+  expect(await approveAll()).toEqual(['busy', 'busy', 'busy']);
+  expect(Date.now() - from).toBeLessThan(40_000);
+  clearInterval(renewal);
+  await rm(lockOf(dashboard));
+  if (process.platform === 'win32' || process.getuid!() === 0) return; // Everybody may write everywhere
+  await chmod(dashboard.path('shop'), 0o555);
+  expect(await approveAll()).toEqual(['readOnly', 'readOnly', 'readOnly']);
+  await chmod(dashboard.path('shop'), 0o755);
+  expect(await approveAll()).toEqual([]);
+});
+
+test('the job for archived specs looks at them only when it is its turn', async () => {
+  // A dashboard in 90 days, because nobody can make a file that the system calls old
+  const ahead = 90 * 24 * 3_600_000;
+  const clock = `const Now = Date; globalThis.Date = class extends Now { constructor(...given) { super(...(given.length ? given : [Now.now() + ${ahead}])); } static now() { return Now.now() + ${ahead}; } }`;
+  const dashboard = await Dashboard.create({ NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(clock)}` });
+  try {
+    await dashboard.start();
+    const file = 'archive/specs/old-login/requirements.md';
+    await dashboard.write('shop', file, 'Old text');
+    await open(dashboard.url, join(dashboard.root, 'shop'));
+    const job = { id: 'tidy', name: 'Tidy', type: 'cleanup-archived-specs', enabled: false, config: { daysOld: 30 }, schedule: '0 0 * * *' };
+    expect((await call(dashboard.url, 'POST', '/api/jobs', {}, job)).status).toBe(200);
+    const run = () => call(dashboard.url, 'POST', '/api/jobs/tidy/run', {}, {});
+    const touch = (path: string) => utimes(path, new Date(Date.now() + ahead), new Date(Date.now() + ahead));
+    // Somebody restores the spec, edits it and archives it again, and the job waits for that
+    await writeFile(lockOf(dashboard), 'somebody');
+    await touch(lockOf(dashboard));
+    const waiting = run();
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await dashboard.write('shop', file, 'New text');
+    await touch(dashboard.path('shop', ...file.split('/')));
+    await rm(lockOf(dashboard));
+    expect((await waiting).status).toBe(200);
+    expect(await dashboard.read('shop', file)).toBe('New text');
+
+    await dashboard.write('shop', file, 'Nobody came back to it');
+    expect((await run()).status).toBe(200);
+    expect(await dashboard.exists('shop', file)).toBe(false);
+  } finally {
+    await dashboard.dispose();
+  }
+});
+
 test('a request cannot take the place of the lock', async ({ dashboard }) => {
   const shop = join(dashboard.root, 'shop');
   const way = await open(dashboard.url, shop);
@@ -268,6 +319,64 @@ withLogin.describe('with accounts', () => {
     inDatabase(dashboard, (db) => db.prepare("UPDATE review SET project = 'unsaved: ' || project WHERE approvalId = ?").run(id));
     await dashboard.start();
     expect([await shown(), rows()]).toEqual([1, ['approved']]);
+
+    // Another program is still saving it: neither a command nor somebody who looks may take its entry away
+    const approved = await dashboard.read('shop', `approvals/${SPEC}/${id}.json`);
+    const change = (sql: string) => inDatabase(dashboard, (db) => db.prepare(sql).run(id));
+    await writeFile(lockOf(dashboard), 'another program');
+    change("UPDATE review SET project = 'unsaved: ' || project WHERE approvalId = ?");
+    await dashboard.write('shop', `approvals/${SPEC}/${id}.json`, JSON.stringify({ ...JSON.parse(approved), status: 'pending', respondedAt: undefined }));
+    expect(dashboard.run(['--auth-link', 'priya'])).toMatchObject({ code: 0 });
+    expect(rows()).toEqual(['approved']);
+    const looking = shown();
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await dashboard.write('shop', `approvals/${SPEC}/${id}.json`, approved);
+    change("UPDATE review SET project = substr(project, 10) WHERE approvalId = ?");
+    await rm(lockOf(dashboard));
+    expect([await looking, rows()]).toEqual([1, ['approved']]);
+  });
+
+  withLogin('an entry that was left over goes only when the change was certainly not saved', async ({ dashboard, browser }, testInfo) => {
+    const admin = await createFirstAdmin(browser, dashboard);
+    const headers = await admin.headers();
+    const way = await open(dashboard.url, join(dashboard.root, 'shop'), headers);
+    const times = ['2027-01-01T01:00:00.000Z', '2027-01-01T02:00:00.000Z', '2027-01-01T03:00:00.000Z'] as const;
+    const pending = { status: 'pending' };
+    const decided = (status: string, at: string) => ({ status, respondedAt: at });
+    // Each entry is an action and its time. The first one is left over, and the review is as in `file`.
+    const cases: Record<string, { entries: [action: string, at: string][]; file: object | string | null; stays: boolean }> = {
+      'approved, and saved': { entries: [['approved', times[0]]], file: decided('approved', times[0]), stays: true },
+      'approved, and saved with another title since': { entries: [['approved', times[0]]], file: { ...decided('approved', times[0]), title: 'Other' }, stays: true },
+      'approved, and pending': { entries: [['approved', times[0]]], file: pending, stays: false },
+      'approved, and VS Code rejected it later': { entries: [['approved', times[0]]], file: decided('rejected', times[1]), stays: false },
+      'approved, and the review is gone': { entries: [['approved', times[0]]], file: null, stays: true },
+      'approved, and nobody can read the review': { entries: [['approved', times[0]]], file: '{', stays: true },
+      'approved, then undone': { entries: [['approved', times[0]], ['undone', times[1]]], file: pending, stays: true },
+      'approved, then rejected without an undo': { entries: [['approved', times[0]], ['rejected', times[1]]], file: decided('rejected', times[1]), stays: false },
+      'undone, and pending': { entries: [['undone', times[1]]], file: pending, stays: true },
+      'undone, and still approved': { entries: [['undone', times[1]]], file: decided('approved', times[0]), stays: false },
+      'undone, and VS Code rejected it later': { entries: [['undone', times[1]]], file: decided('rejected', times[2]), stays: true },
+      'undone, and the review is gone': { entries: [['undone', times[1]]], file: null, stays: true },
+      'undone, then rejected': { entries: [['undone', times[1]], ['rejected', times[2]]], file: decided('rejected', times[2]), stays: true },
+      'requested': { entries: [['requested', times[0]]], file: pending, stays: true },
+    };
+    const names = Object.keys(cases);
+    for (const [index, { file }] of Object.values(cases).entries()) {
+      const review = { id: `left_${index}`, title: 'Left', filePath: '.spec-workflow/specs/saved-addresses/requirements.md', type: 'document', createdAt: times[0], category: 'spec', categoryName: 'saved-addresses' };
+      if (file) await dashboard.write('shop', `approvals/saved-addresses/left_${index}.json`, typeof file === 'string' ? file : JSON.stringify({ ...review, ...file }));
+    }
+    const shop = join(dashboard.root, 'shop');
+    inDatabase(dashboard, (db) => {
+      const insert = db.prepare("INSERT INTO review (project, approvalId, action, at, title, filePath, category, categoryName, userId, person) VALUES (?, ?, ?, ?, 'Left', '.spec-workflow/specs/saved-addresses/requirements.md', 'spec', 'saved-addresses', 'x', 'Priya Shah')");
+      // A copy of the project has the same review IDs, and says nothing about this one
+      insert.run(`${shop}-copy`, 'left_2', 'undone', times[1]);
+      for (const [index, { entries }] of Object.values(cases).entries()) for (const [position, [action, at]] of entries.entries()) insert.run(`${position ? '' : 'unsaved: '}${shop}`, `left_${index}`, action, at);
+    });
+    expect((await call(dashboard.url, 'GET', `${way.base}/activity`, headers)).status).toBe(200);
+    const stays = inDatabase(dashboard, (db) => Object.values(cases).map(({ entries: [first] }, index) => db.prepare('SELECT 1 FROM review WHERE project = ? AND approvalId = ? AND action = ? AND at = ?').get(shop, `left_${index}`, ...first!) !== undefined));
+    await writeFile(testInfo.outputPath('stays.json'), JSON.stringify(Object.fromEntries(names.map((name, index) => [name, stays[index]])), null, 1));
+    expect(Object.fromEntries(names.map((name, index) => [name, stays[index]]))).toEqual(Object.fromEntries(names.map((name) => [name, cases[name]!.stays])));
+    expect(inDatabase(dashboard, (db) => db.prepare("SELECT COUNT(*) AS n FROM review WHERE project LIKE 'unsaved: %'").get()!.n)).toBe(0);
   });
 
   withLogin('the history of a project names the person under each of its paths', async ({ dashboard, browser }) => {

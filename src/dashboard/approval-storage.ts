@@ -239,7 +239,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     const categoryDir = PathUtils.safeJoin(this.approvalsDir, categoryName);
     await PathUtils.outsideAsMissing(PathUtils.ensureDirWithinBases(categoryDir, this.bases));
 
-    await this.saveRecorded(join(categoryDir, `${id}.json`), approval, record);
+    await changeReviews(this.projectPath, () => this.saveRecorded(join(categoryDir, `${id}.json`), approval, record));
 
     // Capture initial snapshot
     try {

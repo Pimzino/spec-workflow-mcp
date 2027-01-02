@@ -228,14 +228,17 @@ export class JobScheduler {
   }
 
   /** The only job that removes specs for good. */
-  private async deleteOldArchivedSpecs({ parser, projectPath }: ProjectContext, cutoff: number): Promise<CleanupResult> {
-    const names = (await parser.getAllArchivedSpecs()).map(spec => spec.name);
-    const { unused, specsDir } = await this.findUnused(projectPath, PathUtils.getArchiveSpecsPath(projectPath), names, cutoff);
-    const { done, failed } = await this.forEachSpec(unused, name => changeReviews(projectPath, async () => {
-      await fs.rm(join(specsDir, name), { recursive: true, force: true });
-      await this.deleteApprovals(PathUtils.getArchiveApprovalPath(projectPath, name), PathUtils.getProjectBases(projectPath));
-    }));
-    return { processed: names.length, deleted: done, failed };
+  private deleteOldArchivedSpecs({ parser, projectPath }: ProjectContext, cutoff: number): Promise<CleanupResult> {
+    // Also the choice: while this waits, somebody can restore a spec, edit it and archive it again
+    return changeReviews(projectPath, async () => {
+      const names = (await parser.getAllArchivedSpecs()).map(spec => spec.name);
+      const { unused, specsDir } = await this.findUnused(projectPath, PathUtils.getArchiveSpecsPath(projectPath), names, cutoff);
+      const { done, failed } = await this.forEachSpec(unused, async name => {
+        await fs.rm(join(specsDir, name), { recursive: true, force: true });
+        await this.deleteApprovals(PathUtils.getArchiveApprovalPath(projectPath, name), PathUtils.getProjectBases(projectPath));
+      });
+      return { processed: names.length, deleted: done, failed };
+    });
   }
 
   /** Decides about all specs before the first one is touched, because deleting cannot be undone. */
@@ -262,6 +265,8 @@ export class JobScheduler {
         await action(name);
         done++;
       } catch (error) {
+        // The next one would wait for just as long
+        if (error instanceof UserError && error.statusCode === 504) throw error;
         console.error(`Failed to clean up ${name}:`, error);
       }
     }

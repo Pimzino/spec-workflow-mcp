@@ -2,6 +2,7 @@ import { existsSync, promises as fs } from 'fs';
 import { join, posix } from 'path';
 import { withFileLock } from './atomic-file.js';
 import { readProjectText } from './document-file.js';
+import { hasCode, UserError } from './errors.js';
 import { isRecord } from './json-file.js';
 import { PathUtils } from './path-utils.js';
 import type { ReviewStatus } from '../types.js';
@@ -72,7 +73,11 @@ export function refersToSpec(filePath: string, specName: string): boolean {
 export async function changeReviews<T>(projectPath: string, task: () => Promise<T>): Promise<T> {
   // Without .spec-workflow there is nothing to change, and the task knows how to say that
   if (!existsSync(PathUtils.getWorkflowRoot(projectPath))) return task();
-  return withFileLock(PathUtils.getApprovalsPath(projectPath), task);
+  const path = PathUtils.getApprovalsPath(projectPath);
+  return withFileLock(path, task).catch((error: NodeJS.ErrnoException) => {
+    const isReadOnly = hasCode(error, 'EACCES', 'EPERM', 'EROFS') && error.path === `${path}.lock`;
+    throw isReadOnly ? new UserError('Nothing was saved, because the folder .spec-workflow is read-only.', 507) : error;
+  });
 }
 
 /** Approval files may be half-written or edited by hand. Such files are skipped. */
