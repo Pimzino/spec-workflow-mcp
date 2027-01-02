@@ -16,7 +16,14 @@ export { expect };
 function isolated(root: string): Record<string, string> {
   const { ELECTRON_RUN_AS_NODE: runAsNode, ...env } = process.env;
   void runAsNode;
-  return { ...(env as Record<string, string>), VSCODE_PORTABLE: root, COPILOT_HOME: join(root, 'copilot') };
+  return {
+    ...(env as Record<string, string>),
+    VSCODE_PORTABLE: root,
+    // These two win over the line above when somebody has set them
+    VSCODE_EXTENSIONS: join(root, 'extensions'),
+    VSCODE_AGENT_PLUGINS: join(root, 'agent-plugins'),
+    COPILOT_HOME: join(root, 'copilot'),
+  };
 }
 
 /** Quiet, the same on every computer, and with dialogs that a test can click. */
