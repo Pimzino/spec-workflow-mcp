@@ -121,7 +121,8 @@ test('shows discoveries and saves what a person decides', async ({ page, dashboa
   // The section sits before the files, and nothing of it is taken for a file
   await expect(panel.getByRole('heading', { level: 3 })).toHaveText(['Discoveries (2)', 'Files changed (1)']);
 
-  await first.getByRole('button', { name: 'Plan should change' }).click();
+  // Safari does not focus a button that is clicked
+  await first.getByRole('button', { name: 'Plan should change' }).press('Enter');
   await expect(first.getByRole('button')).toHaveText(['Change choice']);
   await expect(first.getByRole('button', { name: 'Change choice' })).toBeFocused();
   await expect(first).toContainText('Plan should change');
@@ -217,6 +218,8 @@ test('keeps an explanation with its choice when the window or the page moves', a
   await page.mouse.move(0, 0);
   await expect(shown).toHaveCount(0);
   await page.setViewportSize({ width: 1190, height: 500 });
+  // Otherwise each browser scrolls as far as it likes
+  await last.evaluate((button) => button.scrollIntoView({ block: 'center' }));
   await last.hover();
   expect(await place(last)).toEqual(before);
   await page.mouse.move(0, 0);
@@ -248,7 +251,8 @@ test('keeps an explanation with its choice when the window or the page moves', a
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test('shows both marks, and a tap decides without an explanation in the way', async ({ page, dashboard }) => {
+  test('shows both marks, and a tap decides without an explanation in the way', async ({ page, dashboard, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only in Chromium can a test hold a finger on the page');
     await dashboard.write('shop', file, LOG.replace(/^(- \*\*Proposal:.* it)$/m, '$1\n- **Decision:** plan-change'));
     await page.goto('/logs');
     const row = page.getByRole('row', { name: /Built the payment form/ });
@@ -346,7 +350,7 @@ test.describe('a discovery that changed before the decision was saved', () => {
       await dashboard.write('shop', file, changed);
       await route.continue();
     }, { times: 1 });
-    await second.getByRole('button', { name: 'Not right' }).click();
+    await second.getByRole('button', { name: 'Not right' }).press('Enter');
     const message = second.getByRole('alert');
     await expect(message).toContainText('Your choice was not saved');
     await expect(message).toContainText('This discovery has changed. Read the new version, then choose again.');

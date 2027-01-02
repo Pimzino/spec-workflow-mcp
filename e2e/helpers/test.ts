@@ -2,6 +2,11 @@ import { test as base, expect, type Page } from '@playwright/test';
 import { Dashboard } from './dashboard';
 import { seedShop } from './seed';
 
+/** How Firefox and WebKit write about a server that says no or is gone. In Chromium, each test names what it expects. */
+const NETWORK = /^console: .*(?:WebSocket|ws:\/\/|Failed to load resource|Importing a module script failed)/;
+/** Firefox has a setting for it in playwright.config.ts. WebKit never lets a test read the clipboard. */
+export const readClipboard = async ({ browserName }: { browserName: string }, use: (permissions: string[]) => Promise<void>) => use(browserName === 'chromium' ? ['clipboard-read', 'clipboard-write'] : []);
+
 interface Fixtures {
   dashboard: Dashboard;
   /** Console errors a test expects, such as the one for a server it stopped. */
@@ -22,7 +27,8 @@ export const test = base.extend<Fixtures>({
   baseURL: async ({ dashboard }, use) => use(dashboard.url),
   // Every test also proves that the page logs no error and loads nothing from another site
   watch: [
-    async ({ page, dashboard, allowErrors }, use) => {
+    async ({ page, dashboard, allowErrors, browserName }, use) => {
+      const allowed = browserName === 'chromium' ? allowErrors : [...allowErrors, NETWORK];
       const problems: string[] = [];
       page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
       page.on('console', (message) => message.type() === 'error' && problems.push(`console: ${message.text()}`));
@@ -30,7 +36,7 @@ export const test = base.extend<Fixtures>({
         if (!request.url().startsWith(dashboard.url) && !/^(?:data|blob):/.test(request.url())) problems.push(`external request: ${request.url()}`);
       });
       await use();
-      expect(problems.filter((problem) => !allowErrors.some((allowed) => allowed.test(problem)))).toEqual([]);
+      expect(problems.filter((problem) => !allowed.some((pattern) => pattern.test(problem)))).toEqual([]);
     },
     { auto: true },
   ],

@@ -1,4 +1,4 @@
-import { expect, test } from './helpers/test';
+import { expect, readClipboard, test } from './helpers/test';
 
 const tasksFile = 'specs/checkout-redesign/tasks.md';
 
@@ -55,15 +55,18 @@ test('moves a card on the board with the mouse', async ({ page, dashboard }) => 
   await expect.poll(() => dashboard.read('shop', tasksFile)).toContain('- [-] 4. Write the end-to-end tests');
 });
 
-test('copies the prompt', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/tasks?spec=checkout-redesign&task=2');
-  await page.getByRole('button', { name: 'Copy prompt' }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Role: Developer | Task: Build the form | Success: Tests pass');
-  await page.getByRole('button', { name: 'Actions for 3. Send the confirmation email' }).click();
-  await page.getByRole('menuitem', { name: 'Copy prompt' }).click();
-  await expect(page.getByText('Prompt of task 3 copied')).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Please work on task 3 for spec "checkout-redesign"');
+test.describe('the clipboard', () => {
+  test.use({ permissions: readClipboard });
+  test.skip(({ browserName }) => browserName === 'webkit', 'It reads the clipboard');
+  test('copies the prompt', async ({ page }) => {
+    await page.goto('/tasks?spec=checkout-redesign&task=2');
+    await page.getByRole('button', { name: 'Copy prompt' }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Role: Developer | Task: Build the form | Success: Tests pass');
+    await page.getByRole('button', { name: 'Actions for 3. Send the confirmation email' }).click();
+    await page.getByRole('menuitem', { name: 'Copy prompt' }).click();
+    await expect(page.getByText('Prompt of task 3 copied')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Please work on task 3 for spec "checkout-redesign"');
+  });
 });
 
 test('shows a change the agent makes', async ({ page, dashboard }) => {

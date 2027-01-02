@@ -8,7 +8,7 @@ import { accept, call, codeIn, connect, cookieOf, createFirstAdmin, inDatabase, 
 import { DIST } from './helpers/program';
 import { RECORDED, TUNNEL_NAME } from './helpers/recorded-headers';
 import { askEverything, checkList, type Visitors } from './helpers/routes';
-import { expect } from './helpers/test';
+import { expect, readClipboard } from './helpers/test';
 
 test.describe('every route, by role', () => {
   for (const [name, options] of Object.entries({
@@ -201,7 +201,7 @@ test.describe('the start', () => {
 });
 
 test.describe('the browser', () => {
-  test.use({ args: [], permissions: ['clipboard-read', 'clipboard-write'] });
+  test.use({ args: [], permissions: readClipboard });
 
   test('from no login to a password, for two browsers that race for the link', async ({ page, dashboard, browser }, testInfo) => {
     await dashboard.addProject('shop');
@@ -276,7 +276,7 @@ test.describe('the browser', () => {
     await Promise.all(contexts.map((context) => context.close()));
   });
 
-  test('tokens: made, used, shown once and revoked', async ({ page, dashboard }, testInfo) => {
+  test('tokens: made, used, shown once and revoked', async ({ browserName, page, dashboard }, testInfo) => {
     await dashboard.stop();
     await dashboard.start(['--auth', 'password']);
     await page.goto(`/setup#${codeIn(dashboard.log)}`);
@@ -351,7 +351,7 @@ test.describe('the browser', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'Token for “Build server”' })).toBeFocused();
     await page.getByRole('button', { name: 'Copy: Token' }).click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^swm_[\w-]{43}$/);
+    if (browserName !== 'webkit') expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^swm_[\w-]{43}$/);
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });
       await page.screenshot({ path: testInfo.outputPath(`tokens-${colorScheme}.png`) });

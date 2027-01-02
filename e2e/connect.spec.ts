@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { Dashboard } from './helpers/dashboard';
-import { expect, test as base } from './helpers/test';
+import { expect, readClipboard, test as base } from './helpers/test';
 
 const test = base.extend({
   // No project: this is where somebody starts
@@ -12,10 +12,11 @@ const test = base.extend({
     await use(dashboard);
     await dashboard.dispose();
   },
-  permissions: ['clipboard-read', 'clipboard-write'],
+  permissions: readClipboard,
 });
 
-test('the first page leads to a setup that works, for every tool in the guide', async ({ page, dashboard }, testInfo) => {
+test('the first page leads to a setup that works, for every tool in the guide', async ({ page, dashboard, browserName }, testInfo) => {
+  test.skip(browserName === 'webkit', 'It reads the clipboard');
   await page.goto('/');
   await page.getByRole('link', { name: 'Show the setup for my AI tool' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Connect an AI tool' })).toBeVisible();

@@ -3,6 +3,7 @@ import { expect, test } from './helpers/test';
 
 // Playwright hides scroll bars unless it is told not to
 test.use({ launchOptions: { executablePath: process.env.CHROME_PATH, ignoreDefaultArgs: ['--hide-scrollbars'] } });
+const NO_SCROLL_BARS = 'The other browsers lay scroll bars over the page in tests, so there is nothing to measure or drag';
 
 test('a menu that a password manager adds to a dialog does not give it scroll bars', async ({ page }) => {
   await page.goto('/automation');
@@ -28,7 +29,8 @@ test('a menu that a password manager adds to a dialog does not give it scroll ba
   expect(menu.y).toBeCloseTo(field.y + field.height, 0);
 });
 
-test('a dialog that is too tall scrolls, its scroll bar keeps it open and a click outside closes it', async ({ page }) => {
+test('a dialog that is too tall scrolls, its scroll bar keeps it open and a click outside closes it', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', NO_SCROLL_BARS);
   await page.setViewportSize({ width: 1000, height: 400 });
   await page.goto('/automation');
   await page.getByRole('button', { name: 'New job' }).click();
@@ -192,7 +194,8 @@ for (const { size, name, bar } of [
   { size: { width: 390, height: 844 }, name: 'customer_portal_frontend_service_monorepo_v2', bar: false },
   { size: { width: 320, height: 256 }, name: 'long_name_'.repeat(20), bar: true },
 ]) {
-  test(`every button of a dialog can be reached with a name of ${name.length} characters`, async ({ page }) => {
+  test(`every button of a dialog can be reached with a name of ${name.length} characters`, async ({ page, browserName }) => {
+    test.skip(bar && browserName !== 'chromium', NO_SCROLL_BARS);
     const job = { id: 'j', name, type: 'cleanup-specs', enabled: true, config: { daysOld: 90 }, schedule: '0 2 * * 0', createdAt: '2026-01-01T00:00:00Z' };
     await page.route('**/api/jobs', (route) => route.fulfill({ json: [job] }));
     await page.goto('/automation');

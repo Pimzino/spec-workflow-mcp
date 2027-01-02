@@ -62,7 +62,7 @@ To try your version in an AI tool over stdio, run `npm run build` and use `node`
 | `npx vitest run` | Unit and server tests. Add a path to run one file |
 | `npx tsc --noEmit` | Type check of the server |
 | `npm run typecheck` | Type check of the dashboard UI, the browser tests and the recording script |
-| `npm run test:e2e` | Tests the built dashboard in Chromium. Needs `npm run build` first. Set `PACKAGE_DIR` to the folder of an unpacked npm package to test that, as CI does |
+| `npm run test:e2e` | Tests the built dashboard in Chromium. Needs `npm run build` first. Set `PACKAGE_DIR` to the folder of an unpacked npm package to test that, as CI does. Set `E2E_DEVICE` to `Desktop Firefox` or `Desktop Safari` for another browser, as `other-browsers.yml` does every night |
 | `npm run validate:i18n` | Compares all translations with the English text |
 | `npm run check:links` | Checks the links in all Markdown files |
 | `npm run test:release` | Checks the contents of the npm package. Needs `npm run build` first |
