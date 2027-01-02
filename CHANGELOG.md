@@ -17,6 +17,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - Signing out, or signing in as somebody else, now also counts for a password change that is still under way in the same browser.
 - A new access token is now shown only to the person who created it, also when several people use the same browser.
 - A second decision no longer replaces the first one. Before, a page that did not know about a decision yet could turn an approval into a rejection. Now it says that the review is decided, and you can still take a decision back with **Undo**.
+- The dashboard now keeps what it knows about a recent password change when it restarts. Before, a restart lost it.
 
 ## [2027.1.0] - 2027-01-01
 
