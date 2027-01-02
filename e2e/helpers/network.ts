@@ -5,6 +5,7 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { createServer, connect, type AddressInfo, type Server, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
 import { createServer as createTlsServer, type TLSSocket } from 'node:tls';
 
 /**
@@ -71,7 +72,7 @@ export class Network {
   }
 }
 
-/** Another port of this computer that leads to `port`. It keeps the answer to `request`, such as `POST /api/example`, until `release`. */
+/** Another port of this computer that leads to `port`. It keeps the answer to `request`, such as `POST /api/example`, until `release`. Without the dashboard, no answer comes. */
 export async function holdAnswer(port: number, request: string): Promise<{ port: number; release: () => void; close: () => void }> {
   const sockets: Socket[] = [];
   let release: () => void = () => assert.fail(`Nobody sent ${request}`);
@@ -81,9 +82,12 @@ export async function holdAnswer(port: number, request: string): Promise<{ port:
     browser.on('data', (data) => {
       if (!data.toString().startsWith(`${request} `)) return;
       dashboard.unpipe(browser);
-      release = () => dashboard.pipe(browser);
+      // Read all the same, or nobody hears that the dashboard has gone
+      const held = dashboard.pipe(new PassThrough());
+      release = () => held.pipe(browser);
     });
     browser.pipe(dashboard).pipe(browser);
+    dashboard.on('close', () => browser.destroy());
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   return {

@@ -141,6 +141,7 @@
   },
   "status": {
     "missing": "Non iniziato",
+    "unreadable": "Non leggibile",
     "draft": "Bozza",
     "written": "Scritto",
     "in-review": "Revisione in attesa",
@@ -726,6 +727,7 @@
     "wrong": "Password errata.",
     "tooMany": "Troppi tentativi. Riprova tra {{time}}.",
     "failed": "Non ha funzionato. Controlla che la dashboard sia in esecuzione e riprova.",
+    "unsure": "Non è arrivata alcuna risposta, quindi la nuova password potrebbe essere già valida. Per accedere, prova prima quella nuova, poi quella vecchia.",
     "forgot": "Hai dimenticato la password?",
     "forgotHint": "Esegui questo sul computer con la dashboard. Mostra un link per impostarne una nuova.",
     "withNpx": "Installato con npx",

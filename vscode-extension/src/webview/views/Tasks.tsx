@@ -9,6 +9,7 @@ export function Tasks({ state }: { state: ProjectState }) {
   const { specs, selected } = state;
   const active = selected && !selected.archived ? selected : null;
   const tasks = active?.tasks ?? [];
+  const isUnreadable = specs.find(({ name: spec }) => spec === active?.name)?.phases?.tasks?.status === 'unreadable';
   const done = tasks.filter((task) => task.status === 'completed').length;
   // What needs a person first, otherwise where the work is
   const focus = tasks.find((task) => task.status === 'blocked') ?? tasks.find((task) => task.status === 'in-progress');
@@ -23,7 +24,7 @@ export function Tasks({ state }: { state: ProjectState }) {
       <div className="toolbar">
         <SpecPicker specs={specs} value={active?.name ?? ''} onChange={(spec) => send({ type: 'select', spec, archived: false })} />
       </div>
-      {active && tasks.length === 0 && <Empty title={t('tasks.none')}>{t('tasks.noneHint')}</Empty>}
+      {active && tasks.length === 0 && (isUnreadable ? <Empty title={t('review.unreadable')} /> : <Empty title={t('tasks.none')}>{t('tasks.noneHint')}</Empty>)}
       {active && tasks.length > 0 && (
         <>
           <div className="summary">

@@ -10,7 +10,7 @@ import { parseTasksFromMarkdown } from '../../../src/core/task-parser';
 import { type ApprovalRequest, ApprovalStorage } from '../../../src/dashboard/approval-storage';
 import { decideDiscovery } from '../../../src/dashboard/decide-discovery';
 import { ImplementationLogManager } from '../../../src/dashboard/implementation-log-manager';
-import { readProjectFile } from '../../../src/dashboard/project-files';
+import { readIfThere, readProjectFile } from '../../../src/dashboard/project-files';
 import { changeTaskStatus } from '../../../src/dashboard/tasks';
 import { feedbackSummary } from '../../../src/dashboard_frontend/src/lib/feedback';
 import {
@@ -146,8 +146,9 @@ export class Project {
     const approvals = await readApprovals(approvalsDir, this.bases);
     return Promise.all(
       STEERING_DOCUMENTS.map(async (name): Promise<SteeringDocument> => {
-        const file = await readProjectFile(this.folders, this.steeringPath(name)).catch(() => null);
+        const file = await readIfThere(this.folders, this.steeringPath(name)).catch(() => 'unreadable' as const);
         if (!file) return { name, status: 'missing' };
+        if (file === 'unreadable') return { name, status: file };
         const waiting = approvals.some((approval) => approval.status === 'pending' && basename(approval.filePath.replaceAll('\\', '/')) === `${name}.md`);
         return { name, status: waiting ? 'in-review' : 'written', lastModified: file.lastModified };
       }),
@@ -167,6 +168,9 @@ export class Project {
   private async openable(path: string): Promise<string> {
     const realPath = await PathUtils.resolveRealPathWithinBases(path, this.bases);
     if (!(await fs.stat(checkMarkdown(realPath))).isFile()) throw new NotAFileError(`Not a regular file: ${path}`);
+    await fs.access(realPath, fs.constants.R_OK).catch(() => {
+      throw new UserError('The document cannot be read right now', 423);
+    });
     return path;
   }
 

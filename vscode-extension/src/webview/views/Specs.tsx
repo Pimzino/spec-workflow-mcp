@@ -65,7 +65,7 @@ function Spec({ spec, archived, open, onToggle }: { spec: SpecSummary; archived:
         <div className="details">
           <ul className="rows">
             {DOCUMENTS.map((document) => {
-              const { exists = false, status = 'missing' } = (spec.phases?.[document] ?? {}) as { exists?: boolean; status?: 'missing' };
+              const { exists = false, status = 'missing' } = (spec.phases?.[document] ?? {}) as { exists?: boolean; status?: 'missing' | 'unreadable' };
               return (
                 <li key={document}>
                   <button type="button" className="row line" disabled={!exists} onClick={() => send({ type: 'open-document', spec: spec.name, archived, document })}>

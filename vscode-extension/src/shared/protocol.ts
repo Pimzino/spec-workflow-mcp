@@ -36,7 +36,7 @@ export interface Review {
 
 export interface SteeringDocument {
   name: SteeringName;
-  status: 'missing' | 'written' | 'in-review';
+  status: 'missing' | 'unreadable' | 'written' | 'in-review';
   lastModified?: string;
 }
 

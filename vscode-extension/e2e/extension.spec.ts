@@ -1140,6 +1140,38 @@ test('opens the tasks at the blocked one', async ({ editor: { view }, workspace 
   await expect(view.getByRole('combobox', { name: 'Status of task 1: To do' })).not.toBeInViewport();
 });
 
+test('does not call a document missing that it cannot read', async ({ editor: { page, view, command }, workspace }, testInfo) => {
+  test.skip(process.platform === 'win32', 'files cannot be made unreadable that way');
+  const closed = ['steering/product.md', 'specs/checkout-redesign/design.md', 'specs/checkout-redesign/tasks.md'].map((file) => workspace.path(file));
+  await workspace.write('steering/structure.md', '# Structure\n');
+  for (const file of closed) await chmod(file, 0);
+  await command('Spec Workflow: Refresh');
+  const cannot = 'The document cannot be read right now.';
+
+  await view.getByRole('tab', { name: 'Steering' }).click();
+  const product = view.getByRole('button', { name: /^Product/ });
+  await expect(product).toContainText('Cannot be read');
+  // The prompt to write what is missing
+  await expect(view.getByRole('button', { name: 'Copy prompt' })).toHaveCount(0);
+  await product.click();
+  await expect(message(page, cannot)).toBeVisible();
+  await closeMessage(page, cannot);
+
+  await view.getByRole('tab', { name: 'Specs' }).click();
+  await view.getByRole('button', { name: /^Checkout redesign/ }).click();
+  await expect(view.getByRole('button', { name: /^Checkout redesign/ })).toContainText('Cannot be read');
+  await expect(view.getByRole('button', { name: /^Design/ })).toContainText('Cannot be read');
+  await page.screenshot({ path: testInfo.outputPath('unreadable.png') });
+  await view.getByRole('button', { name: /^Design/ }).click();
+  await expect(message(page, cannot)).toBeVisible();
+  await view.getByRole('button', { name: 'Show tasks' }).click();
+  await expect(view.getByText(cannot)).toBeVisible();
+
+  for (const file of closed) await chmod(file, 0o644);
+  await command('Spec Workflow: Refresh');
+  await expect(view.getByText('1 of 4 done')).toBeVisible();
+});
+
 test('works with the keyboard', async ({ editor: { view } }) => {
   await view.getByRole('tab', { name: 'Overview' }).focus();
   await view.getByRole('tab', { name: 'Overview' }).press('ArrowRight');

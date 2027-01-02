@@ -140,6 +140,7 @@
   },
   "status": {
     "missing": "Not started",
+    "unreadable": "Cannot be read",
     "draft": "Draft",
     "written": "Written",
     "in-review": "Pending review",
@@ -718,6 +719,7 @@
     "wrong": "Wrong password.",
     "tooMany": "Too many tries. Try again in {{time}}.",
     "failed": "That did not work. Check that the dashboard is running, and try again.",
+    "unsure": "No answer came, so your new password may count already. When you sign in, try the new one first, then the old one.",
     "forgot": "Forgot the password?",
     "forgotHint": "Run this on the computer with the dashboard. It prints a link to set a new one.",
     "withNpx": "Installed with npx",

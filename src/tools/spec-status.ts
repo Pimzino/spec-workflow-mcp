@@ -1,5 +1,5 @@
 import type { Tool } from '@modelcontextprotocol/server';
-import { ToolContext, ToolResponse } from '../types.js';
+import { PhaseStatus, ToolContext, ToolResponse } from '../types.js';
 import { SpecParser } from '../core/parser.js';
 import { resolveProject } from './project.js';
 
@@ -74,20 +74,21 @@ export async function specStatusHandler(args: any, context: ToolContext): Promis
     }
 
     // Phase details
+    const documentStatus = ({ exists, status, approved }: PhaseStatus) => status === 'unreadable' ? status : !exists ? 'missing' : approved ? 'approved' : 'created';
     const phaseDetails = [
       {
         name: 'Requirements',
-        status: spec.phases.requirements.exists ? (spec.phases.requirements.approved ? 'approved' : 'created') : 'missing',
+        status: documentStatus(spec.phases.requirements),
         lastModified: spec.phases.requirements.lastModified
       },
       {
         name: 'Design',
-        status: spec.phases.design.exists ? (spec.phases.design.approved ? 'approved' : 'created') : 'missing',
+        status: documentStatus(spec.phases.design),
         lastModified: spec.phases.design.lastModified
       },
       {
         name: 'Tasks',
-        status: spec.phases.tasks.exists ? (spec.phases.tasks.approved ? 'approved' : 'created') : 'missing',
+        status: documentStatus(spec.phases.tasks),
         lastModified: spec.phases.tasks.lastModified
       },
       {

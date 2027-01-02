@@ -33,6 +33,7 @@ export function waitingReviews(approvals: Approval[]): Approval[] {
 export function specStatus(spec: SpecSummary, approvals: Approval[]): Status {
   const documents = DOCS.map((doc) => docStatus(spec, doc, approvals));
   const { total = 0, completed = 0, blocked = 0 } = spec.taskProgress ?? {};
+  if (documents.includes('unreadable')) return 'unreadable';
   if (documents.includes('in-review')) return 'in-review';
   if (documents.includes('changes-requested')) return 'changes-requested';
   if (blocked) return 'blocked';

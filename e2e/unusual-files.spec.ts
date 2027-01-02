@@ -1,3 +1,6 @@
+import { chmod } from 'node:fs/promises';
+import { join } from 'node:path';
+import { connect } from './helpers/login';
 import { expect, test } from './helpers/test';
 
 const document = 'specs/saved-addresses/requirements.md';
@@ -84,4 +87,36 @@ test('a log with 3,000 files opens at once', async ({ page, dashboard }) => {
   await expect(panel).toContainText('src/generated/file-0.ts', { timeout: 2_000 });
   await panel.getByRole('button', { name: 'Show all 3000' }).click();
   await expect(panel.getByText('src/generated/file-2999.ts')).toBeAttached({ timeout: 3_000 });
+});
+
+test.describe('a document that nobody may read', () => {
+  test.use({ allowErrors: [/500/] });
+  test.skip(process.platform === 'win32', 'Windows has no such permissions');
+
+  for (const [file, address, text, missing] of [
+    ['steering/product.md', '/steering/product', 'Acme sells home goods.', 'Product not written yet'],
+    ['specs/saved-addresses/requirements.md', '/specs/saved-addresses/requirements', 'This feature makes checkout fast', 'Requirements not written yet'],
+  ] as const) test(`does not look as if it was not written yet: ${file}`, async ({ page, dashboard }) => {
+    const path = dashboard.path('shop', ...file.split('/'));
+    await chmod(path, 0);
+    await page.goto(address);
+    const problem = page.getByRole('tabpanel').getByRole('alert');
+    await expect(problem).toContainText('This page could not load');
+    await expect(page.getByText(missing)).toHaveCount(0);
+    await chmod(path, 0o644);
+    await problem.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByText(text)).toBeVisible();
+    await expect(problem).toHaveCount(0);
+  });
+
+  test('is not missing in the list of specs or for an agent', async ({ page, dashboard }) => {
+    await chmod(dashboard.path('shop', ...document.split('/')), 0);
+    await page.goto('/specs');
+    await expect(page.getByRole('row').filter({ hasText: 'Saved addresses' })).toContainText('Cannot be read');
+    const agent = await connect(dashboard.url);
+    const answer = await agent.callTool({ name: 'spec-status', arguments: { projectPath: join(dashboard.root, 'shop'), specName: 'saved-addresses' } });
+    expect(JSON.stringify(answer.content)).toContain('unreadable');
+    expect(JSON.stringify(answer.content)).not.toContain('requirements-needed');
+    await agent.close();
+  });
 });

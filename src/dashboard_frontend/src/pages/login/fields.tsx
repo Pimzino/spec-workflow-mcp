@@ -14,6 +14,12 @@ export const isUsername = (text: string) => USERNAME.test(text);
 export const sendOnce = (path: string, body: object, method = 'POST', signal?: AbortSignal) =>
   fetch(`/api/auth/${path}`, { method, signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
 
+/** For a new password. When its answer is lost, a proxy sends one of its own, such as 502. That says nothing about the password either. */
+export const sendPassword = async (...request: Parameters<typeof sendOnce>) => {
+  const res = await sendOnce(...request);
+  return res && res.status < 500 ? res : null;
+};
+
 export const secondsToWait = (res: Response) => Number(res.headers.get('Retry-After'));
 
 /** What went wrong, for answers that every form can get. A password for Windows is checked by another server, which can have other reasons. */

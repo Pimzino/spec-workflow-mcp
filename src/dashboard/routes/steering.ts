@@ -1,7 +1,7 @@
 import { join } from 'path';
 import { FastifyInstance } from 'fastify';
 import { PathUtils } from '../../core/path-utils.js';
-import { type DocumentState, readProjectFile, saveSteeringDocument } from '../project-files.js';
+import { type DocumentState, readIfThere, saveSteeringDocument } from '../project-files.js';
 import type { ProjectContext } from '../project-manager.js';
 import { contentBody } from './schemas.js';
 
@@ -17,8 +17,7 @@ function getDocumentPath(project: ProjectContext, name: string): string {
 export async function steeringRoutes(app: FastifyInstance) {
   app.get<SteeringRoute>('/steering/:name', { schema: { params } }, async ({ project, params }) =>
     // A document that does not exist yet opens as an empty one
-    readProjectFile(project, getDocumentPath(project, params.name))
-      .catch(() => ({ content: '', lastModified: new Date().toISOString(), version: '' })));
+    await readIfThere(project, getDocumentPath(project, params.name)) ?? { content: '', lastModified: new Date().toISOString(), version: '' });
 
   app.put<SteeringRoute & { Body: { content: string } & Partial<DocumentState> }>('/steering/:name', { schema: { params, body: contentBody } },
     async ({ project, params, body }) => {
