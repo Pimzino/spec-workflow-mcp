@@ -8,10 +8,10 @@ const START = new Date('2026-03-02T09:00:00Z').getTime();
 
 const reminder = (page: Page) => page.getByRole('complementary', { name: 'Enjoying Spec Workflow?' });
 
-/** Waits until the reminder has slid in and the page has loaded. */
+/** Waits until the reminder has slid in and the page has loaded. The grey bars of a loading page never finish: their animation ends when they go. */
 async function shoot(page: Page, name: string) {
   await page.waitForLoadState('networkidle');
-  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+  await page.waitForFunction(() => document.getAnimations().length === 0);
   await page.screenshot({ path: join(SHOTS, name) });
 }
 
