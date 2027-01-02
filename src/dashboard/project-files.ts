@@ -26,10 +26,10 @@ export async function readProjectFile(project: ProjectFolders, filePath: string)
   return { content, lastModified: modifiedAt.toISOString(), version };
 }
 
-/** Null when there is no such file. Anything else that is wrong with it must not look as if it was not written yet. */
+/** Null when there is no such file, or one that is never opened. Anything else that is wrong must not look as if it was not written yet. */
 export async function readIfThere(...file: Parameters<typeof readProjectFile>) {
   return readProjectFile(...file).catch(error => {
-    if (hasCode(error, 'ENOENT')) return null;
+    if (error instanceof UserError || hasCode(error, 'ENOENT')) return null;
     throw error;
   });
 }

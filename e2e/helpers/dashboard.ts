@@ -30,7 +30,7 @@ export class Dashboard {
     if (!existsSync(entry)) throw new Error('Run `npm run build` first. The tests use the built dashboard.');
     const root = await realpath(await mkdtemp(join(tmpdir(), 'specwf-e2e-')));
     await mkdir(join(root, 'home'));
-    return new Dashboard(root, env, args, entry);
+    return new Dashboard(root, { ...env }, args, entry);
   }
 
   get home(): string {

@@ -244,6 +244,7 @@ test('wrong names and passwords look the same, and the password for a new admin 
   await admin.page.goto('/settings/people');
   await admin.page.getByLabel('Role of Tom Berg').selectOption('Admin');
   const dialog = admin.page.getByRole('dialog');
+  await expect(dialog.getByLabel('Your dashboard password')).toBeFocused();
   await dialog.getByLabel('Your dashboard password').fill('wrong');
   await admin.page.keyboard.press('Enter');
   await expect(dialog.getByText('Wrong password.')).toBeVisible();
@@ -420,6 +421,7 @@ test('a new password, by oneself and with the command, ends the other sessions',
   await tom.page.getByRole('button', { name: /Account menu/ }).click();
   await tom.page.getByRole('menuitem', { name: 'Change password' }).click();
   const dialog = tom.page.getByRole('dialog');
+  await expect(dialog.getByLabel('Current password')).toBeFocused();
   await dialog.getByLabel('Current password').fill('wrong');
   await dialog.getByLabel('New password').fill('short');
   await tom.page.keyboard.press('Enter');
