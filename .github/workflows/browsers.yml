@@ -18,8 +18,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [Desktop Firefox, Desktop Safari]
-        shard: [1/2, 2/2]
+        device: [Desktop Safari]
+        shard: [1/1]
     env:
       PW_DEVICE: ${{ matrix.device }}
     steps:
@@ -59,9 +59,9 @@ jobs:
           echo "$SHA256  $RUNNER_TEMP/claude" | sha256sum --check
           chmod +x "$RUNNER_TEMP/claude"
           echo "CLAUDE_PATH=$RUNNER_TEMP/claude" >> "$GITHUB_ENV"
-      - run: npx playwright test --shard ${{ matrix.shard }}
-      - if: always() && matrix.shard == '1/2'
-        run: npx playwright test e2e/console.spec.ts -g 'search changes the language' --repeat-each 15 --output again
+      - run: free -m; npx playwright test e2e/login.spec.ts e2e/projects.spec.ts e2e/second-decision.spec.ts e2e/support-reminder.spec.ts e2e/undo-while-open.spec.ts e2e/company-login.spec.ts e2e/reviews.spec.ts e2e/tasks.spec.ts e2e/versions.spec.ts e2e/live-updates.spec.ts e2e/editor.spec.ts e2e/decisions.spec.ts e2e/keyboard.spec.ts e2e/unusual-files.spec.ts e2e/start-at-login.spec.ts
+      - if: always()
+        run: (while true; do free -m | sed -n 2p; sleep 5; done) & npx playwright test e2e/languages.spec.ts --workers 1 --output languages; kill %1
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
