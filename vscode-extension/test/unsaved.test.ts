@@ -44,6 +44,8 @@ const session = {
   state: { reviews: [{ id: 'a' }] },
   run: (action: (project: Project) => Promise<unknown>) => action(project),
   refresh: async () => undefined,
+  getNote: () => '',
+  setNote: () => undefined,
 } as unknown as Session;
 const approve = (seen: string) => decide(session, ['a'], 'approve', { hasSeen: (_, content) => content === seen, open: async () => undefined });
 const detail = () => (editor.ask.mock.calls[0]![1] as { detail: string }).detail;
