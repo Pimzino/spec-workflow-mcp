@@ -83,7 +83,7 @@ function CardForm({ error, submit, waiting, first, children, onSubmit }: { error
 
 function SignIn() {
   const { t } = useTranslation();
-  const { reload, methods } = useAuth();
+  const { reload, methods, unsure } = useAuth();
   const unsaved = useUnsaved();
   const problem = useProblem();
   const [username, setUsername] = useState('');
@@ -121,7 +121,7 @@ function SignIn() {
   };
   const moved = company && !company.address ? t('company.problem.moved') : undefined;
   return (
-    <Frame title={t('login.signIn')} intro={unsaved && t('login.kept')}>
+    <Frame title={t('login.signIn')} intro={[unsaved && t('login.kept'), unsure && t('login.unsure')].filter(Boolean).join(' ')}>
       <CardForm
         key={isWindows ? 'ad' : 'local'}
         submit={t('login.signIn')}
@@ -255,7 +255,8 @@ function OpenLink({ code, onDone }: { code: string; onDone: () => Promise<void> 
     if (Object.keys(mistakes).length) return;
     const res = await sendOnce('link', { code, password, ...(!person && { name, username }) });
     if (res?.ok) await onDone();
-    else refused(res);
+    else if (res) refused(res);
+    else setError(t('login.unsure'));
   };
   if (gone) {
     return (
@@ -343,7 +344,7 @@ export function LoginGate({ children }: { children: ReactNode }) {
 /** What stands in front of the dashboard, if anything does. */
 function useLoginScreen(): ReactNode {
   const { t } = useTranslation();
-  const { session, setup, error, outdated, reload } = useAuth();
+  const { session, setup, error, outdated, unsure, reload } = useAuth();
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
   const isSignedInWithLogin = useHasLogin();
@@ -352,7 +353,7 @@ function useLoginScreen(): ReactNode {
 
   if (error) {
     return (
-      <Frame title="Spec Workflow">
+      <Frame title="Spec Workflow" intro={unsure && t('login.unsure')}>
         <ErrorState title={t(outdated ? 'ui.updated' : 'ui.loadFailed')} detail={outdated ? t('ui.updatedHint') : error} onRetry={() => void reload()} />
       </Frame>
     );

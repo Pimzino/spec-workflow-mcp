@@ -1,3 +1,4 @@
+import { chmod } from 'node:fs/promises';
 import { expect, test } from './helpers/test';
 
 const document = 'specs/saved-addresses/requirements.md';
@@ -84,4 +85,22 @@ test('a log with 3,000 files opens at once', async ({ page, dashboard }) => {
   await expect(panel).toContainText('src/generated/file-0.ts', { timeout: 2_000 });
   await panel.getByRole('button', { name: 'Show all 3000' }).click();
   await expect(panel.getByText('src/generated/file-2999.ts')).toBeAttached({ timeout: 3_000 });
+});
+
+test.describe('a steering document that nobody may read', () => {
+  test.use({ allowErrors: [/500/] });
+  test.skip(process.platform === 'win32', 'Windows has no such permissions');
+
+  test('does not look as if it was not written yet', async ({ page, dashboard }) => {
+    const file = dashboard.path('shop', 'steering', 'product.md');
+    await chmod(file, 0);
+    await page.goto('/steering/product');
+    const problem = page.locator('#steering-panel').getByRole('alert');
+    await expect(problem).toContainText('This page could not load');
+    await expect(page.getByRole('button', { name: 'Write document' })).toHaveCount(0);
+    await chmod(file, 0o644);
+    await problem.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByText('Acme sells home goods.')).toBeVisible();
+    await expect(problem).toHaveCount(0);
+  });
 });

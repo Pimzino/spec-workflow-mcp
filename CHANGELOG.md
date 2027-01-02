@@ -16,6 +16,9 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - After you close the search with Escape, or choose **Keep editing** when a search result would leave unsaved text, you can type on at once. Before, the editor did not react to the keyboard until you clicked in it.
 - Signing out, or signing in as somebody else, now also counts for a password change that is still under way in the same browser.
 - A new access token is now shown only to the person who created it, also when several people use the same browser.
+- When the dashboard stops while you change your password, it now says that the new password may count already, also on the sign-in page. Before, it only said that it did not work.
+- You no longer have to sign in again when you change your password in another tab, or when you sign in while somebody else's password change is still under way in the same browser.
+- A steering document that cannot be read no longer looks as if it was not written yet. Now the page says what is wrong, and you can try again.
 - A second decision no longer replaces the first one. Before, a page that did not know about a decision yet could turn an approval into a rejection. Now it says that the review is decided, and you can still take a decision back with **Undo**.
 
 ## [2027.1.0] - 2027-01-01
