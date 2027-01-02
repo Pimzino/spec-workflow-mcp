@@ -2,7 +2,7 @@
 
 import { SpecWorkflowMCPServer } from './server.js';
 import { hasLogin, LOGIN_HELP, REFUSED_EXIT_CODE, StartRefused } from './core/auth-mode.js';
-import { DashboardSessionManager, howToStop, isDashboardAt } from './core/dashboard-session.js';
+import { askDashboard, DashboardSessionManager, howToStop, isDashboardAt } from './core/dashboard-session.js';
 import { homedir } from 'os';
 import { resolveGitRoot, resolveGitWorkspaceRoot } from './core/git-utils.js';
 import { PathUtils } from './core/path-utils.js';
@@ -205,7 +205,10 @@ export async function printAuthLink(username?: string, onlyFirst = false): Promi
   if (!hasLogin(mode) && onlyFirst) return;
   if (!hasLogin(mode)) throw new Error('The dashboard has no login. Start it with --dashboard --auth password, or --auth accounts for a team, to turn one on.');
   const session = await new DashboardSessionManager().getDashboardSession();
-  if (!session || !await isDashboardAt(session.url)) throw new Error('The dashboard is not running. Start it, then run this again.');
+  const answer = session && await askDashboard(session.url, 10_000).catch((error: Error) => {
+    if (error.name === 'TimeoutError') throw new Error(`The dashboard at ${session.url} has not answered for 10 seconds. It can be busy, so try again in a moment.`);
+  });
+  if (!session || !answer) throw new Error('The dashboard is not running. Start it, then run this again.');
   const { Accounts } = await import('./dashboard/accounts.js');
   const { describeLink } = await import('./dashboard/utils.js');
   const accounts = await Accounts.open(session.port, mode);

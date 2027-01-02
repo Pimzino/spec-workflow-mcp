@@ -66,6 +66,11 @@ class Computer {
     return { code: status, text: stderr };
   }
 
+  succeed(args: string[], extra?: NodeJS.ProcessEnv): void {
+    const { code, text } = this.run(args, extra);
+    expect(code, text).toBe(0);
+  }
+
   session = async () => JSON.parse(await readFile(join(this.home, 'activeSession.json'), 'utf8')) as { pid: number; url: string };
   state = () => fetch(`http://localhost:${this.port}/api/start-at-login`).then((reply) => reply.json(), () => 'not running');
 
@@ -128,7 +133,7 @@ test('it starts by itself with the same settings, and leaves nothing behind', as
   };
   expect(await call()).toBeFalsy();
   const second = computer.run(['--dashboard', '--no-open']);
-  expect(second.code).toBe(1);
+  expect(second.code, second.text).toBe(1);
   expect(second.text).toContain('--start-at-login off');
 
   let { pid } = await computer.session();
@@ -150,16 +155,16 @@ test('it starts by itself with the same settings, and leaves nothing behind', as
 
   // More requests than the limit allows, and the same folder in another spelling
   const limited = { SPEC_WORKFLOW_RATE_LIMIT_ENABLED: 'true' };
-  expect(computer.run(['--start-at-login', 'on'], limited).code).toBe(0);
+  computer.succeed(['--start-at-login', 'on'], limited);
   await expect.poll(computer.state).toEqual({ on: true, port });
   await expect.poll(async () => (await fetch(`http://localhost:${port}/api/projects/list`)).status, { intervals: [0] }).toBe(429);
-  expect(computer.run(['--start-at-login', 'status']).code).toBe(0);
+  computer.succeed(['--start-at-login', 'status']);
   expect(computer.run(['--start-at-login', 'off'], { SPEC_WORKFLOW_HOME: home + sep })).toMatchObject({ code: 0, text: 'Start at login is off.\n' });
   expect(await computer.state()).toBe('not running');
   expect(await computer.entries()).toEqual(before);
   expect(await computer.folder()).toBeUndefined();
   expect(existsSync(join(home, 'activeSession.json'))).toBe(false);
-  expect(computer.run(['--start-at-login', 'off']).code).toBe(0);
+  computer.succeed(['--start-at-login', 'off']);
 });
 
 test('it explains what is in the way, and changes nothing', async ({ computer }) => {
@@ -192,7 +197,7 @@ test('it explains what is in the way, and changes nothing', async ({ computer })
   expect(await computer.folder()).toBeUndefined();
 
   // An update that is refused leaves the one that runs alone
-  expect(computer.run(['--start-at-login', 'on', '--port', String(port)]).code).toBe(0);
+  computer.succeed(['--start-at-login', 'on', '--port', String(port)]);
   const { pid } = await computer.session();
   refused(['on'], 'must be a full path', { SPEC_WORKFLOW_SHARED_ROOT: 'specs' });
   refused(['on'], 'It listens on 0.0.0.0', { SPEC_WORKFLOW_BIND_ADDRESS: '0.0.0.0' }, 78);
@@ -209,7 +214,7 @@ test('on Windows, it ends only a process that is its own dashboard', async ({ co
   const { home, port, root } = computer;
   const url = `http://localhost:${port}`;
   const sessionFile = join(home, 'activeSession.json');
-  expect(computer.run(['--start-at-login', 'on', '--port', String(port)]).code).toBe(0);
+  computer.succeed(['--start-at-login', 'on', '--port', String(port)]);
   const before = await computer.entries();
   const session = await computer.session();
 
@@ -246,7 +251,7 @@ test('a login that is turned on later stays on, and a refusal is not repeated', 
   const { home, port, user } = computer;
   const url = `http://localhost:${port}`;
   const status = () => fetch(`${url}/api/auth/session`).then((reply) => reply.status, () => 0);
-  expect(computer.run(['--start-at-login', 'on', '--port', String(port)]).code).toBe(0);
+  computer.succeed(['--start-at-login', 'on', '--port', String(port)]);
   const turnedOn = await fetch(`${url}/api/auth/mode`, { method: 'POST', headers: { origin: url, 'content-type': 'application/json' }, body: '{"mode":"password"}' });
   expect(turnedOn.status).toBe(200);
   expect(await status()).toBe(401);

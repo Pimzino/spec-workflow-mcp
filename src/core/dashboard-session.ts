@@ -32,15 +32,17 @@ function parseAddress(url: unknown): string | null {
   return protocol === 'http:' && isLocalOrIp && href === `${origin}/` ? origin : null;
 }
 
+/** What a dashboard says at an address. Undefined when another program answers, and an error when nobody does. */
+export async function askDashboard(url: string, waitMs: number): Promise<{ pid?: unknown } | undefined> {
+  const response = await fetch(`${url}/api/test`, { redirect: 'error', signal: AbortSignal.timeout(waitMs) });
+  const answer = await response.json() as { message?: unknown; pid?: unknown };
+  return response.ok && answer.message === DASHBOARD_TEST_MESSAGE ? answer : undefined;
+}
+
 /** Whether a dashboard answers at an address, and is this process if you give one. */
 export async function isDashboardAt(url: string, pid?: number): Promise<boolean> {
-  try {
-    const response = await fetch(`${url}/api/test`, { redirect: 'error', signal: AbortSignal.timeout(1000) });
-    const answer = await response.json() as { message?: unknown; pid?: unknown };
-    return response.ok && answer.message === DASHBOARD_TEST_MESSAGE && (pid === undefined || answer.pid === pid);
-  } catch {
-    return false;
-  }
+  const answer = await askDashboard(url, 1000).catch(() => undefined);
+  return answer !== undefined && (pid === undefined || answer.pid === pid);
 }
 
 /**
