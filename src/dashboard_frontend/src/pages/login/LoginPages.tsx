@@ -9,7 +9,7 @@ import { useUnsaved } from '../../lib/unsaved';
 import { Button, buttonClass } from '../../ui/Button';
 import { Mark } from '../../ui/Mark';
 import { ErrorState, WrappedCommand } from '../../ui/states';
-import { HiddenUsername, isUsername, MIN_PASSWORD_LENGTH, NameField, PasswordField, Problem, secondsToWait, sendOnce, UsernameField, useProblem } from './fields';
+import { HiddenUsername, isUsername, MIN_PASSWORD_LENGTH, NameField, PasswordField, Problem, secondsToWait, sendOnce, sendPassword, UsernameField, useProblem } from './fields';
 import { NewTokenForm } from './NewTokenForm';
 import { tellPage, toProblem } from './Confirm';
 
@@ -253,7 +253,7 @@ function OpenLink({ code, onDone }: { code: string; onDone: () => Promise<void> 
     };
     setWrong(mistakes);
     if (Object.keys(mistakes).length) return;
-    const res = await sendOnce('link', { code, password, ...(!person && { name, username }) });
+    const res = await sendPassword('link', { code, password, ...(!person && { name, username }) });
     if (res?.ok) await onDone();
     else if (res) refused(res);
     else setError(t('login.unsure'));

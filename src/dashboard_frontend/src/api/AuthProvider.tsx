@@ -66,14 +66,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Pick<AuthValue, 'session' | 'setup' | 'methods' | 'left' | 'person' | 'turn' | 'error' | 'outdated'>>();
   const [made, setMade] = useState<(NewToken & { owner: string }) | null>(null);
   const [unsure, setUnsure] = useState(false);
-  const renewing = useRef({ answer: Promise.resolve<unknown>(undefined), stop: new AbortController() });
+  const renewing = useRef({ answer: Promise.resolve<unknown>(undefined), end: () => {} });
   const signedIn = useRef('');
+  /** The page was signed out, so the next session is a new one. */
+  const wasOut = useRef(false);
 
   const reload = useCallback(async (left = false) => {
     try {
       const session = await getJson<Session>('/api/auth/session');
       // A late answer to the one before would take the place of this session
-      if (session.id !== signedIn.current) renewing.current.stop.abort();
+      if (session.id !== signedIn.current) renewing.current.end();
       signedIn.current = session.id;
       setUnsure(false);
       setWriter(session.mode === 'accounts' ? session.id : '');
@@ -83,8 +85,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
     } catch (error) {
       signedIn.current = '';
-      if (left) setUnsure(false);
+      if (left) {
+        renewing.current.end();
+        setUnsure(false);
+      }
       const signedOut = error instanceof ApiError && error.status === 401;
+      wasOut.current = signedOut;
       // The words of our own server about an address that it does not have. A proxy has others.
       const outdated = error instanceof ApiError && error.status === 404 && error.body?.error === 'Not found';
       setState((before) => ({ person: before?.person, turn: before?.turn ?? 0, session: null, left: left || before?.left === true, setup: signedOut && error.body?.setup === true, methods: (signedOut && error.body?.methods) || [], error: signedOut ? undefined : error instanceof ApiError ? String(error) : i18n.t('login.failed'), outdated }));
@@ -92,14 +98,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
   const renewSession = useCallback(async (send: (signal: AbortSignal) => Promise<Response | null>) => {
-    const stop = new AbortController();
-    const answer = send(AbortSignal.any([stop.signal, AbortSignal.timeout(MAX_WAIT_MS)]));
-    renewing.current = { answer, stop };
+    const request = new AbortController();
+    let isOver = false;
+    const answer = send(request.signal);
+    const end = () => {
+      isOver = true;
+      request.abort();
+    };
+    renewing.current = { answer, end };
+    const timer = setTimeout(() => request.abort(), MAX_WAIT_MS);
     const res = await answer;
-    setUnsure(!res && !stop.signal.aborted);
+    clearTimeout(timer);
+    setUnsure(!res && !isOver);
     if (res?.ok) {
       const channel = new BroadcastChannel(CHANNEL);
-      channel.postMessage(signedIn.current);
+      channel.postMessage({ id: signedIn.current });
       channel.close();
     }
     return res;
@@ -114,8 +127,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const id = state?.session?.id;
   useEffect(() => {
     const channel = new BroadcastChannel(CHANNEL);
-    channel.onmessage = ({ data }) => data !== id && void reload();
-    if (id) channel.postMessage(id);
+    channel.onmessage = ({ data }: MessageEvent<{ id: string; isNew?: boolean }>) => {
+      if (data.isNew) renewing.current.end();
+      if (data.id !== id) void reload();
+    };
+    if (id) channel.postMessage({ id, isNew: wasOut.current });
     return () => channel.close();
   }, [id, reload]);
 

@@ -511,10 +511,11 @@ test('signing out counts for a password change that is under way', async ({ dash
   await expect(signInPage).toBeVisible();
   expect(await sessionCookie(admin, dashboard)).toBeUndefined();
   slow.release();
-  await expect.poll(() => sessionCookie(admin, dashboard), 'The late answer is here').toBeDefined();
-  // Long enough to ask who is signed in
+  // Long enough for the late answer, and to ask who is signed in
   await page.waitForTimeout(500);
+  expect(await sessionCookie(admin, dashboard)).toBeUndefined();
   await expect(signInPage).toBeVisible();
+  await expect(page.getByText(UNSURE)).toHaveCount(0);
   await page.reload();
   await expect(signInPage).toBeVisible();
   expect((await as(admin, dashboard, 'GET', '/api/auth/session')).status).toBe(401);
@@ -683,6 +684,45 @@ for (const where of ['another tab', 'the same tab']) test(`whoever signs in duri
   await page.reload();
   await expect(page.getByRole('button', { name: 'Tom Berg, Reviewer. Account menu' })).toBeVisible();
   slow.close();
+});
+
+test('whoever signs in again in another tab during the own password change stays signed in', async ({ dashboard, browser }) => {
+  const admin = await createFirstAdmin(browser, dashboard);
+  await dashboard.addProject('shop', await admin.headers());
+  const { page } = admin;
+  const slow = await openSlowly(admin, dashboard, 'POST /api/auth/password');
+  await startPasswordChange(admin, 'a better password of priya');
+  const other = await admin.context.newPage();
+  await other.goto(slow.url);
+  await signInOn(other, 'priya', 'a better password of priya');
+  const menu = 'Priya Shah, Admin. Account menu';
+  await expect(other.getByRole('button', { name: menu })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(UNSURE);
+  const cookie = await sessionCookie(admin, dashboard);
+  slow.release();
+  await page.waitForTimeout(500);
+  expect(await sessionCookie(admin, dashboard)).toBe(cookie);
+  for (const tab of [page, other]) {
+    await tab.reload();
+    await expect(tab.getByRole('button', { name: menu })).toBeVisible();
+  }
+  slow.close();
+});
+
+test('a proxy that lost the answer to a new password does not make it look refused', async ({ dashboard, browser }) => {
+  const admin = await createFirstAdmin(browser, dashboard);
+  await dashboard.addProject('shop', await admin.headers());
+  const { page } = admin;
+  await page.goto('/');
+  await page.route('**/api/auth/password', async (route) => {
+    expect((await as(admin, dashboard, 'POST', '/api/auth/password', route.request().postDataJSON())).status).toBe(200);
+    await route.fulfill({ status: 502, body: '<h1>Bad Gateway</h1>' });
+  });
+  await startPasswordChange(admin, 'a better password of priya');
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByText(UNSURE)).toBeVisible();
+  await signInOn(page, 'priya', 'a better password of priya');
+  await expect(page.getByRole('button', { name: 'Priya Shah, Admin. Account menu' })).toBeVisible();
 });
 
 test('a new password without an answer says that it may count already, until somebody signs in', async ({ dashboard, browser }, testInfo) => {

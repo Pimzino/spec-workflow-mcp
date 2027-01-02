@@ -4,7 +4,7 @@ import { useAuth } from '../../api/AuthProvider';
 import { useNotifications } from '../../notifications/NotificationProvider';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
-import { HiddenUsername, MIN_PASSWORD_LENGTH, PasswordField, Problem, sendOnce, useProblem } from './fields';
+import { HiddenUsername, MIN_PASSWORD_LENGTH, PasswordField, Problem, sendPassword, useProblem } from './fields';
 
 /** For somebody who knows the current one. Everywhere else, it ends the sessions. */
 export function ChangePassword({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -29,7 +29,7 @@ export function ChangePassword({ open, onClose }: { open: boolean; onClose: () =
     if (password.length < MIN_PASSWORD_LENGTH) return setErrors({ password: t('login.tooShort', { min: MIN_PASSWORD_LENGTH }) });
     setErrors({});
     setBusy(true);
-    const res = await renewSession((signal) => sendOnce('password', { current, password }, 'POST', signal));
+    const res = await renewSession((signal) => sendPassword('password', { current, password }, 'POST', signal));
     setBusy(false);
     if (res?.status === 401) {
       setErrors({ current: t('login.wrong') });
