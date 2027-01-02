@@ -209,18 +209,20 @@ describe('approvals', () => {
 
   it('decides and undoes in batches', async () => {
     await dashboard.writeApproval('two');
-    expect((await post(`${base}/approvals/batch/approve`, { ids: ['one', 'two', 'none'], response: 'ok' })).body).toEqual({
-      success: false, total: 3, succeeded: ['one', 'two'], failed: [{ id: 'none', error: 'Approval none not found' }]
+    const { body } = await post(`${base}/approvals/batch/approve`, { ids: ['one', 'two', 'none'], response: 'ok' });
+    expect(body).toEqual({
+      success: false, total: 3, succeeded: ['one', 'two'], failed: [{ id: 'none', error: 'Approval none not found', reason: 'gone' }], decisions: { one: ISO, two: ISO }
     });
     expect((await stored('two'))).toMatchObject({ status: 'approved', response: 'ok' });
-    expect((await post(`${base}/approvals/batch/undo`, { ids: ['one'] })).body).toEqual({ success: true, total: 1, succeeded: ['one'], failed: [] });
+    expect((await post(`${base}/approvals/batch/undo`, { decisions: { one: body.decisions.one } })).body).toEqual({ success: true, total: 1, succeeded: ['one'], failed: [] });
     expect(await stored('one')).not.toHaveProperty('response');
     expect((await stored('one')).status).toBe('pending');
   });
 
   it.each(['approve', 'undo'])('checks the ids of batch/%s', async action => {
     for (const ids of [undefined, 'one', [], ['../x'], Array.from({ length: 101 }, (_, index) => `a${index}`)]) {
-      expect((await post(`${base}/approvals/batch/${action}`, { ids })).status, JSON.stringify(ids)).toBe(400);
+      const body = action === 'undo' ? { decisions: Array.isArray(ids) ? Object.fromEntries(ids.map(id => [id, ''])) : ids } : { ids };
+      expect((await post(`${base}/approvals/batch/${action}`, body)).status, JSON.stringify(ids)).toBe(400);
     }
     expect((await post(`${base}/approvals/batch/needs-revision`, { ids: ['one'] })).status).toBe(400);
   });

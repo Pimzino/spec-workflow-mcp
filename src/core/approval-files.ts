@@ -43,7 +43,7 @@ export function isApprovalRecord(value: unknown): value is ApprovalRecord {
   return isRecord(value) &&
     ['id', 'title', 'filePath', 'status', 'createdAt'].every(key => typeof value[key] === 'string') &&
     ['type', 'category', 'categoryName', 'respondedAt', 'response', 'annotations', 'documentVersion'].every(key => isTextOrMissing(value[key])) &&
-    areComments(value.comments);
+    areComments(value.comments) && areComments(value.commentsBefore);
 }
 
 /** VS Code writes other fields than the dashboard, such as `text` for `comment`. Neither has to be there. */

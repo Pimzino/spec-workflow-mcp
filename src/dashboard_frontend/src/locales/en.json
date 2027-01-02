@@ -236,6 +236,7 @@
     "batch": {
       "approved": "Documents approved: {{count}}",
       "rejected": "Documents rejected: {{count}}",
+      "notUndone": "Not undone: {{count}}",
       "failed": "Not saved: {{count}}",
       "approveTitle": "Approve the selected documents ({{count}})?",
       "approveBody": "The agents continue with these documents.",
@@ -287,6 +288,8 @@
     },
     "sendFailed": "Your decision was not saved",
     "undoFailed": "Undo did not work",
+    "decidedSince": "There is a newer decision. It stays.",
+    "unrecorded": "The history cannot be written right now. Try again in a moment.",
     "changesDialog": {
       "withComments_one": "The agent receives {{count}} comment and revises the document.",
       "withComments_other": "The agent receives {{count}} comments and revises the document.",

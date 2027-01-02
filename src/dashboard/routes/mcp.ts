@@ -19,7 +19,7 @@ export async function mcpRoutes(app: FastifyInstance, { projects, url, auth }: {
     // The caller chooses the folder, so without onlyWorkflowFiles a review could show any file of this computer
     return {
       projectPath: project.projectPath, workspacePath: project.workspacePath, dashboardUrl: url, onlyWorkflowFiles: true,
-      onReviewRequested: approval => auth.history?.add(project.approvalStorage.projectPath, 'requested', approval, person)
+      recordRequest: auth.history && (approval => auth.history!.add(project.approvalStorage.projectPath, 'requested', approval, person))
     };
   }, true), { onerror: error => console.error('MCP error:', error.message) });
 
