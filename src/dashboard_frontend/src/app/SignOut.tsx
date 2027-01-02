@@ -20,10 +20,11 @@ function useSignOut() {
     setBusy(true);
     const { ok } = await send('POST', '/api/auth/sign-out');
     setBusy(false);
-    if (!ok) keepAsking();
     setFailed(!ok);
     // The person has just said that unsaved text may go
-    await reload(ok);
+    if (ok) return reload(true);
+    // Without asking who is signed in: that has no answer either when the dashboard is down, and would replace this page
+    keepAsking();
   };
   // Not a toast: the page without a project has none, and somebody may be about to leave this computer
   const problem = (
