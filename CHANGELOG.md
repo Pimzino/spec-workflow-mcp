@@ -13,6 +13,8 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 ### Fixed
 - After you changed your password, the dashboard sometimes showed the sign-in page instead of "Password changed". The new password was saved, and now you stay signed in.
 - After you close the search with Escape, or choose **Keep editing** when a search result would leave unsaved text, you can type on at once. Before, the editor did not react to the keyboard until you clicked in it.
+- Signing out, or signing in as somebody else, now also counts for a password change that is still under way in the same browser.
+- A new access token is now shown only to the person who created it, also when several people use the same browser.
 
 ## [2027.1.0] - 2027-01-01
 

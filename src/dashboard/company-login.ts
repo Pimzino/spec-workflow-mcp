@@ -56,7 +56,7 @@ export interface Start {
   tested?: string;
 }
 
-const FLOW_SECONDS = 10 * 60;
+export const FLOW_SECONDS = 10 * 60;
 const CONFIRMATION_MS = 5 * 60 * 1000;
 /** Each asks the provider once. Strangers could otherwise use up what the provider allows this dashboard. */
 const MAX_RETURNS_PER_MINUTE = 100;
@@ -167,14 +167,14 @@ export class CompanyLogins {
   }
 
   /** Where the browser goes next, and the cookie that it needs when it comes back. */
-  async start({ purpose, to = '/', tested }: Start, person?: { userId: string; session: string }): Promise<{ url: string; cookie: string }> {
-    const login = purpose === 'test' ? this.choose(person!.userId, tested) : this.current;
+  async start({ purpose, to = '/', tested }: Start, userId?: string, session?: string): Promise<{ url: string; cookie: string }> {
+    const login = purpose === 'test' ? this.choose(userId!, tested) : this.current;
     if (!login) throw new UserError('The company login is off.', 409);
     const { settings } = login;
     if (this.hasMoved(settings)) throw new SignInProblem('moved');
-    if (purpose === 'test') this.tries.set(person!.userId, { login });
+    if (purpose === 'test') this.tries.set(userId!, { login });
     const state = randomBytes(32).toString('base64url');
-    const flow: Flow = { purpose, state, startedAt: Date.now(), connection: identifyConnection(settings), to, ...person };
+    const flow: Flow = { purpose, state, startedAt: Date.now(), connection: identifyConnection(settings), to, userId, session };
     const url = await toSignIn(settings, this.toSecrets(state, settings), purpose !== 'sign-in');
     const text = Buffer.from(JSON.stringify(flow)).toString('base64url');
     return { url, cookie: this.toCookie(`${text}.${this.sign(`flow ${text}`)}`, FLOW_SECONDS) };

@@ -44,7 +44,7 @@ interface AuthValue {
   reload: (left?: boolean) => Promise<void>;
   /** For a request that ends this session and begins another one. Until its answer is here, the page may hear that it is signed out, and does not believe it. */
   renewSession: <T>(answer: Promise<T>) => Promise<T>;
-  /** The server shows a token only once. It stays here until the page is reloaded, so that the setups can contain it. */
+  /** The server shows a token only once. It stays here until the page is reloaded, so that the setups can contain it, and only for the person who made it. */
   newToken: NewToken | null;
   setNewToken: (token: NewToken | null) => void;
   error?: string;
@@ -56,7 +56,7 @@ const AuthContext = createContext<AuthValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Pick<AuthValue, 'session' | 'setup' | 'methods' | 'left' | 'person' | 'turn' | 'error' | 'outdated'>>();
-  const [newToken, setNewToken] = useState<NewToken | null>(null);
+  const [made, setMade] = useState<(NewToken & { owner: string }) | null>(null);
 
   const reload = useCallback(async (left = false) => {
     try {
@@ -71,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The words of our own server about an address that it does not have. A proxy has others.
       const outdated = error instanceof ApiError && error.status === 404 && error.body?.error === 'Not found';
       setState((before) => ({ person: before?.person, turn: before?.turn ?? 0, session: null, left: left || before?.left === true, setup: signedOut && error.body?.setup === true, methods: (signedOut && error.body?.methods) || [], error: signedOut ? undefined : String(error), outdated }));
-      if (signedOut) setNewToken(null);
+      if (signedOut) setMade(null);
     }
   }, []);
   const renewing = useRef<Promise<unknown>>(Promise.resolve());
@@ -86,6 +86,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => removeEventListener(SIGNED_OUT_EVENT, onSignedOut);
   }, [reload]);
 
+  // The tabs of a browser tell each other, because one without a project or a connection does not hear it from the server
+  const id = state?.session?.id;
+  useEffect(() => {
+    if (!id) return;
+    const channel = new BroadcastChannel('swm-person');
+    channel.onmessage = ({ data }) => data !== id && void reload();
+    channel.postMessage(id);
+    return () => channel.close();
+  }, [id, reload]);
+
   // Somebody may have signed in, or set the password, in another tab
   const waiting = state?.session === null;
   useEffect(() => {
@@ -95,7 +105,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => removeEventListener('focus', onFocus);
   }, [waiting, reload]);
 
-  const value = useMemo(() => state && { ...state, reload, renewSession, newToken, setNewToken }, [state, reload, renewSession, newToken]);
+  const value = useMemo(
+    () =>
+      state && {
+        ...state,
+        reload,
+        renewSession,
+        newToken: made && made.owner === state.session?.id ? made : null,
+        setNewToken: (token: NewToken | null) => setMade(token && { ...token, owner: state.session!.id }),
+      },
+    [state, reload, renewSession, made],
+  );
   return value ? <AuthContext.Provider value={value}>{children}</AuthContext.Provider> : null;
 }
 
