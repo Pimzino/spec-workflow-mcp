@@ -15,7 +15,7 @@ import { reviewHref } from '../reviews/columns';
 const DOCUMENTS = ['product', 'tech', 'structure'] as const;
 type SteeringDoc = (typeof DOCUMENTS)[number];
 
-function SteeringDocument({ doc, exists }: { doc: SteeringDoc; exists: boolean }) {
+function SteeringDocument({ doc, exists }: { doc: SteeringDoc; /** Undefined until the list is here. */ exists?: boolean }) {
   const { t } = useTranslation();
   const { getSteeringDocument, saveSteeringDocument, steeringRevision, reloadAll } = useApi();
   const [document, setDocument] = useState<StoredDocument>();
@@ -34,7 +34,7 @@ function SteeringDocument({ doc, exists }: { doc: SteeringDoc; exists: boolean }
   useEffect(() => {
     // A document that does not exist is answered as an empty one
     if (exists) void load();
-    else setDocument(null);
+    else if (exists === false) setDocument(null);
   }, [load, exists, steeringRevision]);
 
   const failed = error && <ErrorState title={t('ui.loadFailed')} detail={error} onRetry={() => void load()} />;
@@ -80,7 +80,7 @@ export default function SteeringPage() {
   const { doc } = useParams();
   const { steeringDocuments, approvals } = useApi();
   const active = DOCUMENTS.find((id) => id === doc) ?? 'product';
-  const exists = (id: SteeringDoc) => Boolean(steeringDocuments?.documents[id]);
+  const exists = (id: SteeringDoc) => steeringDocuments && Boolean(steeringDocuments.documents[id]);
   const review = approvals.find((a) => a.category === 'steering' && new RegExp(`[\\\\/]${active}\\.md$`).test(a.filePath ?? ''));
   return (
     <Page>
