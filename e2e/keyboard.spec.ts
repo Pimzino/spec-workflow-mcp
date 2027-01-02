@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './helpers/test';
+import { expect, test, TO_END } from './helpers/test';
 
 const pages = ['/', '/projects', '/reviews', '/reviews/approval_1700000001000_ordertrackingrequirements', '/specs', '/specs/checkout-redesign/overview', '/specs/checkout-redesign/design', '/specs/checkout-redesign/tasks', '/tasks', '/logs', '/activity', '/steering', '/automation', '/settings/general', '/settings/notifications', '/settings/appearance', '/settings/about'];
 
@@ -86,10 +86,10 @@ test('works without a mouse: change a task, edit a document, add and delete a jo
   await press('Enter');
   const editor = page.getByRole('textbox', { name: 'Markdown of Product' });
   await expect(editor).toBeFocused();
-  await press('Control+End');
+  await press(TO_END);
   await page.keyboard.type('\n\nWritten without a mouse.');
   await press('Control+s');
-  await expect.poll(() => dashboard.read('shop', 'steering/product.md')).toContain('Written without a mouse.');
+  await expect.poll(() => dashboard.read('shop', 'steering/product.md')).toMatch(/\n\nWritten without a mouse\.$/);
 
   await page.goto('/automation');
   await page.getByRole('button', { name: 'New job' }).focus();

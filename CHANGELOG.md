@@ -22,6 +22,9 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - After you close the search with Escape, or choose **Keep editing** when a search result would leave unsaved text, you can type on at once. Before, the editor did not react to the keyboard until you clicked in it.
 - Signing out, or signing in as somebody else, now also counts for a password change that is still under way in the same browser.
 - A new access token is now shown only to the person who created it, also when several people use the same browser.
+- **Change password** and the other questions for your password open with the cursor in the password field. Before, the **Close** button had the focus.
+- A click next to a dialog, such as the search, now brings you back to where you were, as Escape does. Before, the keyboard did nothing until you clicked somewhere.
+- When something fails while a dialog is open, such as **Reject**, the message is now in front of the dimmed page, and you can use its buttons without closing the dialog.
 - A second decision no longer replaces the first one. Before, a page that did not know about a decision yet could turn an approval into a rejection. Now it says that the review is decided, and you can still take a decision back with **Undo**.
 
 ## [2027.1.0] - 2027-01-01
