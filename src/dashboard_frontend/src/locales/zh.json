@@ -289,6 +289,8 @@
     "undoFailed": "撤销失败",
     "decidedSince": "已有更新的决定，该决定保持不变。",
     "unrecorded": "目前无法保存历史记录。请稍后重试。",
+    "busy": "另一个程序正在更改审阅。请稍后重试。",
+    "readOnly": "此项目的 .spec-workflow 文件夹为只读。",
     "changesDialog": {
       "withComments_other": "助手会收到 {{count}} 条评论并修改文档。",
       "noComments": "助手会收到这条说明并修改文档。",

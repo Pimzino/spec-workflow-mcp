@@ -2,8 +2,8 @@ import { EventEmitter } from 'events';
 import { promises as fs } from 'fs';
 import { join, isAbsolute, normalize, relative, resolve, basename } from 'path';
 import { diffLines, type Change } from 'diff';
-import { areComments, type FileSnapshotMetadata, hasKnownStatus, isApprovalRecord, readSnapshotMetadata } from '../core/approval-files.js';
-import { runExclusive, writeFileAtomic } from '../core/atomic-file.js';
+import { areComments, changeReviews, type FileSnapshotMetadata, hasKnownStatus, isApprovalRecord, readSnapshotMetadata } from '../core/approval-files.js';
+import { writeFileAtomic } from '../core/atomic-file.js';
 import { type DocumentFile, readDocumentFile, readProjectText } from '../core/document-file.js';
 import { hasCode, UserError } from '../core/errors.js';
 import { isRecord } from '../core/json-file.js';
@@ -51,8 +51,8 @@ function assertPending({ status }: ApprovalRequest): void {
   if (status !== 'pending') throw new UserError('This review already has a decision', 422);
 }
 
-/** Writes down who did it. Returns how to take that back. */
-export type Recorder = (approval: ApprovalRequest) => () => void;
+/** Writes down who does it. Returns what to call afterwards, with whether it was saved. */
+export type Recorder = (approval: ApprovalRequest) => (saved: boolean) => void;
 
 export interface DiffResult {
   additions: number;
@@ -239,7 +239,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     const categoryDir = PathUtils.safeJoin(this.approvalsDir, categoryName);
     await PathUtils.outsideAsMissing(PathUtils.ensureDirWithinBases(categoryDir, this.bases));
 
-    await this.saveRecorded(join(categoryDir, `${id}.json`), approval, record);
+    await changeReviews(this.projectPath, () => this.saveRecorded(join(categoryDir, `${id}.json`), approval, record));
 
     // Capture initial snapshot
     try {
@@ -292,16 +292,21 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     return null;
   }
 
-  /** Changes one approval while no other request can. What `change` returns updates the document versions, just before the approval is saved. */
+  private async findExisting(id: string): Promise<{ path: string; approval: ApprovalRequest }> {
+    const path = await this.findApprovalPath(id);
+    const approval = path && await this.readApproval(path);
+    if (!approval) throw new UserError(`Approval ${id} not found`, 404);
+    return { path, approval };
+  }
+
+  /** Changes one approval while nobody else can. What `change` returns updates the document versions, just before the approval is saved. */
   private changeApproval(id: string, change: (approval: ApprovalRequest) => Promise<void | (() => Promise<void>)>, record?: Recorder): Promise<ApprovalRequest> {
-    return runExclusive(this.approvalsDir, async () => {
+    return changeReviews(this.projectPath, async () => {
       for (let left = 5; ; left--) {
-        const path = await this.findApprovalPath(id);
-        const approval = path && await this.readApproval(path);
-        if (!approval) throw new UserError(`Approval ${id} not found`, 404);
+        const { path, approval } = await this.findExisting(id);
         const before = JSON.stringify(approval);
         const updateVersions = await change(approval);
-        // To record it can take seconds, and other programs do not wait for that. What they saved meanwhile is looked at again.
+        // To record it can take seconds, and older versions of the other programs do not wait. What they saved meanwhile is looked at again.
         const prepare = async () => {
           if (JSON.stringify(await this.readApproval(path).catch(() => null)) !== before) return false;
           // Whoever sees the decision finds the version of the document too
@@ -309,14 +314,14 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
           return true;
         };
         if (await this.saveRecorded(path, approval, record, prepare)) return approval;
-        if (left === 0) throw new UserError('Another program keeps changing this review. Try again.', 409);
+        if (left === 0) throw new UserError('Another program keeps changing this review. Nothing was saved. Try again in a moment.', 504);
       }
     });
   }
 
   /** The record comes first: when that fails, nothing is saved, so nothing happens that nobody did. Says whether it was saved. */
   private async saveRecorded(path: string, approval: ApprovalRequest, record?: Recorder, prepare = async () => true): Promise<boolean> {
-    const takeBack = record?.(approval);
+    const finish = record?.(approval);
     let saved = false;
     try {
       if (await prepare()) {
@@ -325,7 +330,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
       }
       return saved;
     } finally {
-      if (!saved) takeBack?.();
+      finish?.(saved);
     }
   }
 
@@ -460,26 +465,21 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     return approvals.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
-  async deleteApproval(id: string): Promise<boolean> {
-    try {
-      const approvalPath = await this.findApprovalPath(id);
-      if (!approvalPath) return false;
-
-      // Delete the approval file
-      await fs.unlink(approvalPath);
-
-      // NOTE: We DO NOT delete snapshots since they are now shared across approvals for the same file
-      // Snapshots are stored in .snapshots/{filename}/ and should persist across approval cycles
-
-      return true;
-    } catch {
-      return false;
-    }
+  /**
+   * For an agent that is done with a review. Returns the review, and null when there is none. One that is pending stays,
+   * also when somebody has just taken the decision back. The versions stay too, because they belong to the document.
+   */
+  deleteDecided(id: string): Promise<ApprovalRequest | null> {
+    return changeReviews(this.projectPath, async () => {
+      const approval = await this.getApproval(id);
+      if (approval && approval.status !== 'pending') await fs.unlink((await this.findApprovalPath(id))!);
+      return approval;
+    });
   }
 
   /** Counts from the decision, so that an agent still finds the answer to an old request. Returns how many were deleted. */
   deleteDecidedBefore(cutoff: number): Promise<number> {
-    return runExclusive(this.approvalsDir, async () => {
+    return changeReviews(this.projectPath, async () => {
       let deleted = 0;
       for (const dir of await this.getCategoryDirs()) {
         for (const file of (await fs.readdir(dir).catch(() => [])).filter(name => name.endsWith('.json'))) {
@@ -497,9 +497,8 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
   // Snapshot Management Methods
 
   async captureSnapshot(approvalId: string, trigger: DocumentSnapshot['trigger']): Promise<void> {
-    await runExclusive(this.approvalsDir, async () => {
-      const approval = await this.getApproval(approvalId);
-      if (!approval) throw new UserError(`Approval ${approvalId} not found`, 404);
+    await changeReviews(this.projectPath, async () => {
+      const { approval } = await this.findExisting(approvalId);
       await this.takeSnapshot(approval, trigger, await this.readApprovalFile(approval.filePath));
     });
   }

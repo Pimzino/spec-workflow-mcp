@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs';
 import { basename, dirname, join } from 'path';
-import { refersToSpec } from './approval-files.js';
-import { runExclusive, writeFileAtomic } from './atomic-file.js';
+import { changeReviews, refersToSpec } from './approval-files.js';
+import { writeFileAtomic } from './atomic-file.js';
 import { readProjectText } from './document-file.js';
 import { hasCode, UserError } from './errors.js';
 import { isRecord } from './json-file.js';
@@ -19,11 +19,11 @@ export class SpecArchiveService {
 
   /** Returns the name in the archive. It gets a number when an older spec with this name is already there. */
   archiveSpec(specName: string): Promise<string> {
-    return runExclusive(`archive of ${this.projectPath}`, () => this.archive(specName));
+    return changeReviews(this.projectPath, () => this.archive(specName));
   }
 
   unarchiveSpec(specName: string): Promise<void> {
-    return runExclusive(`archive of ${this.projectPath}`, () => this.unarchive(specName));
+    return changeReviews(this.projectPath, () => this.unarchive(specName));
   }
 
   private async archive(specName: string): Promise<string> {

@@ -291,6 +291,8 @@
     "undoFailed": "L’annulation a échoué",
     "decidedSince": "Il y a une décision plus récente. Elle est conservée.",
     "unrecorded": "L’historique ne peut pas être enregistré pour le moment. Réessayez dans un instant.",
+    "busy": "Un autre programme modifie les relectures en ce moment. Réessayez dans un instant.",
+    "readOnly": "Le dossier .spec-workflow de ce projet est en lecture seule.",
     "changesDialog": {
       "withComments_one": "L’agent reçoit {{count}} commentaire et révise le document.",
       "withComments_many": "L’agent reçoit {{count}} de commentaires et révise le document.",

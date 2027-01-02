@@ -413,8 +413,8 @@ async function handleDeleteApproval(
   try {
     const { project, storage } = await openApprovals(context, args.projectPath);
 
-    // Check if approval exists and its status
-    const approval = await storage.getApproval(args.approvalId);
+    // Rejected ones and those that need a revision are deleted too
+    const approval = await storage.deleteDecided(args.approvalId);
     if (!approval) {
       return {
         success: false,
@@ -426,8 +426,6 @@ async function handleDeleteApproval(
       };
     }
 
-    // Only block deletion of pending requests (still awaiting approval)
-    // Allow deletion of: approved, needs-revision, rejected
     if (approval.status === 'pending') {
       return {
         success: false,
@@ -448,40 +446,25 @@ async function handleDeleteApproval(
       };
     }
 
-    // Delete the approval
-    const deleted = await storage.deleteApproval(args.approvalId);
-
-    if (deleted) {
-      return {
-        success: true,
-        message: `Approval request "${args.approvalId}" deleted successfully`,
-        data: {
-          deletedApprovalId: args.approvalId,
-          title: approval.title,
-          category: approval.category,
-          categoryName: approval.categoryName
-        },
-        nextSteps: [
-          'Cleanup complete',
-          'Continue to next phase'
-        ],
-        projectContext: {
-          projectPath: project.agentPath,
-          workflowRoot: project.agentWorkflowRoot,
-          dashboardUrl: context.dashboardUrl
-        }
-      };
-    } else {
-      return {
-        success: false,
-        message: `Failed to delete approval request "${args.approvalId}"`,
-        nextSteps: [
-          'Check file permissions',
-          'Verify approval exists',
-          'Retry'
-        ]
-      };
-    }
+    return {
+      success: true,
+      message: `Approval request "${args.approvalId}" deleted successfully`,
+      data: {
+        deletedApprovalId: args.approvalId,
+        title: approval.title,
+        category: approval.category,
+        categoryName: approval.categoryName
+      },
+      nextSteps: [
+        'Cleanup complete',
+        'Continue to next phase'
+      ],
+      projectContext: {
+        projectPath: project.agentPath,
+        workflowRoot: project.agentWorkflowRoot,
+        dashboardUrl: context.dashboardUrl
+      }
+    };
 
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);

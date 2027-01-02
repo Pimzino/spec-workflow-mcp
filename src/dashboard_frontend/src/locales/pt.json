@@ -291,6 +291,8 @@
     "undoFailed": "Não foi possível desfazer",
     "decidedSince": "Há uma decisão mais recente. Ela permanece.",
     "unrecorded": "O histórico não pode ser salvo no momento. Tente de novo em instantes.",
+    "busy": "Outro programa está alterando as revisões no momento. Tente de novo em instantes.",
+    "readOnly": "A pasta .spec-workflow deste projeto é somente leitura.",
     "changesDialog": {
       "withComments_one": "O agente recebe {{count}} comentário e revisa o documento.",
       "withComments_many": "O agente recebe {{count}} de comentários e revisa o documento.",
