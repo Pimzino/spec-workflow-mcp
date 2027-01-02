@@ -11,7 +11,7 @@ import { findWatched } from './watched';
 const EMPTY: ProjectState = { folder: null, specs: [], archived: [], reviews: [], steering: [], selected: null };
 const SELECTED = 'selectedSpec';
 /** A copied project has the same review IDs. */
-const noteKey = ({ folder }: Project, review: string) => `note:${folder}:${review}`;
+const noteKey = ({ folder }: Project, review: string) => `note:${JSON.stringify([folder, review])}`;
 /** The code for reviews tells its errors apart by status. The dashboard shows these texts as well. */
 const REVIEW_ERRORS: Record<number, string> = {
   404: 'review.notFound',

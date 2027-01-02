@@ -115,7 +115,8 @@ export async function decide(session: Session, ids: string[], decision: Decision
           // Somebody went on typing while a question was open
           if (decision !== 'reject' && document && (await findUnsaved(document.path)).length > 0) throw new DocumentChanged(name);
           done.push(await project.decide(id, decision, version, note));
-          if (note) session.setNote(project, id, '');
+          // A review can have another text that was not sent
+          if (session.getNote(project, id).trim() === note) session.setNote(project, id, '');
         } catch (error) {
           if (error instanceof DocumentChanged) changed.push(name);
           else problem = error;

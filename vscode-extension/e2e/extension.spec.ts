@@ -234,6 +234,19 @@ test.describe('the reason of a rejection', () => {
     await view.getByRole('button', { name: 'Cancel' }).click();
     await reject(editor);
     await expect(input).toHaveValue('Only about gift cards');
+    await page.keyboard.press('Escape');
+
+    await rejectBoth();
+    await input.fill('About both');
+    await input.press('Enter');
+    await message(page, 'Rejected: Documents: 2').getByRole('button', { name: 'Undo' }).click();
+    await expect(view.getByRole('tab', { name: 'Reviews: 3' })).toBeVisible();
+    await view.getByRole('button', { name: 'Cancel' }).click();
+    await reject(editor);
+    await expect(input).toHaveValue('Only about gift cards');
+    await page.keyboard.press('Escape');
+    await view.getByRole('button', { name: 'Reject: Order tracking: requirements' }).click();
+    await expect(input).toHaveValue('The scope changed');
     expect((await stored(workspace)).status).toBe('pending');
   });
 
@@ -421,6 +434,20 @@ test('changes the language of a document that is open', async ({ editor: { page,
   await expect(page.locator('.codelens-decoration')).toHaveText(/Genehmigen.*Änderungen anfordern \(1\).*Ablehnen/);
   await expect(page.locator('.review-widget')).toContainText(await textOf('de', 'host.line', { line: '5' }));
   await expect(page.locator('.review-widget .author')).toHaveText('Kommentar');
+
+  // Also when the comment is being edited, and that text stays
+  const widget = page.locator('.review-widget');
+  await widget.locator('.review-comment').hover();
+  await widget.getByRole('button', { name: 'Edit Comment' }).click();
+  await expect(widget.locator('.monaco-editor.focused')).toBeVisible();
+  await page.keyboard.type('Half a text ');
+  await configure({ 'specWorkflow.language': 'fr' });
+  await expect(page.locator('.codelens-decoration')).toContainText('Approuver');
+  await expect(widget).toContainText('Half a text');
+  await widget.getByRole('button', { name: 'Cancel' }).click();
+  await expect(widget.locator('.author')).toHaveText('Commentaire');
+  await expect(widget).toContainText('Too short');
+  await expect(widget).not.toContainText('Half a text');
   await page.screenshot({ path: testInfo.outputPath('german.png') });
 });
 
