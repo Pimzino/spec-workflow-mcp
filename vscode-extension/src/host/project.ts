@@ -58,6 +58,8 @@ export interface Decided {
   id: string;
   title: string;
   respondedAt: string;
+  /** The note of a change request, as the comment that the agent got. */
+  note?: ReviewComment;
 }
 
 /** The folder that holds .spec-workflow. People also set the path of .spec-workflow itself, because the setting used to ask for that. */
@@ -208,8 +210,8 @@ export class Project {
   private async getPending(id: string): Promise<ApprovalRequest> {
     PathUtils.validateSimplePathSegment(id, 'review');
     const approval = await this.storage.getApproval(id);
-    if (!approval) throw new UserError('This review does not exist any more');
-    if (approval.status !== 'pending') throw new UserError('This review already has a decision');
+    if (!approval) throw new UserError('This review does not exist any more', 404);
+    if (approval.status !== 'pending') throw new UserError('This review already has a decision', 422);
     return approval;
   }
 
@@ -219,7 +221,7 @@ export class Project {
     const request = { id, title: approval.title, comments: readComments(approval.comments), document: null };
     try {
       const file = await this.storage.readApprovalFile(approval.filePath);
-      if (!file) return { ...request, version: '', problem: new UserError(`File not found in project: ${approval.filePath}`) };
+      if (!file) return { ...request, version: '', problem: new UserError(`File not found in project: ${approval.filePath}`, 400, ['host.notInProject', { path: approval.filePath }]) };
       const { filePath: path, content, version } = file;
       return { ...request, version, document: { path, content, version } };
     } catch (error) {
@@ -256,28 +258,28 @@ export class Project {
     }
     const record = (...args: [status: 'approved' | 'rejected' | 'needs-revision', response: string, annotations?: string, comments?: ReviewComment[]]) =>
       this.storage.updateApproval(id, args[0], args[1], args[2], args[3], version).catch((error: unknown) => {
-        throw error instanceof UserError && error.statusCode === 409 ? new DocumentChanged(title) : error;
+        throw error instanceof UserError && error.statusCode === 409 && !error.text ? new DocumentChanged(title) : error;
       });
     let decided: ApprovalRequest;
+    let written: ReviewComment | undefined;
     if (decision === 'approve') decided = await record('approved', 'Approved in VS Code', undefined, []);
     else if (decision === 'reject') decided = await record('rejected', note);
     else {
       const timestamp = new Date().toISOString();
       // The text may have moved since the comments were written
       const placed = comments.map((comment) => (document ? moveTo(comment, document.content) : comment));
-      const all: ReviewComment[] = note ? [{ id: `comment_${Date.now()}`, type: 'general', comment: note, timestamp }, ...placed] : placed;
-      if (all.length === 0) throw new UserError('Write what should change first');
-      const summary = feedbackSummary(all);
-      decided = await record('needs-revision', summary, JSON.stringify({ decision, comments: all, summary, timestamp }, null, 2), all);
+      if (note) written = { id: `comment_${Date.now()}`, type: 'general', comment: note, timestamp };
+      const sent = written ? [written, ...placed] : placed;
+      if (sent.length === 0) throw new UserError('Write what should change first', 400, ['host.required']);
+      const summary = feedbackSummary(sent);
+      decided = await record('needs-revision', summary, JSON.stringify({ decision, comments: sent, summary, timestamp }, null, 2), sent);
     }
-    return { id, title, respondedAt: decided.respondedAt! };
+    return { id, title, respondedAt: decided.respondedAt!, note: written };
   }
 
   /** Only takes back the decision it belongs to, not one that somebody made later. */
-  async undo({ id, respondedAt }: Decided): Promise<void> {
-    await this.storage.revertToPending(id, respondedAt).catch((error: unknown) => {
-      throw error instanceof UserError && error.statusCode === 404 ? new UserError('This review does not exist any more') : error;
-    });
+  async undo({ id, respondedAt, note }: Decided): Promise<void> {
+    await this.storage.revertToPending(id, respondedAt, undefined, note && [note]);
   }
 }
 

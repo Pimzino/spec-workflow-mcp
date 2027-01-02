@@ -309,7 +309,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
           return true;
         };
         if (await this.saveRecorded(path, approval, record, prepare)) return approval;
-        if (left === 0) throw new UserError('Another program keeps changing this review. Try again.', 409);
+        if (left === 0) throw new UserError('Another program keeps changing this review. Try again.', 409, ['host.fileChanged']);
       }
     });
   }
@@ -391,8 +391,8 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     return document;
   }
 
-  /** Takes back the decision that was made at `respondedAt`, and no other one. Comments from before it are there again. */
-  async revertToPending(id: string, respondedAt: string, record?: Recorder): Promise<ApprovalRequest> {
+  /** Takes back the decision that was made at `respondedAt`, and no other one. The comments from before it are there again, behind `added`. */
+  async revertToPending(id: string, respondedAt: string, record?: Recorder, added: ApprovalComment[] = []): Promise<ApprovalRequest> {
     return this.changeApproval(id, async approval => {
       if (approval.status === 'pending' || approval.respondedAt !== respondedAt) {
         throw new UserError('This review has changed since then', approval.status === 'pending' ? 412 : 409);
@@ -401,7 +401,7 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
       delete approval.response;
       delete approval.respondedAt;
       delete approval.annotations;
-      approval.comments = approval.commentsBefore ?? approval.comments;
+      approval.comments = [...added, ...(approval.commentsBefore ?? approval.comments ?? [])];
       delete approval.commentsBefore;
       delete approval.withoutDocument;
       delete approval.documentVersion;

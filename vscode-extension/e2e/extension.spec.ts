@@ -1,9 +1,28 @@
 import { createHash } from 'node:crypto';
-import { chmod, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, cp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { Workspace } from './seed';
 import { type Editor, expect, test } from './vscode';
+
+/** The key for the end of a document. */
+const END = process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End';
+
+const question = (page: Page) => page.locator('.quick-input-widget .quick-input-box input').first();
+/** VS Code has messages of its own, so a test always names the one it means. */
+const message = (page: Page, text: string) => page.locator('.notification-list-item').filter({ hasText: text });
+/** VS Code shows three at most. */
+async function closeMessage(page: Page, text: string): Promise<void> {
+  // The button only shows under the mouse, and a real one can move away at any time
+  await message(page, text).locator('.codicon-notifications-clear').dispatchEvent('click');
+  await expect(message(page, text)).toHaveCount(0);
+}
+/** A text of the extension or the dashboard, as people with this language see it. */
+async function textOf(language: string, key: string, values: Record<string, string> = {}): Promise<string> {
+  const files = await Promise.all(['../src/locales', '../../src/dashboard_frontend/src/locales'].map((folder) => readFile(join(__dirname, folder, `${language}.json`), 'utf8')));
+  const find = (file: string) => key.split('.').reduce<unknown>((value, part) => (value as Record<string, unknown> | undefined)?.[part], JSON.parse(file));
+  return (files.map(find).find(Boolean) as string).replace(/{{(\w+)}}/g, (_, name: string) => values[name]!);
+}
 
 /** The links above the first line push the text down, and a click before that is on the wrong line. */
 async function openThread(page: Page) {
@@ -127,7 +146,7 @@ test('does not decide about a text that changed while it asked', async ({ editor
   await input.fill('Too simple');
   await workspace.write('specs/gift-cards/design.md', '# Another design\n');
   await input.press('Enter');
-  await expect(page.locator('.notification-list-item')).toContainText('The document has changed');
+  await expect(message(page, 'The document has changed')).toBeVisible();
   expect((await workspace.stored('gift-cards', 'approval_2_gift')).status).toBe('pending');
 });
 
@@ -140,9 +159,305 @@ test('does not replace a decision that somebody made while it asked', async ({ e
   await workspace.review('approval_2_gift', 'gift-cards', 'specs/gift-cards/design.md', 'Gift cards: design', 9, { status: 'approved', response: 'Approved via dashboard', respondedAt: new Date().toISOString() });
   const before = await workspace.stored('gift-cards', 'approval_2_gift');
   await input.press('Enter');
-  await expect(page.locator('.notification-list-item')).toContainText('This review already has a decision');
+  await expect(message(page, 'This review already has a decision')).toBeVisible();
   await expect(view.getByRole('tab', { name: 'Reviews: 2' })).toBeVisible();
   expect(await workspace.stored('gift-cards', 'approval_2_gift')).toEqual(before);
+});
+
+test.describe('the reason of a rejection', () => {
+  const reject = ({ view }: Editor) => view.getByRole('button', { name: 'Reject: Gift cards: design' }).click();
+  const stored = (workspace: Workspace) => workspace.stored('gift-cards', 'approval_2_gift');
+
+  test('is back after an undo, and the newest one stays', async ({ editor, workspace }, testInfo) => {
+    const { page, view } = editor;
+    const input = question(page);
+    await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+    await reject(editor);
+    await input.fill('Too simple');
+    await input.press('Enter');
+    await expect(view.getByRole('tab', { name: 'Reviews: 2' })).toBeVisible();
+    await message(page, 'Rejected: Gift cards: design').getByRole('button', { name: 'Undo' }).click();
+    await expect(view.getByRole('tab', { name: 'Reviews: 3' })).toBeVisible();
+    await reject(editor);
+    await expect(input).toHaveValue('Too simple');
+    await page.screenshot({ path: testInfo.outputPath('reason.png') });
+
+    // Written on, and closed without sending it
+    await page.keyboard.type(' for us');
+    await page.keyboard.press('Escape');
+    await expect(input).toBeHidden();
+    await reject(editor);
+    await expect(input).toHaveValue('Too simple for us');
+    await input.press('Enter');
+    await expect.poll(() => stored(workspace)).toMatchObject({ status: 'rejected', response: 'Too simple for us' });
+    await expect(view.getByRole('tab', { name: 'Reviews: 2' })).toBeVisible();
+
+    // The dashboard was faster with the undo, and there is a new reason by now
+    await workspace.review('approval_2_gift', 'gift-cards', 'specs/gift-cards/design.md', 'Gift cards: design', 9);
+    await expect(view.getByRole('tab', { name: 'Reviews: 3' })).toBeVisible();
+    await reject(editor);
+    await expect(input).toHaveValue('');
+    await input.fill('Not needed any more');
+    await page.keyboard.press('Escape');
+    await message(page, 'Rejected: Gift cards: design').getByRole('button', { name: 'Undo' }).click();
+    await expect(message(page, 'This review has changed since then.')).toBeVisible();
+    await reject(editor);
+    await expect(input).toHaveValue('Not needed any more');
+  });
+
+  test('is back for each of several reviews, and does not replace the one of a single review', async ({ editor, workspace }) => {
+    const { page, view } = editor;
+    const input = question(page);
+    const rejectBoth = async () => {
+      await view.getByRole('button', { name: 'Select' }).click();
+      await view.getByRole('checkbox', { name: 'Select Gift cards: design' }).check();
+      await view.getByRole('checkbox', { name: 'Select Order tracking: requirements' }).check();
+      await view.getByRole('button', { name: 'Reject', exact: true }).click();
+    };
+    await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+    await rejectBoth();
+    await input.fill('The scope changed');
+    await input.press('Enter');
+    await message(page, 'Rejected: Documents: 2').getByRole('button', { name: 'Undo' }).click();
+    await expect(view.getByRole('tab', { name: 'Reviews: 3' })).toBeVisible();
+    await view.getByRole('button', { name: 'Cancel' }).click();
+    await reject(editor);
+    await expect(input).toHaveValue('The scope changed');
+    await input.fill('Only about gift cards');
+    await page.keyboard.press('Escape');
+
+    await rejectBoth();
+    await expect(input).toHaveValue('');
+    await input.fill('About both');
+    await page.keyboard.press('Escape');
+    await view.getByRole('button', { name: 'Cancel' }).click();
+    await reject(editor);
+    await expect(input).toHaveValue('Only about gift cards');
+    await page.keyboard.press('Escape');
+
+    await rejectBoth();
+    await input.fill('About both');
+    await input.press('Enter');
+    await message(page, 'Rejected: Documents: 2').getByRole('button', { name: 'Undo' }).click();
+    await expect(view.getByRole('tab', { name: 'Reviews: 3' })).toBeVisible();
+    await view.getByRole('button', { name: 'Cancel' }).click();
+    await reject(editor);
+    await expect(input).toHaveValue('Only about gift cards');
+    await page.keyboard.press('Escape');
+    await view.getByRole('button', { name: 'Reject: Order tracking: requirements' }).click();
+    await expect(input).toHaveValue('The scope changed');
+    expect((await stored(workspace)).status).toBe('pending');
+  });
+
+  test('is still there when the window starts again, and not in a copy of the project', async ({ editor, workspace }) => {
+    const { page, view, command, configure } = editor;
+    await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+    await reject(editor);
+    await question(page).fill('Too simple');
+    await page.keyboard.press('Escape');
+    const restarted = page.waitForEvent('domcontentloaded');
+    await command('Developer: Reload Window');
+    await restarted;
+    await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+    await reject(editor);
+    await expect(question(page)).toHaveValue('Too simple');
+    await page.keyboard.press('Escape');
+
+    // The reviews in it have the same names
+    await cp(workspace.folder, join(workspace.folder, '..', 'copy'), { recursive: true });
+    await configure({ 'specWorkflow.workflowRoot': '../copy' });
+    await expect(view.locator('.elsewhere')).toContainText(/[\\/]copy$/);
+    await reject(editor);
+    await expect(question(page)).toHaveValue('');
+  });
+});
+
+test('brings the note of a change request back as a comment', async ({ editor: { page, view }, workspace }) => {
+  await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+  await view.getByRole('button', { name: /^Gift cards: design/ }).click();
+  const links = page.locator('.codelens-decoration');
+  await links.locator('a', { hasText: 'Request changes' }).click();
+  await question(page).fill('Codes must expire');
+  await question(page).press('Enter');
+  await message(page, 'Changes requested: Gift cards: design').getByRole('button', { name: 'Undo' }).click();
+  await expect(links).toContainText('Request changes (1)');
+  expect(await workspace.stored('gift-cards', 'approval_2_gift')).toMatchObject({ status: 'pending', comments: [{ type: 'general', comment: 'Codes must expire' }] });
+});
+
+test('says in every language that a review has a decision', async ({ editor: { page, view, configure }, workspace }, testInfo) => {
+  test.setTimeout(180_000);
+  const input = question(page);
+  const review = (more = {}) => workspace.review('approval_2_gift', 'gift-cards', 'specs/gift-cards/design.md', 'Gift cards: design', 9, more);
+  const seen: string[] = [];
+  await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+  for (const language of ['ar', 'de', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'pt', 'ru', 'zh']) {
+    await configure({ 'specWorkflow.language': language });
+    await expect(view.locator('html')).toHaveAttribute('lang', language);
+    await expect(view.getByRole('listitem')).toHaveCount(3);
+    await view.getByRole('listitem').filter({ hasText: 'Gift cards: design' }).getByRole('button').last().click();
+    await input.fill('Too simple');
+    await review({ status: 'approved', respondedAt: new Date().toISOString() });
+    await input.press('Enter');
+    const decided = await textOf(language, 'host.decided');
+    await expect(message(page, decided)).toBeVisible();
+    seen.push(decided);
+    await review();
+    // The message that there is a review again
+    await closeMessage(page, await textOf(language, 'host.newReview', { name: 'Gift cards: design' }));
+    await closeMessage(page, decided);
+  }
+  expect(new Set(seen).size).toBe(11);
+  await writeFile(testInfo.outputPath('messages.json'), JSON.stringify(seen, null, 2));
+});
+
+test.describe('in another language', () => {
+  test.use({ settings: { 'specWorkflow.language': 'de' } });
+  const says = async ({ page }: Editor, key: string, values?: Record<string, string>) => {
+    const text = await textOf('de', key, values);
+    await expect(message(page, text)).toBeVisible();
+    await closeMessage(page, text);
+    // After three messages in 800 ms, VS Code only puts more of them in its list. A person is never that fast.
+    await page.waitForTimeout(800);
+  };
+
+  test.describe('when VS Code does not report changes of files', () => {
+    test.use({ settings: { 'specWorkflow.language': 'de', 'files.watcherExclude': { '**/.spec-workflow/**': true } } });
+    test('says why a spec cannot be opened, archived or restored', async ({ editor, workspace }) => {
+      const { view } = editor;
+      const open = (name: RegExp) => view.getByRole('button', { name }).click();
+      await workspace.write('notes.txt', 'Notes');
+      await workspace.write('shared/design.md', '# Design\n');
+      await view.getByRole('tab', { name: 'Spezifikationen' }).click();
+      await open(/^Gift cards/);
+      await rm(workspace.path('specs/gift-cards/design.md'));
+      await symlink(workspace.path('notes.txt'), workspace.path('specs/gift-cards/design.md'));
+      await open(/^Design/);
+      await says(editor, 'host.notMarkdown');
+      await rm(workspace.path('specs/gift-cards'), { recursive: true });
+      await open(/^Archivieren$/);
+      await says(editor, 'spec.notFound');
+      await symlink(workspace.path('shared'), workspace.path('specs/gift-cards'), 'junction');
+      await open(/^Archivieren$/);
+      await says(editor, 'host.specIsLink', { name: 'gift-cards' });
+
+      await workspace.write('specs/old-login/design.md', '# Design\n');
+      await open(/^Archiviert/);
+      await open(/^Old login/);
+      await open(/^Wiederherstellen$/);
+      await says(editor, 'host.specExists', { name: 'old-login' });
+      await rm(workspace.path('specs'), { recursive: true });
+      await mkdir(join(workspace.folder, '..', 'outside'));
+      await symlink(join(workspace.folder, '..', 'outside'), workspace.path('specs'), 'junction');
+      await open(/^Wiederherstellen$/);
+      await says(editor, 'host.noSpecsFolder', { name: 'old-login' });
+    });
+  });
+
+  test('says why a task was not changed', async ({ editor, workspace }) => {
+    const { page, view } = editor;
+    const file = 'specs/checkout-redesign/tasks.md';
+    const tasks = await workspace.read(file);
+    await view.getByRole('tab', { name: 'Aufgaben' }).click();
+    await view.getByRole('combobox', { name: 'Spezifikation' }).selectOption({ label: 'Checkout redesign' });
+    /** Changes the files while the question for the reason is open. */
+    const block = async (meanwhile: () => Promise<unknown>) => {
+      await view.getByRole('combobox', { name: /^Status von Aufgabe 4/ }).selectOption('blocked');
+      await expect(question(page)).toBeVisible();
+      await meanwhile();
+      await question(page).press('Enter');
+    };
+    await block(() => workspace.write(file, tasks.replace('- [ ] 4. Update the help page\n', '')));
+    await says(editor, 'host.taskGone', { id: '4' });
+    await workspace.write(file, tasks);
+    await block(() => rm(workspace.path(file)));
+    await says(editor, 'host.fileMissing');
+    await workspace.write(file, tasks);
+    await block(() => mkdir(workspace.path(`${file}.lock`)));
+    await says(editor, 'host.lockFolder', { name: 'tasks.md.lock' });
+    expect(await workspace.read(file)).toBe(tasks);
+  });
+
+  test('says why a review cannot be opened or changed', async ({ editor, workspace }) => {
+    test.skip(process.platform === 'win32', 'files cannot be made unreadable that way');
+    const { page, view } = editor;
+    await writeFile(join(workspace.folder, '.env'), 'TOKEN=x');
+    await workspace.review('approval_9_env', 'gift-cards', '', 'Settings', 1, { filePath: '.env' });
+    await workspace.review('approval_8_gone', 'gift-cards', 'specs/gift-cards/gone.md', 'Gone', 1);
+    await view.getByRole('tab', { name: 'Reviews: 5' }).click();
+    await view.getByRole('button', { name: /^Settings/ }).click();
+    await says(editor, 'review.refused');
+    await view.getByRole('button', { name: /^Gone/ }).click();
+    await says(editor, 'host.notInProject', { path: '.spec-workflow/specs/gift-cards/gone.md' });
+    await chmod(workspace.path('specs/order-tracking/requirements.md'), 0o000);
+    await view.getByRole('button', { name: /^Order tracking/ }).click();
+    await says(editor, 'review.unreadable');
+
+    await view.getByRole('button', { name: /^Ablehnen: Gone/ }).click();
+    await question(page).fill('x');
+    await rm(workspace.path('approvals/gift-cards/approval_8_gone.json'));
+    await question(page).press('Enter');
+    await says(editor, 'review.notFound');
+
+    await view.getByRole('button', { name: /^Ablehnen: Settings/ }).click();
+    await question(page).fill('x');
+    await question(page).press('Enter');
+    const undo = message(page, 'Abgelehnt: Settings').getByRole('button', { name: await textOf('de', 'ui.undo') });
+    await expect(undo).toBeVisible();
+    await workspace.review('approval_9_env', 'gift-cards', '', 'Settings', 1, { filePath: '.env' });
+    await undo.click();
+    await says(editor, 'host.reviewChanged');
+
+    await view.getByRole('button', { name: /^Ablehnen: Settings/ }).click();
+    await question(page).fill('x');
+    await question(page).press('Enter');
+    await expect(undo).toBeVisible();
+    await workspace.review('approval_9_env', 'gift-cards', '', 'Settings', 1, { filePath: '.env', status: 'approved', respondedAt: '2027-01-01T00:00:00Z' });
+    await undo.click();
+    await says(editor, 'host.reviewChanged');
+  });
+
+  test('says when a discovery is gone', async ({ editor, workspace }) => {
+    const { view } = editor;
+    const file = 'specs/checkout-redesign/Implementation Logs/task-2_20260102_abd.md';
+    await workspace.discoveries(file, 'abd-2', 'Built the payment form');
+    await view.getByRole('tab', { name: /^Protokolle/ }).click();
+    await view.getByRole('combobox', { name: 'Spezifikation' }).selectOption('checkout-redesign');
+    await view.getByRole('button', { name: /^Built the payment form/ }).click();
+    // The dashboard is writing the file at this moment, so the extension waits
+    await workspace.write(`${file}.lock`, 'the dashboard');
+    await view.locator('.discovery').first().getByRole('button').first().click();
+    await workspace.write(file, (await workspace.read(file)).replace(/## Discoveries[^]*(?=## Files Modified)/, ''));
+    await rm(workspace.path(`${file}.lock`));
+    await says(editor, 'host.discoveryGone');
+  });
+});
+
+test('changes the language of a document that is open', async ({ editor: { page, view, configure }, workspace }, testInfo) => {
+  await workspace.review('approval_2_gift', 'gift-cards', 'specs/gift-cards/design.md', 'Gift cards: design', 9, { comments: [{ id: 'c', type: 'selection', selectedText: 'The code never expires.', lineNumber: 5, comment: 'Too short', timestamp: '2026-01-01T00:00:00Z' }] });
+  await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+  await expect(view.getByRole('img', { name: 'Comments: 1' })).toBeVisible();
+  await view.getByRole('button', { name: /^Gift cards: design/ }).click();
+  await openThread(page);
+  await expect(page.locator('.review-widget')).toContainText('Line 5');
+  await configure({ 'specWorkflow.language': 'de' });
+  await expect(page.locator('.codelens-decoration')).toHaveText(/Genehmigen.*Änderungen anfordern \(1\).*Ablehnen/);
+  await expect(page.locator('.review-widget')).toContainText(await textOf('de', 'host.line', { line: '5' }));
+  await expect(page.locator('.review-widget .author')).toHaveText('Kommentar');
+
+  // Also when the comment is being edited, and that text stays
+  const widget = page.locator('.review-widget');
+  await widget.locator('.review-comment').hover();
+  await widget.getByRole('button', { name: 'Edit Comment' }).click();
+  await expect(widget.locator('.monaco-editor.focused')).toBeVisible();
+  await page.keyboard.type('Half a text ');
+  await configure({ 'specWorkflow.language': 'fr' });
+  await expect(page.locator('.codelens-decoration')).toContainText('Approuver');
+  await expect(widget).toContainText('Half a text');
+  await widget.getByRole('button', { name: 'Cancel' }).click();
+  await expect(widget.locator('.author')).toHaveText('Commentaire');
+  await expect(widget).toContainText('Too short');
+  await expect(widget).not.toContainText('Half a text');
+  await page.screenshot({ path: testInfo.outputPath('german.png') });
 });
 
 test('a comment keeps its text when the agent changes the file meanwhile', async ({ editor: { page, view, command }, workspace }) => {
@@ -171,7 +486,9 @@ test('decides from the links above a document, once per double click', async ({ 
   await expect(links).toHaveCount(0);
   await page.waitForTimeout(1500);
   await expect(page.locator('.monaco-dialog-box')).toHaveCount(0);
-  await expect(page.locator('.notification-list-item')).toHaveCount(1);
+  // The only message of the extension
+  await expect(page.getByRole('dialog', { name: 'source: Spec Workflow MCP' })).toHaveCount(1);
+  await expect(message(page, 'Approved: Steering: product direction')).toBeVisible();
   expect(await workspace.stored('steering', 'approval_3_product')).toMatchObject({ status: 'approved', response: 'Approved in VS Code' });
   expect((await workspace.stored('gift-cards', 'approval_2_gift')).status).toBe('pending');
 
@@ -263,7 +580,7 @@ test.describe('a document with unsaved changes', () => {
     await view.getByRole('button', { name }).click();
     await expect(page.locator('.codelens-decoration')).toBeVisible();
     await page.locator('.monaco-editor .view-line').first().click();
-    await page.keyboard.press('Control+End');
+    await page.keyboard.press(END);
     await page.keyboard.type(text);
     await expect(page.locator('.tab.dirty.active')).toHaveCount(1);
     await page.waitForTimeout(1500);
@@ -287,7 +604,7 @@ test.describe('a document with unsaved changes', () => {
     await expect(page.locator('.tab.dirty')).toHaveCount(1);
 
     // Right after the last key
-    await page.keyboard.press('Control+End');
+    await page.keyboard.press(END);
     await page.keyboard.type(' And more.');
     await link(page, 'Approve');
     await expect(dialog).toContainText('unsaved changes');
@@ -446,7 +763,7 @@ test('edits and deletes a saved comment', async ({ editor: { page, view }, works
   await widget.locator('.review-comment').hover();
   await widget.getByRole('button', { name: 'Edit Comment' }).click();
   await expect(page.locator('.review-widget .monaco-editor.focused')).toBeVisible();
-  await page.keyboard.press('Control+a');
+  await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.type('Now with a new text');
   await widget.getByRole('button', { name: 'Save' }).click();
   await expect.poll(async () => (await workspace.stored('gift-cards', 'approval_2_gift')).comments).toMatchObject([{ id: 'c1', comment: 'Now with a new text' }]);
@@ -753,7 +1070,7 @@ test('says when a decision on a discovery is not saved', async ({ editor: { page
   await chmod(workspace.path(folder), 0o555);
   try {
     await first.getByRole('button', { name: 'Only a detail' }).click();
-    await expect(page.locator('.notification-list-item-message')).toContainText('did not work');
+    await expect(message(page, 'did not work')).toBeVisible();
     await expect(first).toContainText('New');
   } finally {
     await chmod(workspace.path(folder), 0o755);
@@ -776,7 +1093,7 @@ test('shows the new text when a discovery changed before the decision on it was 
   await second.getByRole('button', { name: 'Not right' }).click();
   await workspace.write(file, changed);
   await rm(workspace.path(`${file}.lock`));
-  await expect(page.locator('.notification-list-item-message')).toContainText('Your choice was not saved: This discovery has changed.');
+  await expect(message(page, 'Your choice was not saved: This discovery has changed.')).toBeVisible();
   await expect(second).toContainText('Write a new one');
   expect(await workspace.read(file)).toBe(changed);
 

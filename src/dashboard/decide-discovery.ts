@@ -18,17 +18,17 @@ export async function decideDiscovery(
 ): Promise<Discovery | undefined> {
   const logs = new ImplementationLogManager(PathUtils.getSpecPath(project.projectPath, specName), { skipUnreadable: true });
   const path = await logs.findFile(logId);
-  if (!path) throw new UserError('Implementation log not found', 404);
+  if (!path) throw new UserError('Implementation log not found', 404, ['host.discoveryGone']);
   return changeProjectFile(project, path, async () => {
     const { content, version } = await readProjectFile(project, path);
     const current = splitDiscoveries(content).discoveries.find(item => item.id === id);
-    if (current && TEXTS.some(key => current[key] !== seen[key])) throw new UserError('This discovery has changed. Nothing was saved.', 412);
+    if (current && TEXTS.some(key => current[key] !== seen[key])) throw new UserError('This discovery has changed. Nothing was saved.', 412, ['logs.discoveries.changed']);
     const updated = setDecision(content, id, decision, new Date().toISOString());
-    if (updated === null) throw new UserError('Discovery not found', 404);
+    if (updated === null) throw new UserError('Discovery not found', 404, ['host.discoveryGone']);
     await writeProjectFile(project, path, updated, { version, mustExist: true });
     return splitDiscoveries(updated).discoveries.find(item => item.id === id);
   }).catch(error => {
     // The spec was archived or the log removed in the meantime
-    throw hasCode(error, 'ENOENT') ? new UserError('Implementation log not found', 404) : error;
+    throw hasCode(error, 'ENOENT') ? new UserError('Implementation log not found', 404, ['host.discoveryGone']) : error;
   });
 }

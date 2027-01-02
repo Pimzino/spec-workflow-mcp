@@ -3,7 +3,12 @@
  * Every other error is logged and answered with a general message.
  */
 export class UserError extends Error {
-  constructor(message: string, readonly statusCode: number = 400) {
+  constructor(
+    message: string,
+    readonly statusCode: number = 400,
+    /** The same in a text of the VS Code extension or the dashboard, which are translated: its key and its values. */
+    readonly text?: [key: string, values?: Record<string, string>]
+  ) {
     super(message);
     this.name = 'UserError';
   }

@@ -88,7 +88,7 @@ async function acquire(lockPath: string, owner: string): Promise<'acquired' | 't
   } catch (error) {
     // Nothing here makes a folder with this name, so it is not for this code to delete
     if (await fs.lstat(lockPath).then(stats => stats.isDirectory(), () => false)) {
-      throw new UserError(`Nothing was saved, because there is a folder named ${basename(lockPath)}. Delete it and try again.`, 409);
+      throw new UserError(`Nothing was saved, because there is a folder named ${basename(lockPath)}. Delete it and try again.`, 409, ['host.lockFolder', { name: basename(lockPath) }]);
     }
     // Windows reports EPERM while a deleted file is still open somewhere, and also without write permission
     if (process.platform === 'win32' && hasCode(error, 'EPERM')) return error as Error;
