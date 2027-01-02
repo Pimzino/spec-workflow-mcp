@@ -95,6 +95,33 @@ for (const way of ['menu', 'search']) test(`asks before another project is opene
   await expect(page).toHaveURL('/specs');
 });
 
+test('people type on after they close the search', async ({ page }) => {
+  const field = await open(page);
+  await field.pressSequentially('one');
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('combobox', { name: 'Search' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(field).toBeFocused();
+  await page.keyboard.type(' two');
+  await expect(field).toHaveValue(/^one two# Notes/);
+});
+
+for (const [query, result] of [['overview', 'Overview'], ['switch project', 'other']] as const) test(`people type on after they keep the text and do not open ${result} from the search`, async ({ page, dashboard }) => {
+  await dashboard.write('other', 'specs/refunds/requirements.md', '# Refunds\n');
+  await dashboard.addProject('other');
+  const field = await open(page);
+  await field.pressSequentially('one');
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('combobox', { name: 'Search' })).toBeFocused();
+  await page.keyboard.type(query);
+  await expect(page.getByRole('option').first()).toContainText(result);
+  await page.keyboard.press('Enter');
+  await discard(page).getByRole('button', { name: 'Keep editing' }).click();
+  await expect(field).toBeFocused();
+  await page.keyboard.type(' two');
+  await expect(field).toHaveValue(/^one two# Notes/);
+});
+
 test('asks before the task list replaces the editor', async ({ page }) => {
   await page.goto('/specs/checkout-redesign/tasks');
   await page.getByText('Document', { exact: true }).click();

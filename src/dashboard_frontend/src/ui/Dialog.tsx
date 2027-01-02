@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '../lib/cn';
@@ -47,7 +47,15 @@ function Modal({ open, onClose, title, children, className, width, side, hideTit
       // The browser would pick the close button. A field is what people came for, otherwise the dialog itself.
       (dialog.querySelector<HTMLElement>('textarea, input') ?? dialog).focus();
     }
-    if (!open && dialog.open) dialog.close();
+  }, [open]);
+  // Layout effects run first: a dialog that closes gives the focus back before another one opens and remembers where it was
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (open || !dialog?.open) return;
+    // Chrome reports no selection once the field with the caret is removed, but keeps it. The field that gets the focus back would ignore the keyboard
+    const selection = getSelection();
+    if (selection?.rangeCount === 0) selection.removeAllRanges();
+    dialog.close();
   }, [open]);
 
   return (

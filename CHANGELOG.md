@@ -10,6 +10,9 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 ### Added
 - **Switch the project from the search.** Press Ctrl+K, or Cmd+K on a Mac, and type the name of a project, or choose **Switch project** to see all of them with their folders.
 
+### Fixed
+- After you close the search, or choose **Keep editing** when a search result would leave unsaved text, you can type on at once. Before, the editor did not react to the keyboard until you clicked in it.
+
 ## [2027.1.0] - 2027-01-01
 
 ### Breaking changes
