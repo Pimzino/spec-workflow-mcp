@@ -1,4 +1,6 @@
 import { chmod } from 'node:fs/promises';
+import { join } from 'node:path';
+import { connect } from './helpers/login';
 import { expect, test } from './helpers/test';
 
 const document = 'specs/saved-addresses/requirements.md';
@@ -105,5 +107,16 @@ test.describe('a document that nobody may read', () => {
     await problem.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByText(text)).toBeVisible();
     await expect(problem).toHaveCount(0);
+  });
+
+  test('is not missing in the list of specs or for an agent', async ({ page, dashboard }) => {
+    await chmod(dashboard.path('shop', ...document.split('/')), 0);
+    await page.goto('/specs');
+    await expect(page.getByRole('row').filter({ hasText: 'Saved addresses' })).toContainText('Cannot be read');
+    const agent = await connect(dashboard.url);
+    const answer = await agent.callTool({ name: 'spec-status', arguments: { projectPath: join(dashboard.root, 'shop'), specName: 'saved-addresses' } });
+    expect(JSON.stringify(answer.content)).toContain('unreadable');
+    expect(JSON.stringify(answer.content)).not.toContain('requirements-needed');
+    await agent.close();
   });
 });

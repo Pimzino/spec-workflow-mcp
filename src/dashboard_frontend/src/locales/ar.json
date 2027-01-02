@@ -144,6 +144,7 @@
   },
   "status": {
     "missing": "لم يبدأ",
+    "unreadable": "تتعذّر قراءته",
     "draft": "مسودة",
     "written": "مكتوب",
     "in-review": "مراجعة معلقة",

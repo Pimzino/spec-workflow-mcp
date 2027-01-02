@@ -4,6 +4,7 @@ import { cn } from '../lib/cn';
 
 export type Status =
   | 'missing'
+  | 'unreadable'
   | 'draft'
   | 'written'
   | 'in-review'
@@ -18,6 +19,7 @@ export type Status =
 /** One look for every status. The dot repeats what the text says, so colour never carries the meaning alone. */
 export const STATUS_DOT: Record<Status, string> = {
   missing: 'border border-dashed border-edge',
+  unreadable: 'bg-bad',
   draft: 'border border-ink-3',
   written: 'bg-ink-3',
   'in-review': 'bg-mark ring-1 ring-on-mark/60 dark:ring-0',

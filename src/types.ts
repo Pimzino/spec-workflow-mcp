@@ -90,8 +90,8 @@ export interface SpecData {
   };
 }
 
-/** Where a document is in the review. It goes back to draft when it changes after a decision. */
-export type ReviewStatus = 'missing' | 'draft' | 'in-review' | 'changes-requested' | 'approved';
+/** Where a document is in the review. It goes back to draft when it changes after a decision. Unreadable: it is there, but cannot be read. */
+export type ReviewStatus = 'missing' | 'unreadable' | 'draft' | 'in-review' | 'changes-requested' | 'approved';
 
 export interface PhaseStatus {
   exists: boolean;

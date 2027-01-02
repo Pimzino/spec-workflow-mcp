@@ -139,6 +139,7 @@
   },
   "status": {
     "missing": "시작 전",
+    "unreadable": "읽을 수 없음",
     "draft": "초안",
     "written": "작성됨",
     "in-review": "리뷰 대기 중",

@@ -139,6 +139,7 @@
   },
   "status": {
     "missing": "未开始",
+    "unreadable": "无法读取",
     "draft": "草稿",
     "written": "已编写",
     "in-review": "待审阅",

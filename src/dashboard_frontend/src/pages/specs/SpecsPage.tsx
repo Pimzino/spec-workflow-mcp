@@ -20,7 +20,7 @@ import { Tabs } from '../../ui/Tabs';
 import { specHref, useSpecColumns } from './columns';
 import { useArchive } from './useArchive';
 
-const STATUSES: Status[] = ['in-review', 'changes-requested', 'blocked', 'in-progress', 'draft', 'completed'];
+const STATUSES: Status[] = ['unreadable', 'in-review', 'changes-requested', 'blocked', 'in-progress', 'draft', 'completed'];
 const rowId = (s: SpecSummary) => s.name;
 
 function SpecTable({ specs, archived }: { specs: SpecSummary[]; archived: boolean }) {

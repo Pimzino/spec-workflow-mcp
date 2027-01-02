@@ -140,6 +140,7 @@
   },
   "status": {
     "missing": "Not started",
+    "unreadable": "Cannot be read",
     "draft": "Draft",
     "written": "Written",
     "in-review": "Pending review",

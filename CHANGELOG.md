@@ -22,7 +22,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - A new access token is now shown only to the person who created it, also when several people use the same browser.
 - When the dashboard stops while you change your password, it now says that the new password may count already, also on the sign-in page. Before, it only said that it did not work.
 - You no longer have to sign in again when you change your password in another tab, or when you sign in while a password change is still under way in the same browser.
-- A document that cannot be read no longer looks as if it was not written yet. Now the page says what is wrong, and you can try again.
+- A document that cannot be read no longer looks as if it was not written yet. Now the page says what is wrong, and you can try again. The list of specs says "Cannot be read", and agents that ask for the status of a spec no longer hear that the document is missing.
 - **Change password** and the other questions for your password open with the cursor in the password field. Before, the **Close** button had the focus.
 - A click next to a dialog, such as the search, now brings you back to where you were, as Escape does. Before, the keyboard did nothing until you clicked somewhere.
 - When something fails while a dialog is open, such as **Reject**, the message is now in front of the dimmed page, and you can use its buttons without closing the dialog.

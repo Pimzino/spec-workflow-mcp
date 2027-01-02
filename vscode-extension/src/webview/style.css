@@ -368,6 +368,7 @@ main {
   background: var(--warn);
 }
 
+.dot.unreadable,
 .dot.rejected,
 .dot.blocked {
   border-color: transparent;

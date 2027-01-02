@@ -139,6 +139,7 @@
   },
   "status": {
     "missing": "未着手",
+    "unreadable": "読み取れません",
     "draft": "下書き",
     "written": "作成済み",
     "in-review": "レビュー待ち",

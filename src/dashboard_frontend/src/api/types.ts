@@ -7,7 +7,7 @@ export interface Phase {
   exists: boolean;
   lastModified?: string;
   /** Older servers do not send it. */
-  status?: Extract<Status, 'missing' | 'draft' | 'in-review' | 'changes-requested' | 'approved'>;
+  status?: Extract<Status, 'missing' | 'unreadable' | 'draft' | 'in-review' | 'changes-requested' | 'approved'>;
 }
 
 export interface SpecSummary {

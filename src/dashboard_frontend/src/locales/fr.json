@@ -141,6 +141,7 @@
   },
   "status": {
     "missing": "Pas commencé",
+    "unreadable": "Illisible",
     "draft": "Brouillon",
     "written": "Rédigé",
     "in-review": "Relecture en attente",

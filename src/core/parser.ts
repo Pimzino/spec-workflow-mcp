@@ -3,6 +3,7 @@ import { join } from 'path';
 import { PathUtils } from './path-utils.js';
 import { checkMarkdown, type DocumentFile, readDocumentFile } from './document-file.js';
 import { getReviewStatus, readApprovals } from './approval-files.js';
+import { hasCode, UserError } from './errors.js';
 import { parseTaskProgress } from './task-parser.js';
 import { PhaseStatus, SpecData, SteeringStatus } from '../types.js';
 
@@ -72,6 +73,7 @@ export class SpecParser {
       const readPhase = async (fileName: string): Promise<{ phase: PhaseStatus; content?: string }> => {
         const document = await this.readDocument(join(specDir, fileName));
         if (!document) return { phase: { exists: false, status: 'missing' } };
+        if (document === 'unreadable') return { phase: { exists: true, status: document, approved: false } };
         const status = await getReviewStatus({ fileName, ...document }, name, approvals, approvalsDir, this.bases);
         return {
           phase: { exists: true, status, approved: status === 'approved', lastModified: document.modifiedAt.toISOString() },
@@ -104,11 +106,12 @@ export class SpecParser {
     }
   }
 
-  private async readDocument(path: string): Promise<DocumentFile | null> {
+  /** Null when there is no such file, or one that is never opened. Anything else that is wrong must not look as if it was not written yet. */
+  private async readDocument(path: string): Promise<DocumentFile | 'unreadable' | null> {
     try {
-      return await readDocumentFile(checkMarkdown(await this.resolve(path)));
-    } catch {
-      return null;
+      return await readDocumentFile(checkMarkdown(await PathUtils.outsideAsMissing(this.resolve(path))));
+    } catch (error) {
+      return error instanceof UserError || hasCode(error, 'ENOENT') ? null : 'unreadable';
     }
   }
 

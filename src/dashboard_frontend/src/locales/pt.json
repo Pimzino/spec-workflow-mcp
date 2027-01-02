@@ -141,6 +141,7 @@
   },
   "status": {
     "missing": "Não iniciado",
+    "unreadable": "Não pode ser lido",
     "draft": "Rascunho",
     "written": "Escrito",
     "in-review": "Revisão pendente",

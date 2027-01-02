@@ -140,6 +140,7 @@
   },
   "status": {
     "missing": "Nicht begonnen",
+    "unreadable": "Nicht lesbar",
     "draft": "Entwurf",
     "written": "Geschrieben",
     "in-review": "Review ausstehend",
