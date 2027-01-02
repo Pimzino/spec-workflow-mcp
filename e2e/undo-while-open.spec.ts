@@ -16,6 +16,18 @@ async function holdUndo(page: Page): Promise<() => void> {
   return release;
 }
 
+/** Takes all the room that the browser gives to this page, so that nothing more can be stored. */
+const fillStorage = (page: Page) =>
+  page.evaluate(() => {
+    for (let size = 2 ** 22, n = 0; size >= 1; n++) {
+      try {
+        localStorage.setItem(`full${n}`, 'x'.repeat(size));
+      } catch {
+        size /= 2;
+      }
+    }
+  });
+
 test('comments of a list decision come back to a review that is already open, next to new ones', async ({ page, dashboard }, testInfo) => {
   const { id } = await dashboard.approval('shop', 'order-tracking');
   await page.goto(`/reviews/${id}`);
@@ -71,3 +83,29 @@ for (const typed of ['', 'My new reason']) {
     await expect(reason).toHaveValue(typed || 'Out of scope');
   });
 }
+
+test('an undo takes nothing away that was typed in the meantime and could not be stored', async ({ page, dashboard }) => {
+  await page.goto(`/reviews/${(await dashboard.approval('shop', 'order-tracking')).id}`);
+  await page.getByRole('button', { name: 'Reject' }).click();
+  const reason = page.getByRole('textbox', { name: 'Reason' });
+  await reason.fill('Out of scope');
+  await page.getByRole('dialog').getByRole('button', { name: 'Reject' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Order tracking requirements' })).toHaveCount(0);
+
+  const release = await holdUndo(page);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('link', { name: /Order tracking requirements/ }).click();
+  await page.getByRole('button', { name: 'Reject' }).click();
+  await reason.fill('My new');
+  await page.keyboard.press('Escape');
+  await fillStorage(page);
+  await commentOn(page, 'within 500 ms', 'On which device?');
+  await page.getByRole('button', { name: 'Reject' }).click();
+  await reason.fill('My new and much longer reason');
+
+  const reloaded = page.waitForResponse('**/approvals');
+  release();
+  await reloaded; // The page asks for the list after it has given back what was there
+  await expect(reason).toHaveValue('My new and much longer reason');
+  await expect(notes(page)).toContainText('On which device?');
+});

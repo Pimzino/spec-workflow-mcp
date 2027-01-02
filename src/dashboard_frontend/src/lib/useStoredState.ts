@@ -53,7 +53,8 @@ export function useSharedState<T>(key: string, fallback: T): [T, (change: (newes
   const unsaved = useRef<{ value: T } | null>(null);
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === key || e.key === null) setValue(readStored(key, fallback));
+      // What could not be stored is newer than what is stored
+      if (!unsaved.current && (e.key === key || e.key === null)) setValue(readStored(key, fallback));
     };
     addEventListener('storage', onStorage);
     return () => removeEventListener('storage', onStorage);
