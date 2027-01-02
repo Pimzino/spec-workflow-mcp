@@ -34,7 +34,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const [volume, setVolume] = useStoredState('notification-volume', 0.7);
 
   const toast = useCallback((data: Omit<ToastData, 'id'>) => {
-    setToasts((prev) => [...prev.slice(-2), { ...data, id: ++nextToastId }]);
+    // Somebody who tries again sees the same error once
+    const isRepeated = (item: ToastData) => data.tone === 'error' && item.message === data.message && item.detail === data.detail;
+    setToasts((prev) => [...prev.filter((item) => !isRepeated(item)).slice(-2), { ...data, id: ++nextToastId }]);
   }, []);
   const dismiss = useCallback((id: number) => setToasts((prev) => prev.filter((item) => item.id !== id)), []);
 

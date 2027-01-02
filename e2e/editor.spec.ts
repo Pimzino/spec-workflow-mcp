@@ -1,5 +1,5 @@
 import { utimes } from 'node:fs/promises';
-import { expect, test } from './helpers/test';
+import { expect, SELECT_TO_LINE_START, test, TO_END } from './helpers/test';
 
 const file = 'specs/saved-addresses/requirements.md';
 const source = '# Notes\r\n\r\nKeep 1 < 2, <T>, [~] and `a\\_b`.\r\n\r\n- [~] 1\\. Blocked\r\nLast line';
@@ -15,7 +15,7 @@ const open = async (page: import('@playwright/test').Page) => {
 test('changes only what was edited', async ({ page, dashboard }) => {
   const field = await open(page);
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
-  await field.press('Control+End');
+  await field.press(TO_END);
   await field.pressSequentially(' more');
   await expect(page.getByRole('region', { name: 'Preview' })).toContainText('Last line more');
   await page.keyboard.press('Control+s');
@@ -30,11 +30,11 @@ test('changes only what was edited', async ({ page, dashboard }) => {
 
 test('formats the selection and can undo it', async ({ page }) => {
   const field = await open(page);
-  await field.press('Control+End');
-  await field.press('Shift+Home');
+  await field.press(TO_END);
+  await field.press(SELECT_TO_LINE_START);
   await page.getByRole('button', { name: 'Bold' }).click();
   await expect(field).toHaveValue(/\*\*Last line\*\*$/);
-  await page.keyboard.press('Control+z');
+  await page.keyboard.press('ControlOrMeta+z');
   await expect(field).toHaveValue(/[^*]Last line$/);
   await page.getByRole('button', { name: 'Mermaid diagram' }).click();
   await expect(page.getByRole('region', { name: 'Preview' }).getByRole('img', { name: 'Diagram' })).toBeVisible();
@@ -95,12 +95,14 @@ for (const way of ['menu', 'search']) test(`asks before another project is opene
   await expect(page).toHaveURL('/specs');
 });
 
-test('people type on after they close the search', async ({ page }) => {
+for (const way of ['Escape', 'a click next to it'] as const) test(`people type on after they close the search with ${way}`, async ({ page }) => {
   const field = await open(page);
   await field.pressSequentially('one');
   await page.keyboard.press('Control+k');
   await expect(page.getByRole('combobox', { name: 'Search' })).toBeFocused();
-  await page.keyboard.press('Escape');
+  if (way === 'Escape') await page.keyboard.press(way);
+  else await page.mouse.click(1300, 20);
+  await expect(page.getByRole('combobox', { name: 'Search' })).toHaveCount(0);
   await expect(field).toBeFocused();
   await page.keyboard.type(' two');
   await expect(field).toHaveValue(/^one two# Notes/);
@@ -190,7 +192,7 @@ test.describe('when the file changes on disk', () => {
     const field = await open(page);
     // Hold back the live update, so that only the server can notice
     await page.routeWebSocket(/./, () => undefined);
-    await field.press('Control+End');
+    await field.press(TO_END);
     await field.pressSequentially(' mine');
     await dashboard.write('shop', file, '# From the agent\n');
     await page.keyboard.press('Control+s');
@@ -214,7 +216,7 @@ test.describe('when the file changes on disk', () => {
     await write('# First version\n');
     const field = await open(page);
     await expect(field).toHaveValue('# First version\n');
-    await field.press('Control+End');
+    await field.press(TO_END);
     await field.pressSequentially('mine');
     await write('# Second version\n');
     await page.keyboard.press('Control+s');
