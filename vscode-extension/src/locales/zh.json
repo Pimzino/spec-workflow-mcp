@@ -54,6 +54,19 @@
     "unsaved": "以下文档有未保存的更改。将先保存这些更改：",
     "saveAndApprove": "保存并批准",
     "saveAndRequest": "保存并要求修改",
-    "notSaved": "无法保存：{{name}}。未记录任何决定。"
+    "notSaved": "无法保存：{{name}}。未记录任何决定。",
+    "decided": "此审阅已有决定。",
+    "reviewChanged": "此审阅在那之后已更改。",
+    "specIsLink": "“{{name}}”是指向另一个文件夹的链接。归档后，使用该文件夹的其他人将无法再使用它。",
+    "noSpecsFolder": "无法恢复“{{name}}”，因为活动规格的文件夹不存在或位于项目之外。",
+    "specExists": "已有名为“{{name}}”的活动规格。请先将其归档或重命名。",
+    "specChanged": "规格在复制过程中发生了更改。未移动任何内容。请重试。",
+    "lockFolder": "未保存任何内容，因为存在名为 {{name}} 的文件夹。请将其删除后重试。",
+    "notMarkdown": "此文档是指向非 .md 文件的链接，因此不会打开。",
+    "fileChanged": "文件在同一时刻发生了更改。未保存任何内容。请重试。",
+    "taskGone": "任务 {{id}} 已不存在。",
+    "discoveryGone": "此发现已不存在。",
+    "notInProject": "在项目中找不到文件：{{path}}",
+    "comment": "评论"
   }
 }

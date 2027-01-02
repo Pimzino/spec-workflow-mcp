@@ -54,6 +54,19 @@
     "unsaved": "Estos documentos tienen cambios sin guardar. Primero se guardan:",
     "saveAndApprove": "Guardar y aprobar",
     "saveAndRequest": "Guardar y pedir cambios",
-    "notSaved": "No se pudo guardar: {{name}}. No se registró ninguna decisión."
+    "notSaved": "No se pudo guardar: {{name}}. No se registró ninguna decisión.",
+    "decided": "Esta revisión ya está decidida.",
+    "reviewChanged": "Esta revisión ha cambiado desde entonces.",
+    "specIsLink": "«{{name}}» es un enlace a otra carpeta. Al archivarla, esa carpeta les faltaría a otras personas que la usan.",
+    "noSpecsFolder": "No se puede restaurar «{{name}}» porque la carpeta de las especificaciones activas no existe o está fuera del proyecto.",
+    "specExists": "Ya existe una especificación activa llamada «{{name}}». Archívala o cámbiale el nombre primero.",
+    "specChanged": "La especificación cambió mientras se copiaba. No se movió nada. Inténtalo de nuevo.",
+    "lockFolder": "No se guardó nada porque existe una carpeta llamada {{name}}. Elimínala e inténtalo de nuevo.",
+    "notMarkdown": "Este documento es un enlace a un archivo que no termina en .md, por lo que no se abre.",
+    "fileChanged": "El archivo cambió en el mismo momento. No se guardó nada. Inténtalo de nuevo.",
+    "taskGone": "La tarea {{id}} ya no existe.",
+    "discoveryGone": "Este hallazgo ya no existe.",
+    "notInProject": "No se encontró el archivo en el proyecto: {{path}}",
+    "comment": "Comentario"
   }
 }

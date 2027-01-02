@@ -225,7 +225,7 @@ Use `project.path` to open files. Use `project.agentPath` in answers, because th
 
    This one answers at `/api/projects/<projectId>/specs/<name>/example`.
 2. Describe the body and the query with a `schema`. Wrong input then gets an answer with the reason.
-3. Throw a `UserError` for everything the user can fix. Other errors are logged and answered with "Internal server error".
+3. Throw a `UserError` for everything the user can fix. Other errors are logged and answered with "Internal server error". If the VS Code extension uses the same code, name the translated text as well: the third argument is its key and its values.
 4. Add the route to `src/dashboard/access.ts` with the role it needs, and to the list in `e2e/login.spec.ts`. The dashboard does not start with a route that has no role.
 5. Add a test in `e2e`.
 6. Call it from the UI in `src/dashboard_frontend/src/api`.

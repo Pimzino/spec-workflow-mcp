@@ -9,6 +9,16 @@ import { Workspace } from './seed';
 
 export { expect };
 
+/**
+ * Everything that VS Code keeps goes into `root`. With --user-data-dir alone, the recently opened and the trusted
+ * folders, argv.json and the files of Copilot are those of the person who runs the tests.
+ */
+function isolated(root: string): Record<string, string> {
+  const { ELECTRON_RUN_AS_NODE: runAsNode, ...env } = process.env;
+  void runAsNode;
+  return { ...(env as Record<string, string>), VSCODE_PORTABLE: root, COPILOT_HOME: join(root, 'copilot') };
+}
+
 /** Quiet, the same on every computer, and with dialogs that a test can click. */
 const SETTINGS = {
   'workbench.secondarySideBar.defaultVisibility': 'hidden',
@@ -49,11 +59,10 @@ export const test = base.extend<Options & { workspace: Workspace; editor: Editor
       if (!vsix || !existsSync(vsix)) throw new Error('Set VSIX to the packed extension. The README says how to pack it.');
       const executable = await downloadAndUnzipVSCode({ version: process.env.VSCODE_VERSION ?? 'stable', cachePath: process.env.VSCODE_CACHE ?? join(tmpdir(), 'vscode-test') });
       const root = await mkdtemp(join(tmpdir(), 'swm-vscode-'));
-      const extensions = join(root, 'extensions');
       const [cli, ...args] = resolveCliArgsFromVSCodeExecutablePath(executable, { reuseMachineInstall: true });
-      const result = spawnSync(cli!, [...args, '--extensions-dir', extensions, '--user-data-dir', join(root, 'user'), '--install-extension', vsix], { encoding: 'utf8', shell: process.platform === 'win32' });
+      const result = spawnSync(cli!, [...args, '--install-extension', vsix], { env: isolated(root), encoding: 'utf8', shell: process.platform === 'win32' });
       if (result.status !== 0) throw new Error(`Could not install ${vsix}:\n${result.stdout}${result.stderr}`);
-      await use({ executable, extensions });
+      await use({ executable, extensions: join(root, 'extensions') });
       await rm(root, { recursive: true, force: true, maxRetries: 5 });
     },
     { scope: 'worker', timeout: 300_000 },
@@ -70,21 +79,20 @@ export const test = base.extend<Options & { workspace: Workspace; editor: Editor
   },
   editor: async ({ installed, workspace, settings }, use) => {
     const root = await mkdtemp(join(tmpdir(), 'swm-user-'));
-    await mkdir(join(root, 'user', 'User'), { recursive: true });
-    const configure = (more: Record<string, unknown>) => writeFile(join(root, 'user', 'User', 'settings.json'), JSON.stringify({ ...SETTINGS, ...settings, ...more }));
+    await mkdir(join(root, 'user-data', 'User'), { recursive: true });
+    const configure = (more: Record<string, unknown>) => writeFile(join(root, 'user-data', 'User', 'settings.json'), JSON.stringify({ ...SETTINGS, ...settings, ...more }));
     await configure({});
     const log = async () => {
-      const files = await readdir(join(root, 'user', 'logs'), { recursive: true });
-      return (await Promise.all(files.filter((file) => file.endsWith('Spec Workflow.log')).map((file) => readFile(join(root, 'user', 'logs', file), 'utf8')))).join('');
+      const files = await readdir(join(root, 'user-data', 'logs'), { recursive: true });
+      return (await Promise.all(files.filter((file) => file.endsWith('Spec Workflow.log')).map((file) => readFile(join(root, 'user-data', 'logs', file), 'utf8')))).join('');
     };
     // A test may change the list of extensions
     await cp(installed.extensions, join(root, 'extensions'), { recursive: true });
-    const { ELECTRON_RUN_AS_NODE: runAsNode, ...env } = process.env;
-    void runAsNode;
     const app = await _electron.launch({
       executablePath: installed.executable,
-      args: ['--no-sandbox', '--disable-gpu', '--skip-welcome', '--skip-release-notes', '--disable-updates', `--user-data-dir=${join(root, 'user')}`, `--extensions-dir=${join(root, 'extensions')}`, workspace.folder],
-      env: env as Record<string, string>,
+      args: ['--no-sandbox', '--disable-gpu', '--skip-welcome', '--skip-release-notes', '--disable-updates', '--use-inmemory-secretstorage', workspace.folder],
+      // As started in a terminal. Otherwise VS Code runs the login shell of the person, and shows a message when that is slow.
+      env: { ...isolated(root), VSCODE_CLI: '1' },
     });
     const page = await app.firstWindow();
     const problems: string[] = [];
