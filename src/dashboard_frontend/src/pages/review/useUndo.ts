@@ -24,7 +24,7 @@ export function useUndo() {
       const known: Partial<Record<string, string>> = { gone: t('review.notFound'), changed: t('review.decidedSince'), unrecorded: t('review.unrecorded') };
       const reasons = failed.map(({ reason, error: text }) => known[reason ?? ''] ?? text);
       const different = [...new Set(reasons)];
-      const again = failed.filter(({ reason }) => !data || reason === 'unrecorded').map(({ id }) => [id, decisions[id]]);
+      const again = failed.filter(({ reason }) => reason !== 'changed' && reason !== 'gone').map(({ id }) => [id, decisions[id]]);
       toast({
         tone: 'error',
         message: succeeded.length ? t('reviews.batch.notUndone', { count: failed.length }) : t('review.undoFailed'),

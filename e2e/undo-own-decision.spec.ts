@@ -100,6 +100,23 @@ for (const { what, why, happen } of [
   expect(await files()).toEqual(before);
 });
 
+for (const button of ['Approve', 'Reject', 'Request changes'] as const) {
+  test(`comments that somebody wrote in VS Code are still there after a decision and its undo: ${button}`, async ({ page, dashboard }) => {
+    const { id } = await dashboard.approval('shop', 'order-tracking');
+    const comments = [{ id: 'c', type: 'general', comment: 'On which device?', timestamp: '2027-01-01T00:00:00Z' }];
+    await writeFile(await fileOf(dashboard, 'order-tracking'), JSON.stringify({ ...JSON.parse(await textOf(dashboard, 'order-tracking')), comments }));
+    await page.goto(`/reviews/${id}`);
+    await page.getByRole('group', { name: 'Decision' }).getByRole('button', { name: button }).click();
+    if (button !== 'Approve') {
+      await page.getByRole('dialog').getByRole('textbox').fill('Too early');
+      await page.getByRole('dialog').getByRole('button', { name: button === 'Reject' ? 'Reject' : 'Send to agent' }).click();
+    }
+    await undo(page);
+    await expect(page.getByRole('heading', { level: 1, name: 'Order tracking requirements' })).toBeVisible();
+    expect(JSON.parse(await textOf(dashboard, 'order-tracking'))).toMatchObject({ status: 'pending', comments });
+  });
+}
+
 test.describe('a lost answer', () => {
   test.use({ allowErrors: [/ERR_CONNECTION_RESET/] });
 
@@ -192,6 +209,39 @@ withLogin.describe('with accounts', () => {
     expect((await dashboard.approval('shop', 'order-tracking')).status).toBe('pending');
   });
 
+  /** The dashboard answers nobody while it waits for auth.db. Then VS Code, which does not wait, saves a rejection. */
+  const rejectMeanwhile = async (dashboard: Dashboard) => {
+    await expect.poll(() => fetch(`${dashboard.url}/api/test`, { signal: AbortSignal.timeout(300) }).then(() => 'answers', () => 'waits'), { intervals: [50] }).toBe('waits');
+    const review = JSON.stringify({ ...JSON.parse(await textOf(dashboard, 'order-tracking')), status: 'rejected', response: 'Too early', respondedAt: new Date().toISOString() });
+    await writeFile(await fileOf(dashboard, 'order-tracking'), review);
+    return review;
+  };
+
+  withLogin('a decision in VS Code stays when the dashboard has waited for the history meanwhile', async ({ dashboard, browser }) => {
+    const { page } = await start(browser, dashboard);
+    const { id } = await dashboard.approval('shop', 'order-tracking');
+    await page.goto(`/reviews/${id}`);
+    let release = lock(dashboard);
+    await page.getByRole('group', { name: 'Decision' }).getByRole('button', { name: 'Approve' }).click();
+    let review = await rejectMeanwhile(dashboard);
+    release();
+    await expect(messages(page)).toContainText('Your decision was not saved');
+    await expect(messages(page)).toContainText('This review is decided.');
+    expect(await textOf(dashboard, 'order-tracking')).toBe(review);
+    expect(historyOf(dashboard, id)).toEqual([]);
+
+    await writeFile(await fileOf(dashboard, 'order-tracking'), JSON.stringify({ ...JSON.parse(review), status: 'pending' }));
+    await messages(page).getByRole('button', { name: 'Dismiss' }).click();
+    await approve(page, id);
+    release = lock(dashboard);
+    await undo(page);
+    review = await rejectMeanwhile(dashboard);
+    release();
+    await expect(messages(page)).toContainText(SINCE);
+    expect(await textOf(dashboard, 'order-tracking')).toBe(review);
+    expect(historyOf(dashboard, id)).toEqual(['approved']);
+  });
+
   withLogin('an undo of a list says how many cannot be tried again', async ({ dashboard, browser }, testInfo) => {
     const admin = await start(browser, dashboard);
     const { page } = admin;
@@ -226,6 +276,18 @@ withLogin.describe('with accounts', () => {
     await chmod(folder, 0o755);
     expect((await dashboard.approval('shop', 'order-tracking')).status).toBe('pending');
     expect(historyOf(dashboard, id)).toEqual([]);
+
+    // The same for its undo, which can be tried again
+    await messages(page).getByRole('button', { name: 'Dismiss' }).click();
+    await approve(page, id, 'On which device?');
+    await chmod(folder, 0o555);
+    await undo(page);
+    await expect(messages(page)).toContainText('Undo did not work');
+    await chmod(folder, 0o755);
+    expect(historyOf(dashboard, id)).toEqual(['approved']);
+    await undo(page);
+    await expect(note(page)).toContainText('On which device?');
+    expect(historyOf(dashboard, id)).toEqual(['approved', 'undone']);
   });
 
   withLogin('a request of an agent that cannot be in the history is not made, so it can ask again', async ({ dashboard, browser }) => {

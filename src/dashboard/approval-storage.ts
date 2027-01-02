@@ -87,6 +87,8 @@ export interface ApprovalRequest {
   response?: string;
   annotations?: string;
   comments?: ApprovalComment[];
+  /** What the decision replaced, for an undo. These were never sent to the agent. */
+  commentsBefore?: ApprovalComment[];
   revisionHistory?: {
     version: number;
     content: string;
@@ -290,27 +292,36 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     return null;
   }
 
-  /** Changes one approval while no other request can. What `change` returns runs once it is recorded who did it. */
+  /** Changes one approval while no other request can. What `change` returns updates the document versions, once the approval is saved. */
   private changeApproval(id: string, change: (approval: ApprovalRequest) => Promise<void | (() => Promise<void>)>, record?: Recorder): Promise<ApprovalRequest> {
     return runExclusive(this.approvalsDir, async () => {
-      const path = await this.findApprovalPath(id);
-      const approval = path && await this.readApproval(path);
-      if (!approval) throw new UserError(`Approval ${id} not found`, 404);
-      const prepare = await change(approval);
-      await this.saveRecorded(path, approval, record, prepare);
-      return approval;
+      for (;;) {
+        const path = await this.findApprovalPath(id);
+        const approval = path && await this.readApproval(path);
+        if (!approval) throw new UserError(`Approval ${id} not found`, 404);
+        const before = JSON.stringify(approval);
+        const updateVersions = await change(approval);
+        // To record it can take seconds, and other programs do not wait for that. What they saved meanwhile is looked at again.
+        const isSame = async () => JSON.stringify(await this.readApproval(path).catch(() => null)) === before;
+        if (!await this.saveRecorded(path, approval, record, isSame)) continue;
+        await updateVersions?.().catch(error => console.warn(`Failed to update the versions of the document for approval ${id}:`, error));
+        return approval;
+      }
     });
   }
 
-  /** The record comes first: when that fails, nothing is saved, so nothing happens that nobody did. */
-  private async saveRecorded(path: string, approval: ApprovalRequest, record?: Recorder, prepare?: void | (() => Promise<void>)): Promise<void> {
+  /** The record comes first: when that fails, nothing is saved, so nothing happens that nobody did. Says whether it was saved. */
+  private async saveRecorded(path: string, approval: ApprovalRequest, record?: Recorder, mayStillSave = async () => true): Promise<boolean> {
     const takeBack = record?.(approval);
+    let saved = false;
     try {
-      await prepare?.();
-      await this.writeJson(path, approval);
-    } catch (error) {
-      takeBack?.();
-      throw error;
+      if (await mayStillSave()) {
+        await this.writeJson(path, approval);
+        saved = true;
+      }
+      return saved;
+    } finally {
+      if (!saved) takeBack?.();
     }
   }
 
@@ -338,15 +349,11 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
       approval.response = response;
       approval.annotations = annotations;
       approval.respondedAt = new Date().toISOString();
-      if (comments) approval.comments = comments;
-      return async () => {
-        try {
-          if (status === 'rejected') await this.revokeSnapshots(undecided);
-          else await this.takeSnapshot(undecided, status === 'approved' ? 'approved' : 'revision_requested', document);
-        } catch (error) {
-          console.warn(`Failed to record the snapshot for approval ${id}:`, error);
-        }
-      };
+      if (comments) {
+        approval.commentsBefore = approval.comments ?? [];
+        approval.comments = comments;
+      }
+      return () => status === 'rejected' ? this.revokeSnapshots(undecided) : this.takeSnapshot(undecided, status === 'approved' ? 'approved' : 'revision_requested', document);
     }, record);
   }
 
@@ -375,8 +382,8 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
     return document;
   }
 
-  /** Takes back the decision that was made at `respondedAt`, and no other one. `comments` are the ones from before it. */
-  async revertToPending(id: string, respondedAt: string, comments?: ApprovalComment[], record?: Recorder): Promise<ApprovalRequest> {
+  /** Takes back the decision that was made at `respondedAt`, and no other one. Comments from before it are there again. */
+  async revertToPending(id: string, respondedAt: string, record?: Recorder): Promise<ApprovalRequest> {
     return this.changeApproval(id, async approval => {
       if (approval.status === 'pending' || approval.respondedAt !== respondedAt) {
         throw new UserError('This review has changed since then', approval.status === 'pending' ? 412 : 409);
@@ -385,7 +392,8 @@ export class ApprovalStorage extends EventEmitter<{ 'approval-change': [] }> {
       delete approval.response;
       delete approval.respondedAt;
       delete approval.annotations;
-      approval.comments = comments;
+      approval.comments = approval.commentsBefore ?? approval.comments;
+      delete approval.commentsBefore;
       delete approval.withoutDocument;
       delete approval.documentVersion;
       return () => this.revokeSnapshots(approval, id);

@@ -12,7 +12,7 @@ type Action = keyof typeof STATUS_BY_ACTION;
 const REASON_BY_STATUS: Record<number, string> = { 404: 'gone', 409: 'changed', 410: 'missing', 412: 'open', 422: 'decided', 423: 'unreadable', 428: 'unknown', 503: 'unrecorded' };
 
 const MAX_BATCH_SIZE = 100;
-const id = { type: 'string', pattern: '^[a-zA-Z0-9_-]+$' };
+const id = { type: 'string', maxLength: 200, pattern: '^[a-zA-Z0-9_-]+$' };
 const ids = { type: 'array', minItems: 1, maxItems: MAX_BATCH_SIZE, items: id };
 /** When each review was decided. That names the decision, so an undo cannot take back a later one. */
 const decisions = { type: 'object', minProperties: 1, maxProperties: MAX_BATCH_SIZE, propertyNames: id, additionalProperties: { type: 'string' } };
@@ -102,7 +102,7 @@ export async function approvalRoutes(app: FastifyInstance, { hub, auth }: { hub:
     const { project, body } = request;
     const record = recorder(request, 'undone');
     const { changed: _, ...result } = await runBatch(Object.keys(body.decisions), id =>
-      project.approvalStorage.revertToPending(id, body.decisions[id]!, undefined, record));
+      project.approvalStorage.revertToPending(id, body.decisions[id]!, record));
     const { succeeded } = result;
     if (succeeded.length > 0) {
       hub.sendToProject(project.projectId, { type: 'batch-approval-undo', ids: succeeded, count: succeeded.length });

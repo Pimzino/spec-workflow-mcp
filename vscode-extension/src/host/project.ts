@@ -58,7 +58,6 @@ export interface Decided {
   id: string;
   title: string;
   respondedAt: string;
-  comments: ReviewComment[];
 }
 
 /** The folder that holds .spec-workflow. People also set the path of .spec-workflow itself, because the setting used to ask for that. */
@@ -271,12 +270,12 @@ export class Project {
       const summary = feedbackSummary(all);
       decided = await record('needs-revision', summary, JSON.stringify({ decision, comments: all, summary, timestamp }, null, 2), all);
     }
-    return { id, title, comments, respondedAt: decided.respondedAt! };
+    return { id, title, respondedAt: decided.respondedAt! };
   }
 
   /** Only takes back the decision it belongs to, not one that somebody made later. */
-  async undo({ id, respondedAt, comments }: Decided): Promise<void> {
-    await this.storage.revertToPending(id, respondedAt, comments.length ? comments : undefined).catch((error: unknown) => {
+  async undo({ id, respondedAt }: Decided): Promise<void> {
+    await this.storage.revertToPending(id, respondedAt).catch((error: unknown) => {
       throw error instanceof UserError && error.statusCode === 404 ? new UserError('This review does not exist any more') : error;
     });
   }

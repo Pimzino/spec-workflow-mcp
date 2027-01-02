@@ -28,7 +28,14 @@ export class ReviewHistory {
       const { lastInsertRowid } = this.db.prepare(`INSERT INTO review (project, approvalId, action, at, version, title, filePath, category, categoryName, userId, person, agent)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
         .run(project, approval.id, action, at, approval.documentVersion ?? null, approval.title, approval.filePath, approval.category ?? null, approval.categoryName ?? null, id, name, token ?? null);
-      return () => void this.db.prepare('DELETE FROM review WHERE id = ?').run(lastInsertRowid);
+      return () => {
+        try {
+          this.db.prepare('DELETE FROM review WHERE id = ?').run(lastInsertRowid);
+        } catch (error) {
+          // What went wrong before this is what the person has to know
+          console.error(`The history says that ${approval.id} was ${action} at ${at}, but that was not saved:`, error);
+        }
+      };
     } catch (error) {
       console.error('Cannot write to auth.db:', error);
       throw new UserError('The history cannot be written right now, so nothing was saved. Try again in a moment.', 503);
