@@ -131,6 +131,20 @@ test('does not decide about a text that changed while it asked', async ({ editor
   expect((await workspace.stored('gift-cards', 'approval_2_gift')).status).toBe('pending');
 });
 
+test('does not replace a decision that somebody made while it asked', async ({ editor: { page, view }, workspace }) => {
+  await view.getByRole('tab', { name: 'Reviews: 3' }).click();
+  await view.getByRole('button', { name: 'Reject: Gift cards: design' }).click();
+  const input = page.locator('.quick-input-widget .quick-input-box input').first();
+  await input.fill('Too simple');
+  // As the dashboard or another window writes it
+  await workspace.review('approval_2_gift', 'gift-cards', 'specs/gift-cards/design.md', 'Gift cards: design', 9, { status: 'approved', response: 'Approved via dashboard', respondedAt: new Date().toISOString() });
+  const before = await workspace.stored('gift-cards', 'approval_2_gift');
+  await input.press('Enter');
+  await expect(page.locator('.notification-list-item')).toContainText('This review already has a decision');
+  await expect(view.getByRole('tab', { name: 'Reviews: 2' })).toBeVisible();
+  expect(await workspace.stored('gift-cards', 'approval_2_gift')).toEqual(before);
+});
+
 test('a comment keeps its text when the agent changes the file meanwhile', async ({ editor: { page, view, command }, workspace }) => {
   await view.getByRole('tab', { name: 'Reviews: 3' }).click();
   await view.getByRole('button', { name: /^Gift cards: design/ }).click();

@@ -73,7 +73,7 @@ export function ReviewBulkActions({ reviews, onDone }: { reviews: Approval[]; on
     if (!failed.length) setReason('');
     const why = failed.map(({ id, reason: cause }) => {
       if (cause === 'changed') return t(seenVersion(keyOf(id)) ? 'review.changed' : 'reviews.batch.changed');
-      return cause === 'missing' ? t('review.missing') : cause === 'unreadable' ? t('review.unreadable') : '';
+      return cause === 'missing' ? t('review.missing') : cause === 'decided' ? t('review.closed') : cause === 'unreadable' ? t('review.unreadable') : '';
     });
     for (const id of succeeded) if (unsent.has(id)) replaceUnsent(keyOf(id), []);
     toast({

@@ -200,9 +200,10 @@ describe('approvals', () => {
     const comments = [{ type: 'selection', selectedText: 'Demo', comment: 'Rename', timestamp: '2026-01-01T00:00:00.000Z', lineNumber: 1, highlightColor: '#fff' }];
     expect(await post(`${base}/approvals/one/needs-revision`, { response: 'Please fix', annotations: 'note', comments })).toMatchObject({ status: 200, body: { success: true } });
     expect(await stored('one')).toMatchObject({ status: 'needs-revision', response: 'Please fix', annotations: 'note', comments, respondedAt: ISO });
-    expect((await post(`${base}/approvals/one/approve`)).status).toBe(200);
-    expect((await stored('one')).status).toBe('approved');
-    expect((await post(`${base}/approvals/one/reject`, { response: 'no' })).status).toBe(200);
+    expect((await post(`${base}/approvals/one/approve`)).status).toBe(422);
+    expect((await stored('one')).status).toBe('needs-revision');
+    await dashboard.writeApproval('two');
+    expect((await post(`${base}/approvals/two/reject`, { response: 'no' })).status).toBe(200);
     expect((await post(`${base}/approvals/one/explode`, {})).status).toBe(400);
   });
 

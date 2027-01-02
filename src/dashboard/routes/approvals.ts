@@ -9,7 +9,7 @@ const STATUS_BY_ACTION = { approve: 'approved', reject: 'rejected', 'needs-revis
 type Action = keyof typeof STATUS_BY_ACTION;
 
 /** Why a decision was not recorded, for the entries of a batch */
-const REASON_BY_STATUS: Record<number, string> = { 409: 'changed', 410: 'missing', 423: 'unreadable', 428: 'unknown' };
+const REASON_BY_STATUS: Record<number, string> = { 409: 'changed', 410: 'missing', 422: 'decided', 423: 'unreadable', 428: 'unknown' };
 
 const MAX_BATCH_SIZE = 100;
 const ids = {
