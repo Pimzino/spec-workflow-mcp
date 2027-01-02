@@ -200,7 +200,8 @@ export default function SpecPage() {
             <ErrorState title={t('ui.loadFailed')} detail={error} onRetry={() => void load()} />
           </Page>
         )}
-        {(!error || unsaved) && active === 'tasks' && !archived && <TasksView key={name} specName={name} document={documentView('tasks')} />}
+        {(!error || unsaved) && active === 'tasks' && !archived &&
+          (documents?.tasks === 'unreadable' && !unsaved ? <Page>{documentView('tasks')}</Page> : <TasksView key={name} specName={name} document={documentView('tasks')} />)}
         {!error && active === 'logs' && <LogsView key={name} specName={name} />}
         {(!error || unsaved) && (active === 'overview' || active === 'history' || active === 'requirements' || active === 'design' || (active === 'tasks' && archived)) && (
           <Page>

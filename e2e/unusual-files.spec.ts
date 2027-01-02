@@ -136,5 +136,13 @@ test.describe('a document that nobody may read', () => {
     await page.getByRole('tab', { name: 'Tasks' }).click();
     await expect(page.getByRole('link', { name: 'Send the confirmation email' })).toBeVisible();
     await chmod(path('requirements'), 0o644);
+
+    await chmod(path('tasks'), 0);
+    await page.goto('/specs/checkout-redesign/tasks');
+    await expect(problem(page)).toBeVisible();
+    await expect(page.getByText('No tasks')).toHaveCount(0);
+    await chmod(path('tasks'), 0o644);
+    await problem(page).getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('link', { name: 'Send the confirmation email' })).toBeVisible();
   });
 });

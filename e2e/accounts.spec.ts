@@ -746,15 +746,18 @@ test('whoever signs in stays signed in when two password changes still have no a
   const link = await invite(admin, 'Tom Berg', 'tom', 'Reviewer');
   const { page } = admin;
   const slow = await openSlowly(admin, dashboard, 'POST /api/auth/password');
+  await page.goto(`${slow.url}/settings/login`);
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
   await startPasswordChange(admin, 'a better password of priya');
-  // Another one before the first is answered. It never gets to the dashboard
   await page.getByRole('button', { name: 'Cancel' }).click();
+  // Another one from another place, before the first is answered. It never gets to the dashboard
   await page.route('**/api/auth/password', () => undefined);
-  await page.getByRole('button', { name: /Account menu/ }).click();
-  await page.getByRole('menuitem', { name: 'Change password' }).click();
+  await page.locator('#main').getByRole('button', { name: 'Change password' }).click();
+  const second = page.waitForRequest('**/api/auth/password');
   await page.getByLabel('Current password').fill('a better password of priya');
   await page.getByLabel('New password').fill('the third password of priya');
   await page.keyboard.press('Enter');
+  await second;
   await joinInAnotherTab(admin, slow.url, link);
   await expect(page.getByRole('button', { name: 'Tom Berg, Reviewer. Account menu' })).toBeVisible();
   const ofTom = await sessionCookie(admin, dashboard);
