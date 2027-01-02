@@ -73,6 +73,28 @@ for (const hasTouch of [false, true]) test.describe(hasTouch ? 'with a finger' :
   });
 });
 
+test('the search takes the keyboard when it opens again in the moment when it has faded out', async ({ page }) => {
+  await page.goto('/specs');
+  await expect(page.getByRole('link', { name: 'Gift cards' })).toBeVisible();
+  const search = page.getByRole('combobox', { name: 'Search' });
+  await page.keyboard.press('Control+k');
+  await expect(search).toBeFocused();
+  // Long enough for the next step, however slow the computer is
+  await page.evaluate(() => document.documentElement.style.setProperty('--quick', '10s'));
+  await page.keyboard.press('Escape');
+  // By hand, this moment is shorter than one frame
+  const faded = await page.evaluate(() => {
+    const fading = document.getAnimations().filter((animation) => (animation.effect as KeyframeEffect).target instanceof HTMLDialogElement);
+    for (const animation of fading) animation.finish();
+    dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+    return fading.length;
+  });
+  expect(faded).toBeGreaterThan(0);
+  await expect(search).toBeFocused();
+  await page.keyboard.type('gift');
+  await expect(search).toHaveValue('gift');
+});
+
 test.describe('a message while a dialog is open', () => {
   test.use({ allowErrors: [/ERR_CONNECTION_REFUSED|ERR_EMPTY|ERR_CONNECTION_RESET|WebSocket/] });
   const messages = (page: Page) => page.getByRole('region', { name: 'Messages' });
