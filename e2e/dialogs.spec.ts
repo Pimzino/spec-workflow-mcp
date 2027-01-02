@@ -79,6 +79,8 @@ test('the search takes the keyboard when it opens again in the moment when it ha
   const search = page.getByRole('combobox', { name: 'Search' });
   await page.keyboard.press('Control+k');
   await expect(search).toBeFocused();
+  // Long enough for the next step, however slow the computer is
+  await page.evaluate(() => document.documentElement.style.setProperty('--quick', '10s'));
   await page.keyboard.press('Escape');
   // By hand, this moment is shorter than one frame
   const faded = await page.evaluate(() => {
