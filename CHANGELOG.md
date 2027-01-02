@@ -17,6 +17,7 @@ From 2027, [versions are year, month and number](CONTRIBUTING.md#versions). Up t
 - Signing out, or signing in as somebody else, now also counts for a password change that is still under way in the same browser.
 - A new access token is now shown only to the person who created it, also when several people use the same browser.
 - A second decision no longer replaces the first one. Before, a page that did not know about a decision yet could turn an approval into a rejection. Now it says that the review is decided, and you can still take a decision back with **Undo**.
+- After you decide about a discovery with the keyboard, the focus goes on to **Change choice**. Before, it was sometimes lost, and Tab started again at the top of the page. When somebody else decided first and your choice was not saved, the page now says so.
 
 ## [2027.1.0] - 2027-01-01
 
