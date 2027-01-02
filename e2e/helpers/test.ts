@@ -38,6 +38,11 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
+const isMac = process.platform === 'darwin';
+/** macOS has no Control+End, and Shift+Home selects everything up to the top there. */
+export const TO_END = isMac ? 'Meta+ArrowDown' : 'Control+End';
+export const SELECT_TO_LINE_START = isMac ? 'Shift+Meta+ArrowLeft' : 'Shift+Home';
+
 /** Selects text in the rendered document the way a mouse does, and opens the comment field. */
 export async function commentOn(page: Page, text: string, comment: string): Promise<void> {
   await page.locator('.doc').evaluate((doc, wanted) => {
